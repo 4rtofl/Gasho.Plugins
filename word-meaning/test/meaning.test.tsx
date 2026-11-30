@@ -55,7 +55,7 @@ describe("WordMeaning", () => {
     render(<WordMeaning {...props()} />);
     await userEvent.click(screen.getByRole("button", { name: "意味を調べる" }));
     const why = screen.getByText("意味を、時間内に調べられませんでした。");
-    await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+    await userEvent.click(screen.getByRole("button", { name: "もう一度調べる" }));
     expect(sdk.reload).toHaveBeenCalledWith("meaning");
     expect(document.activeElement?.contains(why)).toBe(true);
   });

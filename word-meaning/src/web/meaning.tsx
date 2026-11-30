@@ -1,7 +1,7 @@
 // What shows in Gasho's popup by a word selected in one of Claude's answers: a button, and once it is pressed the
 // meaning of the word in the text around it, from the daemon part (`meaning`).
 import { useRef, useState, type ReactNode } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, RefreshCw } from "lucide-react";
 import { useRequest, type AnswerSelection, type AnswerSelectionProps } from "@gasho/plugin-sdk";
 import { CONTEXT, type Meaning, type MeaningParams } from "../word.ts";
 
@@ -47,10 +47,11 @@ export function WordMeaning(props: AnswerSelectionProps) {
     );
   } else if (error && !loading) {
     shown = (
-      <div className="flex flex-col items-start gap-1 px-2 py-1">
-        <p className="text-red-600 dark:text-red-400">{error}</p>
-        <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={press(reload)}>
-          もう一度
+      <div className="flex flex-col items-start gap-0.5">
+        <p className="px-2 pt-1 text-red-600 dark:text-red-400">{error}</p>
+        <button type="button" className={BUTTON} onClick={press(reload)}>
+          <RefreshCw className="size-3.5 text-muted-foreground" aria-hidden />
+          もう一度調べる
         </button>
       </div>
     );
