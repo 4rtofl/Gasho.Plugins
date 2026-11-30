@@ -25,6 +25,7 @@ describe("WordMeaning", () => {
     expect(shows(ctx("冪等"))).toBe(true);
     expect(shows(ctx("x".repeat(MAX_WORD)))).toBe(true);
     expect(shows(ctx("x".repeat(MAX_WORD + 1)))).toBe(false);
+    expect(shows(ctx("😀".repeat(MAX_WORD)))).toBe(true);
     expect(shows(ctx("一行目\n二行目"))).toBe(false);
     expect(shows(ctx("冪等", { connected: false }))).toBe(false);
     expect(shows(ctx("冪等", { ready: false }))).toBe(false);

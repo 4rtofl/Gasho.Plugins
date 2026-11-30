@@ -6,8 +6,8 @@ export const MAX_WORD = 40;
 /** The range of the setting contextChars (gasho-plugin.json): the word and the text around it given to Claude Code. */
 export const CONTEXT = { default: 600, min: 0, max: 4000 };
 
-/** Whether text selected in an answer (trimmed by Gasho) is a word to look up. */
-export const isWord = (text: string) => text.length > 0 && text.length <= MAX_WORD && !text.includes("\n");
+/** Whether text selected in an answer (trimmed by Gasho) is a word to look up. Counted in code points, as an emoji is one. */
+export const isWord = (text: string) => text.length > 0 && [...text].length <= MAX_WORD && !text.includes("\n");
 
 /**
  * What the web part sends to `meaning`: the word, and as much of the answer before and after it as the setting can
