@@ -18,10 +18,10 @@ const BUTTON =
 
 export function WordMeaning(props: AnswerSelectionProps) {
   const [asked, setAsked] = useState(false);
+  // Without staleSeconds, a meaning read is kept while the page is open (selecting the word again shows it at once),
+  // and a failure is asked again once the button is pressed again.
   const { data, error, loading, reload } = useRequest<Meaning>(
     asked ? { machine: props.machine.id, method: "meaning", params: paramsOf(props) } : undefined,
-    // The meaning of a word in the same text does not change: selecting it again shows it at once.
-    { staleSeconds: 24 * 60 * 60 },
   );
 
   if (!asked) {
