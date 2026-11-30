@@ -90,7 +90,11 @@ function resultOf(stdout: string): { text: string; isError: boolean } | undefine
   return { text: typeof out.result === "string" ? out.result.replace(/\s+/g, " ").trim() : "", isError: out.is_error === true };
 }
 
-const notExplained = (why: string | undefined) => new PluginError(why ? `意味を調べられませんでした（${why.slice(0, 200)}）。` : "意味を調べられませんでした。");
+function notExplained(why: string | undefined): PluginError {
+  // "Not logged in · Please run /login", "Invalid API key · Please run /login": pressing again does not help.
+  if (why && /\/login\b/.test(why)) return new PluginError("このマシンの Claude Code にログインしてから、もう一度調べてください（claude を開いて /login）。");
+  return new PluginError(why ? `意味を調べられませんでした（${why.slice(0, 200)}）。` : "意味を調べられませんでした。");
+}
 
 /** The meaning in what Claude Code answered. */
 function meaningOf(stdout: string): string {
