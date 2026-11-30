@@ -36,7 +36,10 @@ describe("WordMeaning", () => {
     expect(lastRequest("meaning")).toBeUndefined();
     await userEvent.click(screen.getByRole("button", { name: "意味を調べる" }));
     expect(lastRequest("meaning")).toMatchObject({ machine: "m1", params: { word: "冪等", before: "この処理は", after: "なので、二度呼んでも同じです。" } });
-    expect(screen.getByRole("status").textContent).toContain("意味を調べています");
+    // The button is gone: the focus is on what says it is asking, in a live region, not left on the page.
+    const asking = screen.getByText("意味を調べています…");
+    expect(document.activeElement?.contains(asking)).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-live")).toBe("polite");
   });
 
   it("shows the meaning with the word", async () => {
@@ -51,9 +54,10 @@ describe("WordMeaning", () => {
     respond({ meaning: { error: "意味を、時間内に調べられませんでした。", loading: false } });
     render(<WordMeaning {...props()} />);
     await userEvent.click(screen.getByRole("button", { name: "意味を調べる" }));
-    expect(screen.getByRole("alert").textContent).toBe("意味を、時間内に調べられませんでした。");
+    const why = screen.getByText("意味を、時間内に調べられませんでした。");
     await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
     expect(sdk.reload).toHaveBeenCalledWith("meaning");
+    expect(document.activeElement?.contains(why)).toBe(true);
   });
 
   it("sends as much of a long answer around the word as the setting can ask for", () => {

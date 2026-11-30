@@ -1,6 +1,6 @@
 // What shows in Gasho's popup by a word selected in one of Claude's answers: a button, and once it is pressed the
 // meaning of the word in the text around it, from the daemon part (`meaning`).
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BookOpen } from "lucide-react";
 import { useRequest, type AnswerSelection, type AnswerSelectionProps } from "@gasho/plugin-sdk";
 import { CONTEXT, type Meaning, type MeaningParams } from "../word.ts";
@@ -23,42 +23,49 @@ export function WordMeaning(props: AnswerSelectionProps) {
   const { data, error, loading, reload } = useRequest<Meaning>(
     asked ? { machine: props.machine.id, method: "meaning", params: paramsOf(props) } : undefined,
   );
+  // The buttons go away once pressed: the focus moves to what stays around them, which is read out as it changes.
+  const box = useRef<HTMLDivElement>(null);
+  const press = (then: () => void) => () => {
+    box.current?.focus();
+    then();
+  };
 
+  let shown: ReactNode;
   if (!asked) {
-    return (
-      <button type="button" className={BUTTON} onClick={() => setAsked(true)}>
+    shown = (
+      <button type="button" className={BUTTON} onClick={press(() => setAsked(true))}>
         <BookOpen className="size-3.5 text-muted-foreground" aria-hidden />
         意味を調べる
       </button>
     );
-  }
-
-  if (data) {
-    return (
+  } else if (data) {
+    shown = (
       <div className="flex flex-col gap-0.5 px-2 py-1">
         <span className="text-xs font-medium text-muted-foreground">{props.text}</span>
         <p className="leading-relaxed">{data.meaning}</p>
       </div>
     );
-  }
-
-  if (error && !loading) {
-    return (
+  } else if (error && !loading) {
+    shown = (
       <div className="flex flex-col items-start gap-1 px-2 py-1">
-        <p className="text-red-600 dark:text-red-400" role="alert">
-          {error}
-        </p>
-        <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={reload}>
+        <p className="text-red-600 dark:text-red-400">{error}</p>
+        <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={press(reload)}>
           もう一度
         </button>
+      </div>
+    );
+  } else {
+    shown = (
+      <div className="flex items-center gap-1.5 px-2 py-1 text-muted-foreground">
+        <BookOpen className="size-3.5 animate-pulse" aria-hidden />
+        意味を調べています…
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-1.5 px-2 py-1 text-muted-foreground" role="status">
-      <BookOpen className="size-3.5 animate-pulse" aria-hidden />
-      意味を調べています…
+    <div ref={box} tabIndex={-1} aria-live="polite" className="outline-none">
+      {shown}
     </div>
   );
 }
