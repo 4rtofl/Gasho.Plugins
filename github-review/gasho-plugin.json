@@ -1,7 +1,7 @@
 {
   "id": "github-review",
   "name": "GitHub Review",
-  "version": "1.41.0",
+  "version": "1.41.1",
   "description": "レビューを頼まれた Pull request、自分の Pull request、選んだ repo の Pull request を探し、レビュー用の worktree とセッションを用意する（working server の git と gh を使う）",
   "genre": "workflow",
   "api": "1.15",
