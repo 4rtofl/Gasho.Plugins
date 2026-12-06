@@ -93,6 +93,16 @@ Pull request と main 以外のブランチでは、`gasho-plugin.json` の確�
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
+## 軽微な修正の自動マージ
+
+Issue は、このリポジトリには立てず、4rtofl/Gasho.Epic に立てる。そこから来た sub-issue のうち、`bump:patch`（軽微な修正）のものだけを閉じる Pull request は、Pullfrog がレビューし、合格なら bot（Gasho Triage の App）がマージする（`.github/workflows/patch-auto-merge.yml`、4rtofl/Gasho.Epic#6）。
+
+- 対象は、このリポジトリのブランチからの、Draft でない Pull request で、閉じる Issue（本文の `Closes #N` など）がすべてこのリポジトリの `bump:patch` のもの。`.github/` を変えるものは対象にしない
+- 合格なら、必須のチェックが通ったときにマージされる。版を上げていれば、そのまま公開される。不合格なら、理由が Pull request のコメントに付くので、人が直すかマージする
+- 新しいコミットを push したり、本文を変えたりすると、自動マージを外し、レビューからやり直す
+- Approve は要らない。bot の App は、main のルールセットのバイパスに入れないので、チェックが落ちたものはマージしない
+- 要るもの：Pullfrog の GitHub App をこのリポジトリに入れる。secret の `PULLFROG_SIGW_KEY`（sigw のキー。モデルの代金を sigw を通して払う）と `TRIAGE_APP_PRIVATE_KEY`。リポジトリの設定の「Allow auto-merge」。モデルは、リポジトリの変数 `PULLFROG_MODEL` で変えられる（空なら `anthropic/claude-opus-5-5`）
+
 ## Gasho に入れる
 
 公開したプラグインは、Gasho のサイドバーの「プラグイン」の画面で、「GashoPlugins にあるもの」から追加する。新しい版を公開すると、同じ画面に「更新」が出る。

@@ -1,0 +1,181 @@
+# bump:patch（軽微な修正）の sub-issue だけを閉じる PR を、Pullfrog（https://pullfrog.com）がレビューし、合格なら
+# bot（Gasho Triage の App）がマージする（4rtofl/Gasho.Epic#6 の作業 7、このリポジトリの #240）。
+#
+# - 対象：このリポジトリのブランチからの PR（fork は除く）で、Draft でなく、閉じる Issue（本文の Closes など）が 1 つ以上
+#   あり、そのすべてがこのリポジトリの Issue で、bump:patch が付いているもの。.github/ を変える PR は対象にしない（ワーク
+#   フローや権限の変更は、人が見る）
+# - Pullfrog が差分と閉じる Issue を読み、合格か不合格かを返し、理由を PR にコメントする。Pullfrog には push させない。
+#   モデルの代金は sigw を通して払う（secret の PULLFROG_SIGW_KEY を、sigw の Action が OIDC と取り替える）。モデルは
+#   リポジトリの変数 PULLFROG_MODEL で変えられる（空なら anthropic/claude-opus-5-5）
+# - 合格なら、Gasho Triage の App のトークンで、レビューしたコミットのまま、PR の自動マージ（squash）を有効にする。GitHub
+#   は、main のルールセットの必須のチェックが通ったときにマージする。チェックが落ちれば、マージされない。チェックがもう
+#   通っていれば、そのコミットのまま、すぐにマージする。App のトークンでマージするので、sub-issue が閉じたことが
+#   epic-notify.yml に届く（GITHUB_TOKEN でマージすると、ほかのワークフローが動かない）
+# - PR に新しいコミットが来たとき、本文が変わったときは、まず自動マージを外し、対象かどうかとレビューからやり直す。
+#   レビューしていないコミットはマージしない
+#
+# 4rna-y の Approve は必須にしない（2026-12-06 に決めた）。bot の App は、ルールセットのバイパスに入れない。
+name: Patch auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+
+permissions: {}
+
+concurrency:
+  # 新しいコミットや本文の変更は、走っているレビューを止めてやり直す。題だけの変更（下の gate で何もしない）は、別の
+  # グループにして、走っているレビューを止めない
+  group: >-
+    patch-auto-merge-${{ github.event.pull_request.number }}${{
+    (github.event.action == 'edited' && github.event.changes.body == null) && '-other' || '' }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    # edited は、本文が変わったとき（閉じる Issue が変わりうる）だけ
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.body != null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      eligible: ${{ steps.check.outputs.eligible }}
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: Iv23liebq2CEJz3AseW8 # Gasho Triage（4rtofl/Gasho.Epic#11）。秘密ではない
+          private-key: ${{ secrets.TRIAGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: 自動マージを外す（レビューからやり直す）
+        if: github.event.pull_request.auto_merge != null
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --disable-auto
+      - id: check
+        name: 対象かどうか
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          no() { echo "対象にしない：$1"; echo "eligible=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$DRAFT" = "false" ] || no "Draft"
+          owner=${GITHUB_REPOSITORY%/*} name=${GITHUB_REPOSITORY#*/}
+          data=$(gh api graphql -f owner="$owner" -f name="$name" -F n="$PR" -f query='
+            query($owner: String!, $name: String!, $n: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $n) {
+                  closingIssuesReferences(first: 50) {
+                    totalCount
+                    nodes { number repository { nameWithOwner } labels(first: 50) { nodes { name } } }
+                  }
+                }
+              }
+            }')
+          refs=$(jq '.data.repository.pullRequest.closingIssuesReferences' <<<"$data")
+          [ "$(jq '.totalCount' <<<"$refs")" -gt 0 ] || no "閉じる Issue が無い"
+          jq -r '.nodes[] | "#\(.number) \(.repository.nameWithOwner) \([.labels.nodes[].name] | join(","))"' <<<"$refs"
+          other=$(jq --arg r "$GITHUB_REPOSITORY" '[.nodes[] | select(.repository.nameWithOwner != $r)] | length' <<<"$refs")
+          [ "$other" -eq 0 ] || no "ほかのリポジトリの Issue を閉じる"
+          notpatch=$(jq '[.nodes[] | select(any(.labels.nodes[]; .name == "bump:patch") | not)] | length' <<<"$refs")
+          [ "$notpatch" -eq 0 ] || no "bump:patch でない Issue を閉じる"
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          ! grep -q '^\.github/' <<<"$files" || no ".github/ を変える"
+          echo "対象にする"
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+
+  review:
+    needs: gate
+    if: needs.gate.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write # Pullfrog のトークンと、sigw のキーを OIDC で取る
+    outputs:
+      verdict: ${{ fromJSON(steps.review.outputs.result).verdict }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: sigw
+        uses: 4rtofl/si-gateway/github-action@main
+        with:
+          sigw-key: ${{ secrets.PULLFROG_SIGW_KEY }}
+      - id: review
+        uses: pullfrog/pullfrog@v0
+        env:
+          ANTHROPIC_API_KEY: ${{ steps.sigw.outputs.api-key }} # sgk_….sgg_…
+          ANTHROPIC_BASE_URL: https://si.sigw.4rtofl.org/anthropic
+        with:
+          model: ${{ vars.PULLFROG_MODEL || 'anthropic/claude-opus-5-5' }}
+          push: disabled
+          progress_comments: disabled
+          timeout: 30m
+          prompt: |
+            あなたは ${{ github.repository }} の PR #${{ github.event.pull_request.number }} のレビュアーです。この PR が閉じる
+            Issue は、すべて bump:patch（軽微な修正）です。あなたが合格にすると、必須のチェックが通りしだい、人が見ずに main に
+            マージされます。
+
+            PR の差分と、閉じる Issue の本文を読み、次をすべて満たすときだけ pass にしてください。1 つでも満たさないとき、
+            判断できないときは fail にします。
+            1. 変更が、閉じる Issue に書かれた作業の範囲に収まっている
+            2. 軽微な修正である：不具合の修正・文言・ドキュメント・小さな改善。機能の追加、公開する API や設定の形の変更、
+               依存の追加や更新、ビルドや CI の変更、大きな書き換えを含まない
+            3. 明らかな不具合・取りこぼし・セキュリティの問題が無い。テストで確かめられる直しなら、テストがある
+            4. プラグインの版（gasho-plugin.json の version）を変えるなら、z（patch）だけを上げている
+
+            判定と理由を、日本語で、PR へのレビューのコメントとして 1 つ書いてください。コードは変えず、push もしません。
+            最後に、set_output で {"verdict": "pass" または "fail", "reason": "一文の理由"} を返してください。
+          output_schema: |
+            {
+              "type": "object",
+              "required": ["verdict", "reason"],
+              "properties": {
+                "verdict": { "type": "string", "enum": ["pass", "fail"] },
+                "reason": { "type": "string" }
+              }
+            }
+
+  merge:
+    needs: review
+    if: needs.review.outputs.verdict == 'pass'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: Iv23liebq2CEJz3AseW8 # Gasho Triage（4rtofl/Gasho.Epic#11）。秘密ではない
+          private-key: ${{ secrets.TRIAGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: レビューしたコミットのまま、自動マージを有効にする（チェックがもう通っていれば、すぐにマージする）
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_ID: ${{ github.event.pull_request.node_id }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if out=$(gh api graphql -f id="$PR_ID" -f oid="$HEAD" -f query='
+              mutation($id: ID!, $oid: GitObjectID!) {
+                enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid}) {
+                  pullRequest { autoMergeRequest { enabledAt } }
+                }
+              }' 2>&1); then
+            echo "自動マージを有効にした：$out"
+          elif grep -Eqi 'is in (clean|unstable|has_hooks) status' <<<"$out"; then
+            # 必須のチェックがもう通っていて、自動マージを待つものが無い（このワークフローの実行など、必須でないチェックが
+            # 走っているときは unstable）。レビューしたコミットのままなら、すぐにマージする（sha が違えば GitHub が断る）
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD"
+          else
+            echo "$out" >&2
+            exit 1
+          fi
