@@ -93,6 +93,17 @@ Pull request と main 以外のブランチでは、`gasho-plugin.json` の確�
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
+## 軽微な修正の自動マージ
+
+閉じる Issue がすべて `bump:patch` の PR は、Claude がレビューし、合格なら人が見ずにマージします（[4rtofl/Gasho.Epic#6](https://github.com/4rtofl/Gasho.Epic/issues/6)）。
+
+- 対象は、このリポジトリのブランチから main への、Draft でない PR で、閉じる Issue がすべてこのリポジトリの `bump:patch` で、`.github/` を変えないものです。ほかの PR は、人が見てマージします
+- 結果は、bot（Gasho Triage）が PR にコメントします。合格なら、必須のチェック（`plugins` と `UI/UX review`）が通るとマージされます
+- push や本文の書き換えがあると、レビューし直します
+- bot が push したとき（Chusai など）はレビューできません。Actions の「Patch review」を、PR の番号を入れて手で動かします
+
+中身は [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の `.github/workflows/patch-review.yml` と `scripts/review/` にあります。
+
 ## Gasho に入れる
 
 公開したプラグインは、Gasho のサイドバーの「プラグイン」の画面で、「GashoPlugins にあるもの」から追加する。新しい版を公開すると、同じ画面に「更新」が出る。
