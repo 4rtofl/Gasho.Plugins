@@ -16,11 +16,13 @@ const KEY_RE = /^[A-Za-z][\w-]{0,63}$/;
 const API_MAJOR = 1;
 /** The plugin API that brought themes. */
 const THEME_API_MINOR = 6;
+/** The plugin API that brought the permission terminal. */
+const TERMINAL_API_MINOR = 22;
 const THEME_VALUE_MAX = 64;
 const MAX_TIMEOUT_SECONDS = 120;
 
 // Checked against the SDK's types: a permission or a theme's name that the SDK adds or takes away fails npm run typecheck.
-const PERMISSIONS = { "session.input": true, "session.launch": true, "session.remove": true, "worktree.remove": true, "session.notification": true } satisfies Record<Permission, true>;
+const PERMISSIONS = { "session.input": true, "session.launch": true, "session.remove": true, "worktree.remove": true, "session.notification": true, terminal: true } satisfies Record<Permission, true>;
 const THEME_NAMES = {
   background: true,
   foreground: true,
@@ -205,6 +207,8 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   }
   if (permissions !== undefined && (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && Object.hasOwn(PERMISSIONS, p)))) {
     problems.push(`permissions can name only ${Object.keys(PERMISSIONS).join(", ")}`);
+  } else if (permissions?.includes("terminal") && a && Number(a[2]) < TERMINAL_API_MINOR) {
+    problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");
