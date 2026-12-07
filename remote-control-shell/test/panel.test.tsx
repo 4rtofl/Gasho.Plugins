@@ -1,9 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { machine, sdk, session } from "../../test/sdk.tsx";
 import plugin from "../src/web/index.tsx";
-import { ShellPanel } from "../src/web/panel.tsx";
+import { END_QUESTION, ShellPanel } from "../src/web/panel.tsx";
 
 const user = userEvent.setup({ delay: null });
 
@@ -18,32 +18,41 @@ describe("ShellPanel", () => {
     expect(sdk.terminal).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "s1" }));
   });
 
-  it("ends the shell with 終了 only once it is confirmed", async () => {
+  it("ends the shell with 終了 only once it is confirmed, telling what else ends", async () => {
     draw();
     await user.click(screen.getByRole("button", { name: "終了" }));
-    expect(screen.getByText("シェルを終了しますか？")).toBeTruthy();
+    const question = screen.getByRole("group", { name: "シェルの終了" });
+    expect(question.textContent).toContain("シェルを終了しますか？動いているコマンドと、ほかのブラウザーのターミナルも終わります。");
+    expect(screen.getByRole("button", { name: "終了" }).getAttribute("aria-expanded")).toBe("true");
     expect(sdk.endTerminal).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "終了する" }));
     expect(sdk.endTerminal).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1" });
-    expect(screen.queryByText("シェルを終了しますか？")).toBeNull();
-    expect(screen.getByRole("button", { name: "終了" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(END_QUESTION)).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "終了" }));
   });
 
-  it("leaves the shell running when the question is answered with やめる", async () => {
+  it("moves the focus to やめる when it asks, and back to 終了 when やめる is pressed", async () => {
     draw();
     await user.click(screen.getByRole("button", { name: "終了" }));
-    await user.click(screen.getByRole("button", { name: "やめる" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "やめる" }));
+
+    await user.keyboard("{Enter}");
     expect(sdk.endTerminal).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "終了" })).toBeTruthy();
+    expect(screen.queryByText(END_QUESTION)).toBeNull();
+    const endButton = screen.getByRole("button", { name: "終了" });
+    expect(endButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(endButton);
   });
 
-  it("says why the shell could not be ended", async () => {
+  it("says why the shell could not be ended, and keeps the focus on 終了", async () => {
     sdk.endTerminal.mockReturnValue({ ok: false, error: "このページで開いているターミナルがありません。" });
     draw();
     await user.click(screen.getByRole("button", { name: "終了" }));
     await user.click(screen.getByRole("button", { name: "終了する" }));
     expect((await screen.findByRole("alert")).textContent).toBe("このページで開いているターミナルがありません。");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "終了" }));
+    expect(document.activeElement).not.toBe(document.body);
   });
 });
 
