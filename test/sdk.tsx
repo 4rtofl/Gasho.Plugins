@@ -9,7 +9,9 @@ import type {
   DaemonReadiness,
   GashoSdk,
   LaunchResult,
+  LaunchSessionInput,
   MachineInfo,
+  MessageInputProps,
   Navigation,
   RemoveSessionResult,
   RemoveWorktreeInput,
@@ -22,6 +24,9 @@ import type {
   SendInput,
   SendInputResult,
   SessionInfo,
+  TerminalExit,
+  TerminalProps,
+  TranscriptProps,
 } from "@gasho/plugin-sdk";
 
 /** What a test sets for the hooks to give. `reset` puts it back after each test. */
@@ -92,10 +97,18 @@ export const sdk = {
   setSetting: vi.fn((_key: string, _value: unknown) => {}),
   setShared: vi.fn((_key: string, _value: unknown) => {}),
   sendInput: vi.fn((_input: SendInput): CallResult<SendInputResult> => ({ ok: true, data: { queued: false } })),
-  launchSession: vi.fn((_input: { machine: string; cwd: string; name?: string; trust?: boolean }): LaunchResult => ({ ok: true, sessionId: "launched" })),
+  launchSession: vi.fn((_input: LaunchSessionInput): LaunchResult => ({ ok: true, sessionId: "launched" })),
   removeSession: vi.fn((_input: { machine: string; sessionId: string }): RemoveSessionResult => ({ ok: true })),
   removeWorktree: vi.fn((_input: RemoveWorktreeInput): RemoveWorktreeResult => ({ ok: true, sessions: [] })),
   removeWorktreeProblem: vi.fn((_machine: MachineInfo, _worktree: { path: string; repo?: string }): string | undefined => undefined),
+  /** Terminal, at each draw: the props it was drawn with. */
+  terminal: vi.fn((_props: TerminalProps) => {}),
+  /** Transcript, at each draw: the props it was drawn with. */
+  transcript: vi.fn((_props: TranscriptProps) => {}),
+  /** MessageInput, at each draw: the props it was drawn with. */
+  messageInput: vi.fn((_props: MessageInputProps) => {}),
+  /** The function of useTerminalEnd; undefined gives { ok: true, data: undefined }. */
+  endTerminal: vi.fn((_target: { machine: string; sessionId: string }): CallResult<undefined> | Promise<CallResult<undefined>> | undefined => undefined),
   nav: {
     openPage: vi.fn((_id: string, _params?: Record<string, string>) => {}),
     openPanel: vi.fn((_id: string, _params?: Record<string, string>, _at?: { machine: string; sessionId: string }) => {}),
@@ -130,7 +143,7 @@ export const lastRequest = (method: string): (RequestTarget & { options?: Reques
 /** After each test (test/setup.ts). */
 export function reset(): void {
   Object.assign(scene, blank());
-  const mocks = [sdk.request, sdk.reload, sdk.call, sdk.setSetting, sdk.setShared, sdk.sendInput, sdk.launchSession, sdk.removeSession, sdk.removeWorktree, sdk.removeWorktreeProblem, ...Object.values(sdk.nav)];
+  const mocks = [sdk.request, sdk.reload, sdk.call, sdk.setSetting, sdk.setShared, sdk.sendInput, sdk.launchSession, sdk.removeSession, sdk.removeWorktree, sdk.removeWorktreeProblem, sdk.terminal, sdk.transcript, sdk.messageInput, sdk.endTerminal, ...Object.values(sdk.nav)];
   for (const m of mocks) m.mockReset();
   version = 0;
 }
@@ -257,6 +270,7 @@ export const useSendInput: GashoSdk["useSendInput"] = () => async (input) => sdk
 export const useLaunchSession: GashoSdk["useLaunchSession"] = () => async (input) => sdk.launchSession(input);
 export const useRemoveSession: GashoSdk["useRemoveSession"] = () => async (input) => sdk.removeSession(input);
 export const useRemoveWorktree: GashoSdk["useRemoveWorktree"] = () => async (input) => sdk.removeWorktree(input);
+export const useTerminalEnd: GashoSdk["useTerminalEnd"] = () => async (target) => (await sdk.endTerminal(target)) ?? { ok: true, data: undefined };
 
 export const PANEL_BUTTON: GashoSdk["PANEL_BUTTON"] = "";
 
@@ -318,6 +332,33 @@ export const Popover: GashoSdk["Popover"] = ({ trigger, children, label, open, o
       )}
     </>
   );
+};
+
+/** The onExit of the Terminal drawn last, called as Gasho calls it when the shell ends (wrap it in act). */
+export function exitTerminal(exit: TerminalExit): void {
+  sdk.terminal.mock.calls.at(-1)?.[0].onExit?.(exit);
+}
+
+/** Draws no terminal: says which shell it would show, and keeps its props in sdk.terminal. */
+export const Terminal: GashoSdk["Terminal"] = (props) => {
+  sdk.terminal(props);
+  return <div role="group" aria-label={`ターミナル ${props.machine}/${props.sessionId}`} className={props.className} />;
+};
+
+/** Draws no conversation: says which session it would show, keeps its props in sdk.transcript, and draws its footer. */
+export const Transcript: GashoSdk["Transcript"] = (props) => {
+  sdk.transcript(props);
+  return (
+    <div role="log" aria-label={`会話 ${props.machine}/${props.sessionId}`} className={props.className}>
+      {props.footer}
+    </div>
+  );
+};
+
+/** Draws no chat box: says which session it would send to, and keeps its props in sdk.messageInput. */
+export const MessageInput: GashoSdk["MessageInput"] = (props) => {
+  sdk.messageInput(props);
+  return <div role="group" aria-label={`入力欄 ${props.machine}/${props.sessionId}`} className={props.className} />;
 };
 
 // Each export above is typed by its name, which does not catch a name the SDK added: tsc -p test names it here.
