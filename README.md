@@ -93,16 +93,17 @@ Pull request と main 以外のブランチでは、`gasho-plugin.json` の確�
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
-## 軽微な修正の自動マージ
+## sub PR の自動マージ
 
-閉じる Issue がすべて `bump:patch` の PR は、Claude がレビューし、合格なら人が見ずにマージします（[4rtofl/Gasho.Epic#6](https://github.com/4rtofl/Gasho.Epic/issues/6)）。
+[4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の親につながった sub-issue を閉じる PR（sub PR）は、`bump:*` に関係なく、必須のチェックが通ると人が見ずにマージされます（[4rtofl/Gasho.Epic#175](https://github.com/4rtofl/Gasho.Epic/issues/175)）。レビューは、この PR ではなく、Gasho.Epic の submodule の更新の PR でまとめてします。
 
-- 対象は、このリポジトリのブランチから main への、Draft でない PR で、閉じる Issue がすべてこのリポジトリの `bump:patch` で、`.github/` を変えないものです。ほかの PR は、人が見てマージします
-- 結果は、bot（Gasho Triage）が PR にコメントします。合格なら、必須のチェック（`plugins` と `UI/UX review`）が通るとマージされます
-- push や本文の書き換えがあると、レビューし直します
-- bot が push したとき（Chusai など）はレビューできません。Actions の「Patch review」を、PR の番号を入れて手で動かします
+- 対象は、このリポジトリのブランチから main への、Draft でない PR で、閉じる Issue がすべてこのリポジトリの Issue で、Gasho.Epic の親につながった sub-issue のものです。ほかの PR は、人が見てマージします
+- 対象なら、bot（Gasho Triage）が自動マージを有効にし、必須のチェック（`plugins` と `UI/UX review`）が通るとマージされます。チェックが落ちればマージされません
+- 本文の書き換えなどで対象でなくなると、bot は自分が有効にした自動マージを外します。人が有効にした自動マージには触りません
+- 止めたいときは、Draft にするか、自動マージを外します（push や本文の書き換え、Ready for review で、bot がまた有効にします）
+- 見直させたいときは、Actions の「Sub PR auto-merge」を、PR の番号を入れて手で動かします
 
-中身は [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の `.github/workflows/patch-review.yml` と `scripts/review/` にあります。
+中身は Gasho.Epic の `.github/workflows/sub-pr-auto-merge.yml` と `scripts/sub-pr/` にあり、このリポジトリの `.github/workflows/sub-pr-auto-merge.yml` が呼びます。secret の `TRIAGE_APP_PRIVATE_KEY` と、リポジトリの設定の「Allow auto-merge」が要ります。
 
 ## Gasho に入れる
 
