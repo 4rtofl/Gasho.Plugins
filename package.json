@@ -5,7 +5,6 @@
   "description": "Gasho のプラグイン。プラグインごとのディレクトリが並ぶ",
   "workspaces": [
     "ayu-dark",
-    "better-worktree-list",
     "git",
     "github",
     "github-implement",
