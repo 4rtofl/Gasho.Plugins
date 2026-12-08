@@ -93,7 +93,8 @@ export function useAfterChange(reload: () => void): void {
 }
 
 const draftsKey = (machine: string, worktree: WorktreeInfo) => `drafts:${machine}:${worktree.path}`;
-const draftsAt = (where: Where) => `${where.kind}#${where.number}`;
+// With the repository: the worktree's screen shows other repositories' numbers too (open.ts).
+const draftsAt = (where: Where) => `${where.repo.toLowerCase()}/${where.kind}#${where.number}`;
 
 /**
  * A draft of the screen (a title, a comment, …), or undefined when none is being written. Gasho keeps it while the page
@@ -127,7 +128,7 @@ export function useChanges(machine: string, where: Where | undefined, after: () 
   const toast = useToast();
   // Kept like the drafts: the screen made anew (another tab chosen and this one again) shows the change still running,
   // and what was sent, still in its box, cannot be sent again meanwhile.
-  const [busy, setBusy] = usePluginState<string | undefined>(`busy:${machine}:${where ? `${where.repo}:${draftsAt(where)}` : ""}`, undefined);
+  const [busy, setBusy] = usePluginState<string | undefined>(`busy:${machine}:${where ? draftsAt(where) : ""}`, undefined);
   const [revision, setRevision] = useState(0);
   const changed = () => {
     after();

@@ -158,10 +158,20 @@ describe("the palettes of the worktree's screens", () => {
     expect(sdk.reload).toHaveBeenCalledWith("read");
   });
 
+  it("on the screen of another repository's item, leaves out none of the worktree's, the one of the same number neither", async () => {
+    respond({ read: { data: items([summary("issues", 7, "不具合"), summary("pulls", 8, "直す")]) } });
+    function OnItem() {
+      return <Palette label="操作" groups={[useWorktreeCommands("m1", worktree, { repo: "4rtofl/other", kind: "pulls", number: 8 })]} />;
+    }
+    render(<OnItem />);
+    await open();
+    expect(options()).toEqual(["#7 不具合Issue", "#8 直すPull request", "GitHub（一覧と、番号で足す欄）タブ"]);
+  });
+
   it("on an item's screen, leaves out that item and offers the GitHub tab", async () => {
     respond({ read: { data: items([summary("issues", 7, "不具合"), summary("pulls", 8, "直す")]) } });
     function OnItem() {
-      return <Palette label="操作" groups={[useWorktreeCommands("m1", worktree, { kind: "pulls", number: 8 })]} />;
+      return <Palette label="操作" groups={[useWorktreeCommands("m1", worktree, { repo: "4rtofl/App", kind: "pulls", number: 8 })]} />;
     }
     render(<OnItem />);
     await open();
