@@ -1,8 +1,9 @@
 // The view of an image in a session's file panel (a file viewer of Gasho's plugin API 1.18): the image in a box where
-// the wheel and a pinch zoom it and a drag moves it, the arrows to the other images of its folder, and its size.
+// the wheel and a pinch zoom it and a drag moves it, the arrows to the other images of its folder, and its size. An
+// image attached in a session's conversation (an attachment viewer of the plugin API 1.25) is shown in the same box.
 import { ChevronLeft, ChevronRight, Maximize } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { cn, PANEL_BUTTON, type FileContent, type FileViewerProps } from "@gasho/plugin-sdk";
+import { cn, PANEL_BUTTON, type AttachmentViewerProps, type FileViewerProps } from "@gasho/plugin-sdk";
 import { folderImages, formatBytes } from "./images";
 import { fitView, moveView, wheelFactor, type Point, type Size, type View } from "./zoom";
 
@@ -56,7 +57,7 @@ export function ImagePreview({ path, file, entries, openFile }: FileViewerProps)
       className="space-y-2 outline-none"
     >
       {file.image ? (
-        <Stage key={path} file={file} image={file.image} name={name} nav={nav} position={position} />
+        <Stage key={path} src={`data:${file.image.mime};base64,${file.image.data}`} name={name} size={file.size} nav={nav} position={position} />
       ) : (
         <>
           <div className="relative">
@@ -69,7 +70,7 @@ export function ImagePreview({ path, file, entries, openFile }: FileViewerProps)
             </div>
             {nav}
           </div>
-          <Info file={file} position={position} />
+          <Info size={file.size} position={position} />
         </>
       )}
     </div>
@@ -95,11 +96,23 @@ function NavButton({ side, label, disabled, onClick }: { side: "left" | "right";
   );
 }
 
-function Info({ file, natural, position, children }: { file: FileContent; natural?: Size; position?: string; children?: ReactNode }) {
+/**
+ * An image attached in a session's conversation, read from where Gasho says it is (`url`). It has no folder to go
+ * through, and its size in bytes is not known before it is read.
+ */
+export function AttachedImage({ url, name }: AttachmentViewerProps) {
+  return (
+    <div role="group" aria-label={`${name} のプレビュー`} className="space-y-2">
+      <Stage src={url} name={name} unreadable="画像を読めませんでした。ファイルが消えたか、working server につながっていない可能性があります。" />
+    </div>
+  );
+}
+
+function Info({ size, natural, position, children }: { size?: number; natural?: Size; position?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
       {natural && <span className="tabular-nums">{`${natural.width} × ${natural.height} px`}</span>}
-      <span className="tabular-nums">{formatBytes(file.size)}</span>
+      {size !== undefined && <span className="tabular-nums">{formatBytes(size)}</span>}
       {position && <span className="tabular-nums">{position}</span>}
       {children}
     </div>
@@ -109,8 +122,25 @@ function Info({ file, natural, position, children }: { file: FileContent; natura
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-/** One image: drawn anew for each, so that the next one is shown whole again. */
-function Stage({ file, image, name, nav, position }: { file: FileContent; image: { mime: string; data: string }; name: string; nav: ReactNode; position?: string }) {
+/**
+ * One image, from `src`: drawn anew for each, so that the next one is shown whole again. `size`: of its file, in bytes;
+ * `unreadable`: what is said when the browser cannot show it.
+ */
+function Stage({
+  src,
+  name,
+  size,
+  nav,
+  position,
+  unreadable = "この画像は、ブラウザーで表示できません。",
+}: {
+  src: string;
+  name: string;
+  size?: number;
+  nav?: ReactNode;
+  position?: string;
+  unreadable?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Size>();
   const [natural, setNatural] = useState<Size>();
@@ -236,11 +266,11 @@ function Stage({ file, image, name, nav, position }: { file: FileContent; image:
           className={cn(BOX, "touch-none select-none", movable && (dragging ? "cursor-grabbing" : "cursor-grab"))}
         >
           {broken ? (
-            <p className="grid h-full place-items-center px-14 py-6 text-center text-sm text-muted-foreground">この画像は、ブラウザーで表示できません。</p>
+            <p className="grid h-full place-items-center px-14 py-6 text-center text-sm text-muted-foreground">{unreadable}</p>
           ) : (
             <img
               alt={name}
-              src={`data:${image.mime};base64,${image.data}`}
+              src={src}
               draggable={false}
               onLoad={(e) => setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
               onError={() => setBroken(true)}
@@ -255,7 +285,7 @@ function Stage({ file, image, name, nav, position }: { file: FileContent; image:
         </div>
         {nav}
       </div>
-      <Info file={file} natural={broken ? undefined : natural} position={position}>
+      <Info size={size} natural={broken ? undefined : natural} position={position}>
         {view && (
           <span className="ml-auto flex items-center gap-1.5">
             <span className="tabular-nums" title="倍率">{`${Math.round(view.scale * 100)}%`}</span>

@@ -4,6 +4,12 @@ import type { DirEntry } from "@gasho/plugin-sdk";
 /** The images gasho-daemon sends as pictures. It sends an SVG as text, which Gasho shows and edits. */
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico"];
 
+/**
+ * The attached images the Gasho server gives as pictures (GET /media/…, by the types gasho-daemon tells): an ICO it
+ * gives as bytes to save, which no <img> shows, and an SVG as a picture.
+ */
+export const ATTACHED_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg"];
+
 const IMAGE = new RegExp(`\\.(${IMAGE_EXTENSIONS.join("|")})$`, "i");
 
 /** The images in the folder of `path`, in the order of the file list, and where `path` is among them (-1: not there). */
