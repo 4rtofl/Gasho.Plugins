@@ -17,8 +17,7 @@
     "remote-control-shell",
     "session-list-rewind",
     "vscode-dark-2026",
-    "word-meaning",
-    "worktree-status"
+    "word-meaning"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
