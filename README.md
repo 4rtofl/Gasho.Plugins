@@ -77,7 +77,12 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 ## 公開する
 
-プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。GitHub Actions（`.github/workflows/release.yml`）が、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。
+プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。main にマージしただけでは公開しない。そのマージを取り込んだ Gasho.Epic の PR がマージされ、Gasho.Epic の main の submodule `Gasho.Plugins` が指すコミット（gitlink）が進むと、公開する。
+
+GitHub Actions（`.github/workflows/release.yml`）は、main で起動されたとき（`workflow_dispatch`。Gasho の Worker が 15 分ごとに起動する）に、gitlink を読み、そのコミットを checkout して、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。リリースのタグは gitlink のコミットに付け、main には何も push しない。gitlink が読めなければ、失敗にして何も公開しない。
+
+- gitlink は `node scripts/release.ts gitlink` で読む。読み先は環境変数 `GASHO_GITLINK_URL` で変えられる。既定は `https://api.github.com/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`（返る JSON の `.sha`）。`file:` の URL なら、中身が 40 桁の sha か、`{"sha": "..."}` の JSON のファイルを読む。http(s) では、`GH_TOKEN` か `GITHUB_TOKEN` があれば、それを Authorization に付ける
+- 公開は、main の `scripts/release.ts` を、checkout した gitlink のコミットに対して `--root` で走らせる
 
 - `dist/` の中身（プラグインのフォルダーに `LICENSE` があれば、それも）を `<ID>-<版>.tgz` にまとめて、リリース `<ID>-v<版>` に置く。前の版のリリースは残す
 - リリース `catalog` の `catalog.json`（プラグインごとの最新の版とジャンル、ファイルの SHA-256、ジャンルの一覧）を作り直す。新しい `catalog.json` を上げ終えてから、古いものを消す
@@ -86,9 +91,11 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 版を上げずにマージしたものは公開しない。ただし、ジャンル（`genre` や `genres.json`）を変えたときは、`catalog.json` だけを作り直す。公開した版のあとにプラグインのフォルダーのファイル（フォルダー直下の `README.md`・`test/` と、`src/` の `*.test.ts` を除く）が変わっていると、GitHub Actions がそのプラグインの `gasho-plugin.json` に警告を出し、ジョブの Summary に表を出す。公開するときは版を上げる。
 
-公開済みのいちばん新しい版より低い版にすると（revert など）、失敗にして何も公開しない。カタログの版は下がらない。main の先頭より古い commit の run（Re-run など）は、何も公開しない。
+公開済みのいちばん新しい版より低い版にすると（revert など）、失敗にして何も公開しない。カタログの版は下がらない。公開の直前にもう一度 gitlink を読み、checkout したコミットから進んでいれば（待っていた run や Re-run など）、何も公開せずに成功で終わる。次の起動が、進んだ先から公開する。
 
-Pull request と main 以外のブランチでは、`gasho-plugin.json` の確認、型チェック、テスト、ビルドのあと、`node scripts/release.ts --dry-run` で何が公開されるかを出す（何も変えない）。手元でも、ビルドしてから同じコマンドで確かめられる。公開した版と比べるのに、リリースのタグ（`git fetch --tags`）を使う。
+プラグインのいちばん新しい版のタグが、gitlink のコミットの祖先でないコミットに付いているとき（gitlink より新しい main のコミットから公開した版。この決まりに移る前のものなど）は、そのプラグインを gitlink から公開せず、カタログにはその版を残す。
+
+Pull request と main への push（と main 以外での起動）では、`gasho-plugin.json` の確認、型チェック、テスト、ビルドのあと、`node scripts/release.ts --dry-run` で何が公開されるかを出す（何も変えない）。手元でも、ビルドしてから同じコマンドで確かめられる。公開した版と比べるのに、リリースのタグ（`git fetch --tags`）を使う。
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
