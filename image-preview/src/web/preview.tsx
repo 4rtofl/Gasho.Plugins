@@ -1,6 +1,6 @@
 // The view of an image in a session's file panel (a file viewer of Gasho's plugin API 1.18): the image in a box where
 // the wheel and a pinch zoom it and a drag moves it, the arrows to the other images of its folder, and its size. An
-// image attached in a session's conversation (an attachment viewer of the plugin API 1.23) is shown in the same box.
+// image attached in a session's conversation (an attachment viewer of the plugin API 1.25) is shown in the same box.
 import { ChevronLeft, ChevronRight, Maximize } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn, PANEL_BUTTON, type AttachmentViewerProps, type FileViewerProps } from "@gasho/plugin-sdk";

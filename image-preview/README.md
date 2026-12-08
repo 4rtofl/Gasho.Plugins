@@ -4,7 +4,7 @@
 
 会話で添付した画像も、会話のクリップを押すと、Gasho が開くダイアログの中で同じように拡大・縮小して見られる（4rtofl/Gasho.Epic#162）。
 
-プラグインの API 1.23 に対応した Gasho が要る。ファイルのパネルの表示を差し替える拡張点（`fileViewers`、API 1.18、4rtofl/Gasho#282）と、会話の添付を開く拡張点（`attachmentViewers`、API 1.23）を使う。画面の部分だけで、daemon の部分も権限も持たない。
+プラグインの API 1.25 に対応した Gasho が要る。ファイルのパネルの表示を差し替える拡張点（`fileViewers`、API 1.18、4rtofl/Gasho#282）と、会話の添付を開く拡張点（`attachmentViewers`、API 1.25）を使う。画面の部分だけで、daemon の部分も権限も持たない。
 
 ## 決めたこと
 
