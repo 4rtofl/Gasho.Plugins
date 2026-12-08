@@ -10,9 +10,17 @@
 // plugin's folder has changed since that release, the change is not released until the version goes up, and it says so
 // (a warning). A version older than one released already is an error, so that the catalog never goes back.
 //
-// .github/workflows/release.yml runs it on main after `npm run build`, with gh logged in (GH_TOKEN), and with --dry-run
-// on pull requests; a run of a commit that main has moved on from releases nothing. Run it by hand with --dry-run to see
-// what it would do; it then changes nothing.
+// Plugins are released only from the commit that Gasho.Epic's main points at (its submodule Gasho.Plugins, the gitlink),
+// so that a pull request merged into main is released once the pull request of Gasho.Epic that takes it in is merged.
+// `node scripts/release.ts gitlink` prints that commit, read from $GASHO_GITLINK_URL (readGitlink).
+// .github/workflows/release.yml, when started (workflow_dispatch, every 15 minutes by Gasho's Worker), checks out that
+// commit, checks and builds it, and runs this script of main on it with --root, with gh logged in (GH_TOKEN). It reads
+// the gitlink again: once it has moved on from the commit checked out, or when it cannot be read, nothing is released.
+// The releases are tagged at that commit; nothing is pushed to main. Whether a released plugin changed since is told
+// from its tag to that commit; a plugin whose newest release is tagged at a commit that is not one of its ancestors (a
+// release made before this way, from a commit of main that Gasho.Epic does not point at yet) is not released from it,
+// and the catalog keeps that release. On pull requests and pushes to main it runs with --dry-run: it then changes
+// nothing, and only says what it would release. Run it by hand with --dry-run to see what it would do.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -84,6 +92,39 @@ export interface Unreleased {
   version: string;
   /** The files that changed, from the root of the repository. */
   files: string[];
+}
+
+/** Where the gitlink is read from when $GASHO_GITLINK_URL is not set: GitHub's API gives it as the submodule's sha. */
+export const GITLINK_URL = "https://api.github.com/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins";
+const SHA_RE = /^[0-9a-f]{40}$/;
+
+/**
+ * The commit that Gasho.Epic's main points at, read from `url`: http(s) (GitHub's API, the sha of the JSON it gives;
+ * with `token`, sent as its Authorization), or file: (a file holding the sha, or JSON with the sha). Throws when it
+ * cannot be read or is not a commit's sha.
+ */
+export async function readGitlink(url: string, token?: string): Promise<string> {
+  const u = new URL(url);
+  let text: string;
+  if (u.protocol === "file:") text = fs.readFileSync(u, "utf8");
+  else if (u.protocol === "http:" || u.protocol === "https:") {
+    const res = await fetch(u, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "gasho-plugins-release", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    if (!res.ok) throw new Error(`the gitlink: ${url} gave ${res.status} ${res.statusText}`);
+    text = await res.text();
+  } else throw new Error(`the gitlink: ${url} is neither http(s) nor file:`);
+  const trimmed = text.trim();
+  let sha: unknown = trimmed;
+  if (!SHA_RE.test(trimmed)) {
+    try {
+      sha = (JSON.parse(trimmed) as { sha?: unknown } | null)?.sha;
+    } catch {
+      sha = undefined;
+    }
+  }
+  if (typeof sha !== "string" || !SHA_RE.test(sha)) throw new Error(`the gitlink: ${url} gave no commit's sha`);
+  return sha;
 }
 
 export const CATALOG_RELEASE = "catalog";
@@ -303,10 +344,11 @@ export interface ReleaseOptions {
   root: string;
   /** owner/name, given to gh as --repo. */
   repo: string;
-  /** The commit new releases are made at (GITHUB_SHA); without it, GitHub's default branch. */
-  target?: string;
-  /** The branch it releases from (GITHUB_REF_NAME): once it is at another commit than `target`, nothing is released. */
-  branch?: string;
+  /**
+   * The commit Gasho.Epic's main points at now (readGitlink), which a release needs: it releases only when `root` is
+   * checked out at it, and tags the new releases there.
+   */
+  gitlink?: string;
   /** Says what it would release and how the catalog would be, and changes nothing. */
   dry: boolean;
   /** Runs gh with these arguments and gives its stdout; throws when gh fails. */
@@ -320,18 +362,34 @@ export interface ReleaseOptions {
  * cannot be released.
  */
 export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings: Problem[] } {
-  const { root, repo, target, branch, dry, log } = o;
+  const { root, repo, gitlink, dry, log } = o;
+  const git = (args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   // gh api takes the repository in its path.
   const gh = (args: string[]) => o.gh(args[0] === "api" ? args : [...args, "--repo", repo]);
   const releases = (JSON.parse(gh(["api", `repos/${repo}/releases?per_page=100`, "--paginate", "--slurp"])) as ApiRelease[][]).flat();
-  if (!dry && target && branch) {
-    // A run started again, or one that waited for another: the run of the newer commit releases what this one would.
-    const head = gh(["api", `repos/${repo}/commits/${branch}`, "--jq", ".sha"]).trim();
-    if (head !== target) {
-      log(`${branch} is at ${head} now, not ${target}: nothing is released from this older commit`);
+  if (!dry) {
+    if (!gitlink) throw new Error("nothing is released without the commit Gasho.Epic's main points at (the gitlink)");
+    // A run started again, or one that waited for another: the next run releases from the commit it points at now.
+    const head = git(["rev-parse", "HEAD"]).trim();
+    if (head !== gitlink) {
+      log(`Gasho.Epic's main points at ${gitlink} now, not ${head}: nothing is released from ${head}`);
       return { unreleased: [], warnings: [] };
     }
   }
+  /** Whether git has the tag, and it is not at HEAD or one of its ancestors. */
+  const tagAfterHead = (tag: string) => {
+    try {
+      git(["rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`]);
+    } catch {
+      return false;
+    }
+    try {
+      git(["merge-base", "--is-ancestor", `refs/tags/${tag}`, "HEAD"]);
+      return false;
+    } catch {
+      return true;
+    }
+  };
   // A draft is what a run that stopped halfway leaves: it has no tag, and no one can download its file.
   const published = releases.filter((r) => !r.draft);
   const has = (r: ApiRelease | undefined, file: string) => r?.assets.some((a) => a.name === file) ?? false;
@@ -361,9 +419,32 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
     const warnings: Problem[] = [];
     const entries: CatalogEntry[] = [];
     const made: { m: CheckedManifest; out: string; size: number }[] = [];
+    /** The manifest in the released file of `m`'s version, and its catalog entry with `m`'s genre; undefined on a problem. */
+    const releasedFile = (m: CheckedManifest) => {
+      const dir = path.join(tmp, "released", m.id, m.version);
+      fs.mkdirSync(dir, { recursive: true });
+      gh(["release", "download", releaseOf(m), "--pattern", fileOf(m), "--dir", dir]);
+      const data = fs.readFileSync(path.join(dir, fileOf(m)));
+      const files = path.join(dir, "files");
+      fs.mkdirSync(files);
+      execFileSync("tar", ["-xzf", path.join(dir, fileOf(m)), "-C", files]);
+      const released = JSON.parse(fs.readFileSync(path.join(files, "gasho-plugin.json"), "utf8")) as Manifest;
+      if (released.id !== m.id || released.version !== m.version) {
+        problems.push(`${releaseOf(m)}: ${fileOf(m)} holds ${released.id} ${released.version}`);
+        return undefined;
+      }
+      return { released, entry: entryOf({ ...released, genre: m.genre }, { sha256: sha256(data), size: data.length }) };
+    };
     for (const { folder, manifest: m } of readPlugins(root)) {
       const versions = versionsOf(m.id);
       const newest = versions.sort(compareVersions).at(-1);
+      if (!dry && newest !== undefined && tagAfterHead(releaseOf({ ...m, version: newest }))) {
+        // Released from a commit after this one: this commit has nothing to give it, and the catalog keeps that release.
+        const got = releasedFile({ ...m, version: newest });
+        if (got) entries.push(got.entry);
+        log(`${m.id} ${m.version}: ${releaseOf({ ...m, version: newest })} is tagged at a commit after ${gitlink}: not released from it`);
+        continue;
+      }
       if (newest !== undefined && compareVersions(m.version, newest) < 0) {
         const file = `${folder}/gasho-plugin.json`;
         // A dry run of a commit behind the releases (a run started again, a branch behind main) fails only when the commit
@@ -377,19 +458,10 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
         continue;
       }
       if (versions.includes(m.version)) {
-        const dir = path.join(tmp, "released", m.id);
-        fs.mkdirSync(dir, { recursive: true });
-        gh(["release", "download", releaseOf(m), "--pattern", fileOf(m), "--dir", dir]);
-        const data = fs.readFileSync(path.join(dir, fileOf(m)));
-        const files = path.join(dir, "files");
-        fs.mkdirSync(files);
-        execFileSync("tar", ["-xzf", path.join(dir, fileOf(m)), "-C", files]);
-        const released = JSON.parse(fs.readFileSync(path.join(files, "gasho-plugin.json"), "utf8")) as Manifest;
-        if (released.id !== m.id || released.version !== m.version) {
-          problems.push(`${releaseOf(m)}: ${fileOf(m)} holds ${released.id} ${released.version}`);
-          continue;
-        }
-        entries.push(entryOf({ ...released, genre: m.genre }, { sha256: sha256(data), size: data.length }));
+        const got = releasedFile(m);
+        if (!got) continue;
+        const { released, entry } = got;
+        entries.push(entry);
         const changed = changesSince(root, folder, releaseOf(m), released, m);
         if (changed === undefined) log(`${m.id} ${m.version}: released before; git has no tag ${releaseOf(m)} to tell what changed since (git fetch --tags)`);
         else if (changed.length > 0) {
@@ -442,7 +514,7 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
           "--title", `${m.name} ${m.version}`,
           "--notes", m.description ?? m.name,
           "--latest=false",
-          ...(target ? ["--target", target] : []),
+          ...(gitlink ? ["--target", gitlink] : []),
         ]);
       }
       log(`${m.id} ${m.version}: released as ${releaseOf(m)}`);
@@ -462,9 +534,9 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
       gh([
         "release", "create", CATALOG_RELEASE,
         "--title", "カタログ",
-        "--notes", "Gasho のプラグインの画面が読む、プラグインの一覧（catalog.json）。main に push すると、GitHub Actions が作り直す。",
+        "--notes", "Gasho のプラグインの画面が読む、プラグインの一覧（catalog.json）。Gasho.Epic の main が指すコミットから、GitHub Actions が作り直す。",
         "--latest=false",
-        ...(target ? ["--target", target] : []),
+        ...(gitlink ? ["--target", gitlink] : []),
       ]);
     }
     // Gasho servers read catalog.json at any time: the old one goes only once the new one is uploaded.
@@ -488,20 +560,28 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
 
 if (import.meta.main) {
   const actions = process.env.GITHUB_ACTIONS === "true";
-  const dry = process.argv.includes("--dry-run");
+  const argv = process.argv.slice(2);
+  const dry = argv.includes("--dry-run");
+  // The plugins to release: by default this repository; release.yml runs the script of main on the commit checked out.
+  const rootAt = argv.indexOf("--root");
+  const root = path.resolve(rootAt >= 0 ? (argv[rootAt + 1] ?? ".") : path.join(import.meta.dirname, ".."));
+  const gitlink = () => readGitlink(process.env.GASHO_GITLINK_URL || GITLINK_URL, process.env.GH_TOKEN || process.env.GITHUB_TOKEN || undefined);
   try {
-    const { unreleased, warnings } = release({
-      root: path.resolve(import.meta.dirname, ".."),
-      repo: process.env.GITHUB_REPOSITORY ?? "4rtofl/GashoPlugins",
-      target: process.env.GITHUB_SHA,
-      branch: process.env.GITHUB_REF_NAME,
-      dry,
-      // The list of releases grows by about 4 KB a release, past execFileSync's 1 MiB at about 270 releases.
-      gh: (args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 256 * 1024 * 1024 }),
-      log: (line) => console.log(line),
-    });
-    for (const w of [...warnings, ...unreleased.map(unreleasedWarning)]) console.log(actions ? annotation("warning", w) : `warning: ${w.file}: ${w.message}`);
-    if (unreleased.length > 0 && process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, unreleasedSummary(unreleased));
+    if (argv[0] === "gitlink") console.log(await gitlink());
+    else {
+      const { unreleased, warnings } = release({
+        root,
+        repo: process.env.GITHUB_REPOSITORY ?? "4rtofl/Gasho.Plugins",
+        // Read again just before releasing: a run that waited for another may be of a commit it has moved on from.
+        gitlink: dry ? undefined : await gitlink(),
+        dry,
+        // The list of releases grows by about 4 KB a release, past execFileSync's 1 MiB at about 270 releases.
+        gh: (args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 256 * 1024 * 1024 }),
+        log: (line) => console.log(line),
+      });
+      for (const w of [...warnings, ...unreleased.map(unreleasedWarning)]) console.log(actions ? annotation("warning", w) : `warning: ${w.file}: ${w.message}`);
+      if (unreleased.length > 0 && process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, unreleasedSummary(unreleased));
+    }
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exitCode = 1;
