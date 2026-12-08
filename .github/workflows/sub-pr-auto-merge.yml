@@ -1,0 +1,25 @@
+# sub-issue を閉じる PR の自動マージ（4rtofl/Gasho.Epic#180）。中身と対象の決まりは、4rtofl/Gasho.Epic の
+# .github/workflows/sub-pr-auto-merge.yml と scripts/sub-pr/ にある。
+#
+# secret：TRIAGE_APP_PRIVATE_KEY（Gasho Triage の秘密鍵）。リポジトリの設定で「Allow auto-merge」を有効にしておく。
+name: Sub PR auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 見直す PR の番号
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    uses: 4rtofl/Gasho.Epic/.github/workflows/sub-pr-auto-merge.yml@main
+    permissions:
+      contents: read
+    secrets:
+      app-private-key: ${{ secrets.TRIAGE_APP_PRIVATE_KEY }}
