@@ -6,6 +6,7 @@ import { answerCalls, callsOf, machine, NOW, respond, scene, sdk, session, set }
 import { agentsOf, chatSession, chatTitle, defaultChoice, fitChoice, listChats } from "../src/web/chats.ts";
 import plugin from "../src/web/index.tsx";
 import { ChatPage } from "../src/web/page.tsx";
+import { FRESH_MS, freshFor } from "../src/web/start.ts";
 import type { ChatWithDir } from "../src/types.ts";
 
 const ID1 = "0b8e7c1a-1111-4222-8333-944445555661";
@@ -145,14 +146,100 @@ describe("ChatPage", () => {
     await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "launched" }]));
   });
 
-  it("says a chat whose session Gasho no longer lists cannot go on, and offers a new one", async () => {
+  it("opens again, as a chat, the conversation of a chat whose session Gasho no longer lists, and keeps the new session", async () => {
     set({ machines: [chatMachine()] });
     respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    answerCalls({ attach: { ok: true, data: chat({ sessionId: "resumed" }) } });
+    const { rerender } = render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(screen.getByText("会話を続きから開いています…")).toBeTruthy();
+    await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "resumed" }]));
+    expect(sdk.resumeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "gone" });
+    expect(sdk.reload).toHaveBeenCalledWith("list");
+
+    // The list keeps the new session before Gasho lists it: it is waited for, not opened again.
+    act(() => respond({ list: { data: { chats: [chat({ sessionId: "resumed" })] } } }));
+    rerender(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(screen.getByText("セッションを待っています…")).toBeTruthy();
+    act(() => set({ machines: [chatMachine({ sessions: [session({ sessionId: "resumed", profile: "chat", managed: true })] })] }));
+    rerender(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(sdk.transcript).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "resumed" }));
+    expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "resumed" }));
+    expect(sdk.resumeSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows what did not happen as asked when the conversation was opened again", async () => {
+    set({ machines: [chatMachine()] });
+    respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    sdk.resumeSession.mockReturnValueOnce({ ok: true, sessionId: "resumed", warning: "モデルを切り替えられませんでした" });
     render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
-    expect(screen.getByText(/続きから会話することはできません/)).toBeTruthy();
-    expect(sdk.transcript).not.toHaveBeenCalled();
+    expect(await screen.findByText("モデルを切り替えられませんでした")).toBeTruthy();
+  });
+
+  it("says why the conversation could not be opened again, and tries again on 「もう一度開く」 or offers a new chat", async () => {
+    set({ machines: [chatMachine()] });
+    respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    sdk.resumeSession.mockReturnValueOnce({ ok: false, error: "会話の記録がありません" });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(await screen.findByText("会話の記録がありません")).toBeTruthy();
+    expect(screen.getByText("このチャットの会話を、続きから開けませんでした。")).toBeTruthy();
+    expect(callsOf("attach")).toEqual([]);
+    expect(sdk.resumeSession).toHaveBeenCalledTimes(1);
+
     await userEvent.click(screen.getByRole("button", { name: "新しいチャットを始める" }));
     expect(sdk.nav.openPage).toHaveBeenCalledWith("chat", { new: "1" });
+    await userEvent.click(screen.getByRole("button", { name: "もう一度開く" }));
+    await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "resumed" }]));
+    expect(sdk.resumeSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for the session of a chat just started rather than opening its conversation again", async () => {
+    set({ machines: [chatMachine()] });
+    respond({ list: { data: { chats: [] } } });
+    answerCalls({ create: { ok: true, data: chat() }, attach: { ok: true, data: chat({ sessionId: "launched" }) } });
+    const { rerender } = render(<ChatPage params={{ new: "1" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "チャットを始める" }));
+    await waitFor(() => expect(sdk.nav.openPage).toHaveBeenCalledWith("chat", { machine: "m1", chat: ID1 }));
+
+    act(() => respond({ list: { data: { chats: [chat({ sessionId: "launched" })] } } }));
+    rerender(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(screen.getByText("セッションを待っています…")).toBeTruthy();
+    expect(sdk.resumeSession).not.toHaveBeenCalled();
+  });
+
+  it("waits for a session started or opened again for a while only", () => {
+    expect(freshFor(undefined, NOW)).toBe(0);
+    expect(freshFor(NOW - 1_000, NOW)).toBe(FRESH_MS - 1_000);
+    expect(freshFor(NOW - FRESH_MS - 1, NOW)).toBe(0);
+  });
+
+  it("does not open again the conversation of a chat whose working server is offline", () => {
+    set({ machines: [chatMachine({ connected: false })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(sdk.resumeSession).not.toHaveBeenCalled();
+  });
+
+  it("says why a hibernated chat could not be brought back, and asks again on 「もう一度再開」", async () => {
+    const s = session({ sessionId: "s1", profile: "chat", managed: true, hibernation: "hibernated", resumeError: "claude が見つかりません" });
+    set({ machines: [chatMachine({ sessions: [s] })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "s1" })] } } });
+    sdk.wakeSession.mockReturnValueOnce({ ok: false, error: "オフライン" });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    const bar = screen.getByRole("group", { name: "セッションの再開" });
+    expect(bar.textContent).toContain("claude が見つかりません");
+    await userEvent.click(within(bar).getByRole("button", { name: "もう一度再開" }));
+    expect(await within(bar).findByText(/もう一度再開できませんでした：オフライン/)).toBeTruthy();
+    await userEvent.click(within(bar).getByRole("button", { name: "もう一度再開" }));
+    expect(sdk.wakeSession).toHaveBeenCalledTimes(2);
+    expect(sdk.wakeSession).toHaveBeenLastCalledWith({ machine: "m1", sessionId: "s1" });
+    expect(sdk.transcript).toHaveBeenLastCalledWith(expect.objectContaining({ sessionId: "s1" }));
+  });
+
+  it("shows no 「もう一度再開」 while a hibernated chat is only asleep", () => {
+    set({ machines: [chatMachine({ sessions: [session({ sessionId: "s1", hibernation: "hibernated" })] })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "s1" })] } } });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(screen.queryByRole("button", { name: "もう一度再開" })).toBeNull();
   });
 
   it("keeps the id a chat's session went on with", async () => {

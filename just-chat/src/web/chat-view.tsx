@@ -1,7 +1,8 @@
 // A chat open on the Chat page: its name (which can be changed), its working server and agent, and its conversation
 // with a chat box (the SDK's Transcript and MessageInput). Its session's process is stopped by gasho-daemon when nobody
-// uses it for a while (hibernation), and a message sent to it brings it back (`claude --resume`, Codex's thread/resume).
-// A chat whose session Gasho no longer lists cannot go on: the SDK gives plugins no session.resume (README).
+// uses it for a while (hibernation), and a message sent to it brings it back (`claude --resume`, Codex's thread/resume);
+// when that fails, 「もう一度再開」 asks again (useWakeSession). A chat whose session Gasho no longer lists (Claude Code
+// ended and gasho-daemon forgot it) is opened again when it is opened (useResumeSession), as a chat.
 import {
   MessageInput,
   Transcript,
@@ -9,13 +10,15 @@ import {
   useNavigation,
   usePluginState,
   useRemoveSession,
+  useWakeSession,
+  type SessionInfo,
 } from "@gasho/plugin-sdk";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatWithDir } from "../types.ts";
 import { AGENT_NAMES, chatTitle, type ListedChat } from "./chats.ts";
 import { START_ERRORS } from "./new-chat.tsx";
-import { useLaunchChat } from "./start.ts";
+import { freshFor, useFreshSessions, useLaunchChat, useResumeChat } from "./start.ts";
 import { BUTTON, DANGER, INPUT, PRIMARY } from "./ui.ts";
 
 const when = (ms: number) =>
@@ -30,9 +33,39 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
   const [startErrors, setStartErrors] = usePluginState<Record<string, string>>(START_ERRORS, {});
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState<"rename" | "remove" | "start">();
+  const [busy, setBusy] = useState<"rename" | "remove" | "start" | "resume">();
   const [error, setError] = useState<string>();
   const title = chatTitle(chat, session);
+
+  // A session Gasho lists no more: its conversation is opened again, once by itself when the chat is opened (again on
+  // 「もう一度開く」 after it failed). One this page just started or opened again is waited for a while instead (FRESH).
+  const resumeChat = useResumeChat();
+  const [fresh] = useFreshSessions();
+  const [resumeError, setResumeError] = useState<string>();
+  const [warning, setWarning] = useState<string>();
+  const tried = useRef<string>(undefined);
+  const gone = machine.connected && !session && chat.sessionId ? chat.sessionId : undefined;
+  const waitFor = freshFor(gone ? fresh[gone] : undefined, Date.now());
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!waitFor) return;
+    const t = setTimeout(() => tick((n) => n + 1), waitFor);
+    return () => clearTimeout(t);
+  }, [gone, waitFor > 0]);
+  const resume = async (sessionId: string) => {
+    tried.current = sessionId;
+    setBusy("resume");
+    setResumeError(undefined);
+    const r = await resumeChat(machine.id, { ...chat, sessionId });
+    setBusy(undefined);
+    if (!r.ok) return setResumeError(r.error);
+    if (r.warning) setWarning(r.warning);
+    reload();
+  };
+  useEffect(() => {
+    if (!gone || waitFor > 0 || busy !== undefined || tried.current === gone) return;
+    void resume(gone);
+  }, [gone, waitFor > 0, busy]);
 
   // The session went on under another id (/clear and the like): the list keeps the one it has now.
   const keeping = useRef<string>(undefined);
@@ -141,6 +174,8 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
           {error}
         </p>
       )}
+      {warning && <p className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground">{warning}</p>}
+      {session && machine.connected && <WakeBar machine={machine.id} session={session} />}
       <div className="min-h-0 flex-1">
         {!machine.connected ? (
           <Notice>{machine.name} はオフラインです。つながると、続きから会話できます。</Notice>
@@ -158,16 +193,51 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
               {busy === "start" ? "起動しています…" : "起動する"}
             </button>
           </Notice>
-        ) : (
+        ) : resumeError && busy !== "resume" ? (
           <Notice>
-            <p>このチャットのセッションは、Gasho にもうありません（終了したか、削除されました）。続きから会話することはできません。</p>
-            <p className="mt-1">会話の記録は working server に残っています。</p>
-            <button type="button" className={`${PRIMARY} mt-3`} onClick={() => nav.openPage("chat", { new: "1" })}>
-              新しいチャットを始める
-            </button>
+            <p>このチャットの会話を、続きから開けませんでした。</p>
+            <p role="alert" className="mt-1 text-red-400">
+              {resumeError}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className={PRIMARY} onClick={() => gone && void resume(gone)} disabled={busy !== undefined}>
+                もう一度開く
+              </button>
+              <button type="button" className={BUTTON} onClick={() => nav.openPage("chat", { new: "1" })}>
+                新しいチャットを始める
+              </button>
+            </div>
           </Notice>
+        ) : (
+          <Notice>{waitFor > 0 && busy !== "resume" ? "セッションを待っています…" : "会話を続きから開いています…"}</Notice>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A hibernated session that could not be brought back: why, and 「もう一度再開」 (useWakeSession). */
+function WakeBar({ machine, session }: { machine: string; session: SessionInfo }) {
+  const wake = useWakeSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  if (session.hibernation !== "hibernated" || !session.resumeError) return null;
+  const again = async () => {
+    setBusy(true);
+    setError(undefined);
+    const r = await wake({ machine, sessionId: session.sessionId });
+    setBusy(false);
+    if (!r.ok) setError(r.error);
+  };
+  return (
+    <div role="group" aria-label="セッションの再開" className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs">
+      <p className="min-w-0 flex-1 text-red-400">
+        セッションを再開できませんでした：{session.resumeError}
+        {error && `（もう一度再開できませんでした：${error}）`}
+      </p>
+      <button type="button" className={BUTTON} onClick={() => void again()} disabled={busy}>
+        {busy ? "再開しています…" : "もう一度再開"}
+      </button>
     </div>
   );
 }

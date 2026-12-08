@@ -1,6 +1,6 @@
 # Just Chat
 
-どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う（4rtofl/Gasho.Epic#176）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.23 に対応した Gasho（SDK の `Transcript`・`MessageInput`、`useLaunchSession` の `profile`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
+どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う（4rtofl/Gasho.Epic#176）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.24 に対応した Gasho（SDK の `Transcript`・`MessageInput`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
 
 ```
 ┌ Chat ──────────── [新しいチャット] ┬──────────────────────────────────────────────┐
@@ -40,12 +40,23 @@
 - セッションがあれば、会話を SDK の `Transcript` で、その下に入力欄を `MessageInput` で出す。会話の中身はプラグインが持たず、セッションの transcript を正とする
 - working server がオフラインなら、つながれば続けられることを出す
 - セッションを起動していないチャット（起動に失敗したもの）は、上の「起動する」を出す
+- Gasho がもうセッションを一覧に出していないチャットは、下の「記録の消えたチャット」のとおり、続きから開き直す
 
 ### 止まったチャットと再開
 
 - 使っていないチャットのプロセスは、gasho-daemon の休止（hibernate）が止める。ふつうのセッションと同じく、既定では 90 分使われなければ止める（gasho-daemon の `GASHO_HIBERNATE_AFTER_MINUTES`）。プラグインは自分では止めない
 - 休止中のチャットは、一覧に残り、会話も読める。`MessageInput` で送ると、gasho-daemon がプロセスを起こして（Claude Code は `--resume`、Codex は thread の再開）から送る。起こしているあいだと、起こせなかった理由は `MessageInput` が出す。チャットの印とツールの制限は、起こしたあとも残る（gasho-daemon）
-- **制限**：Gasho がもうセッションを一覧に出していないチャット（Claude Code が終わって記録が消えた、Gasho の画面で削除された、など）は、続きから会話できない。そう出して、「新しいチャットを始める」を出す。一覧の項目は消さない（利用者が削除できる）。会話の記録は working server に残る。gasho-daemon はそうした会話を `session.resume` でチャットとして開き直せるが、プラグインの SDK にそれを呼ぶ口がまだ無い。SDK に `session.resume` の口が入ったら、そこから続きを開けるようにする
+- 起こせなかったチャット（`SessionInfo.resumeError`）は、会話の上に理由と「もう一度再開」を出す。「もう一度再開」は `useWakeSession`（`session.wake`）で起こし直す。失敗したら、その理由も添える
+
+### 記録の消えたチャット
+
+Gasho がもうセッションを一覧に出していないチャット（Claude Code が終わって gasho-daemon の記録から消えた、Gasho の画面で削除された、など）は、開いたときに `useResumeSession`（`session.resume`）で、一覧に覚えたセッションの会話を、新しいセッションとして続きから開き直す。
+
+- 開いているあいだは「会話を続きから開いています…」を出す。開き直せたら、`attach` で新しいセッションの ID を一覧に覚え、その会話と入力欄を出す。gasho-daemon はチャットのフォルダーを覚えているので、開き直したセッションも、チャットの印とツールの制限を保つ（4rtofl/Gasho.Daemon#142）。思ったとおりにいかなかったこと（`warning`）があれば、会話の上に出す
+- 自分から開き直すのは、チャットを開いたときの 1 回だけ。開き直せなかったら、理由と「もう一度開く」「新しいチャットを始める」を出す。一覧の項目は消さない（利用者が削除できる）。会話の記録が working server に無いときなど、開き直せないチャットもある
+- この画面が起動した、または開き直したばかりのセッションは、Gasho の一覧に出るまで少し遅れることがある。30 秒のあいだは、記録の消えたものとみなさず、「セッションを待っています…」を出して待つ
+- working server がオフラインのあいだは、開き直さない
+- `session.resume` を知らない古い gasho-daemon では、gasho-hub が断り、その理由を出す
 
 ## 名前の変更と削除
 
@@ -97,7 +108,7 @@
 
 ## 権限
 
-- `session.launch`：チャットのセッションを起動する
+- `session.launch`：チャットのセッションを起動する。記録の消えたチャットを開き直し（`useResumeSession`）、起こせなかったチャットを起こし直す（`useWakeSession`）
 - `session.input`：`MessageInput` で発言を送る
 - `session.remove`：チャットを削除するときに、そのセッションを終了する
 
