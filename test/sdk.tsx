@@ -14,6 +14,9 @@ import type {
   MessageInputProps,
   Navigation,
   RemoveSessionResult,
+  ResumeSessionResult,
+  SessionTarget,
+  WakeSessionResult,
   RemoveWorktreeInput,
   RemoveWorktreeResult,
   RequestOptions,
@@ -99,6 +102,8 @@ export const sdk = {
   sendInput: vi.fn((_input: SendInput): CallResult<SendInputResult> => ({ ok: true, data: { queued: false } })),
   launchSession: vi.fn((_input: LaunchSessionInput): LaunchResult => ({ ok: true, sessionId: "launched" })),
   removeSession: vi.fn((_input: { machine: string; sessionId: string }): RemoveSessionResult => ({ ok: true })),
+  resumeSession: vi.fn((_input: SessionTarget): ResumeSessionResult => ({ ok: true, sessionId: "resumed" })),
+  wakeSession: vi.fn((_input: SessionTarget): WakeSessionResult => ({ ok: true })),
   removeWorktree: vi.fn((_input: RemoveWorktreeInput): RemoveWorktreeResult => ({ ok: true, sessions: [] })),
   removeWorktreeProblem: vi.fn((_machine: MachineInfo, _worktree: { path: string; repo?: string }): string | undefined => undefined),
   /** Terminal, at each draw: the props it was drawn with. */
@@ -143,7 +148,7 @@ export const lastRequest = (method: string): (RequestTarget & { options?: Reques
 /** After each test (test/setup.ts). */
 export function reset(): void {
   Object.assign(scene, blank());
-  const mocks = [sdk.request, sdk.reload, sdk.call, sdk.setSetting, sdk.setShared, sdk.sendInput, sdk.launchSession, sdk.removeSession, sdk.removeWorktree, sdk.removeWorktreeProblem, sdk.terminal, sdk.transcript, sdk.messageInput, sdk.endTerminal, ...Object.values(sdk.nav)];
+  const mocks = [sdk.request, sdk.reload, sdk.call, sdk.setSetting, sdk.setShared, sdk.sendInput, sdk.launchSession, sdk.removeSession, sdk.resumeSession, sdk.wakeSession, sdk.removeWorktree, sdk.removeWorktreeProblem, sdk.terminal, sdk.transcript, sdk.messageInput, sdk.endTerminal, ...Object.values(sdk.nav)];
   for (const m of mocks) m.mockReset();
   version = 0;
 }
@@ -269,6 +274,8 @@ export const useSharedState: GashoSdk["useSharedState"] = <T,>(key: string, init
 export const useSendInput: GashoSdk["useSendInput"] = () => async (input) => sdk.sendInput(input);
 export const useLaunchSession: GashoSdk["useLaunchSession"] = () => async (input) => sdk.launchSession(input);
 export const useRemoveSession: GashoSdk["useRemoveSession"] = () => async (input) => sdk.removeSession(input);
+export const useResumeSession: GashoSdk["useResumeSession"] = () => async (input) => sdk.resumeSession(input);
+export const useWakeSession: GashoSdk["useWakeSession"] = () => async (input) => sdk.wakeSession(input);
 export const useRemoveWorktree: GashoSdk["useRemoveWorktree"] = () => async (input) => sdk.removeWorktree(input);
 export const useTerminalEnd: GashoSdk["useTerminalEnd"] = () => async (target) => (await sdk.endTerminal(target)) ?? { ok: true, data: undefined };
 
