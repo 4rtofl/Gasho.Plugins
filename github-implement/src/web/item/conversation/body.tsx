@@ -1,7 +1,8 @@
-// The body, at the top of the conversation, with a button that edits it (an Undo Toast can put the old text back) and its
-// reactions.
+// The body, at the top of the conversation, with a button that edits it (an Undo Toast can put the old text back), its
+// task lists' checkboxes, which save it with the item pressed changed, and its reactions.
 import { FileText, Pencil } from "lucide-react";
-import { cn, RelativeTime } from "@gasho/plugin-sdk";
+import { useEffect, useState } from "react";
+import { cn, RelativeTime, type TaskToggle } from "@gasho/plugin-sdk";
 import { bodyEditParams } from "../../../edit-was.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -33,6 +34,28 @@ function useBody(): ConversationEntry[] {
     });
     // A body changed while it was being saved stays in the box, to be saved again over the one just saved.
     if (ok) setEdit((e) => (!e || e.draft === sent ? undefined : { ...e, from: sent, over: base }));
+  };
+  // The body a press of a checkbox saved, shown over the one it replaced until the item read after the save shows
+  // another. No checkbox can be pressed meanwhile, nor while a change runs: each press is saved over the body shown.
+  const [pressed, setPressed] = useState<{ text: string; over: string }>();
+  useEffect(() => {
+    if (pressed && pressed.over !== item.body) setPressed(undefined);
+  }, [item.body]);
+  const shown = pressed?.over === item.body ? pressed.text : item.body;
+  const toggle = async ({ index, checked, text }: TaskToggle) => {
+    const base = item.body;
+    setPressed({ text, over: base });
+    const what = `#${where.number} の本文の ${index + 1} 番目の項目`;
+    const ok = await run({
+      id: "body-task",
+      op: "edit",
+      // GitHub's body is the one shown: when it changed since it was read, the daemon part saves nothing and says so.
+      params: bodyEditParams(text, base),
+      summary: checked ? `${what}にチェックを入れる` : `${what}のチェックを外す`,
+      done: checked ? "チェックを入れました" : "チェックを外しました",
+      undo: { op: "edit", params: bodyEditParams(base, text), summary: `${what}のチェックを戻す` },
+    });
+    if (!ok) setPressed(undefined);
   };
   return [
     {
@@ -85,7 +108,11 @@ function useBody(): ConversationEntry[] {
           </div>
         ) : (
           <>
-            {item.body.trim() ? <BodyMarkdown text={item.body} /> : <p className="text-sm text-muted-foreground">説明はありません。</p>}
+            {shown.trim() ? (
+              <BodyMarkdown text={shown} {...(busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
+            ) : (
+              <p className="text-sm text-muted-foreground">説明はありません。</p>
+            )}
             {meta && <Reactions subject={meta.id} reactions={meta.reactions} of="本文" />}
           </>
         ),

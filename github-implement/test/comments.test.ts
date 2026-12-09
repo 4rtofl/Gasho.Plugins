@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { test } from "node:test";
-import type { DaemonContext } from "@gasho/plugin-sdk/daemon";
+import type { DaemonContext, GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
+import { textHash } from "../src/edit-was.ts";
 import type { Ctx } from "../src/daemon/core.ts";
 import { COMMENTS_MAX } from "../src/daemon/detail/comments.ts";
-import commentEdit from "../src/daemon/ops/comment-edit.ts";
+import commentEdit, { commentBodyArgs } from "../src/daemon/ops/comment-edit.ts";
 import comment from "../src/daemon/ops/comment.ts";
 import { parseComments, readComments } from "../src/daemon/ops/comments.ts";
 
@@ -139,4 +140,37 @@ test("a long comment reaches gh in a file of its own, which goes after: Linux ta
     const file = (s.args.find((a) => a.startsWith("--body-file=")) ?? s.args.find((a) => a.startsWith("body=@")) ?? "").replace(/^--body-file=|^body=@/, "");
     await assert.rejects(fs.stat(file));
   }
+});
+
+test("a change of a comment that started from another text than GitHub's now is refused before anything is written", async () => {
+  let now: string | null = "- [ ] 前\r\n- [x] 後";
+  const reads: string[][] = [];
+  const writes: string[][] = [];
+  const ctx = {
+    github: {
+      read: async (args: string[], options?: GitHubReadOptions) => {
+        reads.push(args);
+        if (args[0] === "api") {
+          assert.equal(options?.maxAgeSeconds, 0);
+          return { stdout: JSON.stringify({ data: { node: now === null ? null : { body: now } } }), stderr: "" };
+        }
+        return { stdout: JSON.stringify({ number: 3, url: "https://github.com/o/r/issues/3", state: "OPEN", title: "t", body: "" }), stderr: "" };
+      },
+      write: async (args: string[]) => (writes.push(args), { stdout: "", stderr: "" }),
+    },
+    log: () => undefined,
+  } as unknown as DaemonContext;
+  const change = { repo: "o/r", kind: "issues", number: 3, id: "IC_1", body: "- [x] 前\r\n- [x] 後" };
+  await commentEdit.run({ ...change, was: { bodyHash: textHash("- [ ] 前\r\n- [x] 後") } }, ctx);
+  assert.deepEqual(reads, [commentBodyArgs("IC_1")]);
+  assert.equal(writes.length, 1);
+
+  // Edited elsewhere since: nothing is written, and the item is read anew, so that the screen's read after shows it.
+  now = "- [ ] 前\r\n- [x] 後\r\n- [ ] 足した";
+  await assert.rejects(commentEdit.run({ ...change, was: { bodyHash: textHash("- [ ] 前\r\n- [x] 後") } }, ctx), /画面に読み込んだあとに、GitHub でコメントが変わりました/);
+  assert.equal(writes.length, 1);
+  assert.deepEqual(reads.at(-1)?.slice(0, 3), ["issue", "view", "3"]);
+  now = null;
+  await assert.rejects(commentEdit.run({ ...change, was: { bodyHash: textHash("- [ ] 前\r\n- [x] 後") } }, ctx), /コメントが見つかりませんでした/);
+  assert.equal(writes.length, 1);
 });

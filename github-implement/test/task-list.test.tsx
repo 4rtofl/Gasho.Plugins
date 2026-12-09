@@ -1,0 +1,71 @@
+// Pressing the checkboxes of task lists in the conversation: the body and gh's own comments are saved with the item
+// pressed changed, over the text shown only, and an Undo Toast puts the text before back.
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { answerCalls } from "../../test/sdk.tsx";
+import type { ConversationMeta } from "../src/daemon/ops/comments.ts";
+import { textHash } from "../src/edit-was.ts";
+import type { GitHubComment } from "../src/types.ts";
+import Conversation from "../src/web/item/tabs/conversation.tsx";
+import { detail, reads, renderItem, writes } from "./render.tsx";
+
+const BODY = "やること\r\n\r\n- [ ] テストを足す\r\n- [x] 直す";
+
+const comment = (n: number, author: string, body: string): GitHubComment => ({ author, createdAt: `2026-11-18T1${n}:00:00Z`, body, url: `https://github.com/4rtofl/app/issues/12#issuecomment-${n}` });
+
+const meta = (editable: number[], bots: number[] = []): { comments: { data: ConversationMeta } } => ({
+  comments: {
+    data: {
+      id: "I_1",
+      reactions: [],
+      reviews: [],
+      comments: [1, 2, 3].map((n) => ({ url: comment(n, "", "").url!, id: `IC_${n}`, bot: bots.includes(n), editable: editable.includes(n), deletable: editable.includes(n), reactions: [] })),
+    },
+  },
+});
+
+const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+
+describe("the body's task list", () => {
+  it("saves the body with the item pressed changed, over the body shown, and the toast's Undo puts it back", async () => {
+    reads(meta([]));
+    renderItem(detail({ body: BODY }), <Conversation.View />);
+    await userEvent.click(box("テストを足す"));
+    const pressed = BODY.replace("- [ ] テストを足す", "- [x] テストを足す");
+    expect(writes()).toEqual([expect.objectContaining({ op: "edit", body: pressed, was: { bodyHash: textHash(BODY) } })]);
+    // Shown as saved until the item is read again; no other press meanwhile, which would be saved over the old body.
+    expect(box("テストを足す").checked).toBe(true);
+    expect(box("直す").disabled).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "元に戻す" }));
+    expect(writes()[1]).toEqual(expect.objectContaining({ op: "edit", body: BODY, was: { bodyHash: textHash(pressed) } }));
+  });
+
+  it("says so when GitHub's body changed since it was read, and shows the body as it was", async () => {
+    reads(meta([]));
+    answerCalls({ write: { ok: false, error: "画面に読み込んだあとに、GitHub で本文が変わりました。保存していません。読み直した本文を確かめてください。" } });
+    renderItem(detail({ body: BODY }), <Conversation.View />);
+    await userEvent.click(box("直す"));
+    expect(writes()).toEqual([expect.objectContaining({ op: "edit", body: BODY.replace("- [x] 直す", "- [ ] 直す") })]);
+    expect(await screen.findByText(/GitHub で本文が変わりました/)).toBeTruthy();
+    expect(box("直す").checked).toBe(true);
+    expect(box("直す").disabled).toBe(false);
+  });
+});
+
+describe("a comment's task list", () => {
+  it("can be pressed in gh's own comments that it may edit, saved over the comment shown; not in others' or bots'", async () => {
+    reads(meta([1], [3]));
+    const item = detail({ comments: [comment(1, "me", "- [ ] 自分の"), comment(2, "octocat", "- [ ] ほかの人の"), comment(3, "github-actions", "- [ ] bot の")] });
+    renderItem(item, <Conversation.View />);
+    expect(box("ほかの人の").disabled).toBe(true);
+    expect(box("bot の").disabled).toBe(true);
+
+    await userEvent.click(box("自分の"));
+    expect(writes()).toEqual([expect.objectContaining({ op: "comment-edit", id: "IC_1", body: "- [x] 自分の", was: { bodyHash: textHash("- [ ] 自分の") } })]);
+    expect(box("自分の").checked).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "元に戻す" }));
+    expect(writes()[1]).toEqual(expect.objectContaining({ op: "comment-edit", id: "IC_1", body: "- [ ] 自分の", was: { bodyHash: textHash("- [x] 自分の") } }));
+  });
+});
