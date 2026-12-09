@@ -1,9 +1,0 @@
-{
-  "id": "pondering",
-  "name": "Pondering",
-  "version": "1.0.2",
-  "description": "Claude が作業しているあいだ、会話の末尾に Claude Code のスピナーのような文言とアニメーションを出す。作業の時間、書いたトークン数、動いているツールも添える",
-  "genre": "appearance",
-  "api": "1.2",
-  "web": { "js": "web.js", "css": "web.css" }
-}
