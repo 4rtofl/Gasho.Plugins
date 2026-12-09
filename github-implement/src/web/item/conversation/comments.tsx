@@ -1,9 +1,11 @@
 // The comments, and how many older ones are left out (GitHub has them). gh's login edits its own comments (an Undo
-// Toast puts the old text back) and deletes them once it is asked again; the comments of bots can be hidden, each run
-// of them one line that shows them again. Which comments those are, and the reactions, come from conversation-meta.ts.
+// Toast puts the old text back), presses their task lists' checkboxes, and deletes them once it is asked again; the
+// comments of bots can be hidden, each run of them one line that shows them again. Which comments those are, and the
+// reactions, come from conversation-meta.ts.
 import { Bot, EyeOff, ExternalLink, History, MessageSquare, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { cn, Markdown, RelativeTime, usePluginState } from "@gasho/plugin-sdk";
+import { useEffect, useState } from "react";
+import { cn, Markdown, RelativeTime, usePluginState, type TaskToggle } from "@gasho/plugin-sdk";
+import { textHash } from "../../../edit-was.ts";
 import type { GitHubComment } from "../../../types.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
@@ -31,8 +33,15 @@ function useComments(): ConversationEntry[] {
   const [editing, setEditing] = useDraft<Editing>("comment-edit");
   // The url of the comment asked about before it is deleted.
   const [deleting, setDeleting] = useState<string>();
+  // The text a press of a checkbox saved, shown over the one it replaced until the item read after the save shows
+  // another (as the body's, body.tsx).
+  const [pressed, setPressed] = useState<{ url: string; text: string; over: string }>();
   const byUrl = new Map((meta.data?.comments ?? []).map((m) => [m.url, m]));
   const comments = item.comments ?? [];
+  const pressedNow = pressed && comments.find((c) => c.url === pressed.url)?.body;
+  useEffect(() => {
+    if (pressed && pressedNow !== pressed.over) setPressed(undefined);
+  }, [pressedNow]);
   const entries: ConversationEntry[] = [];
   let hidden: GitHubComment[] = [];
   const endHidden = () => {
@@ -80,6 +89,22 @@ function useComments(): ConversationEntry[] {
       // A comment changed while it was being saved stays in the box, to be saved again.
       if (ok) setEditing((e) => (e && e.url === edit.url && e.draft === sent ? undefined : e));
     };
+    const shown = pressed && pressed.url === c.url && pressed.over === c.body ? pressed.text : c.body;
+    const toggle = async ({ index, checked, text }: TaskToggle) => {
+      if (!edit) return;
+      setPressed({ url: edit.url, text, over: c.body });
+      const what = `#${where.number} の自分のコメントの ${index + 1} 番目の項目`;
+      const ok = await run({
+        id: `comment-task:${edit.id}`,
+        op: "comment-edit",
+        // Saved only over the comment shown: the daemon part says so when GitHub's changed since it was read.
+        params: { id: edit.id, body: text, was: { bodyHash: textHash(c.body) } },
+        summary: checked ? `${what}にチェックを入れる` : `${what}のチェックを外す`,
+        done: checked ? "チェックを入れました" : "チェックを外しました",
+        undo: { op: "comment-edit", params: { id: edit.id, body: c.body, was: { bodyHash: textHash(text) } }, summary: `${what}のチェックを戻す` },
+      });
+      if (!ok) setPressed(undefined);
+    };
     const remove = async () => {
       if (!m?.deletable) return;
       const ok = await run({ id: `comment-delete:${m.id}`, op: "comment-delete", params: { id: m.id }, summary: `#${where.number} の自分のコメントを削除する`, done: "コメントを削除しました" });
@@ -87,8 +112,8 @@ function useComments(): ConversationEntry[] {
     };
     const text = c.minimized ? (
       <p className="text-sm text-muted-foreground">GitHub で非表示にされたコメントです。</p>
-    ) : c.body.trim() ? (
-      <Markdown text={c.body} />
+    ) : shown.trim() ? (
+      <Markdown text={shown} {...(edit && !open && busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
     ) : (
       <p className="text-sm text-muted-foreground">（本文なし）</p>
     );
