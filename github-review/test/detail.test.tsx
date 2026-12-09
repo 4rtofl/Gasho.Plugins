@@ -97,6 +97,17 @@ describe("PrPanel", () => {
     expect(screen.getByRole("link", { name: "GitHub でレビュー結果のコメントを見る" }).getAttribute("href")).toBe(mergeable(7).url);
   });
 
+  it("draws the body's and the comments' images pasted on GitHub from the copies of the working server that read them", () => {
+    const image = (id: string) => `https://github.com/user-attachments/assets/${id}-0000-4000-8000-00000000abcd`;
+    const copies: Record<string, string> = { [image("00000001")]: "data:image/png;base64,AQ==", [image("00000002")]: "data:image/png;base64,Ag==" };
+    const comment = { author: "octocat", body: `![コメントの画像](${image("00000002")})`, url: `${url(7)}#issuecomment-2`, mine: false };
+    respond({ list: { data: listing({ requested: [pr()] }) }, detail: { data: detail({ body: `<img src="${image("00000001")}">`, comments: [comment] }) }, images: (p: { urls: string[] }) => ({ data: Object.fromEntries(p.urls.map((u) => [u, copies[u] ?? ""])) }) });
+    render(panel());
+    const asked = new Set(sdk.request.mock.calls.flatMap(([t]) => (t.method === "images" ? [JSON.stringify([t.machine, t.params])] : [])));
+    expect(asked).toEqual(new Set([JSON.stringify(["m1", { urls: [image("00000001")] }]), JSON.stringify(["m1", { urls: [image("00000002")] }])]));
+    expect(Object.keys(copies).map((u) => screen.getByAltText(u).getAttribute("src"))).toEqual(Object.values(copies));
+  });
+
   it("asks the Agent in the worktree for what the verdict calls for, as the page's row does", async () => {
     set({ machines: [machine({ canLaunch: true, sessions: [session({ sessionId: "s9", cwd: "/work/review-9", managed: true })] })] });
     respond({ list: { data: listing({ requested: [reviewed(9)] }) }, detail: { data: detail({ pr: reviewed(9) }) } });

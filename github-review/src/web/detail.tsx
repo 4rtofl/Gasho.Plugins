@@ -18,6 +18,7 @@ import {
   type MachineInfo,
   type PagePanelProps,
 } from "@gasho/plugin-sdk";
+import { attachmentUrls } from "../attachments.ts";
 import { headName, type CheckRunState, type PrComment, type PrDetail } from "../types.ts";
 import { askOf, withoutMark } from "../verdict.ts";
 import { progressOf, type Item } from "./actions";
@@ -159,7 +160,7 @@ function PrPanelOf({ repo, number, item, machine }: { repo: string; number: numb
             <Skeleton className="h-20 w-full" />
           </div>
         )}
-        {d && <Body detail={d} markUrl={shown?.pr.mark?.url} now={now} />}
+        {d && <Body detail={d} markUrl={shown?.pr.mark?.url} now={now} machine={machine.id} />}
       </div>
     </Panel>
   );
@@ -218,7 +219,8 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
   );
 }
 
-function Body({ detail, markUrl, now }: { detail: PrDetail; markUrl?: string; now: number }) {
+/** `machine`: the working server that read it, whose daemon part copies the images GitHub shows only to people signed in. */
+function Body({ detail, markUrl, now, machine }: { detail: PrDetail; markUrl?: string; now: number; machine: string }) {
   const { pr } = detail;
   const review = markUrl ? detail.comments.find((c) => c.url === markUrl) : undefined;
   const others = detail.comments.filter((c) => c !== review);
@@ -227,7 +229,7 @@ function Body({ detail, markUrl, now }: { detail: PrDetail; markUrl?: string; no
     <>
       <Section title="レビューの結果">
         {review ? (
-          <CommentCard comment={review} now={now} text={withoutMark(review.body)} />
+          <CommentCard comment={review} now={now} text={withoutMark(review.body)} machine={machine} />
         ) : markUrl ? (
           <a href={markUrl} target="_blank" rel="noreferrer" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
             GitHub でレビュー結果のコメントを見る
@@ -266,7 +268,7 @@ function Body({ detail, markUrl, now }: { detail: PrDetail; markUrl?: string; no
 
       <Section title="本文">
         <div className="rounded-xl border border-border bg-surface px-3 py-2.5">
-          {detail.body.trim() ? <Markdown text={detail.body} /> : <p className="text-sm text-muted-foreground">説明はありません。</p>}
+          {detail.body.trim() ? <BodyMarkdown text={detail.body} machine={machine} /> : <p className="text-sm text-muted-foreground">説明はありません。</p>}
         </div>
       </Section>
 
@@ -281,7 +283,7 @@ function Body({ detail, markUrl, now }: { detail: PrDetail; markUrl?: string; no
               </a>
             )}
             {others.map((c) => (
-              <CommentCard key={c.url} comment={c} now={now} text={withoutMark(c.body)} />
+              <CommentCard key={c.url} comment={c} now={now} text={withoutMark(c.body)} machine={machine} />
             ))}
           </div>
         )}
@@ -294,7 +296,7 @@ function Body({ detail, markUrl, now }: { detail: PrDetail; markUrl?: string; no
   );
 }
 
-function CommentCard({ comment, text, now }: { comment: PrComment; text: string; now: number }) {
+function CommentCard({ comment, text, now, machine }: { comment: PrComment; text: string; now: number; machine: string }) {
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-surface">
       <header className="flex items-center gap-2 border-b border-border bg-surface-raised/50 px-3 py-1.5 text-xs text-muted-foreground">
@@ -304,7 +306,14 @@ function CommentCard({ comment, text, now }: { comment: PrComment; text: string;
           <ExternalLink className="size-3.5" />
         </a>
       </header>
-      <div className="px-3 py-2.5">{text.trim() ? <Markdown text={text} /> : <p className="text-sm text-muted-foreground">本文はありません。</p>}</div>
+      <div className="px-3 py-2.5">{text.trim() ? <BodyMarkdown text={text} machine={machine} /> : <p className="text-sm text-muted-foreground">本文はありません。</p>}</div>
     </article>
   );
+}
+
+/** GitHub's Markdown, with `machine`'s copies of the images GitHub shows only to people signed in (the method "images"). */
+function BodyMarkdown({ text, machine }: { text: string; machine: string }) {
+  const urls = attachmentUrls(text);
+  const copies = useRequest<Record<string, string>>(urls.length ? { machine, method: "images", params: { urls } } : undefined).data;
+  return <Markdown text={text} images={copies} />;
 }

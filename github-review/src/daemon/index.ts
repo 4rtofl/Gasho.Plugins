@@ -6,6 +6,7 @@ import path from "node:path";
 import { defineDaemonPlugin, PluginError, type DaemonContext } from "@gasho/plugin-sdk/daemon";
 import { CLEANUP_KINDS, type CleanupKind } from "../cleanup.ts";
 import { Cleanups } from "./cleanups.ts";
+import { imageCopies } from "./attachments.ts";
 import { commitArgs, ghError, headArgs, parseCommit, parseHead } from "./gh.ts";
 import { createWorktree, projectFiles, removeWorktree, ReviewError, type OnGitHub, type PrHead } from "./git.ts";
 import { Reviewer } from "./reviewer.ts";
@@ -119,6 +120,13 @@ export default defineDaemonPlugin({
     async detail(params, ctx) {
       const p = objArg(params);
       return current().detail((args, o) => ctx.github.read(args, o), repoArg(p.repo), numberArg(p.number), p.fresh === true);
+    },
+    /**
+     * Copies of the images of a pull request's body and comments that GitHub shows only to people signed in (a private
+     * repository's): { urls } → { url: data: URL } (attachments.ts).
+     */
+    async images(params, ctx) {
+      return imageCopies(objArg(params).urls, ctx);
     },
     /** The primary checkouts watched (string[]), read without gh: the page chooses from them while it has no list. */
     async watched() {

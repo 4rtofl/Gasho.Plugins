@@ -71,6 +71,7 @@
 | `options` | read | 対象リポジトリに選べるもの（`RepoOption[]`）。`ctx.folders()` のフォルダーから作り、30秒は同じものを返す。それより古ければ、前のものを返して作り直す（フォルダーが変わったときは作り直すのを待つ） |
 | `list` | read | `{ query, fresh? }` のページ（`Listing`）。Pull request ごとに、この working server の clone と worktree（`place`）を付ける |
 | `detail` | read | `{ repo, number, fresh? }` のサイドパネルの中身（`PrDetail`）。本文・最新の30件のコメント・head のチェックと、この working server の clone と worktree（`pr.place`） |
+| `images` | read | `{ urls }` の本文とコメントの画像（`https://github.com/user-attachments/assets/<uuid>`）のうち、GitHub がログインした人にだけ見せるもの（非公開リポジトリに貼ったもの）の写し（`{ URL: data: の URL }`）。gh のトークンは github.com への要求にだけ付ける。トークン無しで読めるもの・読めなかったもの・大きすぎるものは入れず、画面が元の URL で読む（読めなければ「画像：…」のリンクを出す） |
 | `watched` | read | 対象リポジトリ（primary checkout のパスの `string[]`）。gh を使わないので、`list` が失敗しても読める。ページは、「対象リポジトリ」を開くたびに、選んでいるものをこれで読む |
 | `watch` | write | 対象リポジトリを `{ paths }` に変える。新しく足せるのは `options` にある GitHub の repo だけ |
 | `create` | write | `{ repo, number }` のレビュー用の worktree を作る。もうあれば、その場所を返す（`Created`。README と違う作り方をしたときは `note`） |

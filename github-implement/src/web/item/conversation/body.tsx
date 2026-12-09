@@ -1,11 +1,12 @@
 // The body, at the top of the conversation, with a button that edits it (an Undo Toast can put the old text back) and its
 // reactions.
 import { FileText, Pencil } from "lucide-react";
-import { cn, Markdown, RelativeTime } from "@gasho/plugin-sdk";
+import { cn, RelativeTime } from "@gasho/plugin-sdk";
 import { bodyEditParams } from "../../../edit-was.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Button } from "../../ui/button.tsx";
 import { INPUT } from "../../ui/input.ts";
+import { BodyMarkdown } from "../body-markdown.tsx";
 import { useDraft, useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
@@ -84,7 +85,7 @@ function useBody(): ConversationEntry[] {
           </div>
         ) : (
           <>
-            {item.body.trim() ? <Markdown text={item.body} /> : <p className="text-sm text-muted-foreground">説明はありません。</p>}
+            {item.body.trim() ? <BodyMarkdown text={item.body} /> : <p className="text-sm text-muted-foreground">説明はありません。</p>}
             {meta && <Reactions subject={meta.id} reactions={meta.reactions} of="本文" />}
           </>
         ),
