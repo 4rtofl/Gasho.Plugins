@@ -4,7 +4,7 @@
   "version": "1.4.0",
   "description": "worktree の Issue と Pull request を、セッションと並んだタブで読み、assign・コメント・本文の変更などの操作をする（working server の gh を使う）",
   "genre": "integration",
-  "api": "1.27",
+  "api": "1.10",
   "permissions": ["worktree.remove"],
   "web": {
     "js": "web.js",
