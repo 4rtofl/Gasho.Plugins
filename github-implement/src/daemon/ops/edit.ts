@@ -41,7 +41,7 @@ async function checkUnchanged(ctx: Ctx, repo: string, kind: GitHubKind, number: 
   // screen's read right after, which then shows the change. A read with other args would leave the old one kept.
   const now = await gh(`read ${kind} #${number}`, () => readDetail(ctx, repo, kind, number, { fresh: true }), ctx);
   if (was.title !== undefined && now.title !== was.title) throw new PluginError("編集を始めたあとに、GitHub で題が変わりました。保存していません。読み直した題を確かめてください。");
-  if (was.bodyHash !== undefined && textHash(now.body) !== was.bodyHash) throw new PluginError("編集を始めたあとに、GitHub で本文が変わりました。保存していません。読み直した本文を確かめてください。");
+  if (was.bodyHash !== undefined && textHash(now.body) !== was.bodyHash) throw new PluginError("画面に読み込んだあとに、GitHub で本文が変わりました。保存していません。読み直した本文を確かめてください。");
 }
 
 export default {
