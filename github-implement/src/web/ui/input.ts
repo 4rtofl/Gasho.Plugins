@@ -49,20 +49,20 @@ export function leftAfter(now: string, sent: string): string {
   return now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
 }
 
-/** What is typed on the screen of a worktree, by name, and the issue or pull request it is typed for ("issues#17"). */
-export interface Drafts {
-  at: string;
-  values: Record<string, unknown>;
-}
+/** What is typed on the screen of a worktree, by the issue or pull request it is typed for ("4rtofl/app/issues#17"), then by name. */
+export type Drafts = Record<string, Record<string, unknown>>;
 
 /**
- * The drafts once the screen of `at` sets the draft `name` to `next`. A change sent from one number can end after the
- * worktree's screen moved to another: the drafts of that one stay, and none are made for `at` when nothing is written.
+ * The drafts once the screen of `at` sets the draft `name` to `next`. Those of the other numbers stay: a link of the
+ * screen opens another number in it, and going back shows what was typed; and a change sent from one number can end
+ * after the screen moved to another.
  */
 export function withDraft<T>(d: Drafts | undefined, at: string, name: string, next: T | undefined | ((prev: T | undefined) => T | undefined)): Drafts | undefined {
-  if (d && d.at !== at) return d;
-  const { [name]: prev, ...rest } = d?.values ?? {};
+  const { [name]: prev, ...rest } = d?.[at] ?? {};
   const v = typeof next === "function" ? (next as (prev: T | undefined) => T | undefined)(prev as T | undefined) : next;
   if (v === undefined && prev === undefined) return d;
-  return { at, values: v === undefined ? rest : { ...rest, [name]: v } };
+  const values = v === undefined ? rest : { ...rest, [name]: v };
+  const others = { ...d };
+  delete others[at];
+  return Object.keys(values).length > 0 ? { ...others, [at]: values } : others;
 }

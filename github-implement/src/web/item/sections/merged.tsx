@@ -154,10 +154,10 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
 }
 
 function MergedSection() {
-  const { machine, item, worktree } = useItem();
+  const { machine, item, where, worktree } = useItem();
   // The same read as the worktree's tabs (useRequest shares it): it says whether the pull request is the worktree's.
   const items = useRequest<WorktreeItems>(itemsTarget(machine, worktree, true), useRefreshOptions());
-  return isMergedHeadWorktree(item, worktree, items.data) ? <MergedCleanup notRemoved={items.data?.notRemoved} /> : null;
+  return isMergedHeadWorktree(item, where.repo, worktree, items.data) ? <MergedCleanup notRemoved={items.data?.notRemoved} /> : null;
 }
 
 export default { order: 50, kinds: ["pulls"], View: MergedSection } satisfies ItemSection;

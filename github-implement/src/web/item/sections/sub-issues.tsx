@@ -1,10 +1,10 @@
 // An issue's parent and sub-issues, read apart from the item (the operation "sub-issues"). The parent has an × that
 // takes the issue off it, or a "+" that chooses one by number; the sub-issues show how many are closed, each has an ×,
-// and a "+" adds one by number. An Undo Toast can put each change back. Issues of this repository open here, issues of
-// another one on GitHub.
-import { ExternalLink, Plus, X } from "lucide-react";
+// and a "+" adds one by number. An Undo Toast can put each change back. Each opens in the worktree's screen, an issue
+// of another repository too.
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { cn, Popover, useNavigation, useRequest } from "@gasho/plugin-sdk";
+import { cn, Popover, useRequest } from "@gasho/plugin-sdk";
 import type { IssueRef, SubIssues } from "../../../daemon/ops/sub-issues.ts";
 import { readOp } from "../../daemon.ts";
 import { numberFrom } from "../../../number.ts";
@@ -12,34 +12,22 @@ import { closedUndone, itemIcon, NOT_PLANNED_ICON, useRefreshOptions } from "../
 import { Button } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/skeleton.tsx";
 import { useAfterChange, useItem, type Change } from "../context.tsx";
+import { sameRepo, useOpenItem } from "../open.ts";
 import type { ItemSection } from "../parts.ts";
 import { Row } from "../row.tsx";
 
-const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
+/** `repo`: the repository of the screen, whose issues show by their numbers alone. */
 function IssueLink({ issue, repo }: { issue: IssueRef; repo: string }) {
-  const nav = useNavigation();
+  const open = useOpenItem();
   const here = sameRepo(issue.repo, repo);
   const undone = closedUndone(issue);
   const Icon = undone ? NOT_PLANNED_ICON : itemIcon({ kind: "issues", state: issue.state });
   const color = issue.state === "open" ? "text-emerald-600 dark:text-emerald-400" : undone ? "text-muted-foreground" : "text-violet-600 dark:text-violet-400";
-  const params = { kind: "issues", number: String(issue.number) };
   return (
-    <a
-      href={here ? nav.worktreeHref("item", params) : issue.url}
-      {...(!here && { target: "_blank", rel: "noreferrer" })}
-      onClick={(e) => {
-        if (!here || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        e.preventDefault();
-        nav.openWorktreeView("item", params);
-      }}
-      title={`${issue.repo}#${issue.number}：${issue.title}`}
-      className="flex min-w-0 items-center gap-1.5 hover:underline"
-    >
+    <a {...open({ repo: issue.repo, kind: "issues", number: issue.number })} title={`${issue.repo}#${issue.number}：${issue.title}`} className="flex min-w-0 items-center gap-1.5 hover:underline">
       <Icon className={cn("size-3.5 shrink-0", color)} />
       <span className="shrink-0 text-muted-foreground tabular-nums">{here ? `#${issue.number}` : `${issue.repo}#${issue.number}`}</span>
       <span className="min-w-0 truncate">{issue.title}</span>
-      {!here && <ExternalLink className="size-3 shrink-0 text-muted-foreground" />}
     </a>
   );
 }

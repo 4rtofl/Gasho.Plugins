@@ -30,26 +30,31 @@ const pull = (over: Partial<GitHubItemDetail> = {}): GitHubItemDetail => ({
   ...over,
 });
 
-const tree = { path: "/home/u/r-feat", branch: "feat/7", repo: "/home/u/r" };
+const tree = { path: "/home/u/r-feat", branch: "feat/7", repo: "/home/u/r", github: { owner: "o", name: "r", url: "https://github.com/o/r" } };
 const items: WorktreeItems = { pulls: [{ kind: "pulls", number: 7, title: "t", state: "merged", url: "https://github.com/o/r/pull/7" }], added: [], missing: [], at: 0 };
 
 test("only a merged pull request opened in its head branch's worktree, not the main one, offers the removal", () => {
-  assert.equal(isMergedHeadWorktree(pull(), tree, items), true);
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, path: "/home/u/r-feat/" }, items), true);
-  assert.equal(isMergedHeadWorktree(pull({ state: "open" }), tree, items), false);
-  assert.equal(isMergedHeadWorktree(pull({ state: "closed" }), tree, items), false);
-  assert.equal(isMergedHeadWorktree(pull({ kind: "issues" }), tree, items), false);
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, branch: "other" }, items), false);
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, branch: undefined }, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, items), true);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, path: "/home/u/r-feat/" }, items), true);
+  assert.equal(isMergedHeadWorktree(pull({ state: "open" }), "o/r", tree, items), false);
+  assert.equal(isMergedHeadWorktree(pull({ state: "closed" }), "o/r", tree, items), false);
+  assert.equal(isMergedHeadWorktree(pull({ kind: "issues" }), "o/r", tree, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, branch: "other" }, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, branch: undefined }, items), false);
   // The repository's main worktree, even with the head branch checked out, and a folder outside a repository.
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, path: "/home/u/r" }, items), false);
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, path: "/home/u/r/", repo: "/home/u/r" }, items), false);
-  assert.equal(isMergedHeadWorktree(pull(), { ...tree, repo: undefined }, items), false);
-  assert.equal(isMergedHeadWorktree(pull({ head: undefined }), tree, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, path: "/home/u/r" }, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, path: "/home/u/r/", repo: "/home/u/r" }, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, repo: undefined }, items), false);
+  assert.equal(isMergedHeadWorktree(pull({ head: undefined }), "o/r", tree, items), false);
   // One merged before from a branch of the same name, or from a fork's: the worktree's items do not count it, even
   // when it was added by hand. Nor before they are read.
-  assert.equal(isMergedHeadWorktree(pull(), tree, { ...items, pulls: [], added: items.pulls }), false);
-  assert.equal(isMergedHeadWorktree(pull(), tree, undefined), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, { ...items, pulls: [], added: items.pulls }), false);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, undefined), false);
+  // Another repository's pull request of the same number and head branch, opened by its ref (item/open.ts); the name of
+  // the worktree's own in another case is the same repository.
+  assert.equal(isMergedHeadWorktree(pull({ url: "https://github.com/o/other/pull/7" }), "o/other", tree, items), false);
+  assert.equal(isMergedHeadWorktree(pull(), "O/R", tree, items), true);
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, github: undefined }, items), false);
 });
 
 test("the sessions that end are those in the worktree's folder or below it", () => {
