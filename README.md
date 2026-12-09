@@ -5,24 +5,22 @@
 | フォルダー | プラグイン |
 |---|---|
 | `ayu-dark/` | Gasho の画面全体を、ayu Dark（ayu-theme/vscode-ayu の `ayu-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
-| `better-worktree-list/` | サイドバーの worktree の一覧を、リポジトリごとか、確認待ち・作業中・待機中・オフライン・セッションなしのカテゴリに分けて出す。分け方は一覧の見出しのメニューで選び、行とセッションのタブはそのまま残す。プラグインの API 1.8 に対応した Gasho が要る。仕様は [better-worktree-list/README.md](better-worktree-list/README.md) |
 | `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。プラグインの API 1.3 に対応した gasho-daemon が要る |
 | `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。プラグインの API 1.3 に対応した gasho-daemon が要る。仕様は [github/README.md](github/README.md) |
 | `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの、手で足したもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。仕様と足し方は [github-implement/README.md](github-implement/README.md) |
 | `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。仕様は [github-review/README.md](github-review/README.md) |
-| `image-preview/` | セッションのファイルのパネルで開いた画像を、ホイールとピンチで拡大・縮小し、ドラッグで動かして見る。← → キーと左右のボタンで同じフォルダーの前と後の画像に移り、画像の下に幅×高さ（px）と容量を出す。画面の部分だけで、権限は持たない。プラグインの API 1.18 に対応した Gasho が要る。仕様は [image-preview/README.md](image-preview/README.md) |
+| `image-preview/` | セッションのファイルのパネルで開いた画像と、会話で添付した画像を、ホイールとピンチで拡大・縮小し、ドラッグで動かして見る。ファイルのパネルでは ← → キーと左右のボタンで同じフォルダーの前と後の画像に移り、画像の下に幅×高さ（px）と容量を出す。画面の部分だけで、権限は持たない。プラグインの API 1.25 に対応した Gasho が要る。仕様は [image-preview/README.md](image-preview/README.md) |
+| `just-chat/` | どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う。サイドバーの「Chat」の画面で、左にチャットの一覧、右に会話を出す。新しいチャットは、working server・エージェント・モデル・effort を選び（前回の選択が既定）、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.24 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。仕様は [just-chat/README.md](just-chat/README.md) |
 | `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。プラグインの API 1.5 に対応した gasho-daemon が要る。仕様は [kanban/README.md](kanban/README.md) |
 | `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の Claude Code の会話の記録の末尾を読み、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 1.4 に対応した gasho-daemon が要る。仕様は [ok/README.md](ok/README.md) |
-| `pondering/` | Claude が作業しているあいだ、会話の末尾に Claude Code のスピナーのような文言とアニメーションを出す。文言は6つの言語から作業ごとに選び、作業の時間、書いたトークン数、動いているツールも添える。プラグインの API 1.2 に対応した Gasho が要る |
 | `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。プラグインの API 1.22 に対応した Gasho と、ターミナルの経路を持つ gasho-daemon が要る。仕様は [remote-control-shell/README.md](remote-control-shell/README.md) |
 | `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
 | `vscode-dark-2026/` | Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
 | `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。仕様は [word-meaning/README.md](word-meaning/README.md) |
-| `worktree-status/` | サイドバーの worktree の一覧に、分け方「手で決めた状態」を足す。見出し（進行中・レビュー待ちなど）はプラグインの設定で足す・名前を変える・並べ替える・消す。worktree の行を見出しへドラッグすると、その見出しに入る。どの見出しにも入れていない worktree は「その他」に並ぶ。見出しと入れた先は Gasho サーバーに保存し、どのブラウザーでも同じになる。プラグインの API 1.9 に対応した Gasho が要る。仕様は [worktree-status/README.md](worktree-status/README.md) |
 
 ## ジャンル
 
-プラグインは、`gasho-plugin.json` の `genre` に、ジャンルの ID を1つ書く。使えるジャンルは `genres.json` に並べた、連携（`integration`）、作業の管理（`workflow`）、監視（`monitoring`）、見た目（`appearance`）、開発ツール（`devtools`）、テーマ（`theme`）、その他（`other`）である。それぞれにどんなプラグインが当てはまるかも、`genres.json` に書いた。いまのプラグインは、`git` と `github` と `github-implement` が連携、`kanban` と `github-review` と `worktree-status` が作業の管理、`pondering` と `session-list-rewind` と `better-worktree-list` と `image-preview` が見た目、`remote-control-shell` が開発ツール、`ayu-dark` と `vscode-dark-2026` がテーマ、`ok` と `word-meaning` がその他である。Gasho のプラグインの画面は、カードにジャンルの名前を出し、「GashoPlugins にあるもの」をジャンルごとに分けて、`genres.json` の順に並べる。
+プラグインは、`gasho-plugin.json` の `genre` に、ジャンルの ID を1つ書く。使えるジャンルは `genres.json` に並べた、連携（`integration`）、作業の管理（`workflow`）、監視（`monitoring`）、見た目（`appearance`）、開発ツール（`devtools`）、テーマ（`theme`）、その他（`other`）である。それぞれにどんなプラグインが当てはまるかも、`genres.json` に書いた。いまのプラグインは、`git` と `github` と `github-implement` が連携、`kanban` と `github-review` が作業の管理、`session-list-rewind` と `image-preview` が見た目、`remote-control-shell` が開発ツール、`ayu-dark` と `vscode-dark-2026` がテーマ、`ok` と `word-meaning` と `just-chat` がその他である。Gasho のプラグインの画面は、カードにジャンルの名前を出し、「GashoPlugins にあるもの」をジャンルごとに分けて、`genres.json` の順に並べる。
 
 ```json
 {
@@ -78,7 +76,12 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 ## 公開する
 
-プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。GitHub Actions（`.github/workflows/release.yml`）が、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。
+プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。main にマージしただけでは公開しない。そのマージを取り込んだ Gasho.Epic の PR がマージされ、Gasho.Epic の main の submodule `Gasho.Plugins` が指すコミット（gitlink）が進むと、公開する。
+
+GitHub Actions（`.github/workflows/release.yml`）は、main で起動されたとき（`workflow_dispatch`。Gasho の Worker が 15 分ごとに起動する）に、gitlink を読み、そのコミットを checkout して、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。リリースのタグは gitlink のコミットに付け、main には何も push しない。gitlink が読めなければ、失敗にして何も公開しない。
+
+- gitlink は `node scripts/release.ts gitlink` で読む。読み先は環境変数 `GASHO_GITLINK_URL` で変えられる。既定は `https://api.github.com/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`（返る JSON の `.sha`）。`file:` の URL なら、中身が 40 桁の sha か、`{"sha": "..."}` の JSON のファイルを読む。http(s) では、`GH_TOKEN` か `GITHUB_TOKEN` があれば、それを Authorization に付ける
+- 公開は、main の `scripts/release.ts` を、checkout した gitlink のコミットに対して `--root` で走らせる
 
 - `dist/` の中身（プラグインのフォルダーに `LICENSE` があれば、それも）を `<ID>-<版>.tgz` にまとめて、リリース `<ID>-v<版>` に置く。前の版のリリースは残す
 - リリース `catalog` の `catalog.json`（プラグインごとの最新の版とジャンル、ファイルの SHA-256、ジャンルの一覧）を作り直す。新しい `catalog.json` を上げ終えてから、古いものを消す
@@ -87,22 +90,25 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 版を上げずにマージしたものは公開しない。ただし、ジャンル（`genre` や `genres.json`）を変えたときは、`catalog.json` だけを作り直す。公開した版のあとにプラグインのフォルダーのファイル（フォルダー直下の `README.md`・`test/` と、`src/` の `*.test.ts` を除く）が変わっていると、GitHub Actions がそのプラグインの `gasho-plugin.json` に警告を出し、ジョブの Summary に表を出す。公開するときは版を上げる。
 
-公開済みのいちばん新しい版より低い版にすると（revert など）、失敗にして何も公開しない。カタログの版は下がらない。main の先頭より古い commit の run（Re-run など）は、何も公開しない。
+公開済みのいちばん新しい版より低い版にすると（revert など）、失敗にして何も公開しない。カタログの版は下がらない。公開の直前にもう一度 gitlink を読み、checkout したコミットから進んでいれば（待っていた run や Re-run など）、何も公開せずに成功で終わる。次の起動が、進んだ先から公開する。
 
-Pull request と main 以外のブランチでは、`gasho-plugin.json` の確認、型チェック、テスト、ビルドのあと、`node scripts/release.ts --dry-run` で何が公開されるかを出す（何も変えない）。手元でも、ビルドしてから同じコマンドで確かめられる。公開した版と比べるのに、リリースのタグ（`git fetch --tags`）を使う。
+プラグインのいちばん新しい版のタグが、gitlink のコミットの祖先でないコミットに付いているとき（gitlink より新しい main のコミットから公開した版。この決まりに移る前のものなど）は、そのプラグインを gitlink から公開せず、カタログにはその版を残す。
+
+Pull request と main への push（と main 以外での起動）では、`gasho-plugin.json` の確認、型チェック、テスト、ビルドのあと、`node scripts/release.ts --dry-run` で何が公開されるかを出す（何も変えない）。手元でも、ビルドしてから同じコマンドで確かめられる。公開した版と比べるのに、リリースのタグ（`git fetch --tags`）を使う。
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
-## 軽微な修正の自動マージ
+## sub PR の自動マージ
 
-閉じる Issue がすべて `bump:patch` の PR は、Claude がレビューし、合格なら人が見ずにマージします（[4rtofl/Gasho.Epic#6](https://github.com/4rtofl/Gasho.Epic/issues/6)）。
+[4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の親につながった sub-issue を閉じる PR（sub PR）は、`bump:*` に関係なく、必須のチェックが通ると人が見ずにマージされます（[4rtofl/Gasho.Epic#175](https://github.com/4rtofl/Gasho.Epic/issues/175)）。レビューは、この PR ではなく、Gasho.Epic の submodule の更新の PR でまとめてします。
 
-- 対象は、このリポジトリのブランチから main への、Draft でない PR で、閉じる Issue がすべてこのリポジトリの `bump:patch` で、`.github/` を変えないものです。ほかの PR は、人が見てマージします
-- 結果は、bot（Gasho Triage）が PR にコメントします。合格なら、必須のチェック（`plugins` と `UI/UX review`）が通るとマージされます
-- push や本文の書き換えがあると、レビューし直します
-- bot が push したとき（Chusai など）はレビューできません。Actions の「Patch review」を、PR の番号を入れて手で動かします
+- 対象は、このリポジトリのブランチから main への、Draft でない PR で、閉じる Issue がすべてこのリポジトリの Issue で、Gasho.Epic の親につながった sub-issue のものです。ほかの PR は、人が見てマージします
+- 対象なら、bot（Gasho Triage）が自動マージを有効にし、必須のチェック（`plugins` と `UI/UX review`）が通るとマージされます。チェックが落ちればマージされません
+- 本文の書き換えなどで対象でなくなると、bot は自分が有効にした自動マージを外します。人が有効にした自動マージには触りません
+- 止めたいときは、Draft にするか、自動マージを外します（push や本文の書き換え、Ready for review で、bot がまた有効にします）
+- 見直させたいときは、Actions の「Sub PR auto-merge」を、PR の番号を入れて手で動かします
 
-中身は [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の `.github/workflows/patch-review.yml` と `scripts/review/` にあります。
+中身は Gasho.Epic の `.github/workflows/sub-pr-auto-merge.yml` と `scripts/sub-pr/` にあり、このリポジトリの `.github/workflows/sub-pr-auto-merge.yml` が呼びます。secret の `TRIAGE_APP_PRIVATE_KEY` と、リポジトリの設定の「Allow auto-merge」が要ります。
 
 ## Gasho に入れる
 

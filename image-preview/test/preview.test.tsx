@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DirEntry, FileContent } from "@gasho/plugin-sdk";
 import { machine, session } from "../../test/sdk.tsx";
-import { ImagePreview } from "../src/web/preview.tsx";
+import { AttachedImage, ImagePreview } from "../src/web/preview.tsx";
 
 const entries: DirEntry[] = [
   { name: "a.png", kind: "file", size: 10 },
@@ -107,5 +107,31 @@ describe("ImagePreview", () => {
     expect(screen.getByText(/大きすぎるので表示しません（8\.0 MB）/)).toBeTruthy();
     await userEvent.keyboard("{ArrowRight}");
     expect(openFile).toHaveBeenLastCalledWith("b.webp");
+  });
+});
+
+describe("AttachedImage", () => {
+  const url = "http://dev1.localhost:7813/media/m1/s1?path=%2Fhome%2Fu%2F.local%2Fshare%2Fgasho%2Fattachments%2Fs1%2F20261208T090000-1-shot.png";
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows the image read from where Gasho says it is, and zooms it with the wheel as the file panel's", async () => {
+    render(<AttachedImage machine={machine()} session={session()} url={url} name="shot.png" />);
+    expect(screen.getByRole("img", { name: "shot.png" }).getAttribute("src")).toBe(url);
+    expect(screen.queryByRole("button", { name: "次の画像" })).toBeNull();
+    load(800, 600);
+    expect(screen.getByText("800 × 600 px")).toBeTruthy();
+    expect(screen.getByText("50%")).toBeTruthy();
+    screen.getByRole("img").parentElement!.dispatchEvent(new WheelEvent("wheel", { deltaY: -500, cancelable: true }));
+    expect(await screen.findByText("100%")).toBeTruthy();
+  });
+
+  it("tells that the image could not be read", () => {
+    render(<AttachedImage machine={machine()} session={session()} url={url} name="shot.png" />);
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.getByText(/画像を読めませんでした/)).toBeTruthy();
   });
 });

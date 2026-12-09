@@ -1,8 +1,14 @@
 # Checks the plugins (their gasho-plugin.json and its genre, typecheck, tests, build) on every pull request and push to
-# main. On main, it then releases each plugin whose version in gasho-plugin.json has no release yet, and remakes
-# catalog.json in the release "catalog", which Gasho's plugins screen reads (scripts/release.ts; Gasho's
-# docs/plugins.md, P10). Elsewhere it only says what it would release (--dry-run), with a warning on each plugin
-# changed since its release whose version did not go up.
+# main, and says what it would release (scripts/release.ts --dry-run), with a warning on each plugin changed since its
+# release whose version did not go up. Nothing is released then.
+#
+# Started on main (workflow_dispatch: Gasho's Worker, infra/release-trigger, starts it every 15 minutes), it releases
+# from the commit that Gasho.Epic's main points at (its submodule Gasho.Plugins, the gitlink; $GASHO_GITLINK_URL), so
+# that what is merged into main is released once Gasho.Epic's pull request that takes it in is merged. It checks out
+# that commit, checks and builds it the same way, then releases each plugin whose version in gasho-plugin.json has no
+# release yet, tagged at that commit, and remakes catalog.json in the release "catalog", which Gasho's plugins screen
+# reads (scripts/release.ts; Gasho's docs/plugins.md, P10). It pushes nothing to main. When the gitlink cannot be read,
+# it fails and releases nothing.
 name: Plugins
 
 on:
@@ -16,8 +22,8 @@ permissions:
   packages: read # the SDK, @4rtofl/gasho-plugin-sdk on GitHub Packages
 
 concurrency:
-  # One run at a time on main, so one release at a time; a run waiting there gives way to the next, which releases what
-  # it would. Pull requests and other branches do not wait for it.
+  # One run at a time on main, so one release at a time; a run waiting there gives way to the next, which releases from
+  # the commit Gasho.Epic's main points at then. Pull requests and other branches do not wait for it.
   group: plugins-${{ github.ref }}
   cancel-in-progress: false
 
@@ -34,6 +40,16 @@ jobs:
           node-version-file: .nvmrc
           registry-url: https://npm.pkg.github.com
           scope: "@4rtofl"
+      # The commit Gasho.Epic's main points at, which the steps below check and build. The release is made by the
+      # scripts of main, kept aside, so that a commit made before releases were made this way is released the same way.
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          cp -R scripts "$RUNNER_TEMP/release-scripts"
+          sha=$(node scripts/release.ts gitlink)
+          echo "Gasho.Epic's main points at $sha"
+          git checkout --detach "$sha"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Every plugin's gasho-plugin.json is as a Gasho server takes it (scripts/check.ts); it needs nothing installed.
       - run: node scripts/check.ts
       - run: npm ci
@@ -46,11 +62,11 @@ jobs:
       - run: npm run test:coverage
       - run: npm run test:web
       - run: npm run build
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: node scripts/release.ts
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: node "$RUNNER_TEMP/release-scripts/release.ts" --root "$GITHUB_WORKSPACE"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+      - if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
         run: node scripts/release.ts --dry-run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import url from "node:url";
 import { report } from "../check.ts";
 import { checkManifest } from "../manifest.ts";
 import {
@@ -13,6 +15,7 @@ import {
   entryOf,
   fileOf,
   readGenres,
+  readGitlink,
   readPlugins,
   release,
   releaseOf,
@@ -235,8 +238,8 @@ interface FakeRelease {
   assets: { id: number; name: string; data: Buffer }[];
 }
 
-/** gh on the repository o/p, whose main is at `head` and which has `releases`: it reads and changes them as GitHub does. */
-function github(releases: { tag: string; draft?: boolean; files?: Record<string, Buffer | string> }[], head = "abc123") {
+/** gh on the repository o/p, which has `releases`: it reads and changes them as GitHub does. */
+function github(releases: { tag: string; draft?: boolean; files?: Record<string, Buffer | string> }[]) {
   let ids = 1;
   const state: FakeRelease[] = releases.map((r) => ({
     id: ids++,
@@ -260,7 +263,6 @@ function github(releases: { tag: string; draft?: boolean; files?: Record<string,
       const method = args[1] === "-X" ? (args[2] ?? "") : "GET";
       const url = (method === "GET" ? args[1] : args[3]) ?? "";
       if (url === "repos/o/p/releases?per_page=100") return JSON.stringify([state.map(asApi)]);
-      if (url === "repos/o/p/commits/main") return `${head}\n`;
       const tag = /^repos\/o\/p\/releases\/tags\/(.+)$/.exec(url)?.[1];
       const r = published(tag);
       if (r) return JSON.stringify(asApi(r));
@@ -310,17 +312,18 @@ function github(releases: { tag: string; draft?: boolean; files?: Record<string,
 }
 
 const catalogOf = (plugins: CatalogEntry[]): Catalog => ({ repo: "o/p", updatedAt: "2026-11-14T00:00:00Z", genres: genres.map(({ id, name }) => ({ id, name })), plugins });
+const headOf = (root: string) => run("git", ["rev-parse", "HEAD"], root).trim();
+/** release()'s options; a release is of the commit Gasho.Epic's main points at, HEAD. */
 const options = (root: string, github: { gh: (args: string[]) => string }, log: string[] = [], dry = false) => ({
   root,
   repo: "o/p",
-  target: "abc123",
-  branch: "main",
+  gitlink: dry ? undefined : headOf(root),
   dry,
   gh: github.gh,
   log: (line: string) => log.push(line),
 });
 
-test("a new version is released with the files of its dist/, and the catalog has that file's SHA-256; without GITHUB_SHA, at GitHub's default branch", () => {
+test("a new version is released with the files of its dist/, tagged at the gitlink, and the catalog has that file's SHA-256; without the gitlink, nothing is released", () => {
   const hello: CheckedManifest = { ...manifest, description: "あいさつする" };
   const old: CheckedManifest = { ...manifest, id: "old", name: "Old", version: "1.0.0" };
   const root = repo({ hello, old });
@@ -337,7 +340,7 @@ test("a new version is released with the files of its dist/, and the catalog has
 
   assert.deepEqual(
     gh.commands().find((c) => c[1] === "create"),
-    ["release", "create", "hello-v1.2.0", "<tmp>/hello-1.2.0.tgz", "--title", "Hello 1.2.0", "--notes", "あいさつする", "--latest=false", "--target", "abc123"],
+    ["release", "create", "hello-v1.2.0", "<tmp>/hello-1.2.0.tgz", "--title", "Hello 1.2.0", "--notes", "あいさつする", "--latest=false", "--target", headOf(root)],
   );
   const archive = gh.file("hello-v1.2.0", "hello-1.2.0.tgz") ?? Buffer.alloc(0);
   assert.deepEqual(tgzFiles(archive), ["daemon.js", "gasho-plugin.json"]);
@@ -345,9 +348,9 @@ test("a new version is released with the files of its dist/, and the catalog has
   assert.deepEqual(catalog.plugins, [entryOf(hello, { sha256: sha(archive), size: archive.length }), oldEntry]);
   assert.deepEqual(catalog.genres, catalogOf([]).genres);
 
-  const untargeted = github(released());
-  release({ ...options(root, untargeted), target: undefined });
-  assert.ok(!untargeted.commands().some((c) => c.includes("--target")));
+  const unread = github(released());
+  assert.throws(() => release({ ...options(root, unread), gitlink: undefined }), /nothing is released without the commit Gasho\.Epic's main points at/);
+  assert.deepEqual(unread.commands().map((c) => c[1]), ["repos/o/p/releases?per_page=100"]);
 });
 
 test("a released version is in the catalog as its file has it, with the genre named now; the old catalog.json goes once the new one is there", () => {
@@ -421,7 +424,7 @@ test("a version older than one released already stops it, before anything is rel
   assert.throws(() => release(options(root, gh)), /hello\/gasho-plugin\.json: version 1\.2\.0 is older than 1\.10\.0, released already: give a version above it/);
   assert.deepEqual(
     gh.commands().map((c) => c[1]),
-    ["repos/o/p/releases?per_page=100", "repos/o/p/commits/main"],
+    ["repos/o/p/releases?per_page=100"],
   );
 
   // A commit whose first parent has the same version: a pull request whose base is behind the releases (a run started again).
@@ -446,7 +449,6 @@ test("a draft, or a release without its file, is not a released version: the dra
     gh.commands().map((c) => c.slice(0, 4)),
     [
       ["api", "repos/o/p/releases?per_page=100", "--paginate", "--slurp"],
-      ["api", "repos/o/p/commits/main", "--jq", ".sha"],
       ["api", "-X", "DELETE", "repos/o/p/releases/1"],
       ["release", "create", "hello-v1.2.0", "<tmp>/hello-1.2.0.tgz"],
       ["release", "upload", "other-v1.2.0", "<tmp>/other-1.2.0.tgz"],
@@ -460,15 +462,96 @@ test("a draft, or a release without its file, is not a released version: the dra
   assert.deepEqual(gh.assets("catalog"), ["catalog.json"]);
 });
 
-test("a run of a commit that main has moved on from releases nothing", () => {
+test("a run of a commit that Gasho.Epic's main has moved on from releases nothing", () => {
   const root = repo({ hello: manifest });
   build(root, "hello");
   commit(root);
-  const gh = github([], "def456");
+  const checkedOut = headOf(root);
+  const gh = github([]);
   const log: string[] = [];
-  assert.deepEqual(release(options(root, gh, log)).unreleased, []);
-  assert.equal(gh.commands().length, 2);
-  assert.deepEqual(log, ["main is at def456 now, not abc123: nothing is released from this older commit"]);
+  const moved = "d".repeat(40);
+  assert.deepEqual(release({ ...options(root, gh, log), gitlink: moved }).unreleased, []);
+  assert.equal(gh.commands().length, 1);
+  assert.deepEqual(log, [`Gasho.Epic's main points at ${moved} now, not ${checkedOut}: nothing is released from ${checkedOut}`]);
+});
+
+test("a plugin whose newest release is tagged at a commit after the gitlink is not released from it, and the catalog keeps that release", () => {
+  const root = repo({ hello: manifest, other: { ...manifest, id: "other", name: "Other" } });
+  build(root, "hello");
+  build(root, "other");
+  commit(root);
+  const gitlink = headOf(root);
+  // main moved on: hello 1.3.0 was released from a commit after the gitlink, before releases were made from it.
+  const newer: CheckedManifest = { ...manifest, version: "1.3.0" };
+  write(root, { "hello/gasho-plugin.json": JSON.stringify(newer) });
+  commit(root, "hello-v1.3.0");
+  run("git", ["checkout", "-q", "--detach", gitlink], root);
+  build(root, "hello");
+  const file = tgz({ "gasho-plugin.json": JSON.stringify(newer), "daemon.js": "" });
+  const gh = github([{ tag: "hello-v1.3.0", files: { "hello-1.3.0.tgz": file } }]);
+  const log: string[] = [];
+  const { unreleased } = release(options(root, gh, log));
+
+  assert.deepEqual(unreleased, []);
+  assert.equal(log[0], `hello 1.2.0: hello-v1.3.0 is tagged at a commit after ${gitlink}: not released from it`);
+  assert.ok(!gh.commands().some((c) => c[1] === "create" && c[2] === "hello-v1.2.0"));
+  assert.deepEqual(gh.assets("other-v1.2.0"), ["other-1.2.0.tgz"]);
+  const catalog = JSON.parse(gh.file("catalog", "catalog.json")?.toString() ?? "") as Catalog;
+  assert.deepEqual(catalog.plugins.map((p) => `${p.id} ${p.version}`), ["hello 1.3.0", "other 1.2.0"]);
+  assert.deepEqual(catalog.plugins[0], entryOf(newer, { sha256: sha(file), size: file.length }));
+
+  // Once the gitlink takes it in, the plugin is compared with that release again.
+  run("git", ["checkout", "-q", "main"], root);
+  const again: string[] = [];
+  release(options(root, github([{ tag: "hello-v1.3.0", files: { "hello-1.3.0.tgz": file } }]), again));
+  assert.equal(again[0], "hello 1.3.0: released before");
+});
+
+test("the gitlink is read from GitHub's API, with the token, or from a file of its sha or of JSON; anything else stops it", async () => {
+  const sha1 = "a".repeat(40);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-"));
+  const file = (name: string, text: string) => {
+    fs.writeFileSync(path.join(dir, name), text);
+    return url.pathToFileURL(path.join(dir, name)).href;
+  };
+  assert.equal(await readGitlink(file("plain", `${sha1}\n`)), sha1);
+  assert.equal(await readGitlink(file("json", JSON.stringify({ sha: sha1, type: "submodule" }))), sha1);
+  await assert.rejects(readGitlink(file("short", "abc123")), /gave no commit's sha/);
+  await assert.rejects(readGitlink(file("none", JSON.stringify({ type: "file" }))), /gave no commit's sha/);
+  await assert.rejects(readGitlink(url.pathToFileURL(path.join(dir, "missing")).href), /ENOENT/);
+  await assert.rejects(readGitlink("ftp://example.com/sha"), /neither http\(s\) nor file:/);
+
+  const seen: (string | undefined)[] = [];
+  const server = http.createServer((req, res) => {
+    seen.push(req.headers.authorization);
+    if (req.url === "/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins") res.end(JSON.stringify({ name: "Gasho.Plugins", type: "submodule", sha: sha1 }));
+    else {
+      res.statusCode = 404;
+      res.end("{}");
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    assert.equal(await readGitlink(`${base}/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`, "t0ken"), sha1);
+    assert.equal(await readGitlink(`${base}/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`), sha1);
+    assert.deepEqual(seen, ["Bearer t0ken", undefined]);
+    await assert.rejects(readGitlink(`${base}/repos/4rtofl/Gasho.Epic/contents/Gasho.Daemon`), /gave 404/);
+  } finally {
+    server.close();
+  }
+});
+
+test("node scripts/release.ts gitlink prints the gitlink of $GASHO_GITLINK_URL, and fails when it cannot be read", () => {
+  const script = path.resolve(import.meta.dirname, "..", "release.ts");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-"));
+  fs.writeFileSync(path.join(dir, "sha"), `${"b".repeat(40)}\n`);
+  const env = { ...process.env, GASHO_GITLINK_URL: url.pathToFileURL(path.join(dir, "sha")).href };
+  assert.equal(execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "gitlink"], { encoding: "utf8", env }), `${"b".repeat(40)}\n`);
+  const missing = { ...process.env, GASHO_GITLINK_URL: url.pathToFileURL(path.join(dir, "missing")).href };
+  assert.throws(() => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "gitlink"], { encoding: "utf8", env: missing, stdio: "pipe" }), /ENOENT/);
+  // A release that cannot read the gitlink releases nothing: it stops before it reads GitHub.
+  assert.throws(() => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "--root", dir], { encoding: "utf8", env: { ...missing, GH_TOKEN: "" }, stdio: "pipe" }), /ENOENT/);
 });
 
 test("--dry-run reads GitHub and makes the files, and changes nothing; a plugin not built, or built without its files, stops it", () => {

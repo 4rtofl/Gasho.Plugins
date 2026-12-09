@@ -1,0 +1,19 @@
+{
+  "id": "just-chat",
+  "name": "Just Chat",
+  "version": "1.1.0",
+  "description": "どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う（Web 検索と Web からの取得だけ）",
+  "genre": "other",
+  "api": "1.24",
+  "permissions": ["session.launch", "session.input", "session.remove"],
+  "web": { "js": "web.js", "css": "web.css" },
+  "daemon": { "js": "daemon.js" },
+  "methods": {
+    "list": { "kind": "read", "timeoutSeconds": 15 },
+    "open": { "kind": "read", "timeoutSeconds": 15 },
+    "create": { "kind": "write", "timeoutSeconds": 15 },
+    "attach": { "kind": "write", "timeoutSeconds": 15 },
+    "rename": { "kind": "write", "timeoutSeconds": 15 },
+    "remove": { "kind": "write", "timeoutSeconds": 30 }
+  }
+}

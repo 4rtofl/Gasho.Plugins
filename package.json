@@ -5,20 +5,18 @@
   "description": "Gasho のプラグイン。プラグインごとのディレクトリが並ぶ",
   "workspaces": [
     "ayu-dark",
-    "better-worktree-list",
     "git",
     "github",
     "github-implement",
     "github-review",
     "image-preview",
+    "just-chat",
     "kanban",
     "ok",
-    "pondering",
     "remote-control-shell",
     "session-list-rewind",
     "vscode-dark-2026",
-    "word-meaning",
-    "worktree-status"
+    "word-meaning"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
@@ -30,7 +28,7 @@
     "check": "node scripts/check.ts"
   },
   "devDependencies": {
-    "@gasho/plugin-sdk": "npm:@4rtofl/gasho-plugin-sdk@^1.34.0",
+    "@gasho/plugin-sdk": "npm:@4rtofl/gasho-plugin-sdk@^1.37.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.12",
