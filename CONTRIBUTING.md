@@ -1,0 +1,23 @@
+# Gasho.Plugins への貢献
+
+貢献の決まり（Issue の立て方、ブランチ、PR、レビューとマージ、リリース）は、Gasho のすべてのリポジトリで共通で、[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md) にあります。ここには、このリポジトリだけのことを書きます。
+
+## 必須のチェック
+
+main のルールセットは、PR に次のチェックを求めます。すべて通らないと、マージできません。
+
+- `plugins`
+- `UI/UX review`（プラグインの画面を変えた PR を Claude が見る。[4rtofl/uiux-auto-reviewer](https://github.com/4rtofl/uiux-auto-reviewer)）
+
+## 手元で確かめる
+
+PR を出す前に、次を流します。
+
+Node.js 24.2 以上（`.nvmrc`）で、先に `npm ci` で依存パッケージを入れておきます（GitHub Packages を読むトークンが要ります。[README](README.md) を見てください）。
+
+```sh
+node scripts/check.ts
+npm run typecheck
+npm test
+npm run build
+```
