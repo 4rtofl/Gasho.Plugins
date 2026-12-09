@@ -318,10 +318,11 @@ export const RepoTabs: GashoSdk["RepoTabs"] = ({ repos, selected, onSelect }) =>
 );
 
 /**
- * The text, and a checkbox, named by its text, for each line of a task list ("- [ ] …"), which can be pressed when
- * onTaskToggle is given, as Gasho's: unlike Gasho's, it takes a "[ ]" in a code block for one too.
+ * The text, a checkbox, named by its text, for each line of a task list ("- [ ] …"), which can be pressed when
+ * onTaskToggle is given, as Gasho's (unlike Gasho's, it takes a "[ ]" in a code block for one too), and the copies of
+ * images it got (images): an <img> of each, with its address as the alt.
  */
-export const Markdown: GashoSdk["Markdown"] = ({ text, onTaskToggle }) => {
+export const Markdown: GashoSdk["Markdown"] = ({ text, images, onTaskToggle }) => {
   const lines = text.split("\n");
   const items = lines.flatMap((line, at) => {
     const found = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.*?)\r?$/.exec(line);
@@ -334,6 +335,9 @@ export const Markdown: GashoSdk["Markdown"] = ({ text, onTaskToggle }) => {
       {text}
       {items.map((item, index) => (
         <input key={item.at} type="checkbox" aria-label={item.label} checked={item.checked} disabled={!onTaskToggle} onChange={() => press(index, item)} />
+      ))}
+      {Object.entries(images ?? {}).map(([url, copy]) => (
+        <img key={url} alt={url} src={copy} />
       ))}
     </div>
   );

@@ -2,11 +2,12 @@
 // task lists' checkboxes, which save it with the item pressed changed, and its reactions.
 import { FileText, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cn, Markdown, RelativeTime, type TaskToggle } from "@gasho/plugin-sdk";
+import { cn, RelativeTime, type TaskToggle } from "@gasho/plugin-sdk";
 import { bodyEditParams } from "../../../edit-was.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Button } from "../../ui/button.tsx";
 import { INPUT } from "../../ui/input.ts";
+import { BodyMarkdown } from "../body-markdown.tsx";
 import { useDraft, useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
@@ -108,7 +109,7 @@ function useBody(): ConversationEntry[] {
         ) : (
           <>
             {shown.trim() ? (
-              <Markdown text={shown} {...(busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
+              <BodyMarkdown text={shown} {...(busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
             ) : (
               <p className="text-sm text-muted-foreground">説明はありません。</p>
             )}

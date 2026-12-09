@@ -1,10 +1,11 @@
 // The reviews of a pull request, with what they decided, how many comments on lines of the code they hold (with a link
 // to them on GitHub, which shows them beside the code) and their reactions (read with the comments', conversation-meta.ts).
 import { CircleAlert, CircleCheck, CircleSlash, Clock, ExternalLink, History, MessageSquareText, type LucideIcon } from "lucide-react";
-import { Markdown, RelativeTime } from "@gasho/plugin-sdk";
+import { RelativeTime } from "@gasho/plugin-sdk";
 import type { GitHubReview } from "../../../types.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
 import type { TimelineTone } from "../../ui/timeline.tsx";
+import { BodyMarkdown } from "../body-markdown.tsx";
 import { useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
@@ -47,7 +48,7 @@ function useReviews(): ConversationEntry[] {
       body: (
         <>
           {!empty ? (
-            <Markdown text={r.body} />
+            <BodyMarkdown text={r.body} />
           ) : m?.lineComments ? null : r.state === "commented" ? (
             // Without its count: not among the latest 100 reviews, or the conversation's read is not done.
             <p className="text-sm text-muted-foreground">

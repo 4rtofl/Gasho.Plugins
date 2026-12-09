@@ -4,13 +4,14 @@
 // reactions, come from conversation-meta.ts.
 import { Bot, EyeOff, ExternalLink, History, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { cn, Markdown, RelativeTime, usePluginState, type TaskToggle } from "@gasho/plugin-sdk";
+import { cn, RelativeTime, usePluginState, type TaskToggle } from "@gasho/plugin-sdk";
 import { textHash } from "../../../edit-was.ts";
 import type { GitHubComment } from "../../../types.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
 import { Button, buttonClass } from "../../ui/button.tsx";
 import { INPUT } from "../../ui/input.ts";
+import { BodyMarkdown } from "../body-markdown.tsx";
 import { useAfterChange, useDraft, useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
@@ -113,7 +114,7 @@ function useComments(): ConversationEntry[] {
     const text = c.minimized ? (
       <p className="text-sm text-muted-foreground">GitHub で非表示にされたコメントです。</p>
     ) : shown.trim() ? (
-      <Markdown text={shown} {...(edit && !open && busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
+      <BodyMarkdown text={shown} {...(edit && !open && busy === undefined && !pressed && { onTaskToggle: (t: TaskToggle) => void toggle(t) })} />
     ) : (
       <p className="text-sm text-muted-foreground">（本文なし）</p>
     );
