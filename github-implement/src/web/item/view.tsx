@@ -14,7 +14,7 @@ import { INPUT, isComposing, useComposingEscape } from "../ui/input.ts";
 import { Skeleton, SkeletonText } from "../ui/skeleton.tsx";
 import { AnimatedTabs } from "../ui/tabs.tsx";
 import { ToastProvider } from "../ui/toast.tsx";
-import { ItemProvider, useChanges, useChosenTab, useDraft, useDraftsOf, useItem, type Where } from "./context.tsx";
+import { ItemProvider, useChanges, useChosenTab, useDraft, useItem, type Where } from "./context.tsx";
 import { refParam, worktreeRepo } from "./open.ts";
 import { ItemPalette } from "./palette.tsx";
 import { partsOf, type ItemSection, type ItemTab } from "./parts.ts";
@@ -64,7 +64,6 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
   // the kind it is, and the changes go to that kind.
   const kind = item?.kind ?? asked;
   const where: Where | undefined = repo && valid ? { repo, kind, number } : undefined;
-  useDraftsOf(machine.id, worktree, where);
   // The worktree's tabs show the title and the state: they are read again after a change too.
   const tabs = useRequest<WorktreeItems>(itemsTarget(machine.id, worktree, daemon.ready), options);
   const changes = useChanges(machine.id, where, () => {

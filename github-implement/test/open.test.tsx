@@ -67,6 +67,19 @@ describe("the screen of one issue or pull request", () => {
     expect(writes()).toEqual([expect.objectContaining({ op: "comment", repo: OTHER, kind: "issues", number: 7, body: "見ました" })]);
   });
 
+  it("keeps what was typed for a number while a link opened another, and shows it again on going back", async () => {
+    respond({ read: (p: { op: string; number?: number }) => (p.op === "item" ? { data: p.number === 7 ? otherIssue() : detail() } : undefined) });
+    const { rerender } = showItem({ kind: "issues", number: "12" });
+    const box = () => screen.getByRole("textbox", { name: "新しいコメント" }) as HTMLTextAreaElement;
+    await fill(box(), "書きかけ");
+    const show = (params: Params) => rerender(<ItemView machine={machine()} worktree={worktree} params={params} />);
+    show({ ref: `${OTHER}#7` });
+    expect(screen.getByText(`Issue #7 · ${OTHER}`)).toBeTruthy();
+    expect(box().value).toBe("");
+    show({ kind: "issues", number: "12" });
+    expect(box().value).toBe("書きかけ");
+  });
+
   it("says that a ref other than owner/name#number is wrong, and reads nothing", () => {
     answer({ item: otherIssue() });
     showItem({ kind: "issues", ref: "other#7" });
