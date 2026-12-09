@@ -1,11 +1,12 @@
 // A pull request's stack as a breadcrumb: the branch it starts from (the default branch), the parents (each one's head
 // is the next one's base), this one, and the open pull requests whose base is its head. A pull request opens in the
-// worktree's tab. Shown only when there is a parent or a child.
+// worktree's screen. Shown only when there is a parent or a child.
 import { GitBranch } from "lucide-react";
 import { cn, useNavigation } from "@gasho/plugin-sdk";
 import { itemIcon } from "../../tabs.ts";
 import { Breadcrumb, type BreadcrumbItem } from "../../ui/breadcrumb.tsx";
 import { useItem } from "../context.tsx";
+import { itemParams, worktreeRepo } from "../open.ts";
 import type { ItemSection } from "../parts.ts";
 import { Row } from "../row.tsx";
 import { useStack, type StackPull } from "../stack.ts";
@@ -26,14 +27,14 @@ function PullLabel({ pull }: { pull: Pull }) {
 }
 
 function Stack() {
-  const { item } = useItem();
+  const { item, where, worktree } = useItem();
   const nav = useNavigation();
   const s = useStack().data;
   if (!s || (s.parents.length === 0 && s.children.length === 0)) return null;
 
   const crumb = (p: Pull, current = false): BreadcrumbItem => {
     const Icon = itemIcon({ kind: "pulls", ...p });
-    const params = { kind: "pulls", number: String(p.number) };
+    const params = itemParams({ repo: where.repo, kind: "pulls", number: p.number }, worktreeRepo(worktree));
     return {
       key: `#${p.number}`,
       icon: <Icon className={iconColor(p)} />,

@@ -41,8 +41,5 @@ export function refAt(text: string, offset: number): TextRef | undefined {
   return refsIn(text).find((r) => offset >= r.start && offset <= r.end);
 }
 
-/** Where GitHub shows it; `repo` is the item's. GitHub opens a pull request's page from its number's issue page. */
-export function refUrl(ref: TextRef, repo: string): string {
-  const of = ref.repo ?? repo;
-  return ref.sha ? `https://github.com/${of}/commit/${ref.sha}` : `https://github.com/${of}/issues/${ref.number}`;
-}
+/** Where GitHub shows a commit's hash; `repo` is the item's. */
+export const commitUrl = (ref: TextRef & { sha: string }, repo: string): string => `https://github.com/${ref.repo ?? repo}/commit/${ref.sha}`;

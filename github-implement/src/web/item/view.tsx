@@ -14,7 +14,8 @@ import { INPUT, isComposing, useComposingEscape } from "../ui/input.ts";
 import { Skeleton, SkeletonText } from "../ui/skeleton.tsx";
 import { AnimatedTabs } from "../ui/tabs.tsx";
 import { ToastProvider } from "../ui/toast.tsx";
-import { ItemProvider, useChanges, useChosenTab, useDraft, useDraftsOf, useItem, type Where } from "./context.tsx";
+import { ItemProvider, useChanges, useChosenTab, useDraft, useItem, type Where } from "./context.tsx";
+import { refParam, worktreeRepo } from "./open.ts";
 import { ItemPalette } from "./palette.tsx";
 import { partsOf, type ItemSection, type ItemTab } from "./parts.ts";
 import { Rows } from "./row.tsx";
@@ -27,18 +28,22 @@ const NAME: Record<GitHubKind, string> = { issues: "Issue", pulls: "Pull request
 
 export function ItemView(props: WorktreeViewProps) {
   useComposingEscape();
-  // Gasho keeps one view per worktree, so moving to another number of the same worktree only changes params: the key
-  // makes the screen anew, and nothing typed or asked for one number (a title, a merge's confirmation) shows on another.
+  // Gasho keeps one view per worktree, so moving to another number only changes params: the key makes the screen anew,
+  // and nothing typed or asked for one number (a title, a merge's confirmation) shows on another.
+  const { kind, number, ref } = props.params;
   return (
     <ToastProvider>
-      <ItemScreen key={`${props.params.kind}#${props.params.number}`} {...props} />
+      <ItemScreen key={`${kind ?? ""}:${ref ?? `#${number}`}`} {...props} />
     </ToastProvider>
   );
 }
 
 function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
+  // Without a kind (a #number of a text), it is read as an issue, and shown as the kind it is.
   const asked: GitHubKind = params.kind === "pulls" ? "pulls" : "issues";
-  const number = Number(params.number);
+  // Another repository's number comes as ref (open.ts); without it, the worktree's repository's.
+  const ref = params.ref === undefined ? undefined : refParam(params.ref);
+  const number = params.ref === undefined ? Number(params.number) : (ref?.number ?? NaN);
   const valid = Number.isInteger(number) && number >= 1 && number <= 1e9;
   const daemon = useDaemonReady(machine.id);
   // Right after its working server comes back, Gasho sends the worktree without its GitHub repository for a few seconds:
@@ -46,7 +51,7 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
   const lastGithub = useRef(worktree.github);
   if (worktree.github) lastGithub.current = worktree.github;
   const github = worktree.github ?? lastGithub.current;
-  const repo = github ? `${github.owner}/${github.name}` : undefined;
+  const repo = params.ref === undefined ? github && worktreeRepo({ github }) : ref?.repo;
   const clock = useNow(60_000);
   const options = useRefreshOptions();
   const r = useRequest<GitHubItemDetail>(daemon.ready && repo && valid ? readOp(machine.id, "item", { repo, kind: asked, number }) : undefined, options);
@@ -59,7 +64,6 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
   // the kind it is, and the changes go to that kind.
   const kind = item?.kind ?? asked;
   const where: Where | undefined = repo && valid ? { repo, kind, number } : undefined;
-  useDraftsOf(machine.id, worktree, where);
   // The worktree's tabs show the title and the state: they are read again after a change too.
   const tabs = useRequest<WorktreeItems>(itemsTarget(machine.id, worktree, daemon.ready), options);
   const changes = useChanges(machine.id, where, () => {
@@ -69,7 +73,7 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
   const reload = useFreshReload(machine.id, repo, changes.changed);
   // Not before the read: what GitHub changed since the clock last ticked would read as "in 1 minute".
   const now = Math.max(clock, r.at ?? 0);
-  const url = item?.url ?? (github && valid ? `${github.url}/${kind === "issues" ? "issues" : "pull"}/${number}` : undefined);
+  const url = item?.url ?? (repo && valid ? `https://github.com/${repo}/${kind === "issues" ? "issues" : "pull"}/${number}` : undefined);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 md:px-6">
@@ -90,8 +94,8 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
       </div>
 
       {!valid && <Alert tone="danger">番号が正しくありません。</Alert>}
-      {!github && <Alert>この worktree のリポジトリは GitHub にありません。</Alert>}
-      {github && !daemon.ready && <Alert tone="warning">{daemon.reason ?? `${machine.name} で github-implement の daemon の部分が動いていません。`}</Alert>}
+      {!repo && valid && <Alert>この worktree のリポジトリは GitHub にありません。</Alert>}
+      {repo && !daemon.ready && <Alert tone="warning">{daemon.reason ?? `${machine.name} で github-implement の daemon の部分が動いていません。`}</Alert>}
       {r.error && (
         <Alert
           tone="danger"
@@ -104,7 +108,7 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
           {r.error}
         </Alert>
       )}
-      {item && item.kind !== asked && (
+      {item && params.kind !== undefined && item.kind !== asked && (
         <Alert>
           #{number} は {NAME[item.kind]} なので、{NAME[item.kind]} として出しています。
         </Alert>

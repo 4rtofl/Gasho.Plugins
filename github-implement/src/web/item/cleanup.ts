@@ -16,13 +16,21 @@ export interface Changes {
 export const trimSlash = (p: string): string => (p.length > 1 ? p.replace(/\/+$/, "") : p);
 
 /**
- * Whether the merged section shows for this worktree: a merged pull request, opened in a worktree that has its head
- * branch checked out and is not its repository's main worktree (which cannot be removed), and that the worktree's items
- * (`items`, ops/items.ts) count among its branch's pull requests: one merged before from a branch of the same name, or
- * from a fork's, is not. Another branch's worktree, the main one, or a folder outside a repository shows nothing.
+ * Whether the merged section shows for this worktree: a merged pull request of the worktree's repository (`repo`, the
+ * screen's: it shows other repositories' too), opened in a worktree that has its head branch checked out and is not its
+ * repository's main worktree (which cannot be removed), and that the worktree's items (`items`, ops/items.ts) count
+ * among its branch's pull requests: one merged before from a branch of the same name, or from a fork's, is not. Another
+ * branch's worktree, the main one, or a folder outside a repository shows nothing.
  */
-export function isMergedHeadWorktree(item: GitHubItemDetail, worktree: Pick<WorktreeInfo, "path" | "branch" | "repo">, items: WorktreeItems | undefined): boolean {
+export function isMergedHeadWorktree(
+  item: GitHubItemDetail,
+  repo: string,
+  worktree: Pick<WorktreeInfo, "path" | "branch" | "repo" | "github">,
+  items: WorktreeItems | undefined,
+): boolean {
   if (item.kind !== "pulls" || item.state !== "merged" || !item.head) return false;
+  const own = worktree.github && `${worktree.github.owner}/${worktree.github.name}`;
+  if (!own || own.toLowerCase() !== repo.toLowerCase()) return false;
   if (worktree.branch !== item.head || !worktree.repo) return false;
   if (!items?.pulls.some((p) => p.number === item.number)) return false;
   return trimSlash(worktree.path) !== trimSlash(worktree.repo);

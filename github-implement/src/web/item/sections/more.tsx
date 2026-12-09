@@ -5,7 +5,7 @@
 // the issue or pull request is.
 import { ArrowRight, ExternalLink, Lock, LockOpen, Pin, PinOff, RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Popover, useNavigation, useRequest } from "@gasho/plugin-sdk";
+import { Popover, useRequest } from "@gasho/plugin-sdk";
 import type { LockReason } from "../../../daemon/ops/lock.ts";
 import type { LockState } from "../../../daemon/ops/locked.ts";
 import type { Reverted } from "../../../daemon/ops/revert.ts";
@@ -18,6 +18,7 @@ import { Button, buttonClass } from "../../ui/button.tsx";
 import { isComposing } from "../../ui/input.ts";
 import { useToast } from "../../ui/toast.tsx";
 import { useAfterChange, useItem } from "../context.tsx";
+import { useOpenItem } from "../open.ts";
 import type { ItemSection } from "../parts.ts";
 
 const REASONS: Record<LockReason, string> = { off_topic: "話題から外れている", too_heated: "白熱しすぎている", resolved: "解決した", spam: "スパム" };
@@ -237,7 +238,7 @@ function RevertControl({ onMade }: { onMade: (notice: ReactNode) => void }) {
   const { machine, where, busy } = useItem();
   const write = useWriteOp();
   const toast = useToast();
-  const nav = useNavigation();
+  const openItem = useOpenItem();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(false);
   const [making, setMaking] = useState(false);
@@ -253,21 +254,12 @@ function RevertControl({ onMade }: { onMade: (notice: ReactNode) => void }) {
       return;
     }
     const pr = res.data as Reverted;
-    const params = { kind: "pulls", number: String(pr.number) };
     toast({ title: `Revert する Pull request #${pr.number} を作りました` });
     onMade(
       <Alert
         action={
           <span className="flex gap-1.5">
-            <a
-              href={nav.worktreeHref("item", params)}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                nav.openWorktreeView("item", params);
-              }}
-              className={buttonClass("secondary", "xs")}
-            >
+            <a {...openItem({ repo: where.repo, kind: "pulls", number: pr.number })} className={buttonClass("secondary", "xs")}>
               #{pr.number} を開く
             </a>
             <a href={pr.url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "xs")}>

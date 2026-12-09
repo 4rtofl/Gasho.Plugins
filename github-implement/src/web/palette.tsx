@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEv
 import { cn, useDaemonReady, useNavigation, useRequest, type WorktreeInfo } from "@gasho/plugin-sdk";
 import type { GitHubKind, WorktreeItems } from "../types.ts";
 import { useFreshReload } from "./daemon.ts";
+import { sameRepo, worktreeRepo } from "./item/open.ts";
 import { itemLook, itemsInOrder, itemsTarget, useRefreshOptions } from "./tabs.ts";
 import { isComposing, isComposingEscape } from "./ui/input.ts";
 
@@ -168,12 +169,17 @@ function PaletteBox({ groups, onChoose }: { groups: PaletteGroup[]; onChoose: (c
   );
 }
 
-/** The worktree's issues and pull requests and its "GitHub" tab, each opening its tab, but for the item on screen. */
-export function useWorktreeCommands(machine: string, worktree: WorktreeInfo, current?: { kind: GitHubKind; number: number }): PaletteGroup {
+/**
+ * The worktree's issues and pull requests and its "GitHub" tab, each opening its tab, but for the item on screen
+ * (`current`, which may be of another repository).
+ */
+export function useWorktreeCommands(machine: string, worktree: WorktreeInfo, current?: { repo: string; kind: GitHubKind; number: number }): PaletteGroup {
   const daemon = useDaemonReady(machine);
   const r = useRequest<WorktreeItems>(itemsTarget(machine, worktree, daemon.ready), useRefreshOptions());
   const nav = useNavigation();
-  const items = (r.data ? itemsInOrder(r.data) : []).filter((i) => !(current && i.kind === current.kind && i.number === current.number));
+  const own = worktreeRepo(worktree);
+  const onScreen = current && own && sameRepo(current.repo, own) ? current : undefined;
+  const items = (r.data ? itemsInOrder(r.data) : []).filter((i) => !(onScreen && i.kind === onScreen.kind && i.number === onScreen.number));
   return {
     label: "Issue と Pull request",
     commands: [

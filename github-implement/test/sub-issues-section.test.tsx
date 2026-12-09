@@ -80,14 +80,18 @@ describe("the parent and sub-issues of an issue", () => {
     expect(writes()).toMatchObject([{ op: "sub-issue", action: "remove", parent: 3, parentRepo: "4rtofl/other", child: 12 }]);
   });
 
-  it("opens an issue of this repository in the worktree's tabs, and one of another repository on GitHub", async () => {
-    subIssues({ data: { children } });
+  it("opens an issue of this repository as the worktree's tabs do, and one of another repository by its ref, both in the worktree's screen", async () => {
+    subIssues({ data: { parent: ref("4rtofl/other", 3, "大きな作業"), children } });
     show();
     await userEvent.click(screen.getByRole("link", { name: /小さい作業/ }));
-    expect(sdk.nav.openWorktreeView).toHaveBeenCalledWith("item", { kind: "issues", number: "5" }, undefined);
+    expect(sdk.nav.openWorktreeView).toHaveBeenLastCalledWith("item", { kind: "issues", number: "5" }, undefined);
     const other = screen.getByRole("link", { name: /別の repo の作業/ });
-    expect(other.getAttribute("href")).toBe("https://github.com/4rtofl/other/issues/7");
-    expect(other.getAttribute("target")).toBe("_blank");
+    expect(other.getAttribute("href")).toBe("/worktree/item?kind=issues&ref=4rtofl%2Fother%237");
+    expect(other.getAttribute("target")).toBeNull();
+    await userEvent.click(other);
+    expect(sdk.nav.openWorktreeView).toHaveBeenLastCalledWith("item", { kind: "issues", ref: "4rtofl/other#7" }, undefined);
+    await userEvent.click(screen.getByRole("link", { name: /大きな作業/ }));
+    expect(sdk.nav.openWorktreeView).toHaveBeenLastCalledWith("item", { kind: "issues", ref: "4rtofl/other#3" }, undefined);
   });
 
   it("says why they could not be read", () => {

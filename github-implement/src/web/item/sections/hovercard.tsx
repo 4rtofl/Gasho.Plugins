@@ -1,19 +1,23 @@
 // The #numbers and the commits' hashes in the conversation's cards (the body, comments, reviews), as GitHub shows them
-// (refs.ts): in the color of a link, opening the issue, pull request or commit on GitHub when clicked, and for a number
-// a card that GitHub calls a hovercard (the repository and the day it was made, the title, the state, the start of the
-// body, the labels, and how gh's login is related to it), read once the pointer has stayed on one a moment
-// (ops/card.ts). Gasho's Markdown leaves them as text, and the text React drew is not changed: the color is a CSS
-// highlight (style.css), and the reference under the pointer is found in the text where the browser would put a caret.
+// (refs.ts): in the color of a link; a number opens its issue or pull request in the worktree's screen when clicked
+// (open.ts; #17 is of the screen's repository), a hash its commit on GitHub; and for a number a card that GitHub calls
+// a hovercard (the repository and the day it was made, the title, the state, the start of the body, the labels, and how
+// gh's login is related to it), read once the pointer has stayed on one a moment (ops/card.ts). Gasho's Markdown leaves
+// them as text, and the text React drew is not changed: the color is a CSS highlight (style.css), and the reference
+// under the pointer is found in the text where the browser would put a caret.
 // It draws nothing else; what it listens to is the screen it is drawn in.
 import { UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useRequest } from "@gasho/plugin-sdk";
+import { useNavigation, useRequest } from "@gasho/plugin-sdk";
 import type { ItemCard } from "../../../daemon/ops/card.ts";
+import type { WorktreeItems } from "../../../types.ts";
 import { readOp } from "../../daemon.ts";
-import { refAt, refsIn, refUrl, type TextRef } from "../../refs.ts";
+import { commitUrl, refAt, refsIn, type TextRef } from "../../refs.ts";
+import { itemsInOrder, itemsTarget, useRefreshOptions } from "../../tabs.ts";
 import { Badge } from "../../ui/badge.tsx";
 import { SkeletonText } from "../../ui/skeleton.tsx";
 import { useItem } from "../context.tsx";
+import { itemParams, sameRepo, worktreeRepo, type ItemAt } from "../open.ts";
 import type { ItemSection } from "../parts.ts";
 import { StateBadge } from "../state-badge.tsx";
 
@@ -164,10 +168,23 @@ function Card({ machine, repo, number, at }: { machine: string; repo: string; nu
 }
 
 function Hovercard() {
-  const { machine, where } = useItem();
+  const { machine, where, worktree } = useItem();
+  const nav = useNavigation();
+  // The same read as the worktree's tabs (useRequest shares it): a number of a tab opens as the tab does, with its kind.
+  const items = useRequest<WorktreeItems>(itemsTarget(machine, worktree, true), useRefreshOptions()).data;
   const anchor = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState<Hovered>();
   const repo = where.repo;
+  const own = worktreeRepo(worktree);
+  const open = (to: ItemAt, newTab: boolean) => {
+    const tab = own && sameRepo(to.repo, own) && items ? itemsInOrder(items).find((i) => i.number === to.number) : undefined;
+    const params = itemParams({ ...to, ...(tab && { kind: tab.kind }) }, own);
+    if (newTab) window.open(nav.worktreeHref("item", params), "_blank", "noopener");
+    else nav.openWorktreeView("item", params);
+  };
+  // The listeners stay while the repository does: they open with what is drawn last.
+  const latestOpen = useRef(open);
+  latestOpen.current = open;
   useEffect(() => {
     // The screen this is drawn in: the rows and the tabs of the item are its other children.
     const scope = anchor.current?.parentElement;
@@ -203,7 +220,9 @@ function Hovercard() {
       const found = hoveredAt(scope, e.clientX, e.clientY);
       if (!found || found.linked) return;
       e.preventDefault();
-      window.open(refUrl(found.ref, repo), "_blank", "noopener,noreferrer");
+      const { ref } = found;
+      if (ref.sha !== undefined) window.open(commitUrl({ ...ref, sha: ref.sha }, repo), "_blank", "noopener,noreferrer");
+      else if (ref.number !== undefined) latestOpen.current({ repo: ref.repo ?? repo, number: ref.number }, e.metaKey || e.ctrlKey || e.shiftKey);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && hide();
 

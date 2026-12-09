@@ -1,24 +1,45 @@
 // What a pull request closes when it is merged, and what closes an issue (GitHub's "Development"). A pull request's
 // screen links issues by hand from a list of the open ones, and takes those links off with an ×; a link its body makes
 // ("Closes #12") has no ×, as only changing the body takes it off. An issue's screen shows the pull requests that close
-// it. They are read apart from the item (the operation "links"); an Undo Toast can put each change back.
+// it. They are read apart from the item (the operation "links"); an Undo Toast can put each change back. Each opens in
+// the worktree's screen, one of another repository too.
 import type { ReactNode } from "react";
 import { useRequest } from "@gasho/plugin-sdk";
 import type { ItemLinks, LinkedIssue, LinkedPull } from "../../../daemon/ops/links.ts";
+import type { GitHubKind } from "../../../types.ts";
 import { readOp } from "../../daemon.ts";
 import { closedUndone, itemIcon, NOT_PLANNED_ICON, useRefreshOptions } from "../../tabs.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
 import { useAfterChange, useItem } from "../context.tsx";
+import { useOpenItem } from "../open.ts";
 import type { ItemSection } from "../parts.ts";
 import { Picker } from "../picker.tsx";
 import { Row } from "../row.tsx";
 
 const name = (l: { number: number; repo?: string }) => `${l.repo ?? ""}#${l.number}`;
 
-function LinkBadge({ link, tone, icon, note, onRemove, removeDisabled }: { link: LinkedIssue | LinkedPull; tone: BadgeTone; icon: ReactNode; note?: string; onRemove?: () => void; removeDisabled?: boolean }) {
+function LinkBadge({
+  link,
+  kind,
+  tone,
+  icon,
+  note,
+  onRemove,
+  removeDisabled,
+}: {
+  link: LinkedIssue | LinkedPull;
+  kind: GitHubKind;
+  tone: BadgeTone;
+  icon: ReactNode;
+  note?: string;
+  onRemove?: () => void;
+  removeDisabled?: boolean;
+}) {
+  const { where } = useItem();
+  const open = useOpenItem();
   return (
     <Badge variant="outline" tone={tone} icon={icon} title={note} {...(onRemove && { onRemove, removeLabel: `${name(link)} を外す`, removeDisabled })}>
-      <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-foreground hover:underline">
+      <a {...open({ repo: link.repo ?? where.repo, kind, number: link.number })} className="inline-flex min-w-0 items-center gap-1 text-foreground hover:underline">
         <span className="shrink-0 tabular-nums">{name(link)}</span>
         <span className="max-w-[14rem] truncate font-normal text-muted-foreground">{link.title}</span>
       </a>
@@ -46,7 +67,7 @@ function Links() {
       <Row label="閉じる Pull request">
         {pulls?.map((p) => {
           const Icon = itemIcon({ kind: "pulls", state: p.state, ...(p.draft ? { draft: true } : {}) });
-          return <LinkBadge key={name(p)} link={p} tone={p.state === "open" && p.draft ? "neutral" : PULL_TONE[p.state]} icon={<Icon />} />;
+          return <LinkBadge key={name(p)} link={p} kind="pulls" tone={p.state === "open" && p.draft ? "neutral" : PULL_TONE[p.state]} icon={<Icon />} />;
         })}
         {pulls?.length === 0 && <span className="text-muted-foreground">なし</span>}
         {r.error && <span className="text-red-500 dark:text-red-400">読めませんでした：{r.error}</span>}
@@ -74,6 +95,7 @@ function Links() {
           <LinkBadge
             key={name(i)}
             link={i}
+            kind="issues"
             tone={tone}
             icon={<Icon />}
             {...(i.keyword && { note: `本文かコミットの「Closes ${name(i)}」で紐づいています。外すには、そこから消してください。` })}

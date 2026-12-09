@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { refAt, refsIn, refUrl } from "../src/web/refs.ts";
+import { commitUrl, refAt, refsIn } from "../src/web/refs.ts";
 
 test("a #number is found at any place of it, as GitHub links it", () => {
   const text = "#19 の上に作る。(#35) と 4rtofl/Gasho#12 と https://x.example/#7、issue#8 と #9。";
@@ -27,8 +27,7 @@ test("digits that run on or a letter right after are no #number", () => {
 test("a commit's hash is a link where GitHub makes one, and words and numbers in hex are not", () => {
   const text = "64dda90 で直した。4rtofl/Gasho@2c37208、https://github.com/o/r/commit/abc1234 と defaced と 1234567 と @c0ffee1 と 123e4567-e89b。";
   assert.deepEqual(
-    refsIn(text).map((r) => refUrl(r, "o/r")),
+    refsIn(text).map((r) => r.sha !== undefined && commitUrl({ ...r, sha: r.sha }, "o/r")),
     ["https://github.com/o/r/commit/64dda90", "https://github.com/4rtofl/Gasho/commit/2c37208"],
   );
-  assert.equal(refUrl({ start: 0, end: 3, number: 12 }, "o/r"), "https://github.com/o/r/issues/12");
 });
