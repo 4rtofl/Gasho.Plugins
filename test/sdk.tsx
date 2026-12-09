@@ -317,7 +317,15 @@ export const RepoTabs: GashoSdk["RepoTabs"] = ({ repos, selected, onSelect }) =>
   </div>
 );
 
-export const Markdown: GashoSdk["Markdown"] = ({ text }) => <div>{text}</div>;
+/** The text as it is, and the copies of images it got (images): an <img> of each, with its address as the alt. */
+export const Markdown: GashoSdk["Markdown"] = ({ text, images }) => (
+  <div>
+    {text}
+    {Object.entries(images ?? {}).map(([url, copy]) => (
+      <img key={url} alt={url} src={copy} />
+    ))}
+  </div>
+);
 
 export const RelativeTime: GashoSdk["RelativeTime"] = ({ at, now }) => <time>{relativeTime(typeof at === "string" ? Date.parse(at) : at, now)}</time>;
 
