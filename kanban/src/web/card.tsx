@@ -8,7 +8,7 @@ import { ExternalLink, FolderGit2, GitBranch, GitMerge, GitPullRequest, GitPullR
 import { Dialog, DropdownMenu } from "radix-ui";
 import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { cn, relativeTime, useCall, useLaunchSession, useNavigation, useSendInput, type MachineInfo, type SessionInfo } from "@gasho/plugin-sdk";
-import { blockTarget, type CardAction, type KanbanCard, type PlacedCard } from "../cards.ts";
+import { blockTarget, BOARD_COLUMNS, type BoardColumn, type CardAction, type KanbanCard, type PlacedCard } from "../cards.ts";
 import { BLOCKED_NOTE_MAX, type BlockedRecord, type BlockTarget } from "../types.ts";
 import { Button, PortalScope, Skeleton, StatusDot, sessionLabel } from "./ui/parts";
 import { DIALOG_OVERLAY, DIALOG_PANEL, MENU, MENU_ITEM } from "./ui/styles";
@@ -93,8 +93,16 @@ const blockedNote = (b: BlockedRecord): string => b.note || "一言なし";
 /** When a card was put in "Blocked", in full: shown when the pointer rests on how long ago. */
 const blockedSince = (b: BlockedRecord): string => `${new Date(b.at).toLocaleString("ja-JP")} に Blocked にした`;
 
-/** One line: the pull request's state, the name and the age (on a Blocked card, how long it has waited). Pressing it opens the card's menu. */
-export function CompactCard({ row, now, where }: { row: PlacedCard; now: number; where: Where }) {
+/** The column a card was in before the board plugins were read again after Claude's work ("自分の番から"). */
+const fromText = (from: BoardColumn): string => `${BOARD_COLUMNS.find((c) => c.id === from)?.label ?? from}から`;
+/** The frame of a card the board plugins read again after Claude's work moved. */
+const MOVED = "border-blue-400 shadow-[0_0_0_3px_rgba(96,165,250,0.13)] dark:border-blue-400";
+
+/**
+ * One line: the pull request's state, the name and the age (on a Blocked card, how long it has waited). Pressing it
+ * opens the card's menu. `from`: the column it was in before the board plugins were read again.
+ */
+export function CompactCard({ row, now, where, from }: { row: PlacedCard; now: number; where: Where; from?: BoardColumn | undefined }) {
   const { machine, card } = row;
   const updated = card.updatedAt ? Date.parse(card.updatedAt) : undefined;
   const tip = [
@@ -103,6 +111,7 @@ export function CompactCard({ row, now, where }: { row: PlacedCard; now: number;
     card.title,
     card.blocked && `Blocked：${blockedNote(card.blocked)}（${relativeTime(card.blocked.at, now)}）`,
     card.reason?.text,
+    from && fromText(from),
     detachedLook(card)?.detail,
     ...(card.marks ?? []).map((m) => m.detail ?? m.text),
   ]
@@ -113,10 +122,14 @@ export function CompactCard({ row, now, where }: { row: PlacedCard; now: number;
       <button
         type="button"
         title={tip}
-        className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-black/[0.06] bg-black/[0.015] px-2.5 py-1.5 text-left text-xs text-neutral-800 transition-colors outline-none hover:border-black/[0.12] focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:border-border-hover dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-neutral-200 dark:hover:border-white/[0.12] dark:hover:bg-white/[0.035]"
+        className={cn(
+          "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-black/[0.06] bg-black/[0.015] px-2.5 py-1.5 text-left text-xs text-neutral-800 transition-colors outline-none hover:border-black/[0.12] focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:border-border-hover dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-neutral-200 dark:hover:border-white/[0.12] dark:hover:bg-white/[0.035]",
+          from && MOVED,
+        )}
       >
         <PrIcon card={card} />
         <span className="min-w-0 flex-1 truncate">{card.label}</span>
+        {from && <span className="shrink-0 text-[10px] text-blue-400">{fromText(from)}</span>}
         {card.marks
           ?.filter((m) => m.active)
           .map((m, i) => (
@@ -142,9 +155,10 @@ export function CompactCard({ row, now, where }: { row: PlacedCard; now: number;
 
 /**
  * The full card. Pressing it anywhere but its session buttons opens the card's menu: a button covers the card under
- * its content, and only the session buttons of the content take the pointer.
+ * its content, and only the session buttons of the content take the pointer. `from`: the column it was in before the
+ * board plugins were read again after Claude's work.
  */
-export function Card({ row, now, where }: { row: PlacedCard; now: number; where: Where }) {
+export function Card({ row, now, where, from }: { row: PlacedCard; now: number; where: Where; from?: BoardColumn | undefined }) {
   const { machine, card } = row;
   const nav = useNavigation();
   const updated = card.updatedAt ? Date.parse(card.updatedAt) : undefined;
@@ -153,7 +167,12 @@ export function Card({ row, now, where }: { row: PlacedCard; now: number; where:
     return info ? [{ s, info }] : [];
   });
   return (
-    <article className="relative flex min-w-0 flex-col rounded-xl border border-black/[0.06] bg-black/[0.015] transition-colors hover:border-black/[0.12] dark:border-white/[0.06] dark:bg-white/[0.02] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.035]">
+    <article
+      className={cn(
+        "relative flex min-w-0 flex-col rounded-xl border border-black/[0.06] bg-black/[0.015] transition-colors hover:border-black/[0.12] dark:border-white/[0.06] dark:bg-white/[0.02] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.035]",
+        from && MOVED,
+      )}
+    >
       <CardMenu row={row}>
         <button
           type="button"
@@ -187,7 +206,12 @@ export function Card({ row, now, where }: { row: PlacedCard; now: number; where:
             </span>
           </p>
         )}
-        {card.reason && <p className={cn("-mt-1 truncate text-[11px]", reasonTone(card))}>{card.reason.text}</p>}
+        {(card.reason || from) && (
+          <p className="-mt-1 flex min-w-0 items-baseline gap-2 text-[11px]">
+            {card.reason && <span className={cn("min-w-0 truncate", reasonTone(card))}>{card.reason.text}</span>}
+            {from && <span className="shrink-0 text-blue-400">{fromText(from)}</span>}
+          </p>
+        )}
         <Chips machine={machine} card={card} where={where}>
           {managed.map(({ s, info }) => (
             <button

@@ -1,10 +1,32 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { LaunchResult } from "@gasho/plugin-sdk";
-import { answerCalls, lastRequest, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
+import { answerCalls, callsOf, lastRequest, machine, NOW, respond, sdk, session, set } from "../../test/sdk.tsx";
+import type { PluginProblem, PluginSet } from "../src/board-code.ts";
 import { KanbanPage } from "../src/web/board.tsx";
 import type { Board } from "../src/types.ts";
+
+// happy-dom cannot import the board plugins' blob: modules: each plugin's `state` is the one STATES has for its hash.
+const STATES = vi.hoisted(() => new Map<string, () => unknown>());
+vi.mock("../src/web/board-plugins.ts", () => {
+  const loaded = new WeakMap<object, unknown>();
+  return {
+    useBoardPlugins: (set: PluginSet | undefined) => {
+      if (!set) return undefined;
+      if (!loaded.has(set)) loaded.set(set, { version: set.version, plugins: new Map(set.plugins.map((p) => [p.name, { state: STATES.get(p.hash) }])), problems: set.problems });
+      return loaded.get(set);
+    },
+  };
+});
+
+const pluginSet = (version: string, plugins: Record<string, string>, problems: PluginProblem[] = []): PluginSet => ({
+  dir: "/data/plugins",
+  version,
+  names: [...new Set([...Object.keys(plugins), ...problems.flatMap((p) => p.plugin ?? [])])].sort(),
+  plugins: Object.entries(plugins).map(([name, hash]) => ({ name, hash, modules: {} })),
+  problems,
+});
 
 const board = (over: Partial<Board> = {}): Board => ({
   watched: ["/work/app"],
@@ -202,5 +224,138 @@ describe("KanbanPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sdk.launchSession).toHaveBeenCalledTimes(1);
     expect(sdk.nav.openSession).not.toHaveBeenCalled();
+  });
+
+  describe("プラグインを作る", () => {
+    const open = () => userEvent.click(screen.getByRole("button", { name: "プラグインを作る" }));
+    const statusText = (text: string) => screen.queryAllByRole("status").some((e) => e.textContent === text);
+
+    it("keeps the board plugins as they were while Claude works on them, then reads them again once, framing the cards that moved", async () => {
+      STATES.set("h1", () => ({ column: "mine" }));
+      let back = false;
+      STATES.set("h2", () => (back ? { column: "mine" } : { column: "review", reason: "レビューする" }));
+      const before = pluginSet("v1", { flow: "h1" });
+      // Saved while Claude works: flow moves the card, and another plugin is half written.
+      const after = pluginSet("v2", { flow: "h2" }, [{ plugin: "other", file: "other/index.ts", line: 3, error: "書きかけ" }]);
+      const chat = (status: "busy" | "idle") => machine({ sessions: [session({ sessionId: "chat", cwd: "/data/plugins", status })] });
+      set({ machines: [chat("busy")], events: { plugins: { version: "v1" } }, pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
+      const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
+      watched.repos[0]!.plugin = "flow";
+      // Saved again later, with the card where it was: that reading is no work of Claude's to tell.
+      const again = pluginSet("v3", { flow: "h1" });
+      respond({ board: { data: watched }, plugins: (p: { seen: string }) => ({ data: p.seen.includes("v3") ? again : p.seen.includes("v2") ? after : before }), chats: { data: { flow: "chat" } } });
+      render(<KanbanPage params={{}} />);
+      await open();
+      expect(screen.getByRole("log", { name: "会話 m1/chat" })).toBeTruthy();
+      expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "chat" }));
+      expect(screen.getByText("作業が終わったら、ボードを描き直します")).toBeTruthy();
+
+      act(() => set({ events: { plugins: { version: "v2" } } }));
+      expect(lastRequest("plugins")?.params).toEqual({ seen: "v1 v1" });
+      expect(screen.queryByText("読み込めないカンバン用のプラグインがあります")).toBeNull();
+      expect(screen.getByRole("region", { name: "自分の番：1 枚" })).toBeTruthy();
+
+      act(() => set({ machines: [chat("idle")] }));
+      await waitFor(() => expect(statusText("flow を読み込み直しました。1 枚のカードの列が変わりました。")).toBe(true));
+      expect(lastRequest("plugins")?.params).toEqual({ seen: "v2 v1" });
+      expect(within(screen.getByRole("region", { name: "レビュー待ち：1 枚" })).getByText("自分の番から")).toBeTruthy();
+      expect(screen.getByText("読み込めないカンバン用のプラグインがあります")).toBeTruthy();
+      expect(screen.queryByText("作業が終わったら、ボードを描き直します")).toBeNull();
+
+      // The board's own refresh later puts the card back where it was: it no longer shows as one that moved.
+      back = true;
+      act(() => set({ machines: [chat("idle")] }));
+      await waitFor(() => expect(statusText("flow を読み込み直しました。列が変わったカードはありません。")).toBe(true));
+      expect(screen.queryByText("自分の番から")).toBeNull();
+
+      act(() => set({ events: { plugins: { version: "v3" } } }));
+      await waitFor(() => expect(screen.getByRole("region", { name: "自分の番：1 枚" })).toBeTruthy());
+      expect(statusText("flow を読み込み直しました。1 枚のカードの列が変わりました。")).toBe(false);
+      expect(screen.queryByText("自分の番から")).toBeNull();
+    });
+
+    it("makes a new board plugin: asks to trust the folder, makes it from the sample, uses it for the repositories chosen, and sends the request", async () => {
+      STATES.set("h0", () => ({ column: "mine" }));
+      set({ machines: [machine({ canLaunch: true })] });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { example: "h0" }) }, chats: { data: {} } });
+      sdk.launchSession.mockReturnValueOnce({ ok: false, error: "trust", needsTrust: true });
+      render(<KanbanPage params={{}} />);
+      await open();
+      expect(screen.getByText("新しいプラグイン")).toBeTruthy();
+      await userEvent.type(screen.getByRole("textbox", { name: "名前" }), "ci-flow");
+      await userEvent.click(screen.getByRole("checkbox", { name: "4rtofl/app" }));
+      await userEvent.click(screen.getByRole("button", { name: "CI が落ちている PR のカードを「自分の番」に置く" }));
+      expect(screen.getByText("送ると ci-flow を作り、app で使います")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "送る" }));
+
+      await answerTrust(await screen.findByRole("dialog", { name: "このフォルダーを信頼しますか" }), "信頼して起動する");
+      await waitFor(() => expect(sdk.sendInput).toHaveBeenCalledTimes(1));
+      expect(sdk.launchSession).toHaveBeenLastCalledWith({ machine: "m1", cwd: "/data/plugins", trust: true });
+      expect(callsOf("createPlugin")).toEqual([{ name: "ci-flow", sample: true }]);
+      expect(callsOf("watch")).toEqual([{ paths: ["/work/app"], plugins: { "/work/app": "ci-flow" } }]);
+      expect(callsOf("rememberChat")).toEqual([{ plugin: "ci-flow", sessionId: "launched" }]);
+      const sent = sdk.sendInput.mock.calls[0]![0];
+      expect(sent).toMatchObject({ machine: "m1", sessionId: "launched" });
+      expect(sent.text).toContain("ci-flow/ に、カンバン用のプラグイン「ci-flow」を作ってください。");
+      expect(sent.text).toContain("見本（example/）を写してあります。");
+      expect(sent.text).toContain("4rtofl/app のカードに使います。");
+      expect(sent.text.endsWith("CI が落ちている PR のカードを「自分の番」に置く")).toBe(true);
+    });
+
+    it("opens again the conversation a plugin had, where it was, when its Claude Code ended, and starts anew on 「新しい会話」", async () => {
+      set({ machines: [machine()], pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { flow: "h1" }) }, chats: { data: { flow: "old" } } });
+      render(<KanbanPage params={{}} />);
+      await open();
+      await waitFor(() => expect(callsOf("rememberChat")).toEqual([{ plugin: "flow", sessionId: "resumed" }]));
+      expect(sdk.resumeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "old" });
+
+      await userEvent.click(screen.getByRole("button", { name: "新しい会話" }));
+      await waitFor(() => expect(callsOf("rememberChat").at(-1)).toEqual({ plugin: "flow" }));
+      expect(sdk.resumeSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("says why, rather than opening it again, when Gasho never listed the session it started (gasho-daemon without the Beta feature)", async () => {
+      set({ machines: [machine()], pluginState: { chatTarget: { machine: "m1", plugin: "flow" }, freshChats: { s9: Date.now() - 60_000 }, listedChats: { s9: false } } });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { flow: "h1" }) }, chats: { data: { flow: "s9" } } });
+      render(<KanbanPage params={{}} />);
+      await open();
+      expect(screen.getByText(/このセッションは Gasho の一覧に出ていないので、会話を出せません。/)).toBeTruthy();
+      expect(sdk.resumeSession).not.toHaveBeenCalled();
+    });
+
+    it("sends what keeps a board plugin from loading, with its file and line, to its conversation on 「Claude に直してもらう」", async () => {
+      set({ machines: [machine({ canLaunch: true })] });
+      const broken = pluginSet("v1", {}, [{ plugin: "flow", file: "flow/index.ts", line: 12, error: "state を export していません。" }]);
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: broken }, chats: { data: {} } });
+      answerCalls({ chats: { ok: true, data: {} } });
+      render(<KanbanPage params={{}} />);
+      await userEvent.click(screen.getByRole("button", { name: "Claude に直してもらう" }));
+      await waitFor(() => expect(sdk.sendInput).toHaveBeenCalledTimes(1));
+      expect(sdk.launchSession).toHaveBeenCalledWith({ machine: "m1", cwd: "/data/plugins" });
+      expect(callsOf("rememberChat")).toEqual([{ plugin: "flow", sessionId: "launched" }]);
+      expect(sdk.sendInput.mock.calls[0]![0].text).toContain("- flow/index.ts:12：state を export していません。");
+      expect(screen.getByRole("complementary", { name: "プラグインを作る" })).toBeTruthy();
+    });
+
+    it("on a phone, takes the screen in place of the board, and 「ボード」 shows the board again", async () => {
+      const media = vi.spyOn(window, "matchMedia").mockImplementation(
+        (query) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+      );
+      try {
+        set({ machines: [machine()] });
+        respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", {}) }, chats: { data: {} } });
+        render(<KanbanPage params={{}} />);
+        await open();
+        const panel = screen.getByRole("complementary", { name: "プラグインを作る" });
+        expect(panel.className).toContain("fixed inset-0");
+        expect(screen.queryByRole("heading", { name: "カンバン" })).toBeNull();
+        await userEvent.click(within(panel).getByRole("button", { name: "ボード" }));
+        expect(screen.getByRole("heading", { name: "カンバン" })).toBeTruthy();
+        expect(screen.queryByRole("complementary", { name: "プラグインを作る" })).toBeNull();
+      } finally {
+        media.mockRestore();
+      }
+    });
   });
 });

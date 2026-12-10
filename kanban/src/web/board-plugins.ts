@@ -39,9 +39,10 @@ function load(plugin: PluginCode): Promise<Loaded> {
 
 /**
  * The board plugins of `set` as this browser runs them, with the problems of those that cannot be used (the daemon
- * part's, and this browser's); the ones before while a new `set` loads, and undefined before the first.
+ * part's, and this browser's), and the version of `set` they are; the ones before while a new `set` loads, and
+ * undefined before the first.
  */
-export function useBoardPlugins(set: PluginSet | undefined): { plugins: BoardPlugins; problems: PluginProblem[] } | undefined {
+export function useBoardPlugins(set: PluginSet | undefined): { version: string; plugins: BoardPlugins; problems: PluginProblem[] } | undefined {
   const [out, setOut] = useState<{ version: string; plugins: BoardPlugins; problems: PluginProblem[] }>();
   useEffect(() => {
     if (!set || set.version === out?.version) return;
@@ -57,5 +58,5 @@ export function useBoardPlugins(set: PluginSet | undefined): { plugins: BoardPlu
       live = false;
     };
   }, [set?.version]);
-  return out && { plugins: out.plugins, problems: out.problems };
+  return out;
 }

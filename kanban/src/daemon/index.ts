@@ -2,18 +2,21 @@
 // Gasho can start sessions in), and the worktrees and my pull requests of the watched ones, read with git and gh, with
 // what their board plugins' `fetch` gives. The board plugins live in the kanban's folder of the working server
 // (folder.ts), read again whenever a file there is saved: the web parts hear of it ("plugins") and ask for their code.
-// The web part asks for the board every minute while it shows.
+// The web part asks for the board every minute while it shows. The board's 「プラグインを作る」 panel makes a board
+// plugin's folder here (createPlugin), and keeps the conversation last used for each plugin (chats.ts).
 import path from "node:path";
 import { defineDaemonPlugin, PluginError } from "@gasho/plugin-sdk/daemon";
 import type { StateCard } from "../../plugins/types.ts";
+import { newPluginProblem } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { PLACED, SAMPLE } from "./board-plugins.ts";
+import { ChatMemory } from "./chats.ts";
 import { BoardFolder } from "./folder.ts";
 import { Reader } from "./reader.ts";
 
-let running: { reader: Reader; folder: BoardFolder; ready: Promise<unknown> } | undefined;
+let running: { reader: Reader; folder: BoardFolder; chats: ChatMemory; ready: Promise<unknown> } | undefined;
 
-async function current(): Promise<{ reader: Reader; folder: BoardFolder }> {
+async function current(): Promise<{ reader: Reader; folder: BoardFolder; chats: ChatMemory }> {
   if (!running) throw new PluginError("カンバンの daemon の部分が、まだ動き始めていません。");
   await running.ready;
   await running.reader.load();
@@ -53,7 +56,8 @@ export default defineDaemonPlugin({
       reader.pluginsChanged(changed);
       tell(set.version);
     });
-    running = { reader, folder, ready: ready.then((set) => tell(set.version)) };
+    const chats = new ChatMemory(path.join(ctx.dataDir, "chats.json"));
+    running = { reader, folder, chats, ready: ready.then((set) => tell(set.version)) };
     void reader.load();
   },
   stop() {
@@ -101,6 +105,30 @@ export default defineDaemonPlugin({
     /** The board plugins in the folder, with their code for the web part (PluginSet). */
     async plugins() {
       return (await current()).folder.current();
+    },
+    /**
+     * Makes the folder of a new board plugin { name } in the board plugins' folder, a copy of the sample with
+     * { sample: true }; the plugins read again (PluginSet).
+     */
+    async createPlugin(params) {
+      const { name, sample } = (typeof params === "object" && params !== null ? params : {}) as { name?: unknown; sample?: unknown };
+      if (typeof name !== "string" || (sample !== undefined && typeof sample !== "boolean")) throw new PluginError("作るプラグインの指定が正しくありません。");
+      const { folder } = await current();
+      const problem = newPluginProblem(name, folder.current().names);
+      if (problem) throw new PluginError(problem);
+      try {
+        return await folder.create(name, sample === true);
+      } catch (e) {
+        throw new PluginError(`${name} を作れませんでした：${e instanceof Error ? e.message : String(e)}`);
+      }
+    },
+    /** The conversation last used for each board plugin in the board's panel: { plugin: sessionId }. */
+    async chats() {
+      return (await current()).chats.all();
+    },
+    /** Keeps { plugin, sessionId } as the plugin's conversation (forgets it without sessionId); all of them. */
+    async rememberChat(params) {
+      return (await current()).chats.remember(params);
     },
     /**
      * Writes the cards { repos: [{ path, cards }] } (StateCard[] of the watched repository whose primary checkout is
