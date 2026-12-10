@@ -1,10 +1,11 @@
-// The assignees, with a button that makes gh's own login one, a picker of the repository's assignable people, and an ×
-// on each; an Undo Toast can put each change back.
+// The assignees with their pictures, a button that makes gh's own login one, a picker of the repository's assignable
+// people, and an × on each; an Undo Toast can put each change back.
 import { useRequest } from "@gasho/plugin-sdk";
 import type { RepoMeta } from "../../../types.ts";
 import { readOp } from "../../daemon.ts";
 import { Badge } from "../../ui/badge.tsx";
 import { Button } from "../../ui/button.tsx";
+import { Avatar, useAvatars } from "../avatar.tsx";
 import { useItem } from "../context.tsx";
 import type { ItemSection } from "../parts.ts";
 import { assignableSearch, Picker, type Choice } from "../picker.tsx";
@@ -14,6 +15,7 @@ function Assignees() {
   const { machine, item, where, busy, run } = useItem();
   // The repository's labels and assignable people, and gh's own login (gasho-daemon keeps them for 10 minutes).
   const meta = useRequest<RepoMeta>(readOp(machine, "meta", { repo: where.repo }), { staleSeconds: 300 });
+  const avatarOf = useAvatars();
   const id = `#${where.number}`;
   const me = meta.data?.me;
   const add = (who: string, as = who) =>
@@ -32,6 +34,7 @@ function Assignees() {
         <Badge
           key={a}
           variant="outline"
+          icon={<Avatar src={avatarOf(a)} />}
           removeLabel={`${a} を担当から外す`}
           removeDisabled={busy !== undefined}
           onRemove={() =>

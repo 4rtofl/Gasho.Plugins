@@ -18,26 +18,39 @@ const groups = (given: Record<string, [number, boolean, string[]?]>) =>
 
 const named = Array.from({ length: 10 }, (_, i) => `u${i}`);
 
+const avatar = (who: string) => `https://avatars.githubusercontent.com/u/${who}?s=40&v=4`;
+
 const page = (ids: number[], before?: string) =>
   JSON.stringify({
     data: {
       repository: {
         issueOrPullRequest: {
           id: "I_kwDOxx",
+          author: { login: "totosuki", avatarUrl: avatar("totosuki") },
+          assignees: { nodes: [{ login: "4rna-y", avatarUrl: avatar("4rna-y") }] },
+          reviewRequests: {
+            nodes: [
+              { requestedReviewer: { combinedSlug: "4rtofl/core", avatarUrl: avatar("core") } },
+              // Only https: the screen loads it.
+              { requestedReviewer: { login: "plain", avatarUrl: "http://example.com/plain.png" } },
+            ],
+          },
           reactionGroups: groups({ EYES: [1, false, ["hubot"]], THUMBS_UP: [12, true, named] }),
           comments: {
             pageInfo: { hasPreviousPage: before !== undefined, startCursor: before ?? null },
             nodes: ids.map((n) => ({
               id: `IC_${n}`,
               url: `https://github.com/o/r/issues/1#issuecomment-${n}`,
-              author: { __typename: n === 2 ? "Bot" : "User" },
+              author: { __typename: n === 2 ? "Bot" : "User", login: `c${n}`, avatarUrl: avatar(`c${n}`) },
               viewerDidAuthor: n === 1 || n === 3,
               viewerCanUpdate: n !== 3,
               viewerCanDelete: true,
               reactionGroups: groups({}),
             })),
           },
-          reviews: { nodes: [{ id: "PRR_1", url: "https://github.com/o/r/pull/1#pullrequestreview-1", comments: { totalCount: 3 }, reactionGroups: groups({ HEART: [1, false, ["4rna-y"]] }) }] },
+          reviews: {
+            nodes: [{ id: "PRR_1", url: "https://github.com/o/r/pull/1#pullrequestreview-1", author: { login: "reviewer", avatarUrl: avatar("reviewer") }, comments: { totalCount: 3 }, reactionGroups: groups({ HEART: [1, false, ["4rna-y"]] }) }],
+          },
         },
       },
     },
@@ -62,6 +75,22 @@ test("the comments' read tells bots, gh's own comments it may change, and the re
       ["IC_3", false, false, true, 0],
     ],
   );
+  // The pictures of the people the screen names, by login (a team's by org/slug).
+  assert.deepEqual(read.meta.avatars, {
+    totosuki: avatar("totosuki"),
+    "4rna-y": avatar("4rna-y"),
+    "4rtofl/core": avatar("core"),
+    c1: avatar("c1"),
+    c2: avatar("c2"),
+    c3: avatar("c3"),
+    reviewer: avatar("reviewer"),
+  });
+  // An item a GitHub App opened: gh names its author app/<login>, the name the body shows.
+  const app = JSON.parse(page([])) as { data: { repository: { issueOrPullRequest: Record<string, unknown> } } };
+  app.data.repository.issueOrPullRequest.author = { __typename: "Bot", login: "gasho-triage", avatarUrl: avatar("triage") };
+  const byApp = parseComments(JSON.stringify(app))?.meta.avatars;
+  assert.equal(byApp?.["app/gasho-triage"], avatar("triage"));
+  assert.equal(byApp?.["gasho-triage"], avatar("triage"));
 });
 
 test("older pages are read until there are as many comments as the item's read keeps, oldest first; a pull request's reviews only with the first", async () => {
@@ -95,6 +124,8 @@ test("older pages are read until there are as many comments as the item's read k
     meta.reviews.map((r) => r.id),
     ["PRR_1"],
   );
+  // The authors of the older pages' comments have their pictures too.
+  assert.ok(["c1", "c101", "c201", "reviewer"].every((who) => meta.avatars[who] === avatar(who)));
   // An issue has no reviews, and asking for them would cost a point.
   asked.length = 0;
   await readComments(ctx, "o/r", 1, {});

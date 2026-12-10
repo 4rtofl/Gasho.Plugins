@@ -5,6 +5,7 @@ import { RelativeTime } from "@gasho/plugin-sdk";
 import type { GitHubReview } from "../../../types.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
 import type { TimelineTone } from "../../ui/timeline.tsx";
+import { Avatar, useAvatars } from "../avatar.tsx";
 import { BodyMarkdown } from "../body-markdown.tsx";
 import { useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
@@ -22,6 +23,7 @@ const STATE: Record<GitHubReview["state"], { label: string; badge: BadgeTone; to
 function useReviews(): ConversationEntry[] {
   const { item, now } = useItem();
   const meta = useConversationMeta().data;
+  const avatarOf = useAvatars();
   const byId = new Map((meta?.reviews ?? []).map((m) => [m.id, m]));
   // A review not yet submitted is gh's login's own draft, which no one else sees yet.
   const metaOf = (r: GitHubReview) => (r.id && r.state !== "pending" ? byId.get(r.id) : undefined);
@@ -38,6 +40,7 @@ function useReviews(): ConversationEntry[] {
       tone: s.tone,
       title: (
         <span className="inline-flex flex-wrap items-center gap-1.5">
+          <Avatar src={avatarOf(r.author)} />
           <span>
             <span className="font-medium text-foreground/90">{r.author ?? "不明"}</span> がレビュー
           </span>

@@ -7,6 +7,7 @@ import { bodyEditParams } from "../../../edit-was.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Button } from "../../ui/button.tsx";
 import { INPUT } from "../../ui/input.ts";
+import { Avatar, useAvatars } from "../avatar.tsx";
 import { BodyMarkdown } from "../body-markdown.tsx";
 import { useDraft, useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
@@ -16,6 +17,7 @@ import { Reactions } from "../reactions.tsx";
 function useBody(): ConversationEntry[] {
   const { item, where, now, busy, run } = useItem();
   const meta = useConversationMeta().data;
+  const avatarOf = useAvatars();
   // What is typed, and GitHub's body when the edit started: the daemon part refuses to save over another one. `over`:
   // the body a save replaced, which the item read before the save still shows until it is read again.
   const [edit, setEdit] = useDraft<{ draft: string; from: string; over?: string }>("body");
@@ -64,9 +66,12 @@ function useBody(): ConversationEntry[] {
       pin: "top",
       icon: FileText,
       title: (
-        <>
-          <span className="font-medium text-foreground/90">{item.author ?? "不明"}</span> が作成
-        </>
+        <span className="inline-flex items-center gap-1.5">
+          <Avatar src={avatarOf(item.author)} />
+          <span>
+            <span className="font-medium text-foreground/90">{item.author ?? "不明"}</span> が作成
+          </span>
+        </span>
       ),
       time: <RelativeTime at={item.createdAt} now={now} />,
       ...(edit === undefined && {

@@ -1,13 +1,13 @@
 // What the conversation needs of the body, the comments and the reviews besides gh's read of the item, which does not
-// tell which comments bots wrote (its authors are logins only), which reactions gh's login gave or who gave them: the
-// node ids the changes name them by, those, and whether gh's login may change each comment:
-// { repo, number, kind?, fresh? } → ConversationMeta. One GraphQL query per 100 comments, the latest ones as many as the
-// item's read keeps (1 point; 2 for the first of a pull request, which also reads its latest 100 reviews); read when
-// the conversation shows, not in the background.
+// tell which comments bots wrote (its authors are logins only), which reactions gh's login gave or who gave them, or
+// the pictures of the people: the node ids the changes name them by, those, and whether gh's login may change each
+// comment: { repo, number, kind?, fresh? } → ConversationMeta. One GraphQL query per 100 comments, the latest ones as
+// many as the item's read keeps (1 point; 2 for the first of a pull request, which also reads its latest 100 reviews);
+// read when the item's screen shows (its assignees and reviewers show the pictures too), not in the background.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { gh, itemRead, type Ctx } from "../core.ts";
 import { COMMENTS_MAX } from "../detail/comments.ts";
-import { kindArg, login, num, numberArg, repoArg, str } from "../gh.ts";
+import { httpsUrl, kindArg, login, num, numberArg, repoArg, str } from "../gh.ts";
 import type { Op } from "../op.ts";
 
 /** GitHub's reactions, in the order GitHub shows them. */
@@ -56,6 +56,12 @@ export interface ConversationMeta {
   comments: CommentMeta[];
   /** A pull request's latest reviews; none for an issue. */
   reviews: ReviewMeta[];
+  /**
+   * The pictures of the people the item's screen names, by login (a team's by org/slug): its author, its assignees, the
+   * reviewers asked, and the authors of the comments and reviews read. GitHub serves them to anyone, also those of a
+   * private repository's people, so the screen loads them itself.
+   */
+  avatars: Record<string, string>;
 }
 
 /** A node id of GraphQL, as this read gives them (IC_kwDO…, or the older base64 ones). */
@@ -65,12 +71,18 @@ export function nodeIdArg(v: unknown): string {
 }
 
 const PAGE = 100;
+/** The assignees and the reviewers asked read of an item: more than one has in practice (GitHub takes 10 assignees). */
+const PEOPLE = 20;
+// Twice the size the screen shows them at, for screens of 2x.
+const AVATAR = "avatarUrl(size: 40)";
 // Reactors are bots, users, organizations and mannequins: all of them actors with a login.
 const GROUPS = `reactionGroups { content viewerHasReacted reactors(first: ${REACTORS_NAMED}) { totalCount nodes { ... on Actor { login } } } }`;
-const COMMENT = `id url author { __typename } viewerDidAuthor viewerCanUpdate viewerCanDelete ${GROUPS}`;
-const SUBJECT = `id ${GROUPS} comments(last: ${PAGE}, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { ${COMMENT} } }`;
+const COMMENT = `id url author { __typename login ${AVATAR} } viewerDidAuthor viewerCanUpdate viewerCanDelete ${GROUPS}`;
+const SUBJECT = `id author { __typename login ${AVATAR} } assignees(first: ${PEOPLE}) { nodes { login ${AVATAR} } } ${GROUPS} comments(last: ${PAGE}, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { ${COMMENT} } }`;
 // GitHub counts the points of a query before it runs, so the reviews cost a point even of an issue unless left out.
-const REVIEWS = `reviews(last: ${PAGE}) @include(if: $reviews) { nodes { id url comments { totalCount } ${GROUPS} } }`;
+const REVIEWS =
+  `reviews(last: ${PAGE}) @include(if: $reviews) { nodes { id url author { login ${AVATAR} } comments { totalCount } ${GROUPS} } } ` +
+  `reviewRequests(first: ${PEOPLE}) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login ${AVATAR} } ... on Team { combinedSlug ${AVATAR} } } } }`;
 
 /** A page of the latest comments, before `before` (a cursor of the page after it), with the reviews when `reviews`. */
 export function commentsQueryArgs(repo: string, number: number, before?: string, reviews = false): string[] {
@@ -97,15 +109,35 @@ function reactionsOf(groups: unknown): Reaction[] {
   return given.sort((a, b) => REACTIONS.indexOf(a.content) - REACTIONS.indexOf(b.content));
 }
 
+const nodesOf = (v: unknown): unknown[] => {
+  const nodes = (v as { nodes?: unknown } | null | undefined)?.nodes;
+  return Array.isArray(nodes) ? nodes : [];
+};
+
 /** A page of commentsQueryArgs: the item, its comments oldest first, and the cursor of the page before when there is one. */
 export function parseComments(json: string): { meta: ConversationMeta; before?: string } | undefined {
   const data = JSON.parse(json) as { data?: { repository?: { issueOrPullRequest?: Record<string, unknown> | null } | null } };
   const subject = data.data?.repository?.issueOrPullRequest;
   const id = str(subject?.id);
   if (!subject || !id) return undefined;
+  const avatars: Record<string, string> = {};
+  const see = (who: unknown) => {
+    const r = (who ?? {}) as Record<string, unknown>;
+    const name = str(r.login) ?? str(r.combinedSlug);
+    const url = httpsUrl(r.avatarUrl);
+    if (name && url) avatars[name] = url;
+  };
+  see(subject.author);
+  // gh names the author of an item a GitHub App opened app/<login> (of its comments and reviews, <login>).
+  const author = (subject.author ?? {}) as Record<string, unknown>;
+  const app = author.__typename === "Bot" ? str(author.login) : undefined;
+  if (app) see({ login: `app/${app}`, avatarUrl: author.avatarUrl });
+  nodesOf(subject.assignees).forEach(see);
+  nodesOf(subject.reviewRequests).forEach((r) => see((r as { requestedReviewer?: unknown } | null)?.requestedReviewer));
   const page = (subject.comments ?? {}) as { pageInfo?: { hasPreviousPage?: unknown; startCursor?: unknown }; nodes?: unknown[] };
   const comments = (page.nodes ?? []).flatMap((raw): CommentMeta[] => {
     const c = (raw ?? {}) as Record<string, unknown>;
+    see(c.author);
     const url = str(c.url);
     const cid = str(c.id);
     if (!url || !cid) return [];
@@ -121,15 +153,16 @@ export function parseComments(json: string): { meta: ConversationMeta; before?: 
       },
     ];
   });
-  const reviews = (((subject.reviews ?? {}) as { nodes?: unknown[] }).nodes ?? []).flatMap((raw): ReviewMeta[] => {
+  const reviews = nodesOf(subject.reviews).flatMap((raw): ReviewMeta[] => {
     const r = (raw ?? {}) as Record<string, unknown>;
+    see(r.author);
     const rid = str(r.id);
     const url = str(r.url);
     const lineComments = num((r.comments as Record<string, unknown> | null)?.totalCount) ?? 0;
     return rid ? [{ id: rid, reactions: reactionsOf(r.reactionGroups), lineComments, ...(url ? { url } : {}) }] : [];
   });
   const before = page.pageInfo?.hasPreviousPage === true ? str(page.pageInfo.startCursor) : undefined;
-  return { meta: { id, reactions: reactionsOf(subject.reactionGroups), comments, reviews }, ...(before ? { before } : {}) };
+  return { meta: { id, reactions: reactionsOf(subject.reactionGroups), comments, reviews, avatars }, ...(before ? { before } : {}) };
 }
 
 /** `reviews`: it is a pull request, whose latest reviews the first page reads. */
@@ -141,7 +174,7 @@ export async function readComments(ctx: Ctx, repo: string, number: number, param
     const { stdout } = await read(commentsQueryArgs(repo, number, before, reviews && !meta));
     const page = parseComments(stdout);
     if (!page) throw new PluginError("この番号の Issue や Pull request は見つかりません。");
-    meta = meta ? { ...meta, comments: [...page.meta.comments, ...meta.comments] } : page.meta;
+    meta = meta ? { ...meta, comments: [...page.meta.comments, ...meta.comments], avatars: { ...page.meta.avatars, ...meta.avatars } } : page.meta;
     before = page.before;
   } while (before && meta.comments.length < COMMENTS_MAX);
   return meta;

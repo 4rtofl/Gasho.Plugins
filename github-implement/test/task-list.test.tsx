@@ -20,6 +20,7 @@ const meta = (editable: number[], bots: number[] = []): { comments: { data: Conv
       id: "I_1",
       reactions: [],
       reviews: [],
+      avatars: {},
       comments: [1, 2, 3].map((n) => ({ url: comment(n, "", "").url!, id: `IC_${n}`, bot: bots.includes(n), editable: editable.includes(n), deletable: editable.includes(n), reactions: [] })),
     },
   },
