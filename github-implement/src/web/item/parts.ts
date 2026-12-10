@@ -31,6 +31,11 @@ export interface ItemSection {
    * labels share a column. Neither: a block of its own under the list.
    */
   place?: "actions" | "row";
+  /**
+   * On a screen wide enough for two columns (view.tsx), the part goes to the right column, as in GitHub's sidebar, at
+   * this place (smaller higher), whatever its `place`. Without it, it stays in the left column.
+   */
+  side?: number;
   View: ComponentType;
 }
 
