@@ -1,9 +1,10 @@
 // The tab of one issue or pull request of a worktree: its title and state, the parts of sections/ (the buttons that
 // change the state at the end of its line, the rows of assignees, labels and a pull request's branches, and blocks such
 // as the merge), and the tabs of tabs/ (the conversation, and for a pull request its commits, checks and files). After
-// a change, gasho-daemon drops what it kept of the repository, so reading again shows GitHub as it is now.
+// a change, gasho-daemon drops what it kept of the repository, so reading again shows GitHub as it is now. A screen wide
+// enough puts the parts with a `side` (the reviewers, assignees, labels, …) in a right column, as GitHub does.
 import { ExternalLink, Pencil, RefreshCw } from "lucide-react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { cn, RelativeTime, useDaemonReady, useNow, useRequest, type WorktreeViewProps } from "@gasho/plugin-sdk";
 import type { GitHubItemDetail, GitHubKind, WorktreeItems } from "../../types.ts";
 import { readOp, useFreshReload } from "../daemon.ts";
@@ -18,13 +19,37 @@ import { ItemProvider, useChanges, useChosenTab, useDraft, useItem, type Where }
 import { refParam, worktreeRepo } from "./open.ts";
 import { ItemPalette } from "./palette.tsx";
 import { partsOf, type ItemSection, type ItemTab } from "./parts.ts";
-import { Rows } from "./row.tsx";
+import { Rows, SideRows } from "./row.tsx";
 import { StateBadge } from "./state-badge.tsx";
 
 const TABS = partsOf(import.meta.glob<{ default: ItemTab }>("./tabs/*.tsx", { eager: true }));
 const SECTIONS = partsOf(import.meta.glob<{ default: ItemSection }>("./sections/*.tsx", { eager: true }));
 
 const NAME: Record<GitHubKind, string> = { issues: "Issue", pulls: "Pull request" };
+
+/**
+ * The width (in rem) from which the screen has two columns: the right one 18rem, and the left one at least 41rem, not
+ * much narrower than the one column (max-w-3xl, 48rem with its padding), for the files' diffs and the merge's box.
+ */
+const WIDE_REM = 64;
+
+/** Whether `frame`, the width the screen may take, is WIDE_REM or more: measured before the browser paints. */
+function useWide(frame: RefObject<HTMLElement | null>): boolean {
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setWide(el.getBoundingClientRect().width >= WIDE_REM * rem);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return wide;
+}
 
 export function ItemView(props: WorktreeViewProps) {
   useComposingEscape();
@@ -74,55 +99,59 @@ function ItemScreen({ machine, worktree, params }: WorktreeViewProps) {
   // Not before the read: what GitHub changed since the clock last ticked would read as "in 1 minute".
   const now = Math.max(clock, r.at ?? 0);
   const url = item?.url ?? (repo && valid ? `https://github.com/${repo}/${kind === "issues" ? "issues" : "pull"}/${number}` : undefined);
+  const frame = useRef<HTMLDivElement>(null);
+  const wide = useWide(frame);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 md:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {NAME[kind]} #{valid ? number : "?"} · {repo ?? "GitHub のリポジトリがありません"}
-        </span>
-        <div className="flex items-center gap-1.5">
-          {url && (
-            <a href={url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "xs")}>
-              GitHub <ExternalLink />
-            </a>
-          )}
-          <Button variant="ghost" size="icon" onClick={reload} disabled={r.loading || !where || !daemon.ready} aria-label="再読み込み" title="再読み込み">
-            <RefreshCw className={cn(r.loading && "animate-spin")} />
-          </Button>
-        </div>
-      </div>
-
-      {!valid && <Alert tone="danger">番号が正しくありません。</Alert>}
-      {!repo && valid && <Alert>この worktree のリポジトリは GitHub にありません。</Alert>}
-      {repo && !daemon.ready && <Alert tone="warning">{daemon.reason ?? `${machine.name} で github-implement の daemon の部分が動いていません。`}</Alert>}
-      {r.error && (
-        <Alert
-          tone="danger"
-          action={
-            <Button size="xs" onClick={reload} isLoading={r.loading}>
-              読み直す
+    <div ref={frame}>
+      <div className={cn("mx-auto space-y-4 px-4 py-5 md:px-6", wide ? "max-w-7xl" : "max-w-3xl")}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>
+            {NAME[kind]} #{valid ? number : "?"} · {repo ?? "GitHub のリポジトリがありません"}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {url && (
+              <a href={url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "xs")}>
+                GitHub <ExternalLink />
+              </a>
+            )}
+            <Button variant="ghost" size="icon" onClick={reload} disabled={r.loading || !where || !daemon.ready} aria-label="再読み込み" title="再読み込み">
+              <RefreshCw className={cn(r.loading && "animate-spin")} />
             </Button>
-          }
-        >
-          {r.error}
-        </Alert>
-      )}
-      {item && params.kind !== undefined && item.kind !== asked && (
-        <Alert>
-          #{number} は {NAME[item.kind]} なので、{NAME[item.kind]} として出しています。
-        </Alert>
-      )}
-      {!item && r.loading && <DetailSkeleton />}
-      {item && where && (
-        <OfflineContext.Provider value={!daemon.ready}>
-          <ItemProvider value={{ machine: machine.id, machineInfo: machine, worktree, params, where, item, now, busy: changes.busy, run: changes.run, revision: changes.revision, reload }}>
-            <Detail />
-            <ItemPalette worktree={worktree} />
-          </ItemProvider>
-        </OfflineContext.Provider>
-      )}
-      {r.at && <p className="text-xs text-muted-foreground">{new Date(r.at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} に読み込み</p>}
+          </div>
+        </div>
+
+        {!valid && <Alert tone="danger">番号が正しくありません。</Alert>}
+        {!repo && valid && <Alert>この worktree のリポジトリは GitHub にありません。</Alert>}
+        {repo && !daemon.ready && <Alert tone="warning">{daemon.reason ?? `${machine.name} で github-implement の daemon の部分が動いていません。`}</Alert>}
+        {r.error && (
+          <Alert
+            tone="danger"
+            action={
+              <Button size="xs" onClick={reload} isLoading={r.loading}>
+                読み直す
+              </Button>
+            }
+          >
+            {r.error}
+          </Alert>
+        )}
+        {item && params.kind !== undefined && item.kind !== asked && (
+          <Alert>
+            #{number} は {NAME[item.kind]} なので、{NAME[item.kind]} として出しています。
+          </Alert>
+        )}
+        {!item && r.loading && <DetailSkeleton />}
+        {item && where && (
+          <OfflineContext.Provider value={!daemon.ready}>
+            <ItemProvider value={{ machine: machine.id, machineInfo: machine, worktree, params, where, item, now, busy: changes.busy, run: changes.run, revision: changes.revision, reload }}>
+              <Detail wide={wide} />
+              <ItemPalette worktree={worktree} />
+            </ItemProvider>
+          </OfflineContext.Provider>
+        )}
+        {r.at && <p className="text-xs text-muted-foreground">{new Date(r.at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} に読み込み</p>}
+      </div>
     </div>
   );
 }
@@ -143,46 +172,61 @@ function DetailSkeleton() {
   );
 }
 
-function Detail() {
+/**
+ * One column, or two on a wide screen: the parts with a `side` go to the right column. The left column is the same
+ * element in both, and a part keeps its key (its place in SECTIONS), so that crossing the width keeps the tabs, and
+ * what a part of the left column holds, as they were.
+ */
+function Detail({ wide }: { wide: boolean }) {
   const { item, now } = useItem();
   const tabs = TABS.filter((t) => t.kinds.includes(item.kind));
   const [chosen, choose] = useChosenTab(tabs.map((t) => t.id));
   const tab = tabs.find((t) => t.id === chosen);
   const sections = SECTIONS.filter((s) => s.kinds.includes(item.kind));
-  const at = (place: ItemSection["place"]) => sections.filter((s) => s.place === place).map((s, i) => <s.View key={i} />);
+  const main = wide ? sections.filter((s) => s.side === undefined) : sections;
+  const side = wide ? sections.filter((s) => s.side !== undefined).sort((a, b) => (a.side ?? 0) - (b.side ?? 0)) : [];
+  const view = (s: ItemSection) => <s.View key={SECTIONS.indexOf(s)} />;
+  const at = (place: ItemSection["place"]) => main.filter((s) => s.place === place).map(view);
   return (
-    <>
-      <div className="space-y-2">
-        <Title />
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-muted-foreground">
-          <StateBadge item={item} />
-          <span>
-            {item.author ?? "不明"} が<RelativeTime at={item.createdAt} now={now} />
-            に作成
-          </span>
-          <span>
-            更新 <RelativeTime at={item.updatedAt} now={now} />
-          </span>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">{at("actions")}</div>
+    <div className={cn(wide && "grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-8")}>
+      <div className="min-w-0 space-y-4">
+        <div className="space-y-2">
+          <Title />
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-xs text-muted-foreground">
+            <StateBadge item={item} />
+            <span>
+              {item.author ?? "不明"} が<RelativeTime at={item.createdAt} now={now} />
+              に作成
+            </span>
+            <span>
+              更新 <RelativeTime at={item.updatedAt} now={now} />
+            </span>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">{at("actions")}</div>
+          </div>
         </div>
+        <Rows>{at("row")}</Rows>
+        {at(undefined)}
+        {tab && (
+          <AnimatedTabs
+            label={`${NAME[item.kind]} #${item.number} の内容`}
+            tabs={tabs.map((t) => {
+              const Icon = t.icon;
+              const badge = t.badge?.(item);
+              return { id: t.id, label: t.label, ...(Icon ? { icon: <Icon /> } : {}), ...(badge !== undefined ? { badge } : {}) };
+            })}
+            value={tab.id}
+            onChange={choose}
+          >
+            <tab.View />
+          </AnimatedTabs>
+        )}
       </div>
-      <Rows>{at("row")}</Rows>
-      {at(undefined)}
-      {tab && (
-        <AnimatedTabs
-          label={`${NAME[item.kind]} #${item.number} の内容`}
-          tabs={tabs.map((t) => {
-            const Icon = t.icon;
-            const badge = t.badge?.(item);
-            return { id: t.id, label: t.label, ...(Icon ? { icon: <Icon /> } : {}), ...(badge !== undefined ? { badge } : {}) };
-          })}
-          value={tab.id}
-          onChange={choose}
-        >
-          <tab.View />
-        </AnimatedTabs>
+      {wide && (
+        <aside aria-label="担当・ラベルなど">
+          <SideRows>{side.map(view)}</SideRows>
+        </aside>
       )}
-    </>
+    </div>
   );
 }
 

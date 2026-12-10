@@ -129,4 +129,4 @@ function Links() {
   );
 }
 
-export default { order: 37, kinds: ["issues", "pulls"], place: "row", View: Links } satisfies ItemSection;
+export default { order: 37, kinds: ["issues", "pulls"], place: "row", side: 60, View: Links } satisfies ItemSection;

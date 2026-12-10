@@ -14,6 +14,7 @@ import { INPUT, isComposing, leftAfter } from "../../ui/input.ts";
 import { useDraft, useItem } from "../context.tsx";
 import type { ItemSection } from "../parts.ts";
 import { assignableSearch, Picker, type Choice } from "../picker.tsx";
+import { SIDE_PART, useInSide } from "../row.tsx";
 
 const STATE: Record<GitHubReviewer["state"], { label: string; tone: BadgeTone; icon: LucideIcon }> = {
   requested: { label: "待ち", tone: "neutral", icon: Clock },
@@ -39,6 +40,7 @@ function Reviewers() {
   const { machine, item, where, busy, run } = useItem();
   const meta = useRequest<RepoMeta>(readOp(machine, "meta", { repo: where.repo }), { staleSeconds: 300 });
   const [review, setReview] = useDraft<Review>("review");
+  const side = useInSide();
   const reviewers = item.reviewers ?? [];
   const open = item.state === "open";
   if (!open && reviewers.length === 0) return null;
@@ -61,9 +63,10 @@ function Reviewers() {
   const search = meta.data?.assignableMore ? assignableSearch(machine, where.repo, choice) : undefined;
   const own = meta.data?.me !== undefined && meta.data.me === item.author;
   return (
-    <section aria-label="レビュアー" className="space-y-2 rounded-xl border border-border px-3 py-2 text-xs">
+    <section aria-label="レビュアー" className={cn("text-xs", side ? SIDE_PART : "space-y-2 rounded-xl border border-border px-3 py-2")}>
+      {side && <span className="block font-medium text-muted-foreground">レビュアー</span>}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="shrink-0 text-muted-foreground">レビュアー</span>
+        {!side && <span className="shrink-0 text-muted-foreground">レビュアー</span>}
         {reviewers.map((r) => {
           const s = STATE[r.state];
           const Icon = s.icon;
@@ -159,4 +162,4 @@ function ReviewForm({ own, review, onChange }: { own: boolean; review: Review; o
   );
 }
 
-export default { order: 45, kinds: ["pulls"], View: Reviewers } satisfies ItemSection;
+export default { order: 45, kinds: ["pulls"], side: 10, View: Reviewers } satisfies ItemSection;

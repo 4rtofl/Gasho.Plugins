@@ -62,4 +62,4 @@ function Milestone() {
   );
 }
 
-export default { order: 35, kinds: ["issues", "pulls"], place: "row", View: Milestone } satisfies ItemSection;
+export default { order: 35, kinds: ["issues", "pulls"], place: "row", side: 50, View: Milestone } satisfies ItemSection;
