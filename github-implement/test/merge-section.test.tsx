@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { respond, sdk } from "../../test/sdk.tsx";
@@ -6,7 +6,7 @@ import type { PullMerge } from "../src/daemon/ops/mergeable.ts";
 import type { GitHubItemDetail } from "../src/types.ts";
 import Merge from "../src/web/item/sections/merge.tsx";
 import Merged from "../src/web/item/sections/merged.tsx";
-import { detail, github, reads, renderItem, REPO, writes } from "./render.tsx";
+import { detail, github, itemScreen, reads, renderItem, REPO, writes } from "./render.tsx";
 
 const pull = (over: Partial<GitHubItemDetail> = {}) => detail({ kind: "pulls", title: "マージを足す", head: "feat/12-merge", base: "main", ...over });
 
@@ -31,14 +31,19 @@ const merge = (over: Partial<PullMerge> = {}): PullMerge => ({
 const mergeable = (m: PullMerge) => reads({ mergeable: { data: m } });
 
 describe("the merge of an open pull request", () => {
+  /** The line under the state: why it cannot be merged, or what a merge will do. */
+  const why = (title: string) => screen.getByText(title).nextElementSibling?.textContent;
+
   it("merges only once it is asked again, with the method GitHub offers first and the head as read", async () => {
     mergeable(merge());
     show();
+    expect(screen.getByText("マージできます")).toBeTruthy();
+    expect(why("マージできます")).toBe("Squash・ブランチは残す");
     await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
     expect(writes()).toEqual([]);
-    expect(screen.getByText("マージは、ここでは元に戻せません。")).toBeTruthy();
+    expect(why("Squash でマージしますか？")).toBe("ここでは元に戻せません");
 
-    await userEvent.click(screen.getByRole("button", { name: "Squash でマージする" }));
+    await userEvent.click(screen.getByRole("button", { name: "マージする" }));
     expect(writes()).toMatchObject([{ op: "merge", repo: REPO, number: 12, action: "merge", method: "squash", deleteBranch: false, head: "abc1234" }]);
   });
 
@@ -51,83 +56,153 @@ describe("the merge of an open pull request", () => {
     expect(screen.getByRole("button", { name: "マージする…" })).toBeTruthy();
   });
 
-  it("deletes the head branch with the merge only when asked to", async () => {
+  it("takes the method and deleting the head branch from the menu, and says them in the line", async () => {
     mergeable(merge());
     show();
-    await userEvent.click(screen.getByRole("checkbox", { name: /マージしたら、GitHub の feat\/12-merge を消す/ }));
-    await userEvent.click(screen.getByRole("radio", { name: "Merge commit" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "マージの方法を選ぶ" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /マージしたらブランチを消す feat\/12-merge/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Merge commit/ }));
+    expect(why("マージできます")).toBe("Merge commit・マージしたらブランチを消す");
     await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
-    await userEvent.click(screen.getByRole("button", { name: "Merge commit でマージする" }));
+    expect(why("Merge commit でマージしますか？")).toBe("feat/12-merge も消します・ここでは元に戻せません");
+    await userEvent.click(screen.getByRole("button", { name: "マージする" }));
     expect(writes()).toMatchObject([{ action: "merge", method: "merge", deleteBranch: true }]);
   });
 
   it("asks nothing about the branch when the repository deletes it itself", async () => {
     mergeable(merge({ deletesBranch: true }));
     show();
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByText(/マージすると、GitHub が/).textContent).toContain("feat/12-merge");
+    expect(why("マージできます")).toBe("Squash・マージしたら GitHub がブランチを消す（repo の設定）");
+    await userEvent.click(screen.getByRole("button", { name: "マージの方法を選ぶ" }));
+    expect(screen.getByRole("checkbox")).toHaveProperty("disabled", true);
     await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
-    await userEvent.click(screen.getByRole("button", { name: "Squash でマージする" }));
+    await userEvent.click(screen.getByRole("button", { name: "マージする" }));
     expect(writes()).toMatchObject([{ deleteBranch: false }]);
   });
 
-  it("offers the next method when GitHub's first is a rebase that would conflict", async () => {
+  it("offers the next method when GitHub's first is a rebase that would conflict, and says why in the menu", async () => {
     mergeable(merge({ preferred: "rebase", rebaseable: false }));
     show();
-    expect(screen.getByRole("radio", { name: "Rebase" })).toHaveProperty("disabled", true);
-    expect(screen.getByRole("radio", { name: "Merge commit" })).toHaveProperty("checked", true);
+    expect(why("マージできます")).toBe("Merge commit・ブランチは残す");
+    await userEvent.click(screen.getByRole("button", { name: "マージの方法を選ぶ" }));
+    expect(screen.getByRole("radio", { name: "Rebase 衝突するので、並べ直せません" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("radio", { name: /^Merge commit/ })).toHaveProperty("checked", true);
+  });
+
+  it("merges with a plain button when there is nothing to choose", async () => {
+    mergeable(merge({ methods: ["squash"], head: undefined }));
+    show();
+    expect(screen.queryByRole("button", { name: "マージの方法を選ぶ" })).toBeNull();
+    expect(why("マージできます")).toBe("Squash");
     await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
-    expect(screen.getByRole("button", { name: "Merge commit でマージする" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "マージする" }));
+    expect(writes()).toMatchObject([{ action: "merge", method: "squash" }]);
   });
 
-  it("says why it cannot be merged, and offers no auto-merge for what needs a person first", () => {
-    mergeable(merge({ blockers: [{ kind: "draft" }, { kind: "conflict" }, { kind: "checks", failing: ["test"], pending: ["build"] }] }));
-    show();
-    expect(screen.getByText("いまはマージできません")).toBeTruthy();
-    expect(screen.getByText("Draft です。Ready for review にすると、マージできます。")).toBeTruthy();
-    expect(screen.getByText("main と衝突しています。衝突を解消すると、マージできます。")).toBeTruthy();
-    expect(screen.getByText("必須のチェックが通っていません：test。必須のチェックが終わっていません：build。")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "マージする…" })).toHaveProperty("disabled", true);
-    expect(screen.queryByRole("button", { name: "自動マージを入れる" })).toBeNull();
+  it("asks again when the head moved after the question, and merges the head it asked with", async () => {
+    mergeable(merge());
+    const { rerender } = show();
+    await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
+    mergeable(merge({ headOid: "def5678" }));
+    rerender(itemScreen(pull(), <Merge.View />));
+    expect(why("確認のあとに、head のブランチに push がありました")).toBe("abc1234 → def5678・中身を確かめてから、もう一度確認してください");
+    expect(screen.queryByRole("button", { name: "マージする" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "もう一度確認する" }));
+    await userEvent.click(screen.getByRole("button", { name: "マージする" }));
+    expect(writes()).toMatchObject([{ action: "merge", head: "def5678" }]);
   });
 
-  it("offers auto-merge while it only waits for checks and reviews", async () => {
-    mergeable(merge({ blockers: [{ kind: "checks", failing: [], pending: ["build"] }, { kind: "review", decision: "review_required" }] }));
+  it("shows only why, in one line, and a link to GitHub when it cannot be merged", () => {
+    mergeable(merge({ blockers: [{ kind: "draft" }, { kind: "conflict" }, { kind: "checks", failing: ["test"], pending: ["build", "lint"] }] }));
     show();
-    expect(screen.getByRole("button", { name: "マージする…" })).toHaveProperty("disabled", true);
+    expect(why("マージできません")).toBe("Draft です・main と衝突しています・test が通っていません・build、lint が終わっていません");
+    expect(screen.getByRole("link", { name: "GitHub で開く" }).getAttribute("href")).toBe(`https://github.com/${REPO}/pull/12`);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("says each reason it keeps", () => {
+    mergeable(merge({ blockers: [{ kind: "review", decision: "changes_requested" }, { kind: "behind" }], auto: { allowed: false, canEnable: false, canDisable: false } }));
+    show();
+    expect(why("マージできません")).toBe("修正の依頼が出ています・main より古くなっています");
+    cleanup();
+    mergeable(merge({ blockers: [{ kind: "rule" }], auto: { allowed: false, canEnable: false, canDisable: false } }));
+    show();
+    expect(why("マージできません")).toBe("main のルールセットを満たしていません");
+  });
+
+  it("offers auto-merge while it only waits for checks", async () => {
+    mergeable(merge({ blockers: [{ kind: "checks", failing: [], pending: ["test", "typecheck"] }] }));
+    show();
+    expect(why("チェックを待っています")).toBe("test、typecheck が終わると、マージできます");
+    expect(screen.queryByRole("button", { name: "マージする…" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "自動マージを入れる" }));
     expect(writes()).toMatchObject([{ op: "merge", action: "auto", method: "squash", head: "abc1234" }]);
   });
 
-  it("says so when the repository does not allow auto-merge for one that waits", () => {
-    mergeable(merge({ blockers: [{ kind: "behind" }], auto: { allowed: false, canEnable: false, canDisable: false } }));
+  it("offers auto-merge while it waits for checks and reviews", async () => {
+    mergeable(merge({ blockers: [{ kind: "checks", failing: [], pending: ["build"] }, { kind: "review", decision: "review_required" }] }));
     show();
-    expect(screen.queryByRole("button", { name: "自動マージを入れる" })).toBeNull();
-    expect(screen.getByText("この repo では自動マージが許されていません（GitHub の Settings で選べます）。")).toBeTruthy();
+    expect(why("マージできません")).toBe("build が終わっていません・承認がそろっていません");
+    await userEvent.click(screen.getByRole("button", { name: "自動マージを入れる" }));
+    expect(writes()).toMatchObject([{ op: "merge", action: "auto", method: "squash" }]);
   });
 
-  it("puts one that still waits in the merge queue, which deletes no branch", async () => {
+  it("offers GitHub, and says nothing more, when the repository does not allow auto-merge for one that waits", () => {
+    mergeable(merge({ blockers: [{ kind: "checks", failing: [], pending: ["build"] }], auto: { allowed: false, canEnable: false, canDisable: false } }));
+    show();
+    expect(screen.queryByRole("button", { name: "自動マージを入れる" })).toBeNull();
+    expect(screen.getByRole("link", { name: "GitHub で開く" })).toBeTruthy();
+    expect(screen.queryByText(/自動マージが許されていません/)).toBeNull();
+  });
+
+  it("puts one that still waits in the merge queue, which takes no method and deletes no branch", async () => {
     mergeable(merge({ queue: true, blockers: [{ kind: "checks", failing: [], pending: ["build"] }] }));
     show();
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(why("チェックを待っています")).toBe("build が終わると、マージできます");
+    expect(screen.queryByRole("button", { name: "マージの方法を選ぶ" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "マージキューに入れる…" }));
+    expect(why("マージキューに入れますか？")).toBe("ここでは元に戻せません");
     await userEvent.click(screen.getByRole("button", { name: "マージキューに入れる" }));
     expect(writes()).toMatchObject([{ action: "merge", method: "squash", deleteBranch: false }]);
+  });
+
+  it("says it is in the merge queue", () => {
+    mergeable(merge({ queue: true, queued: true }));
+    show();
+    expect(why("マージキューに入っています")).toBe("順番が来ると、GitHub がマージします");
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
   it("shows the auto-merge that is on, and turns it off", async () => {
     mergeable(merge({ blockers: [{ kind: "checks", failing: [], pending: ["build"] }], auto: { allowed: true, canEnable: false, canDisable: true, on: { method: "rebase" } } }));
     show();
-    expect(screen.getByText(/自動マージが入っています（Rebase）/)).toBeTruthy();
+    expect(why("自動マージが入っています")).toBe("Rebase・条件がそろうと、GitHub がマージします");
     expect(screen.queryByRole("button", { name: "マージする…" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "自動マージをやめる" }));
     expect(writes()).toMatchObject([{ op: "merge", action: "cancel-auto" }]);
   });
 
+  it("says that checks that are not required failed, and still merges", () => {
+    mergeable(merge({ unstable: ["lint"] }));
+    show();
+    expect(why("マージできます")).toBe("必須でないチェック lint が通っていません・Squash・ブランチは残す");
+    expect(screen.getByRole("button", { name: "マージする…" })).toHaveProperty("disabled", false);
+  });
+
+  it("says it cannot be merged when the repository allows no method", () => {
+    mergeable(merge({ methods: [], preferred: undefined }));
+    show();
+    expect(why("マージできません")).toBe("この repo では、どのマージの方法も許されていません");
+    expect(screen.getByRole("link", { name: "GitHub で開く" })).toBeTruthy();
+  });
+
   it("offers to read again while GitHub has not worked out whether it merges", async () => {
     mergeable(merge({ blockers: [{ kind: "unknown" }] }));
     show();
+    expect(screen.getByText("マージできるかを確かめています")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "読み直す" }));
     expect(sdk.reload).toHaveBeenCalledWith("read");
   });
