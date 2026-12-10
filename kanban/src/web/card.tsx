@@ -2,14 +2,16 @@
 // shows why its board plugin put it in its column. Pressing a card opens its menu: the instructions its board plugin
 // gave, to send to its Gasho session (started in its worktree when it has none), its Gasho sessions to open, or one to
 // start there and open, and its pull request on GitHub. The pull request opens from the menu only, so a press meant for
-// the menu does not leave for GitHub.
-import { ExternalLink, FolderGit2, GitBranch, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Hand, Moon, Plus, Send, Server, Zap, type LucideIcon } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
-import { createContext, useContext, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { cn, relativeTime, useLaunchSession, useNavigation, useSendInput, type MachineInfo, type SessionInfo } from "@gasho/plugin-sdk";
-import type { CardAction, KanbanCard, PlacedCard } from "../cards.ts";
-import { PortalScope, Skeleton, StatusDot, sessionLabel } from "./ui/parts";
-import { MENU, MENU_ITEM } from "./ui/styles";
+// the menu does not leave for GitHub. The menu also puts the card in "Blocked", with a note of whom it waits for, and
+// takes it out again; a Blocked card shows the note and how long it has waited.
+import { ExternalLink, FolderGit2, GitBranch, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Hand, Hourglass, Moon, Plus, Send, Server, Undo2, Zap, type LucideIcon } from "lucide-react";
+import { Dialog, DropdownMenu } from "radix-ui";
+import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { cn, relativeTime, useCall, useLaunchSession, useNavigation, useSendInput, type MachineInfo, type SessionInfo } from "@gasho/plugin-sdk";
+import { blockTarget, type CardAction, type KanbanCard, type PlacedCard } from "../cards.ts";
+import { BLOCKED_NOTE_MAX, type BlockedRecord, type BlockTarget } from "../types.ts";
+import { Button, PortalScope, Skeleton, StatusDot, sessionLabel } from "./ui/parts";
+import { DIALOG_OVERLAY, DIALOG_PANEL, MENU, MENU_ITEM } from "./ui/styles";
 
 /** Where the cards come from, on each card only when it is not obvious. */
 export interface Where {
@@ -35,6 +37,8 @@ export interface CardActions {
   notify: (n: Notice | undefined) => void;
   /** Takes `n` off, unless another notice has come since (another card's session to open, say). */
   dismiss: (n: Notice) => void;
+  /** Asks the working server `machine` for its board again, once a card's menu changed it (Blocked). */
+  reload: (machine: string) => void;
   askTrust: (q: { path: string; warnings: string[] }) => Promise<boolean>;
   /** Counts a session being started, its folder's question included, until the function it returns is called. */
   begin: () => () => void;
@@ -42,7 +46,14 @@ export interface CardActions {
   starting: () => number;
 }
 
-export const CardActionsContext = createContext<CardActions>({ notify: () => undefined, dismiss: () => undefined, askTrust: async () => false, begin: () => () => undefined, starting: () => 0 });
+export const CardActionsContext = createContext<CardActions>({
+  notify: () => undefined,
+  dismiss: () => undefined,
+  reload: () => undefined,
+  askTrust: async () => false,
+  begin: () => () => undefined,
+  starting: () => 0,
+});
 
 /** The pull request's state, as an icon in GitHub's colors: none yet, open, draft, merged or closed. */
 function prLook(card: KanbanCard): { Icon: LucideIcon; className: string; label: string } {
@@ -77,11 +88,26 @@ const AGENT: Record<"busy" | "waiting" | "idle", { Icon: LucideIcon; text: strin
   idle: { Icon: Moon, text: "Claude Code 指示待ち" },
 };
 
-/** One line: the pull request's state, the name and the age. Pressing it opens the card's menu. */
+/** What a Blocked card waits for, as the person wrote it. */
+const blockedNote = (b: BlockedRecord): string => b.note || "一言なし";
+/** When a card was put in "Blocked", in full: shown when the pointer rests on how long ago. */
+const blockedSince = (b: BlockedRecord): string => `${new Date(b.at).toLocaleString("ja-JP")} に Blocked にした`;
+
+/** One line: the pull request's state, the name and the age (on a Blocked card, how long it has waited). Pressing it opens the card's menu. */
 export function CompactCard({ row, now, where }: { row: PlacedCard; now: number; where: Where }) {
   const { machine, card } = row;
   const updated = card.updatedAt ? Date.parse(card.updatedAt) : undefined;
-  const tip = [where.machines && machine.name, where.repos && card.repo, card.title, card.reason?.text, detachedLook(card)?.detail, ...(card.marks ?? []).map((m) => m.detail ?? m.text)].filter(Boolean).join("\n");
+  const tip = [
+    where.machines && machine.name,
+    where.repos && card.repo,
+    card.title,
+    card.blocked && `Blocked：${blockedNote(card.blocked)}（${relativeTime(card.blocked.at, now)}）`,
+    card.reason?.text,
+    detachedLook(card)?.detail,
+    ...(card.marks ?? []).map((m) => m.detail ?? m.text),
+  ]
+    .filter(Boolean)
+    .join("\n");
   return (
     <CardMenu row={row}>
       <button
@@ -101,7 +127,14 @@ export function CompactCard({ row, now, where }: { row: PlacedCard; now: number;
         {card.sessions.some((s) => s.status === "busy" || s.status === "waiting") && (
           <StatusDot status={card.sessions.some((s) => s.status === "waiting") ? "waiting" : "busy"} />
         )}
-        {updated !== undefined && <span className="shrink-0 text-[11px] text-neutral-500 tabular-nums">{relativeTime(updated, now)}</span>}
+        {card.blocked ? (
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-rose-700 tabular-nums dark:text-rose-300">
+            <Hourglass className="size-3" />
+            {relativeTime(card.blocked.at, now)}
+          </span>
+        ) : (
+          updated !== undefined && <span className="shrink-0 text-[11px] text-neutral-500 tabular-nums">{relativeTime(updated, now)}</span>
+        )}
       </button>
     </CardMenu>
   );
@@ -144,6 +177,15 @@ export function Card({ row, now, where }: { row: PlacedCard; now: number; where:
           <p className="-mt-1 line-clamp-2 text-xs break-words text-neutral-600 dark:text-neutral-400">{card.title}</p>
         ) : (
           <p className="-mt-1 truncate font-mono text-[11px] text-neutral-500">{card.title}</p>
+        )}
+        {card.blocked && (
+          <p className="-mt-1 flex items-start gap-1.5 text-[11px] text-rose-700 dark:text-rose-300">
+            <Hourglass className="mt-px size-3 shrink-0" aria-label="Blocked" />
+            <span className={cn("line-clamp-2 min-w-0 flex-1 break-words", !card.blocked.note && "text-neutral-500")}>{blockedNote(card.blocked)}</span>
+            <span className="shrink-0 text-neutral-500 tabular-nums" title={blockedSince(card.blocked)}>
+              {relativeTime(card.blocked.at, now)}
+            </span>
+          </p>
         )}
         {card.reason && <p className={cn("-mt-1 truncate text-[11px]", reasonTone(card))}>{card.reason.text}</p>}
         <Chips machine={machine} card={card} where={where}>
@@ -284,17 +326,45 @@ async function sendAction(
 }
 
 /**
+ * Puts a card in "Blocked" (`note`: whom it waits for), or takes it out (`note` undefined), on its working server; true
+ * once done. The board is asked for again, so that the card moves at once; the other browsers see it at their next ask.
+ */
+async function setBlocked(row: PlacedCard, target: BlockTarget, note: string | undefined, call: ReturnType<typeof useCall>, actions: CardActions): Promise<boolean> {
+  const { machine, card } = row;
+  const r =
+    note === undefined
+      ? await call({ machine: machine.id, method: "unblock", params: { ...target }, summary: `${card.label} の Blocked を外す` })
+      : await call({ machine: machine.id, method: "block", params: { ...target, note }, summary: `${card.label} を Blocked にする` });
+  if (!r.ok) {
+    actions.notify({ text: r.error, tone: "danger" });
+    return false;
+  }
+  actions.reload(machine.id);
+  actions.notify({ text: note === undefined ? `${card.label} の Blocked を外しました。` : `${card.label} を Blocked にしました。` });
+  return true;
+}
+
+/** The record's card, without what it says of it. */
+const targetOfRecord = ({ primary, path, pr }: BlockedRecord): BlockTarget => ({ primary, ...(path !== undefined ? { path } : {}), ...(pr !== undefined ? { pr } : {}) });
+
+/**
  * The menu that opens from a card, from the edge nearest it (after EasyUI's OriginDropdown): the instructions its board
- * plugin gave, its Gasho sessions to open, or one to start there and open; and its pull request on GitHub. Instructions
- * of one's own are written in the session itself, not here.
+ * plugin gave (on a Blocked card too), its Gasho sessions to open, or one to start there and open; its pull request on
+ * GitHub; and "Blocked にする", or "Blocked を外す" on a Blocked card. Instructions of one's own are written in the
+ * session itself, not here.
  */
 function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }) {
   const { machine, card } = row;
   const nav = useNavigation();
   const launch = useLaunchSession();
   const send = useSendInput();
+  const call = useCall();
   const actions = useContext(CardActionsContext);
   const [open, setOpen] = useState(false);
+  // The note's dialog, opened from the menu: the menu gives the focus back to the card only when it does not open.
+  const [asking, setAsking] = useState(false);
+  const opening = useRef(false);
+  const target = blockTarget(card);
   // A touch opens the menu on a tap, not when the finger lands: a swipe over the cards must only scroll the page.
   const touch = useRef(false);
   const sessions = gashoSessions(row);
@@ -326,6 +396,11 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
             align="start"
             sideOffset={6}
             collisionPadding={12}
+            onCloseAutoFocus={(e) => {
+              if (!opening.current) return;
+              opening.current = false;
+              e.preventDefault();
+            }}
             className={cn(
               MENU,
               "origin-(--radix-dropdown-menu-content-transform-origin) data-[side=bottom]:slide-in-from-top-1.5 data-[side=left]:slide-in-from-right-1.5 data-[side=right]:slide-in-from-left-1.5 data-[side=top]:slide-in-from-bottom-1.5",
@@ -336,6 +411,11 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
               <p className={cn("max-w-64 px-2.5 pb-1.5 text-xs break-words", reasonTone(card))}>
                 {card.reason.text}
                 {card.reason.error && <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">{card.reason.error}</span>}
+              </p>
+            )}
+            {card.blocked && (
+              <p className="max-w-64 px-2.5 pb-1.5 text-xs break-words text-rose-700 dark:text-rose-300" title={blockedSince(card.blocked)}>
+                Blocked：{blockedNote(card.blocked)}
               </p>
             )}
             {card.detached && <p className="max-w-64 px-2.5 pb-1.5 text-xs break-words text-muted-foreground">{detachedLook(card)?.detail}</p>}
@@ -401,10 +481,107 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
                 </a>
               </DropdownMenu.Item>
             )}
+            {(card.blocked || target) && <DropdownMenu.Separator className="my-1 h-px bg-border" />}
+            {card.blocked ? (
+              <DropdownMenu.Item
+                onSelect={() => {
+                  if (card.blocked) void setBlocked(row, targetOfRecord(card.blocked), undefined, call, actions);
+                }}
+                className={MENU_ITEM}
+              >
+                <Undo2 />
+                Blocked を外す
+              </DropdownMenu.Item>
+            ) : (
+              target && (
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    opening.current = true;
+                    setAsking(true);
+                  }}
+                  className={MENU_ITEM}
+                >
+                  <Hourglass />
+                  Blocked にする
+                </DropdownMenu.Item>
+              )
+            )}
             {hint && <p className="max-w-64 px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">{hint}</p>}
           </DropdownMenu.Content>
         </PortalScope>
       </DropdownMenu.Portal>
+      <BlockDialog
+        open={asking}
+        label={card.label}
+        onClose={() => setAsking(false)}
+        onBlock={async (note) => {
+          if (!target || !(await setBlocked(row, target, note, call, actions))) return;
+          setAsking(false);
+        }}
+      />
     </DropdownMenu.Root>
+  );
+}
+
+/** Asks whom a card waits for, and for what, before it goes in "Blocked": a line that may be left empty. */
+function BlockDialog({ open, label, onClose, onBlock }: { open: boolean; label: string; onClose: () => void; onBlock: (note: string) => Promise<void> }) {
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  // Empty each time it opens, for the card it opens for.
+  useEffect(() => {
+    if (open) setNote("");
+  }, [open]);
+  const submit = async () => {
+    setSaving(true);
+    try {
+      await onBlock(note.trim());
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+    >
+      <Dialog.Portal>
+        <PortalScope>
+          <Dialog.Overlay className={DIALOG_OVERLAY} />
+          <Dialog.Content className={cn(DIALOG_PANEL, "flex flex-col gap-4")}>
+            <div className="space-y-1.5">
+              <Dialog.Title className="text-base font-semibold tracking-tight">Blocked にする</Dialog.Title>
+              <Dialog.Description className="text-xs leading-relaxed text-muted-foreground">
+                {label} を「Blocked」の列に置きます。誰の何を待っているかを、一言で書いてください（空でもかまいません）。
+              </Dialog.Description>
+            </div>
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <input
+                aria-label="待っていること"
+                value={note}
+                maxLength={BLOCKED_NOTE_MAX}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="例：レビューした人の返事"
+                className="h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-border-hover"
+                spellCheck={false}
+              />
+              <div className="flex justify-end gap-2 border-t border-border pt-4">
+                <Dialog.Close asChild>
+                  <Button size="sm">やめる</Button>
+                </Dialog.Close>
+                <Button type="submit" size="sm" variant="primary" leftIcon={<Hourglass />} isLoading={saving} loadingText="保存中…">
+                  Blocked にする
+                </Button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </PortalScope>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

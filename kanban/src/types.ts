@@ -36,6 +36,30 @@ export interface RepoMaterial extends FetchRepo {
   fetched?: unknown;
 }
 
+/**
+ * The card a Blocked record is for: a worktree's, or an open pull request's without a worktree (and then every card
+ * that shows the pull request, should it get a worktree).
+ */
+export interface BlockTarget {
+  /** The primary checkout of its repository, as the board has it (a real path). */
+  primary: string;
+  /** The worktree (a real path). */
+  path?: string;
+  /** The pull request, for a card without a worktree. */
+  pr?: number;
+}
+
+/**
+ * A card put in "Blocked" by hand, while it waits for someone's answer or decision. Kept in the kanban's folder of the
+ * working server, so every browser shows it; gone once its pull request is merged or closed, or its worktree is gone.
+ */
+export interface BlockedRecord extends BlockTarget {
+  /** Whom it waits for, and for what, as the person wrote it: may be empty. */
+  note: string;
+  /** When it was put there (ms since the epoch). */
+  at: number;
+}
+
 /** What the daemon part read for the kanban. A repository that could not be read keeps its material as last read. */
 export interface Board {
   /** The primary checkouts watched, as chosen. */
@@ -53,7 +77,12 @@ export interface Board {
   fetchPausedUntil?: number;
   /** The version of the board plugins in the working server's folder (PluginSet.version): the web part loads them again when it changes. */
   pluginsVersion?: string;
+  /** The cards put in "Blocked" by hand, of the repositories read. */
+  blocked?: BlockedRecord[];
 }
+
+/** The longest note a Blocked card takes. */
+export const BLOCKED_NOTE_MAX = 200;
 
 /** Repositories one working server can watch. */
 export const MAX_REPOS = 30;

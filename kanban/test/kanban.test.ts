@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import type { MachineInfo, SessionInfo } from "@gasho/plugin-sdk";
-import { arrangeCards, assignSessions, boardCards, boardHeadings, cardsOf, issueOf, kanbanCards, placeCard, type BoardPlugins, type SessionLike } from "../src/cards.ts";
+import { arrangeCards, assignSessions, blockTarget, boardCards, boardHeadings, cardsOf, issueOf, kanbanCards, placeCard, type BoardPlugins, type SessionLike } from "../src/cards.ts";
 import type { Fetch, FetchContext, FetchRepo, StateCard, Worktree } from "../plugins/types.ts";
 import { ghError, gitCommonDir, nameArgs, parseClosed, parseGitConfig, parseGitHubUrl, parseName, parsePrs, parseReviews, parseWorktrees, readRepo, repoOptions, reviewQuery, type Exec, type GitHubRead } from "../src/daemon/git.ts";
 import { BoardFolder } from "../src/daemon/folder.ts";
@@ -156,9 +156,45 @@ test("the headings above the board come from the board plugins that have them, w
   assert.deepEqual(boardHeadings([{ machine: { ...machine, connected: false }, board, plugins }]), []);
 });
 
+test("cards put in Blocked go there with what their board plugin gave, and a pull request's record follows it to a worktree", () => {
+  const m: RepoMaterial = {
+    repo: "o/r",
+    primary: { path: "/r/main", branch: "main" },
+    worktrees: [
+      { branch: "feat/2-a", path: "/r/wt-a" },
+      { branch: "feat/9-c", path: "/r/wt-c" },
+      { branch: "feat/3-b", path: "/r/wt-b", head: "b" },
+    ],
+    prs: [pr({ number: 9, headRefName: "feat/9-c" })],
+    closed: [{ number: 4, headRefName: "feat/3-b", headRefOid: "b", state: "MERGED", title: "B", url: "https://github.com/o/r/pull/4" }],
+    plugin: "p",
+  };
+  const plugins: BoardPlugins = new Map([["p", { state: () => ({ column: "review", reason: "PR がレビュー待ち", actions: [{ label: "直す", text: "/fix" }] }) }]]);
+  const blocked = [
+    { primary: "/r/main", path: "/r/wt-a", note: "レビューの返事", at: 5 },
+    // Put in Blocked as a pull request without a worktree, before it got one.
+    { primary: "/r/main", pr: 9, note: "", at: 6 },
+    // Another clone's.
+    { primary: "/other", path: "/r/wt-b", note: "x", at: 7 },
+  ];
+  const cards = cardsOf(m, new Map(), plugins, blocked);
+  assert.deepEqual(
+    cards.map((c) => [c.label, c.column, c.blocked?.note, c.reason?.text, c.actions?.[0]?.label]),
+    [
+      ["wt-a", "blocked", "レビューの返事", "PR がレビュー待ち", "直す"],
+      ["wt-c", "blocked", "", "PR がレビュー待ち", "直す"],
+      ["wt-b", "review", undefined, "PR がレビュー待ち", "直す"],
+    ],
+  );
+  // What 「Blocked にする」 names a card by; a card whose pull request is done cannot go there.
+  assert.deepEqual(cards.map(blockTarget), [{ primary: "/r/main", path: "/r/wt-a" }, { primary: "/r/main", path: "/r/wt-c" }, undefined]);
+  const withoutWorktree = cardsOf({ ...m, worktrees: [] }, new Map(), plugins).find((c) => c.label === "PR #9");
+  assert.deepEqual(withoutWorktree && blockTarget(withoutWorktree), { primary: "/r/main", pr: 9 });
+});
+
 test("a column's order: cards without the value stay below in either direction", () => {
   const machine = {} as MachineInfo;
-  const rows = [3, undefined, 1].map((issue, i) => ({ machine, card: { id: String(i), repo: "o/r", label: String(i), title: "", column: "mine" as const, sessions: [], ...(issue ? { issue } : {}) } }));
+  const rows = [3, undefined, 1].map((issue, i) => ({ machine, card: { id: String(i), repo: "o/r", repoPath: "/r", label: String(i), title: "", column: "mine" as const, sessions: [], ...(issue ? { issue } : {}) } }));
   assert.deepEqual(arrangeCards(rows, { key: "issue", desc: false }).map((r) => r.card.issue), [1, 3, undefined]);
   assert.deepEqual(arrangeCards(rows, { key: "issue", desc: true }).map((r) => r.card.issue), [3, 1, undefined]);
 });
@@ -338,7 +374,19 @@ const RESET = 2_000;
  * gasho-daemon runs it. `names`: by the name an origin says, the name GitHub has now (null: GitHub does not find it);
  * GitHub's search takes the names it has now only.
  */
-function fakeServer({ origin = "o/r", names = {} }: { origin?: string; names?: Record<string, string | null> } = {}) {
+function fakeServer({
+  origin = "o/r",
+  names = {},
+  worktrees,
+  prs,
+}: {
+  origin?: string;
+  names?: Record<string, string | null>;
+  /** What `git worktree list --porcelain` prints, when not /r/main and /r/wt. */
+  worktrees?: () => string;
+  /** My pull requests in `state` (open or closed), when not #6 of /r/wt's branch. */
+  prs?: (state: string) => unknown[];
+} = {}) {
   const calls: string[] = [];
   /** maxAgeSeconds of each gh call, as `calls` has them. */
   const ages = new Map<number, number | undefined>();
@@ -352,7 +400,7 @@ function fakeServer({ origin = "o/r", names = {} }: { origin?: string; names?: R
     if (command === "ps") return { stdout: "", stderr: "" };
     if (command !== "git" || !cwd?.startsWith("/r/")) throw Object.assign(new Error("not a git repository"), { code: 128, stdout: "", stderr: "" });
     if (rest[0] === "rev-parse") return { stdout: "/r/main/.git\n", stderr: "" };
-    if (rest[0] === "worktree") return { stdout: "worktree /r/main\nbranch refs/heads/main\n\nworktree /r/wt\nbranch refs/heads/feat/5-x\n", stderr: "" };
+    if (rest[0] === "worktree") return { stdout: worktrees?.() ?? "worktree /r/main\nbranch refs/heads/main\n\nworktree /r/wt\nbranch refs/heads/feat/5-x\n", stderr: "" };
     return { stdout: `git@github.com:${origin}.git\n`, stderr: "" };
   };
   const github: GitHubRead = async (args, o) => {
@@ -370,6 +418,7 @@ function fakeServer({ origin = "o/r", names = {} }: { origin?: string; names?: R
     }
     const repo = args[args.indexOf("--repo") + 1] ?? "";
     const state = args[args.indexOf("--state") + 1];
+    if (prs) return { stdout: JSON.stringify(prs(state ?? "")), stderr: "" };
     const found = state === "open" && (!(repo in names) || names[repo] === repo);
     return { stdout: JSON.stringify(found ? [pr({ number: 6, headRefName: "feat/5-x" })] : []), stderr: "" };
   };
@@ -435,6 +484,78 @@ test("the watched repositories are kept in the plugin's folder, read at most onc
   assert.match(gone.board().errors[0]?.error ?? "", /信頼しているフォルダーの repo ではない/);
   const none = await gone.watch([]);
   assert.deepEqual([none.watched, none.plugins], [[], {}]);
+  await fs.rm(dir, { recursive: true, force: true });
+});
+
+test("cards put in Blocked are kept beside the watched repositories, and dropped once their pull request is done or their worktree is gone", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "kanban-"));
+  const file = path.join(dir, "watched.json");
+  const blockedFile = path.join(dir, "blocked.json");
+  let now = 1_000_000;
+  let trees = [
+    ["/r/main", "m", "main"],
+    ["/r/wt", "w1", "feat/5-x"],
+    ["/r/wt2", "w2", "feat/7-y"],
+  ];
+  let open = [pr({ number: 6, headRefName: "feat/5-x" }), pr({ number: 8, headRefName: "feat/8-z" })];
+  let closed: unknown[] = [];
+  const server = fakeServer({
+    worktrees: () => trees.map(([p, head, branch]) => `worktree ${p}\nHEAD ${head}\nbranch refs/heads/${branch}\n`).join("\n"),
+    prs: (state) => (state === "open" ? open : closed),
+  });
+  const deps = { exec: server.exec, github: server.github, storeDir: dir, folders: () => ["/r/wt"], file, log: () => undefined, now: () => now };
+  const reader = new Reader(deps);
+  await reader.watch(["/r/main"]);
+  await reader.settled();
+
+  // Only a card on the board, named rightly, with a short note.
+  await assert.rejects(reader.block({ primary: "/elsewhere", path: "/r/wt" }), /見ていない repo/);
+  await assert.rejects(reader.block({ primary: "/r/main", path: "/r/nowhere" }), /Blocked にできません/);
+  await assert.rejects(reader.block({ primary: "/r/main", pr: 99 }), /Blocked にできません/);
+  await assert.rejects(reader.block({ primary: "/r/main", path: "/r/wt", pr: 6 }), /指定が正しくありません/);
+  await assert.rejects(reader.block({ primary: "/r/main", path: "/r/wt", note: "x".repeat(201) }), /200 文字まで/);
+  const first = await reader.block({ primary: "/r/main", path: "/r/wt", note: "  レビューの返事  " });
+  assert.deepEqual(first.blocked, [{ primary: "/r/main", path: "/r/wt", note: "レビューの返事", at: now }]);
+  // The note may be empty; a pull request without a worktree is named by its number.
+  await reader.block({ primary: "/r/main", pr: 8 });
+  now += 1000;
+  await reader.block({ primary: "/r/main", path: "/r/wt2", note: "仕様の判断" });
+  const kept = [
+    { primary: "/r/main", path: "/r/wt", note: "レビューの返事", at: 1_000_000 },
+    { primary: "/r/main", pr: 8, note: "", at: 1_000_000 },
+    { primary: "/r/main", path: "/r/wt2", note: "仕様の判断", at: 1_001_000 },
+  ];
+  assert.deepEqual(JSON.parse(await fs.readFile(blockedFile, "utf8")), { blocked: kept });
+
+  // Another process (the plugin started again) shows them once it has read the repository.
+  const again = new Reader(deps);
+  await again.load();
+  again.board();
+  await again.settled();
+  assert.deepEqual(again.board().blocked, kept);
+
+  // Taken out; taking out one that is not there changes nothing.
+  assert.deepEqual((await reader.unblock({ primary: "/r/main", pr: 8 })).blocked, [kept[0], kept[2]]);
+  assert.deepEqual((await reader.unblock({ primary: "/r/main", pr: 8 })).blocked, [kept[0], kept[2]]);
+  await reader.block({ primary: "/r/main", pr: 8, note: "CI の直り待ち" });
+
+  // #6 is merged on /r/wt's last commit, and /r/wt2 is gone: their records go with the reading that finds it.
+  open = [pr({ number: 8, headRefName: "feat/8-z" })];
+  closed = [{ number: 6, headRefName: "feat/5-x", headRefOid: "w1", state: "MERGED", title: "t", url: "https://github.com/o/r/pull/6" }];
+  trees = trees.filter(([p]) => p !== "/r/wt2");
+  now += READ_EVERY_MS;
+  reader.board();
+  await reader.settled();
+  const done = { primary: "/r/main", pr: 8, note: "CI の直り待ち", at: now - READ_EVERY_MS };
+  assert.deepEqual(reader.board().blocked, [done]);
+  await assert.rejects(reader.block({ primary: "/r/main", path: "/r/wt" }), /Blocked にできません/);
+  // #8 is closed.
+  open = [];
+  now += READ_EVERY_MS;
+  reader.board();
+  await reader.settled();
+  assert.equal(reader.board().blocked, undefined);
+  assert.deepEqual(JSON.parse(await fs.readFile(blockedFile, "utf8")), { blocked: [] });
   await fs.rm(dir, { recursive: true, force: true });
 });
 

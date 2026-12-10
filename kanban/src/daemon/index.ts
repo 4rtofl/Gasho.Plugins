@@ -85,6 +85,19 @@ export default defineDaemonPlugin({
       const { reader, folder } = await current();
       return withPlugins(await reader.watch(p.paths, p.plugins), folder);
     },
+    /**
+     * Puts a card in "Blocked": { primary, path } (a worktree) or { primary, pr } (an open pull request without a
+     * worktree), with { note }; returns the board.
+     */
+    async block(params) {
+      const { reader, folder } = await current();
+      return withPlugins(await reader.block(params), folder);
+    },
+    /** Takes a card out of "Blocked" ({ primary, path } or { primary, pr }); returns the board. */
+    async unblock(params) {
+      const { reader, folder } = await current();
+      return withPlugins(await reader.unblock(params), folder);
+    },
     /** The board plugins in the folder, with their code for the web part (PluginSet). */
     async plugins() {
       return (await current()).folder.current();

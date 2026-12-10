@@ -23,14 +23,14 @@ import {
 } from "@gasho/plugin-sdk";
 import {
   arrangeCards,
+  BOARD_COLUMNS,
   boardHeadings,
   boardStateCards,
   COLUMN_WIDTH,
-  KANBAN_COLUMNS,
   KANBAN_SORTS,
   kanbanCards,
+  type BoardColumn,
   type BoardPlugins,
-  type KanbanColumn,
   type KanbanSort,
   type KanbanSortKey,
   type PlacedCard,
@@ -56,11 +56,12 @@ const REFRESH_WAIT_MS = 3000;
 const EXPORT_MAX_BYTES = 60_000;
 
 /** Each column's dot and count, in the colors Gasho gives the same states elsewhere (amber: needs me; green: working). */
-const COLUMN_LOOK: Record<KanbanColumn, { dot: string; tone: BadgeTone; pulse?: boolean }> = {
+const COLUMN_LOOK: Record<BoardColumn, { dot: string; tone: BadgeTone; pulse?: boolean }> = {
   mine: { dot: "bg-amber-500", tone: "warning" },
   agent: { dot: "bg-emerald-500", tone: "success", pulse: true },
   github: { dot: "bg-sky-500", tone: "neutral" },
   review: { dot: "bg-violet-400", tone: "neutral" },
+  blocked: { dot: "bg-rose-400", tone: "neutral" },
   done: { dot: "bg-neutral-500", tone: "neutral" },
 };
 
@@ -180,13 +181,14 @@ const watchTrusts = (w: () => void) => {
 };
 
 /** Where the board open now shows the notices of the cards' work, that of a board that was left too. */
-let openBoard: Pick<CardActions, "notify" | "dismiss"> | undefined;
+let openBoard: Pick<CardActions, "notify" | "dismiss" | "reload"> | undefined;
 /** How many sessions the cards are starting, on this board and on one that was left. */
 let starting = 0;
 
 const cardActions: CardActions = {
   notify: (n) => openBoard?.notify(n),
   dismiss: (n) => openBoard?.dismiss(n),
+  reload: (machine) => openBoard?.reload(machine),
   askTrust: (q) =>
     new Promise<boolean>((resolve) => {
       const asked: TrustQuestion = {
@@ -230,11 +232,18 @@ export function KanbanPage(_: PageProps) {
   const [refreshAsk, setRefreshAsk] = useState(0);
   const [choosing, setChoosing] = useState(false);
   const [asked, setAsked] = useState(false);
-  const [tab, setTab] = useState<KanbanColumn>("mine");
+  const [tab, setTab] = useState<BoardColumn>("mine");
   // What a card's menu is doing or did: starting a session.
   const [notice, setNotice] = useState<Notice>();
+  // The boards as they are now, for a card's menu that changed one (Blocked) to ask for it again.
+  const sourcesNow = useRef(sources);
+  sourcesNow.current = sources;
   useEffect(() => {
-    const here = { notify: setNotice, dismiss: (n: Notice) => setNotice((cur) => (cur === n ? undefined : cur)) };
+    const here = {
+      notify: setNotice,
+      dismiss: (n: Notice) => setNotice((cur) => (cur === n ? undefined : cur)),
+      reload: (machine: string) => sourcesNow.current[machine]?.reload(),
+    };
     openBoard = here;
     return () => {
       if (openBoard === here) openBoard = undefined;
@@ -273,7 +282,7 @@ export function KanbanPage(_: PageProps) {
   // Nothing read yet, and nothing failed: the first reading is under way.
   const loading = pending || pluginsPending || (updatedAt === undefined && errors.length === 0 && watched > 0);
   const where: Where = { machines: new Set(cards.map((c) => c.machine.id)).size > 1, repos: new Set(cards.map((c) => c.card.repo)).size > 1 };
-  const byColumn = (id: KanbanColumn) => cards.filter((c) => c.card.column === id);
+  const byColumn = (id: BoardColumn) => cards.filter((c) => c.card.column === id);
   // An offline working server that watched repositories keeps the board, empty, rather than asking to choose some.
   const showBoard = watched > 0 || pending || offline.length > 0;
   // No working server has answered yet: what they watch is not known, so neither a board nor the request to choose shows.
@@ -491,7 +500,7 @@ export function KanbanPage(_: PageProps) {
               {/* layoutScroll: cards that move between columns start from where they show, however far the board scrolled. */}
               <motion.div layoutScroll className="-mx-4 min-h-0 flex-1 overflow-x-auto pb-2 pl-4 md:-mx-6 md:pl-6">
                 <div className="flex h-full w-max gap-3 pr-4 md:pr-6">
-                  {KANBAN_COLUMNS.map((col) => (
+                  {BOARD_COLUMNS.map((col) => (
                     <Column key={col.id} id={col.id} label={col.label} rows={byColumn(col.id)} loading={loading} now={now} where={where} prefs={prefs} wide />
                   ))}
                 </div>
@@ -504,7 +513,7 @@ export function KanbanPage(_: PageProps) {
                 <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={motionTransitions.springGentle}>
                   <Column
                     id={tab}
-                    label={KANBAN_COLUMNS.find((c) => c.id === tab)?.label ?? ""}
+                    label={BOARD_COLUMNS.find((c) => c.id === tab)?.label ?? ""}
                     rows={byColumn(tab)}
                     loading={loading}
                     now={now}
@@ -584,7 +593,7 @@ function Headings({ rows, now }: { rows: RepoHeadings[]; now: number }) {
   );
 }
 
-function ColumnDot({ id }: { id: KanbanColumn }) {
+function ColumnDot({ id }: { id: BoardColumn }) {
   const look = COLUMN_LOOK[id];
   return (
     <span className="relative inline-flex size-2 shrink-0">
@@ -609,7 +618,7 @@ function Column({
   prefs,
   wide = false,
 }: {
-  id: KanbanColumn;
+  id: BoardColumn;
   label: string;
   rows: PlacedCard[];
   loading: boolean;
@@ -852,7 +861,7 @@ function SortMenu({ label, sort, onChange }: { label: string; sort: KanbanSort |
 }
 
 /** 詳細 (the full card) or 簡潔 (one line), with a pill that slides to the one chosen. */
-function ModeSwitch({ id, label, compact, onChange }: { id: KanbanColumn; label: string; compact: boolean; onChange: (compact: boolean) => void }) {
+function ModeSwitch({ id, label, compact, onChange }: { id: BoardColumn; label: string; compact: boolean; onChange: (compact: boolean) => void }) {
   return (
     <div role="group" aria-label={`${label}の表示`} className="ml-auto inline-flex rounded-md border border-border p-0.5">
       {[false, true].map((c) => {
@@ -876,11 +885,11 @@ function ModeSwitch({ id, label, compact, onChange }: { id: KanbanColumn; label:
 }
 
 /** The columns as tabs, for a phone: a pill slides to the one shown (after EasyUI's Animated Tabs). */
-function ColumnTabs({ value, onChange, count }: { value: KanbanColumn; onChange: (id: KanbanColumn) => void; count: (id: KanbanColumn) => number }) {
+function ColumnTabs({ value, onChange, count }: { value: BoardColumn; onChange: (id: BoardColumn) => void; count: (id: BoardColumn) => number }) {
   return (
     <div className="scrollbar-none -mx-4 overflow-x-auto px-4">
       <div role="tablist" aria-label="列" className="inline-flex gap-1 rounded-full border border-border bg-surface-raised p-1 dark:border-neutral-800 dark:bg-neutral-950">
-        {KANBAN_COLUMNS.map((c) => {
+        {BOARD_COLUMNS.map((c) => {
           const active = c.id === value;
           return (
             <button

@@ -81,6 +81,24 @@ describe("KanbanPage", () => {
     expect(screen.getByRole("region", { name: "自分の番：0 枚" })).toBeTruthy();
   });
 
+  it("puts a card in the Blocked column, before 完了, once its menu put it there, and asks for the board again", async () => {
+    set({ machines: [machine()] });
+    respond({ board: { data: board() } });
+    render(<KanbanPage params={{}} />);
+    const columns = () => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(columns()).toEqual(["自分の番：1 枚", "エージェント作業中：0 枚", "GitHub 待ち：0 枚", "レビュー待ち：0 枚", "Blocked：0 枚", "完了：0 枚"]);
+    await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+    const dialog = await screen.findByRole("dialog", { name: "Blocked にする" });
+    await userEvent.type(within(dialog).getByRole("textbox"), "レビューの返事");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Blocked にする" }));
+    await waitFor(() => expect(sdk.reload).toHaveBeenCalledWith("board"));
+
+    act(() => respond({ board: { data: board({ blocked: [{ primary: "/work/app", path: "/work/issue-1-x", note: "レビューの返事", at: NOW - 60_000 }] }) } }));
+    expect(columns()).toEqual(["自分の番：0 枚", "エージェント作業中：0 枚", "GitHub 待ち：0 枚", "レビュー待ち：0 枚", "Blocked：1 枚", "完了：0 枚"]);
+    expect(within(screen.getByRole("region", { name: "Blocked：1 枚" })).getByText("レビューの返事")).toBeTruthy();
+  });
+
   it("asks the person whether to trust a card's folder, then starts the session there and opens it", async () => {
     set({ machines: [machine({ canLaunch: true })] });
     respond({ board: { data: board() } });

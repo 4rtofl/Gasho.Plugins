@@ -1,13 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { machine, sdk, session } from "../../test/sdk.tsx";
+import { callsOf, machine, NOW, sdk, session } from "../../test/sdk.tsx";
 import { Card, CardActionsContext, type CardActions } from "../src/web/card.tsx";
 import type { KanbanCard, PlacedCard } from "../src/cards.ts";
 
 const card = (over: Partial<KanbanCard> = {}): KanbanCard => ({
   id: "c1",
   repo: "4rtofl/app",
+  repoPath: "/work/app",
   label: "issue-1-x",
   path: "/work/issue-1-x",
   branch: "feat/1-x",
@@ -25,10 +26,10 @@ function draw(row: PlacedCard, actions: Partial<CardActions> = {}) {
     starting++;
     return () => void starting--;
   };
-  const given: CardActions = { notify: vi.fn(), dismiss: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
+  const given: CardActions = { notify: vi.fn(), dismiss: vi.fn(), reload: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
   render(
     <CardActionsContext.Provider value={given}>
-      <Card row={row} now={Date.now()} where={{ machines: false, repos: false }} />
+      <Card row={row} now={NOW} where={{ machines: false, repos: false }} />
     </CardActionsContext.Provider>,
   );
   return given;
@@ -115,6 +116,59 @@ describe("a card's menu", () => {
     await openMenu("issue-1-x");
     expect(screen.getByRole("menuitem", { name: "実装する" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("この working server では、Gasho からセッションを起動できません。")).toBeTruthy();
+  });
+});
+
+describe("Blocked", () => {
+  it("puts the card in Blocked with the note written for it, and asks for the board again", async () => {
+    const actions = draw({ machine: machine({ canLaunch: true }), card: card() });
+    await openMenu("issue-1-x");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "待っていること" }), " レビューの返事 ");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Blocked にする" }));
+    await waitFor(() => expect(callsOf("block")).toEqual([{ primary: "/work/app", path: "/work/issue-1-x", note: "レビューの返事" }]));
+    expect(actions.reload).toHaveBeenCalledWith("m1");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("puts a pull request without a worktree in Blocked by its number, with an empty note", async () => {
+    draw({ machine: machine(), card: card({ label: "PR #7", path: undefined, branch: undefined, pr: { number: 7, url: "https://github.com/4rtofl/app/pull/7", state: "open" } }) });
+    await openMenu("PR #7");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Blocked にする" }));
+    await waitFor(() => expect(callsOf("block")).toEqual([{ primary: "/work/app", pr: 7, note: "" }]));
+  });
+
+  it("keeps the dialog and says why when the working server refuses", async () => {
+    sdk.call.mockReturnValue({ ok: false, error: "このカードは Blocked にできません。" });
+    const actions = draw({ machine: machine(), card: card() });
+    await openMenu("issue-1-x");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Blocked にする" }));
+    await waitFor(() => expect(actions.notify).toHaveBeenLastCalledWith({ text: "このカードは Blocked にできません。", tone: "danger" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(actions.reload).not.toHaveBeenCalled();
+  });
+
+  it("shows the note and how long it has waited, keeps the board plugin's instructions on the menu, and takes it out", async () => {
+    const blocked = { primary: "/work/app", path: "/work/issue-1-x", note: "レビューの返事", at: NOW - 3 * 3600_000 };
+    const actions = draw({ machine: machine({ canLaunch: true }), card: card({ column: "blocked", blocked }) });
+    expect(screen.getByText("レビューの返事")).toBeTruthy();
+    expect(screen.getByText("3 時間前")).toBeTruthy();
+    await openMenu("issue-1-x");
+    expect(screen.getByRole("menuitem", { name: "実装する" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Blocked にする" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked を外す" }));
+    await waitFor(() => expect(callsOf("unblock")).toEqual([{ primary: "/work/app", path: "/work/issue-1-x" }]));
+    expect(actions.reload).toHaveBeenCalledWith("m1");
+  });
+
+  it("is not offered for a card whose pull request is merged", async () => {
+    draw({ machine: machine(), card: card({ pr: { number: 3, url: "https://github.com/4rtofl/app/pull/3", state: "merged" } }) });
+    await openMenu("issue-1-x");
+    expect(screen.queryByRole("menuitem", { name: "Blocked にする" })).toBeNull();
   });
 });
 
