@@ -11,6 +11,7 @@ import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
 import { Button, buttonClass } from "../../ui/button.tsx";
 import { INPUT } from "../../ui/input.ts";
+import { Avatar, useAvatars } from "../avatar.tsx";
 import { BodyMarkdown } from "../body-markdown.tsx";
 import { useAfterChange, useDraft, useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
@@ -30,6 +31,7 @@ function useComments(): ConversationEntry[] {
   const { item, where, now, busy, run } = useItem();
   const meta = useConversationMeta();
   useAfterChange(meta.reload);
+  const avatarOf = useAvatars();
   const [hideBots, setHideBots] = usePluginState("hideBots", false);
   const [editing, setEditing] = useDraft<Editing>("comment-edit");
   // The url of the comment asked about before it is deleted.
@@ -125,6 +127,7 @@ function useComments(): ConversationEntry[] {
       icon: m?.bot ? Bot : MessageSquare,
       title: (
         <span className="inline-flex flex-wrap items-center gap-1.5">
+          <Avatar src={avatarOf(c.author)} />
           <span>
             <span className="font-medium text-foreground/90">{c.author ?? "不明"}</span> がコメント
           </span>

@@ -1,6 +1,7 @@
-// A pull request's reviewers and where each stands (waiting, approved, changes requested, commented), a picker that
-// asks one more and an × that takes a request back (an Undo Toast can put either back), and the form that sends a
-// review: a comment, an approval or a request for changes. On one's own pull request, GitHub takes only a comment.
+// A pull request's reviewers with their pictures and where each stands (waiting, approved, changes requested,
+// commented), a picker that asks one more and an × that takes a request back (an Undo Toast can put either back), and
+// the form that sends a review: a comment, an approval or a request for changes. On one's own pull request, GitHub
+// takes only a comment.
 import { CircleAlert, CircleCheck, CircleSlash, Clock, MessageSquareText, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { cn, useRequest } from "@gasho/plugin-sdk";
@@ -11,6 +12,7 @@ import { readOp } from "../../daemon.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
 import { Button } from "../../ui/button.tsx";
 import { INPUT, isComposing, leftAfter } from "../../ui/input.ts";
+import { Avatar, useAvatars } from "../avatar.tsx";
 import { useDraft, useItem } from "../context.tsx";
 import type { ItemSection } from "../parts.ts";
 import { assignableSearch, Picker, type Choice } from "../picker.tsx";
@@ -39,6 +41,7 @@ function Reviewers() {
   const { machine, item, where, busy, run } = useItem();
   const meta = useRequest<RepoMeta>(readOp(machine, "meta", { repo: where.repo }), { staleSeconds: 300 });
   const [review, setReview] = useDraft<Review>("review");
+  const avatarOf = useAvatars();
   const reviewers = item.reviewers ?? [];
   const open = item.state === "open";
   if (!open && reviewers.length === 0) return null;
@@ -80,6 +83,7 @@ function Reviewers() {
                   removeDisabled: busy !== undefined,
                 })}
             >
+              <Avatar src={avatarOf(r.name)} />
               {r.name}
               <span className="font-normal opacity-80">{s.label}</span>
             </Badge>
