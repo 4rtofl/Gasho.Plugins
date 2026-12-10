@@ -1,8 +1,8 @@
 {
   "id": "github",
   "name": "GitHub",
-  "version": "2.1.1",
-  "description": "セッションのリポジトリの Actions の実行、Projects のボード、Packages の版を読む（working server の gh を使う）",
+  "version": "2.1.2",
+  "description": "リポジトリの Actions・Projects・Packages を読む",
   "genre": "integration",
   "api": "1.3",
   "web": { "js": "web.js", "css": "web.css" },

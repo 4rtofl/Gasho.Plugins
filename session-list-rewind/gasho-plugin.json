@@ -1,8 +1,8 @@
 {
   "id": "session-list-rewind",
   "name": "Session List Rewind",
-  "version": "1.0.1",
-  "description": "サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上のセッションのタブは隠す",
+  "version": "1.0.2",
+  "description": "サイドバーにセッションを、リポジトリごとに分けて並べる",
   "genre": "appearance",
   "api": "1.7",
   "web": { "js": "web.js" }
