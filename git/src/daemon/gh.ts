@@ -142,6 +142,8 @@ export async function listGitHub(ctx: Gh, repo: GitHubRepo, kind: GitHubListKind
 // ---- one issue or pull request ----
 
 const ISSUE_DETAIL_FIELDS = "number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments";
+/** Whether gh knows the field `stateReason` of `gh issue view --json`; false once it said it does not. */
+let ghKnowsStateReason = true;
 const PULL_DETAIL_FIELDS =
   "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft," +
   "headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup";
@@ -264,18 +266,28 @@ export function parseGhItemDetail(json: string, kind: GitHubListKind): GitHubIte
  */
 export async function viewGitHub(ctx: Gh, repo: GitHubRepo, kind: GitHubListKind, number: number, maxAgeSeconds: number): Promise<GitHubItemDetail> {
   const began = Date.now();
-  const { stdout } = await ctx.github.read(
-    [
-      kind === "issues" ? "issue" : "pr",
-      "view",
-      String(number),
-      "--repo",
-      `${repo.owner}/${repo.name}`,
-      "--json",
-      kind === "issues" ? ISSUE_DETAIL_FIELDS : PULL_DETAIL_FIELDS,
-    ],
-    { maxAgeSeconds, timeoutMs: 20_000, maxBuffer: 32 * 1024 * 1024 },
-  );
+  const view = () =>
+    ctx.github.read(
+      [
+        kind === "issues" ? "issue" : "pr",
+        "view",
+        String(number),
+        "--repo",
+        `${repo.owner}/${repo.name}`,
+        "--json",
+        kind === "pulls" ? PULL_DETAIL_FIELDS : ghKnowsStateReason ? ISSUE_DETAIL_FIELDS : ISSUE_DETAIL_FIELDS.replace(",stateReason", ""),
+      ],
+      { maxAgeSeconds, timeoutMs: 20_000, maxBuffer: 32 * 1024 * 1024 },
+    );
+  let stdout: string;
+  try {
+    ({ stdout } = await view());
+  } catch (e) {
+    if (kind === "pulls" || !ghKnowsStateReason || !/Unknown JSON field: "stateReason"/.test(String((e as { stderr?: unknown } | null)?.stderr ?? ""))) throw e;
+    // Older gh (Debian 13's 2.46) does not know the field: issues are then shown without why they were closed.
+    ghKnowsStateReason = false;
+    ({ stdout } = await view());
+  }
   const item = parseGhItemDetail(stdout, kind);
   if (!item) throw new Error(`gh returned no ${kind === "issues" ? "issue" : "pull request"} #${number}`);
   const left = ITEM_MS - (Date.now() - began);

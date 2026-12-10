@@ -429,6 +429,36 @@ test("the reason a conversation was locked for, as GitHub's REST API names it, i
   assert.equal(reason("constructor"), undefined);
 });
 
+// Leaves readDetail without stateReason for the rest of this file, as it stays on a gh that does not know it.
+test("an issue is read on a gh that does not know stateReason, without why it was closed", async () => {
+  let old = false;
+  const asked: string[][] = [];
+  const ctx = {
+    github: {
+      read: async (args: string[]) => {
+        asked.push(args);
+        const fields = args.at(-1)?.split(",") ?? [];
+        if (old && fields.includes("stateReason")) throw Object.assign(new Error("Command failed: gh issue view 9"), { stderr: 'Unknown JSON field: "stateReason"\nAvailable fields:\n  assignees\n' });
+        return { stdout: JSON.stringify({ number: 9, title: "t", url: "https://github.com/o/k/issues/9", state: "CLOSED", ...(fields.includes("stateReason") ? { stateReason: "NOT_PLANNED" } : {}) }), stderr: "" };
+      },
+    },
+    log: () => undefined,
+  } as unknown as Ctx;
+  assert.equal((await readDetail(ctx, "o/k", "issues", 9)).stateReason, "not_planned");
+  old = true;
+  asked.length = 0;
+  const item = await readDetail(ctx, "o/k", "issues", 9);
+  assert.deepEqual([item.state, item.stateReason], ["closed", undefined]);
+  assert.equal(asked.length, 2);
+  // Once told, gh is not asked for the field again.
+  asked.length = 0;
+  await readDetail(ctx, "o/k", "issues", 9);
+  assert.equal(asked.length, 1);
+  // Any other failure is still the read's.
+  const failing = { github: { read: async () => Promise.reject(Object.assign(new Error("Command failed"), { stderr: "HTTP 502: Bad Gateway" })) }, log: () => undefined } as unknown as Ctx;
+  await assert.rejects(readDetail(failing, "o/k", "issues", 9), /Command failed/);
+});
+
 // Last: the part of the commits stays in readDetail's parts for the rest of this file.
 test("a pull request of which gh gave its 100 oldest commits is told how many it has", async () => {
   addDetailParts([commits]);

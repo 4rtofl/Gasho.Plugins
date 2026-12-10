@@ -174,6 +174,35 @@ test("a pull request of more commits than gh lists is counted with the REST API"
   assert.equal((await viewGitHub(failing as never, repo, "pulls", 67273, 15)).commits, COMMITS_LISTED);
 });
 
+test("an issue is read on a gh that does not know stateReason, without why it was closed", async () => {
+  const repo = { owner: "o", name: "r", url: "https://github.com/o/r" };
+  let old = false;
+  const asked: string[][] = [];
+  const ctx = {
+    github: {
+      read: async (args: string[]) => {
+        asked.push(args);
+        const fields = args.at(-1)?.split(",") ?? [];
+        if (old && fields.includes("stateReason")) throw Object.assign(new Error("Command failed: gh issue view 3"), { stderr: 'Unknown JSON field: "stateReason"\nAvailable fields:\n  assignees\n' });
+        return { stdout: JSON.stringify({ number: 3, title: "t", url: "https://github.com/o/r/issues/3", state: "CLOSED", ...(fields.includes("stateReason") ? { stateReason: "NOT_PLANNED" } : {}) }), stderr: "" };
+      },
+    },
+  };
+  assert.equal((await viewGitHub(ctx as never, repo, "issues", 3, 15)).stateReason, "not_planned");
+  old = true;
+  asked.length = 0;
+  const item = await viewGitHub(ctx as never, repo, "issues", 3, 15);
+  assert.deepEqual([item.state, item.stateReason], ["closed", undefined]);
+  assert.equal(asked.length, 2);
+  // Once told, gh is not asked for the field again.
+  asked.length = 0;
+  await viewGitHub(ctx as never, repo, "issues", 3, 15);
+  assert.equal(asked.length, 1);
+  // Any other failure is still the read's.
+  const failing = { github: { read: async () => Promise.reject(Object.assign(new Error("Command failed"), { stderr: "HTTP 502: Bad Gateway" })) } };
+  await assert.rejects(viewGitHub(failing as never, repo, "issues", 3, 15), /Command failed/);
+});
+
 test("checks are summed up by their result", () => {
   assert.equal(checkState({ status: "COMPLETED", conclusion: "TIMED_OUT" }), "failure");
   assert.equal(checkState({ status: "COMPLETED", conclusion: "SKIPPED" }), "skipped");
