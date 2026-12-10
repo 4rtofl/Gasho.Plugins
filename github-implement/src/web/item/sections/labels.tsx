@@ -287,4 +287,4 @@ function NewLabelForm({
   );
 }
 
-export default { order: 30, kinds: ["issues", "pulls"], place: "row", View: Labels } satisfies ItemSection;
+export default { order: 30, kinds: ["issues", "pulls"], place: "row", side: 30, View: Labels } satisfies ItemSection;

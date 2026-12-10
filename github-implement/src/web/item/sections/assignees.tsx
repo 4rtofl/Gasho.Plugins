@@ -68,4 +68,4 @@ function Assignees() {
   );
 }
 
-export default { order: 20, kinds: ["issues", "pulls"], place: "row", View: Assignees } satisfies ItemSection;
+export default { order: 20, kinds: ["issues", "pulls"], place: "row", side: 20, View: Assignees } satisfies ItemSection;

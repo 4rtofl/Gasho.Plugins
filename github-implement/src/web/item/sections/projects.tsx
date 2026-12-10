@@ -267,4 +267,4 @@ function ValueBox({ field, onSave }: { field: ProjectField; onSave: (to: Project
   );
 }
 
-export default { order: 35, kinds: ["issues", "pulls"], place: "row", View: Projects } satisfies ItemSection;
+export default { order: 35, kinds: ["issues", "pulls"], place: "row", side: 40, View: Projects } satisfies ItemSection;

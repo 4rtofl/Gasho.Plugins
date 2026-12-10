@@ -4,6 +4,7 @@ worktree の Issue（ブランチ名の番号）と Pull request（そのブラ�
 
 - タブの行に、Issue と Pull request が 1 件ずつと、一覧と足す欄のある「GitHub」が並ぶ。Issue と Pull request のタブのアイコンは、GitHub と同じ形と色で状態（Open・Draft・マージ済み・閉じた・対応しないで閉じた・重複で閉じた）を出す
 - 1 件の画面は、題と、状態の行（右端に閉じる・開き直す・Draft の切り替え・会話のロックなどのボタン）、見出しをそろえた行（担当、ラベル、Pull request のブランチなど）と、タブに分かれる。タブは「会話」「コミット」「チェック」「ファイル」で、Issue は「会話」だけ
+- 画面の幅が 64rem（文字の大きさが既定なら 1024px）以上あると、GitHub と同じく 2 列にする。右の列（18rem）に、レビュアー・担当・ラベル・Project・マイルストーン・閉じる Issue（Issue では閉じる Pull request）を、見出しを上にして並べる。左の列には、題・状態の行・Pull request の親と子とブランチ・Issue の親と sub-issue・マージの枠・タブが残る。右の列でも、足す・外す・変えるは 1 列のときと同じに使える。幅はブラウザーの窓ではなく、この画面が使える幅で決め、それより狭いと今までの 1 列に戻る
 - 1 件の画面は、ほかのリポジトリの Issue・Pull request も開く。「親」「sub-issue」「閉じる Pull request」「閉じる Issue」「親と子」の行と、本文・コメント・レビューの番号を押すと、リポジトリが違っても worktree の中のこの画面で開き（⌘・Ctrl・Shift を押しながらだと、ブラウザーの新しいタブで開く）、読み取りと操作はそのリポジトリに対して行う。右上の「GitHub」は、そのリポジトリの番号の GitHub のページを開く。ほかのリポジトリの番号は worktree のタブに足さず、worktree のタブの新着の数と「マージ済み」の枠は、worktree のリポジトリの番号のものだけを扱う
 - 画面の URL の params は、worktree のリポジトリの番号なら worktree のタブと同じ `kind`・`number`、ほかのリポジトリの番号なら `kind` と `ref`（`owner/name#番号`）。Gasho は、URL がタブの params を全部含むとそのタブを選んだ表示にするので、ほかのリポジトリの番号に `number` を使うと、同じ番号の worktree のタブが選ばれて見える。本文の番号のように種類が分からないときは `kind` を付けず、画面は読んだ種類で出す
 - 「そのブランチのもの」は、このリポジトリのブランチから出た Pull request で、fork の同じ名前のブランチから出たものは入れない。マージ済みのものは、worktree の HEAD がその head の commit と同じときだけ入れる（同じブランチ名で前にマージされたものを、作り直した worktree のものとしない）。HEAD は、Claude Code が信頼したフォルダー（`ctx.folders()`）にその worktree か本体の checkout があるときに、そこで `git worktree list --porcelain` を流して読む。読めないときは、マージ済みのものを入れない
@@ -32,7 +33,7 @@ worktree の Issue（ブランチ名の番号）と Pull request（そのブラ�
 | daemon の部分の操作 | `src/daemon/ops/<操作>.ts` | `{ kind: "read" \| "write", run(params, ctx) }`。ファイル名が操作の名前になる |
 | 1 件の読み取り（`gh issue view` / `gh pr view --json`）に足す項目 | `src/daemon/detail/<名前>.ts` | `{ fields: { issues?, pulls? }, read(raw, item) }`。足す型は同じファイルで `declare module "../../types.ts"` に書く（`detail/commits.ts` が見本） |
 | 1 件の画面のタブ | `src/web/item/tabs/<名前>.tsx` | `ItemTab`（`src/web/item/parts.ts`） |
-| 題とタブのあいだの行 | `src/web/item/sections/<名前>.tsx` | `ItemSection`。`place` が `"actions"` なら状態の行の右端のボタン、`"row"` なら見出しをそろえた行（`Row`、`src/web/item/row.tsx`）、無ければその下の枠 |
+| 題とタブのあいだの行 | `src/web/item/sections/<名前>.tsx` | `ItemSection`。`place` が `"actions"` なら状態の行の右端のボタン、`"row"` なら見出しをそろえた行（`Row`、`src/web/item/row.tsx`）、無ければその下の枠。`side`（右の列での順番）があると、2 列の幅では右の列に置く。右の列では `Row` が見出しを上にして描き、`Row` を使わない枠は `useInSide()` で見分ける |
 | 会話の項目、本文の下に出すもの | `src/web/item/conversation/<名前>.tsx` | `ConversationPart`。`useEntries` は項目を返すフックで、`UnderBody` は本文の下（項目の上）に出す部品。項目の `pin` で、時刻によらずいちばん上か下に置ける |
 | 1 件の画面の ⌘K の操作 | `src/web/item/commands/<名前>.tsx` | `ItemCommands`（`src/web/item/palette.tsx`）。`useCommands` は、いま走らせられる操作を返すフック |
 | テスト | `test/<操作>.test.ts` | |
