@@ -1,8 +1,8 @@
 {
   "id": "just-chat",
   "name": "Just Chat",
-  "version": "1.1.0",
-  "description": "どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う（Web 検索と Web からの取得だけ）",
+  "version": "1.1.1",
+  "description": "フォルダーを選ばずに、Claude Code や Codex とチャットする",
   "genre": "other",
   "api": "1.24",
   "permissions": ["session.launch", "session.input", "session.remove"],

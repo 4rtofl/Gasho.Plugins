@@ -1,8 +1,8 @@
 {
   "id": "remote-control-shell",
   "name": "Remote Control Shell",
-  "version": "1.1.0",
-  "description": "セッションのフォルダーのターミナルをパネルで開く。vim や top、パスワードの入力、Tab の補完も動き、閉じてもシェルは動き続ける（出力は Claude の会話に入らない）",
+  "version": "1.1.1",
+  "description": "セッションのフォルダーのターミナルを、パネルで開く",
   "genre": "devtools",
   "api": "1.22",
   "permissions": ["terminal"],

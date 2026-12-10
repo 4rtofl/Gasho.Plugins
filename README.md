@@ -26,7 +26,7 @@
   "id": "git",
   "name": "Git",
   "version": "1.0.0",
-  "description": "セッションのリポジトリの、開いている Issue と Pull request を読む（working server の gh を使う）",
+  "description": "リポジトリの開いている Issue と Pull request を読む",
   "genre": "integration",
   ...
 }

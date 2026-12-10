@@ -1,8 +1,8 @@
 {
   "id": "vscode-dark-2026",
   "name": "VS Code Dark 2026",
-  "version": "1.0.3",
-  "description": "VS Code の既定の暗い配色 Dark 2026（microsoft/vscode、MIT）",
+  "version": "1.0.4",
+  "description": "画面を VS Code の Dark 2026 の配色にする",
   "genre": "theme",
   "api": "1.6",
   "theme": {
