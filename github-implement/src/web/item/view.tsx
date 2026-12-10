@@ -2,9 +2,10 @@
 // change the state at the end of its line, the rows of assignees, labels and a pull request's branches, and blocks such
 // as the merge), and the tabs of tabs/ (the conversation, and for a pull request its commits, checks and files). After
 // a change, gasho-daemon drops what it kept of the repository, so reading again shows GitHub as it is now. A screen wide
-// enough puts the parts with a `side` (the reviewers, assignees, labels, …) in a right column, as GitHub does.
+// enough puts the parts with a `side` (the reviewers, assignees, labels, …) in a right column, as GitHub does, which
+// stays in view as the left one scrolls.
 import { ExternalLink, Pencil, RefreshCw } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cn, RelativeTime, useDaemonReady, useNow, useRequest, type WorktreeViewProps } from "@gasho/plugin-sdk";
 import type { GitHubItemDetail, GitHubKind, WorktreeItems } from "../../types.ts";
 import { readOp, useFreshReload } from "../daemon.ts";
@@ -49,6 +50,37 @@ function useWide(frame: RefObject<HTMLElement | null>): boolean {
     return () => observer.disconnect();
   }, []);
   return wide;
+}
+
+/** The nearest ancestor of `el` a sticky `el` stays in view of: one that scrolls, or clips what overflows it. */
+function scrollParent(el: HTMLElement): HTMLElement | undefined {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(p);
+    if ([overflowX, overflowY].some((o) => /^(auto|scroll|hidden|overlay)$/.test(o))) return p;
+  }
+  return undefined;
+}
+
+/**
+ * The height (in px) of what scrolls the screen around `el`: in Gasho, the box under the worktree's tabs; without one,
+ * the window. Measured again as it changes.
+ */
+function useScrollportHeight(el: RefObject<HTMLElement | null>): number | undefined {
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    if (!el.current) return;
+    const scroller = scrollParent(el.current);
+    const measure = () => setHeight((scroller ?? document.documentElement).clientHeight);
+    measure();
+    if (!scroller) {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [el]);
+  return height;
 }
 
 export function ItemView(props: WorktreeViewProps) {
@@ -221,12 +253,29 @@ function Detail({ wide }: { wide: boolean }) {
           </AnimatedTabs>
         )}
       </div>
-      {wide && (
-        <aside aria-label="担当・ラベルなど">
-          <SideRows>{side.map(view)}</SideRows>
-        </aside>
-      )}
+      {wide && <Side>{side.map(view)}</Side>}
     </div>
+  );
+}
+
+/**
+ * The right column: it stays in view as the left one scrolls, its parts 1.25rem below the top of what scrolls the
+ * screen (top-4 and p-1), as the screen's own padding. It is no taller than leaves the same gap at the bottom, so a
+ * longer one scrolls by itself down to its last part. The padding, taken back by the margin, keeps the focus rings of
+ * the parts at its edges inside what its scrolling clips.
+ */
+function Side({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const height = useScrollportHeight(ref);
+  return (
+    <aside
+      ref={ref}
+      aria-label="担当・ラベルなど"
+      className="sticky top-4 -m-1 overflow-y-auto p-1"
+      style={height === undefined ? undefined : { maxHeight: `calc(${height}px - 2rem)` }}
+    >
+      <SideRows>{children}</SideRows>
+    </aside>
   );
 }
 
