@@ -4,13 +4,15 @@
 // shows, and a request that finds the last reading older than a minute starts the next one. However many browsers
 // look, it reads at most once a minute. A repository that fails keeps what it read before, with the error. The board
 // plugin's `fetch` runs in every other reading, and not while few of GitHub's GraphQL points are left for the hour; what
-// it keeps for itself (FetchStore) is in a file of its own for each repository.
+// it keeps for itself (FetchStore) is in a file of its own for each repository. The cards put in "Blocked" by hand are
+// kept in blocked.json beside the watched repositories, and dropped once a reading finds them gone or done.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import type { Fetch, FetchContext, FetchStore } from "../../plugins/types.ts";
-import { MAX_REPOS, type Board, type RepoMaterial, type RepoOption } from "../types.ts";
+import { blockable } from "../cards.ts";
+import { BLOCKED_NOTE_MAX, MAX_REPOS, type BlockedRecord, type BlockTarget, type Board, type RepoMaterial, type RepoOption } from "../types.ts";
 import { ghError, KanbanError, nameArgs, parseName, readRepo, repoOptions, type Exec, type GitHubRead } from "./git.ts";
 
 /** A request finds a reading due when the last one started this long ago (the web part asks every 60 seconds). */
@@ -42,6 +44,28 @@ const pluginName = (v: unknown): v is string => typeof v === "string" && v.lengt
 function pluginsOf(v: unknown, paths: readonly string[]): Record<string, string> {
   if (typeof v !== "object" || v === null) return {};
   return Object.fromEntries(Object.entries(v).filter(([p, name]) => paths.includes(p) && pluginName(name)));
+}
+
+/** The card `v` names ({ primary, path } or { primary, pr }), or undefined when it names none. */
+function targetOf(v: unknown): BlockTarget | undefined {
+  const { primary, path: p, pr } = (typeof v === "object" && v !== null ? v : {}) as { primary?: unknown; path?: unknown; pr?: unknown };
+  if (typeof primary !== "string" || !primary) return undefined;
+  if (typeof p === "string" && p && pr === undefined) return { primary, path: p };
+  if (p === undefined && typeof pr === "number" && Number.isSafeInteger(pr) && pr > 0) return { primary, pr };
+  return undefined;
+}
+
+const sameCard = (a: BlockTarget, b: BlockTarget): boolean => a.primary === b.primary && a.path === b.path && a.pr === b.pr;
+
+/** The Blocked records of `v` (blocked.json); anything else is left out. */
+function blockedOf(v: unknown): BlockedRecord[] {
+  const list = (typeof v === "object" && v !== null ? (v as { blocked?: unknown }).blocked : undefined) ?? [];
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((r: unknown): BlockedRecord[] => {
+    const target = targetOf(r);
+    const { note, at } = (r ?? {}) as { note?: unknown; at?: unknown };
+    return target && typeof note === "string" && typeof at === "number" && Number.isFinite(at) ? [{ ...target, note: note.slice(0, BLOCKED_NOTE_MAX), at }] : [];
+  });
 }
 
 /** What a board plugin's `fetch` last did for a repository. */
@@ -151,7 +175,7 @@ export interface ReaderDeps {
   storeDir: string;
   /** The folders Gasho can start sessions in (ctx.folders). */
   folders: () => string[];
-  /** The file that keeps the watched repositories. */
+  /** The file that keeps the watched repositories; blocked.json beside it keeps the cards put in "Blocked". */
   file: string;
   log: (...args: unknown[]) => void;
   now?: () => number;
@@ -181,6 +205,10 @@ export class Reader {
   private listing: Promise<RepoOption[]> | undefined;
   /** The `watch` going on: one at a time, so that the file and what is watched here are the last one's. */
   private watching: Promise<unknown> = Promise.resolve();
+  /** The cards put in "Blocked": what is here is what the board shows; the file follows it. */
+  private blocked: BlockedRecord[] = [];
+  /** The last write of blocked.json: one at a time, each with what is here when it starts. */
+  private saving: Promise<void> = Promise.resolve();
   private stopped = false;
 
   constructor(deps: ReaderDeps) {
@@ -188,9 +216,21 @@ export class Reader {
     this.now = deps.now ?? Date.now;
   }
 
-  /** Reads the watched repositories from the file, once. A file that cannot be read watches none, until the next `watch`. */
+  private get blockedFile(): string {
+    return path.join(path.dirname(this.deps.file), "blocked.json");
+  }
+
+  /**
+   * Reads the watched repositories and the Blocked cards from their files, once. A file that cannot be read watches
+   * none, until the next `watch`; a Blocked file, puts none in "Blocked".
+   */
   load(): Promise<void> {
-    this.loaded ??= fs
+    this.loaded ??= Promise.all([this.loadWatched(), this.loadBlocked()]).then(() => undefined);
+    return this.loaded;
+  }
+
+  private loadWatched(): Promise<void> {
+    return fs
       .readFile(this.deps.file, "utf8")
       .then((raw) => {
         const v = JSON.parse(raw) as { paths?: unknown; plugins?: unknown } | null;
@@ -201,7 +241,17 @@ export class Reader {
       .catch((e: unknown) => {
         if ((e as { code?: unknown }).code !== "ENOENT") this.deps.log("kanban: could not read the watched repositories; watching none", e);
       });
-    return this.loaded;
+  }
+
+  private loadBlocked(): Promise<void> {
+    return fs
+      .readFile(this.blockedFile, "utf8")
+      .then((raw) => {
+        this.blocked = blockedOf(JSON.parse(raw) as unknown);
+      })
+      .catch((e: unknown) => {
+        if ((e as { code?: unknown }).code !== "ENOENT") this.deps.log("kanban: could not read the Blocked cards; none is Blocked", e);
+      });
   }
 
   /** The repositories that can be watched, listed again when the folders changed or the list is older than `maxAgeMs`. */
@@ -282,6 +332,63 @@ export class Reader {
   }
 
   /**
+   * Puts the card { primary, path } (a worktree) or { primary, pr } (an open pull request without a worktree) of a
+   * watched repository in "Blocked", with `note` (whom it waits for, and for what; may be empty), and keeps it in the
+   * file. The card must be on the board as last read, and not done (its pull request merged or closed).
+   */
+  async block(params: unknown): Promise<Board> {
+    await this.load();
+    const target = targetOf(params);
+    const note = (params as { note?: unknown } | null)?.note ?? "";
+    if (!target || typeof note !== "string") throw new PluginError("Blocked にするカードの指定が正しくありません。");
+    const text = note.trim();
+    if (text.length > BLOCKED_NOTE_MAX) throw new PluginError(`一言は ${BLOCKED_NOTE_MAX} 文字までです。`);
+    const at = this.repo(target.primary);
+    if (!at) throw new PluginError(`見ていない repo です：${target.primary}`);
+    if (!blockable(at.material, target)) throw new PluginError("このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。");
+    return this.changeBlocked([...this.blocked.filter((r) => !sameCard(r, target)), { ...target, note: text, at: this.now() }]);
+  }
+
+  /** Takes the card { primary, path } or { primary, pr } out of "Blocked" (none when it is not there), and keeps that in the file. */
+  async unblock(params: unknown): Promise<Board> {
+    await this.load();
+    const target = targetOf(params);
+    if (!target) throw new PluginError("Blocked を外すカードの指定が正しくありません。");
+    const next = this.blocked.filter((r) => !sameCard(r, target));
+    return next.length === this.blocked.length ? this.snapshot() : this.changeBlocked(next);
+  }
+
+  /** The Blocked cards are `next` from now on: the board shows them at once, and the file once it is written. */
+  private async changeBlocked(next: BlockedRecord[]): Promise<Board> {
+    const before = this.blocked;
+    this.blocked = next;
+    try {
+      await this.saveBlocked();
+    } catch (e) {
+      // Back to what the file has, unless another change came meanwhile.
+      if (this.blocked === next) this.blocked = before;
+      this.deps.log("kanban: could not save the Blocked cards", e);
+      throw new PluginError(`Blocked を保存できませんでした：${e instanceof Error ? e.message : String(e)}`);
+    }
+    return this.snapshot();
+  }
+
+  /** Writes the Blocked cards as they are when the write starts, after the one going on. */
+  private saveBlocked(): Promise<void> {
+    const done = this.saving.catch(() => undefined).then(() => writeWhole(this.blockedFile, `${JSON.stringify({ blocked: this.blocked }, null, 2)}\n`));
+    this.saving = done;
+    return done;
+  }
+
+  /** Drops the Blocked cards of `m` that it no longer has, or whose pull request was merged or closed. */
+  private dropDone(m: RepoMaterial): void {
+    const next = this.blocked.filter((r) => r.primary !== m.primary.path || blockable(m, r));
+    if (next.length === this.blocked.length) return;
+    this.blocked = next;
+    this.saveBlocked().catch((e: unknown) => this.deps.log("kanban: could not save the Blocked cards", e));
+  }
+
+  /**
    * The code of the board plugins `names` changed (saved in their folder): the repositories that chose one of them with a
    * `fetch` are read again, for what the new `fetch` gives.
    */
@@ -310,9 +417,10 @@ export class Reader {
     this.stopped = true;
   }
 
-  /** The reading going on, if any (for tests). */
-  settled(): Promise<void> {
-    return this.reading ?? Promise.resolve();
+  /** The reading going on, if any, and the write of the Blocked cards it made (for tests). */
+  async settled(): Promise<void> {
+    await this.reading;
+    await this.saving.catch(() => undefined);
   }
 
   private label(p: string): string {
@@ -371,6 +479,8 @@ export class Reader {
   }
 
   private snapshot(): Board {
+    const read = new Set(this.watched.flatMap((p) => this.material.get(p)?.primary.path ?? []));
+    const blocked = this.blocked.filter((r) => read.has(r.primary));
     return {
       watched: [...this.watched],
       plugins: { ...this.plugins },
@@ -387,6 +497,7 @@ export class Reader {
       ...(this.updatedAt ? { updatedAt: this.updatedAt } : {}),
       ...(this.checking ? { checking: true } : {}),
       ...(this.now() < this.fetchPausedUntil ? { fetchPausedUntil: this.fetchPausedUntil } : {}),
+      ...(blocked.length > 0 ? { blocked } : {}),
     };
   }
 
@@ -430,6 +541,8 @@ export class Reader {
           material = await readRepo(this.deps.exec, gh, { ...option, github: option.github && (await this.named(option.github)) });
           if (!this.watched.includes(p)) continue;
           this.material.set(p, material);
+          // With the material that shows it, so that no board shows a done card in "Blocked".
+          this.dropDone(material);
           this.errors.delete(p);
           readOne = true;
         } catch (e) {

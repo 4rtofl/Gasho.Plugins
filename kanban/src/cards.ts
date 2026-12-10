@@ -4,14 +4,28 @@
 // (Board) and the sessions of the working server (MachineInfo.sessions, Gasho's and the others alike). The board plugin
 // chosen for the repository decides each card's column, the marks on it and the instructions on its menu, and the
 // headings above the board (the working server's folder of board plugins, kanban/plugins/ of this repository at
-// first); without one, every card goes in the first column. No React here, so that the tests run it as it is.
+// first); without one, every card goes in the first column. A card put in "Blocked" by hand goes there instead, with
+// what its board plugin gave. No React here, so that the tests run it as it is.
 import type { MachineInfo } from "@gasho/plugin-sdk";
 import { headingsWith, KANBAN_COLUMNS, placeWith } from "../plugins/place.ts";
 import type { BoardHeading, CardAction, CardMark, CardSession, KanbanColumn, StateCard, Worktree } from "../plugins/types.ts";
-import type { Board, ClosedPr, OpenPr, RepoMaterial, ReviewPr } from "./types.ts";
+import type { BlockedRecord, BlockTarget, Board, ClosedPr, OpenPr, RepoMaterial, ReviewPr } from "./types.ts";
 
 export { KANBAN_COLUMNS };
 export type { BoardHeading, CardAction, CardMark, CardSession, KanbanColumn };
+
+/** The columns of the board: those a board plugin puts cards in, and "blocked", where the person puts them by hand. */
+export type BoardColumn = KanbanColumn | "blocked";
+
+/**
+ * The columns, in their order on the board. They go by whose move it is next; a card in "Blocked" waits for another
+ * person, as one in "レビュー待ち" does, so it comes after that and before "完了".
+ */
+export const BOARD_COLUMNS: { id: BoardColumn; label: string }[] = [
+  ...KANBAN_COLUMNS.filter((c) => c.id !== "done"),
+  { id: "blocked", label: "Blocked" },
+  ...KANBAN_COLUMNS.filter((c) => c.id === "done"),
+];
 
 /** A session as the cards read it. */
 export interface SessionLike extends CardSession {
@@ -20,7 +34,11 @@ export interface SessionLike extends CardSession {
 
 /** A card on the board: what `state` gets, and where it put it. */
 export interface KanbanCard extends StateCard {
-  column: KanbanColumn;
+  column: BoardColumn;
+  /** The primary checkout of its repository (a real path): what "Blocked にする" names it by, with its worktree or pull request. */
+  repoPath: string;
+  /** Put in "Blocked" by hand: the record. The rest of the card is as its board plugin gave it. */
+  blocked?: BlockedRecord;
   /** Why the card is in its column, as the board plugin said; `error` when it could not tell (the card is in "mine"). */
   reason?: { text: string; error?: string };
   /** The instructions the board plugin gave for the card's menu. */
@@ -123,16 +141,32 @@ const reviewShown = (p: ReviewPr): ShownPr => ({
 });
 
 /**
- * The cards of one repository as its board plugin's `state` gets them: its worktrees, its primary checkout while it has
- * an open pull request or a session there works or awaits an answer (work on main is not missed), and my open pull
- * requests without a worktree. A worktree gets the pull request of its branch only from this repository (a fork's
- * branch of the same name is another one), and a closed one only while it is on that pull request's last commit (a
- * new worktree on the branch of a pull request merged before is new work); a review worktree, the one it is for.
+ * The pull request each worktree of `m` shows on its card. A worktree gets the pull request of its branch only from
+ * this repository (a fork's branch of the same name is another one), and a closed one only while it is on that pull
+ * request's last commit (a new worktree on the branch of a pull request merged before is new work); a review worktree,
+ * the one it is for.
  */
-export function stateCardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>): StateCard[] {
+function worktreePrs(m: RepoMaterial): (t: Worktree) => { shown?: ShownPr; review: boolean } {
   const open = new Map(m.prs.filter((p) => !p.isCrossRepository).map((p) => [p.headRefName, p]));
   const closedOf = new Map(m.closed.map((p) => [p.headRefName, p]));
   const reviews = new Map((m.reviews ?? []).map((r) => [r.path, r]));
+  return (t) => {
+    const review = reviews.get(t.path);
+    if (review) return { shown: reviewShown(review), review: true };
+    const pr = t.branch === undefined ? undefined : open.get(t.branch);
+    if (pr) return { shown: openShown(pr), review: false };
+    const closed = t.branch === undefined ? undefined : closedOf.get(t.branch);
+    return { ...(closed?.headRefOid !== undefined && closed.headRefOid === t.head ? { shown: closedShown(closed) } : {}), review: false };
+  };
+}
+
+/**
+ * The cards of one repository as its board plugin's `state` gets them: its worktrees, its primary checkout while it has
+ * an open pull request or a session there works or awaits an answer (work on main is not missed), and my open pull
+ * requests without a worktree.
+ */
+export function stateCardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>): StateCard[] {
+  const prOf = worktreePrs(m);
   const trees: (Worktree & { primary: boolean })[] = [...m.worktrees.map((w) => ({ ...w, primary: false })), { ...m.primary, primary: true }];
   const cards: StateCard[] = [];
   const card = (t: Partial<Worktree> & { primary: boolean }, shown: ShownPr | undefined, sessions: SessionLike[], review = false) => {
@@ -158,21 +192,47 @@ export function stateCardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>
   const taken = new Set<number>();
   for (const t of trees) {
     const sessions = byPath.get(t.path) ?? [];
-    const review = reviews.get(t.path);
-    const pr = review || t.branch === undefined ? undefined : open.get(t.branch);
-    if (t.primary && !pr && !sessions.some((s) => s.status === "busy" || s.status === "waiting")) continue;
-    const closed = review || pr || t.branch === undefined ? undefined : closedOf.get(t.branch);
-    const shown = review ? reviewShown(review) : pr ? openShown(pr) : closed?.headRefOid !== undefined && closed.headRefOid === t.head ? closedShown(closed) : undefined;
+    const { shown, review } = prOf(t);
+    const open = !review && shown?.pr.state === "open";
+    if (t.primary && !open && !sessions.some((s) => s.status === "busy" || s.status === "waiting")) continue;
     if (shown) taken.add(shown.pr.number);
-    card(t, shown, sessions, review !== undefined);
+    card(t, shown, sessions, review);
   }
   for (const pr of m.prs) if (!taken.has(pr.number)) card({ branch: pr.headRefName, primary: false }, openShown(pr), []);
   return cards;
 }
 
-/** The cards of one repository, where its board plugin puts them. */
-export function cardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>, plugins: BoardPlugins): KanbanCard[] {
-  return stateCardsOf(m, byPath).map((c) => ({ ...c, ...placeCard(c, m.plugin, plugins, m.fetched) }));
+/**
+ * Whether `target` names a card of `m` that can be in "Blocked": a worktree that is there and whose pull request is not
+ * merged or closed, or an open pull request of mine. The daemon part drops the records that no longer do.
+ */
+export function blockable(m: RepoMaterial, target: BlockTarget): boolean {
+  if (target.pr !== undefined) return m.prs.some((p) => p.number === target.pr);
+  const tree = [m.primary, ...m.worktrees].find((t) => t.path === target.path);
+  const state = tree && worktreePrs(m)(tree).shown?.pr.state;
+  return tree !== undefined && state !== "merged" && state !== "closed";
+}
+
+/** What "Blocked にする" names `card` by: its worktree, or else its open pull request; none once its pull request is done. */
+export function blockTarget(card: KanbanCard): BlockTarget | undefined {
+  if (card.pr?.state === "merged" || card.pr?.state === "closed") return undefined;
+  if (card.path !== undefined) return { primary: card.repoPath, path: card.path };
+  return card.pr?.state === "open" ? { primary: card.repoPath, pr: card.pr.number } : undefined;
+}
+
+/** The record that puts `card` in "Blocked": its worktree's, or its open pull request's. */
+function blockedOf(card: StateCard, records: readonly BlockedRecord[]): BlockedRecord | undefined {
+  const byPath = card.path === undefined ? undefined : records.find((r) => r.path === card.path);
+  return byPath ?? (card.pr?.state === "open" ? records.find((r) => r.pr === card.pr?.number) : undefined);
+}
+
+/** The cards of one repository, where its board plugin puts them, or in "Blocked" when put there by hand. */
+export function cardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>, plugins: BoardPlugins, blocked: readonly BlockedRecord[] = []): KanbanCard[] {
+  const records = blocked.filter((r) => r.primary === m.primary.path);
+  return stateCardsOf(m, byPath).map((c) => {
+    const record = blockedOf(c, records);
+    return { ...c, ...placeCard(c, m.plugin, plugins, m.fetched), repoPath: m.primary.path, ...(record ? { column: "blocked" as const, blocked: record } : {}) };
+  });
 }
 
 /** The sessions of a working server as they are now, by the folder of the board they work in. */
@@ -190,7 +250,7 @@ function sessionsByPath(machine: MachineInfo, board: Board): Map<string, Session
 /** The cards of one working server's board, with its sessions as they are now. */
 export function boardCards(machine: MachineInfo, board: Board, plugins: BoardPlugins): KanbanCard[] {
   const byPath = sessionsByPath(machine, board);
-  return board.repos.flatMap((m) => cardsOf(m, byPath, plugins));
+  return board.repos.flatMap((m) => cardsOf(m, byPath, plugins, board.blocked));
 }
 
 /** Each repository of one working server's board with its cards as `state` gets them: what "カードを書き出す" writes. */
@@ -199,7 +259,7 @@ export function boardStateCards(machine: MachineInfo, board: Board): { path: str
   return board.repos.map((m) => ({ path: m.primary.path, repo: m.repo, cards: stateCardsOf(m, byPath) }));
 }
 
-const ORDER = new Map(KANBAN_COLUMNS.map((c, i) => [c.id, i]));
+const ORDER = new Map(BOARD_COLUMNS.map((c, i) => [c.id, i]));
 
 /** By column, and in a column the pull request that has not moved for the longest first; cards without one last. */
 export function sortCards(cards: PlacedCard[]): PlacedCard[] {
@@ -222,11 +282,13 @@ export function kanbanCards(boards: { machine: MachineInfo; board: Board; plugin
  * Each column's width at first (they fit a 1440-wide screen beside the sidebar), and whether its cards start as one
  * line: the columns I cannot move myself, as in the personal worktree-board.
  */
-export const COLUMN_DEFAULTS: Record<KanbanColumn, { width: number; compact: boolean }> = {
+export const COLUMN_DEFAULTS: Record<BoardColumn, { width: number; compact: boolean }> = {
   mine: { width: 300, compact: false },
   agent: { width: 220, compact: false },
   github: { width: 220, compact: false },
   review: { width: 220, compact: true },
+  // Detailed: the note of whom each card waits for shows on it.
+  blocked: { width: 220, compact: false },
   done: { width: 200, compact: true },
 };
 export const COLUMN_WIDTH = { min: 180, max: 720 };

@@ -2,14 +2,14 @@
 // (moved here from Gasho's lib/kanban-prefs.ts of PR #8). Kept in localStorage; a private window or blocked storage
 // starts from the defaults and keeps changes for the page view.
 import { useSyncExternalStore } from "react";
-import { COLUMN_DEFAULTS, COLUMN_WIDTH, KANBAN_SORTS, type KanbanColumn, type KanbanSort } from "../cards.ts";
+import { COLUMN_DEFAULTS, COLUMN_WIDTH, KANBAN_SORTS, type BoardColumn, type KanbanSort } from "../cards.ts";
 
 const KEY = "gasho.plugin.kanban.columns";
 
 export interface KanbanPrefs {
-  widths: Partial<Record<KanbanColumn, number>>;
-  compact: Partial<Record<KanbanColumn, boolean>>;
-  sort: Partial<Record<KanbanColumn, KanbanSort>>;
+  widths: Partial<Record<BoardColumn, number>>;
+  compact: Partial<Record<BoardColumn, boolean>>;
+  sort: Partial<Record<BoardColumn, KanbanSort>>;
 }
 
 const COLUMNS = new Set<string>(Object.keys(COLUMN_DEFAULTS));
@@ -25,12 +25,12 @@ function parse(raw: string | null): KanbanPrefs {
     return out;
   }
   if (typeof v !== "object" || v === null) return out;
-  for (const [col, w] of Object.entries(v.widths ?? {})) if (COLUMNS.has(col) && typeof w === "number") out.widths[col as KanbanColumn] = clampWidth(w);
-  for (const [col, c] of Object.entries(v.compact ?? {})) if (COLUMNS.has(col) && typeof c === "boolean") out.compact[col as KanbanColumn] = c;
+  for (const [col, w] of Object.entries(v.widths ?? {})) if (COLUMNS.has(col) && typeof w === "number") out.widths[col as BoardColumn] = clampWidth(w);
+  for (const [col, c] of Object.entries(v.compact ?? {})) if (COLUMNS.has(col) && typeof c === "boolean") out.compact[col as BoardColumn] = c;
   for (const [col, s] of Object.entries(v.sort ?? {})) {
     const { key, desc } = (s ?? {}) as { key?: unknown; desc?: unknown };
     if (COLUMNS.has(col) && typeof key === "string" && Object.hasOwn(KANBAN_SORTS, key) && typeof desc === "boolean") {
-      out.sort[col as KanbanColumn] = { key: key as KanbanSort["key"], desc };
+      out.sort[col as BoardColumn] = { key: key as KanbanSort["key"], desc };
     }
   }
   return out;
@@ -65,23 +65,23 @@ export function useKanbanPrefs(): KanbanPrefs {
   }, current);
 }
 
-export const columnWidth = (p: KanbanPrefs, id: KanbanColumn): number => p.widths[id] ?? COLUMN_DEFAULTS[id].width;
-export const columnCompact = (p: KanbanPrefs, id: KanbanColumn): boolean => p.compact[id] ?? COLUMN_DEFAULTS[id].compact;
+export const columnWidth = (p: KanbanPrefs, id: BoardColumn): number => p.widths[id] ?? COLUMN_DEFAULTS[id].width;
+export const columnCompact = (p: KanbanPrefs, id: BoardColumn): boolean => p.compact[id] ?? COLUMN_DEFAULTS[id].compact;
 
 /** `width` undefined goes back to the default width. */
-export function setColumnWidth(id: KanbanColumn, width: number | undefined): void {
+export function setColumnWidth(id: BoardColumn, width: number | undefined): void {
   const widths = { ...current().widths };
   if (width === undefined) delete widths[id];
   else widths[id] = clampWidth(width);
   update({ ...current(), widths });
 }
 
-export function setColumnCompact(id: KanbanColumn, compact: boolean): void {
+export function setColumnCompact(id: BoardColumn, compact: boolean): void {
   update({ ...current(), compact: { ...current().compact, [id]: compact } });
 }
 
 /** `sort` undefined goes back to the default order. */
-export function setColumnSort(id: KanbanColumn, sort: KanbanSort | undefined): void {
+export function setColumnSort(id: BoardColumn, sort: KanbanSort | undefined): void {
   const next = { ...current().sort };
   if (sort) next[id] = sort;
   else delete next[id];
