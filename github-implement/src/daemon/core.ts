@@ -9,7 +9,7 @@ import { PluginError, type DaemonContext, type ExecResult, type GitHubReadOption
 import type { GitHubItemDetail, GitHubKind, WorktreeItems } from "../types.ts";
 import { branchNumber } from "../number.ts";
 import { commitsCountArgs, GH_COMMITS, parseCommitsCount } from "./detail/commits.ts";
-import { detailArgs, ghError, itemsQueryArgs, itemVersions, notAPull, parseDetail, parseItems, urlKind, type DetailPart } from "./gh.ts";
+import { detailArgs, ghError, itemsQueryArgs, itemVersions, noStateReason, notAPull, parseDetail, parseItems, urlKind, type DetailPart } from "./gh.ts";
 import { Store, type KeptWorktree } from "./store.ts";
 
 /** The worktrees read in the background: those Gasho showed in the last day. */
@@ -209,13 +209,25 @@ export function itemRead(ctx: Ctx, repo: string, number: number, params: Record<
   };
 }
 
+/** Whether gh knows the field `stateReason` of `gh issue view --json`; false once it said it does not. */
+let ghKnowsStateReason = true;
+
 /**
  * One issue or pull request, as the kind it is: a link or a number typed by hand may name an issue as a pull request
  * or the other way round, and the screen shows it as the kind the answer says.
  */
 export async function readDetail(ctx: Ctx, repo: string, kind: GitHubKind, number: number, params: Record<string, unknown> = {}): Promise<GitHubItemDetail> {
   const read = itemRead(ctx, repo, number, params);
-  const readAs = async (k: GitHubKind) => parseDetail((await read(detailArgs(repo, k, number, detailParts), { maxBuffer: 32 * 1024 * 1024 })).stdout, k, detailParts);
+  const readAs = async (k: GitHubKind): Promise<GitHubItemDetail | undefined> => {
+    try {
+      return parseDetail((await read(detailArgs(repo, k, number, detailParts, ghKnowsStateReason), { maxBuffer: 32 * 1024 * 1024 })).stdout, k, detailParts);
+    } catch (e) {
+      if (!ghKnowsStateReason || !noStateReason(e)) throw e;
+      // Issues are then shown without why they were closed.
+      ghKnowsStateReason = false;
+      return readAs(k);
+    }
+  };
   let item: GitHubItemDetail | undefined;
   try {
     item = await readAs(kind);

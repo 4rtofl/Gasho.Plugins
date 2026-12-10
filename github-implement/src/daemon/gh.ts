@@ -227,8 +227,10 @@ const CORE_FIELDS: Record<GitHubKind, string[]> = {
   pulls: ["number", "title", "url", "state", "author", "createdAt", "updatedAt", "closedAt", "mergedAt", "labels", "assignees", "body", "isDraft", "headRefName", "baseRefName", "reviewDecision", "additions", "deletions", "changedFiles"],
 };
 
-export function detailArgs(repo: string, kind: GitHubKind, number: number, parts: DetailPart[]): string[] {
+/** `stateReason` false leaves out the field that older gh (Debian 13's 2.46) does not know: see noStateReason. */
+export function detailArgs(repo: string, kind: GitHubKind, number: number, parts: DetailPart[], stateReason = true): string[] {
   const fields = new Set([...CORE_FIELDS[kind], ...parts.flatMap((p) => p.fields[kind] ?? [])]);
+  if (!stateReason) fields.delete("stateReason");
   return [cmd(kind), "view", String(number), "--repo", repo, "--json", [...fields].join(",")];
 }
 
@@ -328,6 +330,9 @@ const errorText = (e: unknown): string => {
   const err = (e ?? {}) as { stderr?: unknown; message?: unknown };
   return [err.stderr, err.message].filter((t): t is string => typeof t === "string").join("\n");
 };
+
+/** gh issue view failed because gh is older than the field `stateReason` of `--json`. */
+export const noStateReason = (e: unknown): boolean => /Unknown JSON field: "stateReason"/.test(errorText(e));
 
 /** gh pr view failed because the number is an issue's (or nothing's). */
 export const notAPull = (e: unknown): boolean => /Could not resolve to a PullRequest/i.test(errorText(e));
