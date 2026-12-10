@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ConversationEndItem, SessionContext } from "@gasho/plugin-sdk";
 import { lastRequest, machine, respond, sdk, session, set } from "../../test/sdk.tsx";
 import { HOLD_MS, holdMsOf } from "../src/web/hold.ts";
-import { shows } from "../src/web/index.tsx";
+import plugin, { hasReplyCardEnd, shows } from "../src/web/index.tsx";
 import { Suggestions } from "../src/web/suggestions.tsx";
 
 const idle = (over = {}) => session({ status: "idle", managed: true, lastActivityAt: 1000, ...over });
@@ -145,6 +146,87 @@ describe("holding a digit key", () => {
     expect(sdk.sendInput).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
     expect(sdk.sendInput).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1", text: "はい" });
+  });
+});
+
+describe("where the suggestions go", () => {
+  const three = { prompts: ["はい", "テストも足して", "差分を見せて"] };
+  const ctx = (replyCardEnd?: boolean): SessionContext =>
+    ({ machine: machine(), session: idle(), daemon: { ready: true }, ...(replyCardEnd === undefined ? {} : { replyCardEnd }) }) as SessionContext;
+  const replyCardEnd = (plugin as { replyCardEnd?: ConversationEndItem[] }).replyCardEnd ?? [];
+  const conversationEnd = plugin.conversationEnd ?? [];
+
+  /**
+   * A session's screen as Gasho draws it: the parts of replyCardEnd at the bottom of the latest reply's card when the
+   * screen has that place (ctx.replyCardEnd true), and the parts of conversationEnd at the end of the conversation. A
+   * screen older than plugin API 1.29 (ctx.replyCardEnd undefined) reads no replyCardEnd.
+   */
+  function SessionScreen({ c }: { c: SessionContext }) {
+    const parts = (items: ConversationEndItem[]) =>
+      items.filter((i) => !i.when || i.when(c)).map((i) => <i.component key={i.id} machine={c.machine} session={c.session} />);
+    return (
+      <>
+        <section aria-label="カードの下端">{hasReplyCardEnd(c) && parts(replyCardEnd)}</section>
+        <section aria-label="会話の末尾">{parts(conversationEnd)}</section>
+      </>
+    );
+  }
+  const place = (name: string) => screen.getByRole("region", { name });
+
+  beforeEach(() => respond({ predict: { data: three, loading: false } }));
+
+  it("puts the same part in both places, for the same sessions", () => {
+    expect(replyCardEnd.map((i) => [i.id, i.order, i.component])).toEqual(conversationEnd.map((i) => [i.id, i.order, i.component]));
+    for (const c of [ctx(true), ctx(false), ctx()]) expect(replyCardEnd[0]?.when?.(c)).toBe(true);
+    const busy = { ...ctx(true), session: idle({ status: "busy" }) };
+    expect(replyCardEnd[0]?.when?.(busy)).toBe(false);
+  });
+
+  it("shows at the bottom of the latest reply's card, and only there, on a screen that has it", async () => {
+    render(<SessionScreen c={ctx(true)} />);
+    expect(place("カードの下端").querySelectorAll("button[aria-keyshortcuts]")).toHaveLength(3);
+    expect(place("会話の末尾").textContent).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "差分を見せて" }));
+    expect(sdk.sendInput).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1", text: "差分を見せて" });
+  });
+
+  it("shows at the end of the conversation, as before, on a screen without it or older", () => {
+    for (const c of [ctx(false), ctx()]) {
+      const { unmount } = render(<SessionScreen c={c} />);
+      expect(place("カードの下端").textContent).toBe("");
+      expect(place("会話の末尾").querySelectorAll("button[aria-keyshortcuts]")).toHaveLength(3);
+      unmount();
+    }
+  });
+
+  it("sends once with a held digit key in either place", () => {
+    vi.useFakeTimers();
+    try {
+      for (const c of [ctx(true), ctx()]) {
+        sdk.sendInput.mockClear();
+        const { unmount } = render(<SessionScreen c={c} />);
+        fireEvent.keyDown(document.body, { key: "2" });
+        act(() => vi.advanceTimersByTime(HOLD_MS));
+        expect(sdk.sendInput).toHaveBeenCalledTimes(1);
+        expect(sdk.sendInput).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1", text: "テストも足して" });
+        fireEvent.keyUp(document.body, { key: "2" });
+        unmount();
+        // The next reply, so that the buttons show again.
+        set({ pluginState: {} });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes away from either place with ×, until the next reply", async () => {
+    for (const [c, name] of [[ctx(true), "カードの下端"], [ctx(false), "会話の末尾"]] as const) {
+      set({ pluginState: {} });
+      const { unmount } = render(<SessionScreen c={c} />);
+      await userEvent.click(screen.getByRole("button", { name: "候補を閉じる" }));
+      expect(place(name).textContent).toBe("");
+      unmount();
+    }
   });
 });
 
