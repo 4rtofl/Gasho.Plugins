@@ -3,7 +3,10 @@
 // of each repository gives (in the first one without a plugin), run from the working server's folder. The look follows
 // easyui.site: dark tiles with hairline borders, color only where it tells a state, and springs. On a computer the board
 // fills the page and each column scrolls by itself; on a phone one column shows at a time, picked with a sliding pill.
-import { ArrowUpDown, Check, FileDown, LoaderCircle, RefreshCw, Settings2, SquareKanban, X } from "lucide-react";
+// 「プラグインを作る」 opens a panel beside the board (in its place on a phone) to make and change the board plugins with
+// Claude (plugin-chat.tsx): the board keeps them as they were while Claude works, and reads them again once it is done,
+// framing the cards that moved.
+import { ArrowUpDown, Check, FileDown, LoaderCircle, RefreshCw, Settings2, Sparkles, SquareKanban, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "framer-motion";
 import { Dialog, Popover } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -37,10 +40,12 @@ import {
   type RepoHeadings,
 } from "../cards.ts";
 import type { PluginProblem, PluginSet } from "../board-code.ts";
+import { cardKey, columnsOf, heldBoard, movedCards } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { useBoardPlugins } from "./board-plugins";
 import { Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
 import { clampWidth, columnCompact, columnWidth, setColumnCompact, setColumnSort, setColumnWidth, useKanbanPrefs, type KanbanPrefs } from "./prefs";
+import { CHAT_RUNS, PluginChat, type ChatHold, type ChatRequest } from "./plugin-chat";
 import { ReposDialog } from "./repos-dialog";
 import { Alert, AlertDescription, AlertTitle, Badge, Button, DESKTOP, PortalScope, useMediaQuery, type BadgeTone } from "./ui/parts";
 import { DIALOG_OVERLAY, DIALOG_PANEL, motionTransitions, TILE, TILE_SHADOW } from "./ui/styles";
@@ -82,14 +87,30 @@ interface Source {
   /** Its board plugins' folder, as last read. */
   pluginSet?: PluginSet;
   /** Its board plugins as this browser runs them, and those that cannot be used; undefined before they first load. */
-  plugins?: { plugins: BoardPlugins; problems: PluginProblem[] };
+  plugins?: { version: string; plugins: BoardPlugins; problems: PluginProblem[] };
+  /** The board keeps its board plugins as they were, while Claude works on them or till they are read again after. */
+  held: boolean;
 }
+
+/** How long the board waits for its board plugins to load again after Claude's work, before it shows what it has. */
+const RELEASE_WAIT_MS = 10_000;
 
 /**
  * Asks one working server's daemon part for its board, and tells the page. A component per working server, as hooks
  * cannot be called for a list that changes; it draws nothing.
  */
-function BoardSource({ machine, refreshAsk, onChange }: { machine: MachineInfo; refreshAsk: number; onChange: (id: string, s: Source | undefined) => void }) {
+function BoardSource({
+  machine,
+  refreshAsk,
+  hold,
+  onChange,
+}: {
+  machine: MachineInfo;
+  refreshAsk: number;
+  /** Claude works on the board plugins of this working server, in the board's panel. */
+  hold: boolean;
+  onChange: (id: string, s: Source | undefined) => void;
+}) {
   const daemon = useDaemonReady(machine.id);
   const on = machine.connected && daemon.ready;
   // The interval follows the last answer: shorter while the daemon part reads.
@@ -103,9 +124,31 @@ function BoardSource({ machine, refreshAsk, onChange }: { machine: MachineInfo; 
   // The board plugins: asked for again when the daemon part says they changed (a file saved in their folder), or when
   // the board has another version of them.
   const told = useEvent<{ version?: string }>("plugins", { machine: machine.id });
-  const seen = [told?.version, r.data?.pluginsVersion].filter(Boolean).join(" ");
+  const seenNow = [told?.version, r.data?.pluginsVersion].filter(Boolean).join(" ");
+  // While Claude works on the board plugins (hold), they stay as they were when the work started, and so do the board
+  // plugin of each repository and what its `fetch` gave (heldBoard): a file saved half written changes nothing. Once
+  // the work ends, they are read again, and the board changes once, when they have loaded.
+  const [held, setHeld] = useState<{ seen: string; board?: Board }>();
+  useEffect(() => {
+    if (hold) setHeld((h) => h ?? { seen: seenNow, ...(r.data ? { board: r.data } : {}) });
+  }, [hold]);
+  useEffect(() => {
+    if (held && !held.board && r.data) setHeld({ ...held, board: r.data });
+  }, [held, r.data]);
+  const seen = hold && held ? held.seen : seenNow;
   const set = useRequest<PluginSet>(on && seen ? { machine: machine.id, method: "plugins", params: { seen } } : undefined);
   const plugins = useBoardPlugins(set.data);
+  const latest = told?.version ?? r.data?.pluginsVersion;
+  useEffect(() => {
+    if (hold || !held) return;
+    if (set.error || !latest || plugins?.version === latest) {
+      setHeld(undefined);
+      return;
+    }
+    const t = setTimeout(() => setHeld(undefined), RELEASE_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [hold, held, set.error, latest, plugins?.version]);
+  const board = useMemo(() => (held?.board && r.data ? heldBoard(r.data, held.board) : r.data), [held?.board, r.data]);
   // The daemon part runs the `fetch` of a plugin that changed before it tells: the board is asked for now, and every 2
   // seconds while that reading goes on, rather than in a minute.
   const toldBefore = useRef(told?.version);
@@ -147,14 +190,15 @@ function BoardSource({ machine, refreshAsk, onChange }: { machine: MachineInfo; 
     onChange(machine.id, {
       ready: on,
       ...(daemon.reason ? { reason: daemon.reason } : {}),
-      board: r.data,
+      board,
       ...(error ? { error } : {}),
       refreshing,
       reload,
       ...(set.data ? { pluginSet: set.data } : {}),
       ...(plugins ? { plugins } : {}),
+      held: held !== undefined,
     });
-  }, [machine.id, on, daemon.reason, r.data, error, refreshing, reload, onChange, set.data, plugins]);
+  }, [machine.id, on, daemon.reason, board, error, refreshing, reload, onChange, set.data, plugins, held !== undefined]);
   useEffect(() => () => onChange(machine.id, undefined), [machine.id, onChange]);
   return null;
 }
@@ -254,6 +298,35 @@ export function KanbanPage(_: PageProps) {
   // is named above the board.
   const [lastWatched, setLastWatched] = usePluginState<Record<string, number>>("lastWatched", {});
 
+  // The 「プラグインを作る」 panel, drawn from the first time it opens: it goes on while it does not show, so that the
+  // board waits for Claude's work however the panel is. `request`: what the board's 「Claude に直してもらう」 asked.
+  const [chat, setChat] = useState<{ shown: boolean; request?: ChatRequest }>();
+  // On a phone the panel shows in place of the board; 「ボード」 shows the board, and the panel goes on.
+  const [phoneBoard, setPhoneBoard] = useState(false);
+  const openChat = (request?: ChatRequest) => {
+    setChat({ shown: true, ...(request ? { request } : {}) });
+    setPhoneBoard(false);
+  };
+  const chatShown = chat?.shown === true && (wide || !phoneBoard);
+  // The plugin Claude works on in the panel: the board of that working server keeps its board plugins as they were.
+  // Once the work ends, the cards as they show are kept, to tell which ones the board plugins read again moved.
+  const [hold, setHold] = useState<ChatHold>();
+  const holdNow = useRef<ChatHold>(undefined);
+  const cardsNow = useRef<PlacedCard[]>([]);
+  const [reload, setReload] = useState<{ hold: ChatHold; before: Map<string, BoardColumn>; from?: string }>();
+  // `version`: the board plugins it was read with; the next reading of them takes the notice and the frames away.
+  const [reloaded, setReloaded] = useState<{ hold: ChatHold; moved: Map<string, BoardColumn>; version: string }>();
+  const onHold = useCallback((h: ChatHold | undefined) => {
+    const prev = holdNow.current;
+    if (prev?.machine === h?.machine && prev?.plugin === h?.plugin) return;
+    holdNow.current = h;
+    setHold(h);
+    if (prev && prev.machine !== h?.machine) {
+      const before = columnsOf(cardsNow.current.filter((c) => c.machine.id === prev.machine));
+      setReload({ hold: prev, before, from: sourcesNow.current[prev.machine]?.plugins?.version });
+    }
+  }, []);
+
   const prefs = useKanbanPrefs();
   const ready = machines.filter((m) => m.connected && sources[m.id]?.ready);
   const boards = ready.flatMap((machine) => {
@@ -261,8 +334,34 @@ export function KanbanPage(_: PageProps) {
     return board ? [{ machine, board, plugins: sources[machine.id]?.plugins?.plugins ?? NO_PLUGINS }] : [];
   });
   const cards = useMemo(() => kanbanCards(boards), [machines, sources]);
+  cardsNow.current = cards;
+  // The board plugins were read again after Claude's work, once the board stopped keeping them: the cards that moved.
+  useEffect(() => {
+    if (!reload) return;
+    const s = sources[reload.hold.machine];
+    if (s?.held) return;
+    setReload(undefined);
+    if (!s?.plugins || s.plugins.version === reload.from) return;
+    setReloaded({ hold: reload.hold, moved: movedCards(reload.before, cards.filter((c) => c.machine.id === reload.hold.machine)), version: s.plugins.version });
+  }, [reload, sources, cards]);
+  const readAgain = reloaded && sources[reloaded.hold.machine]?.plugins?.version !== reloaded.version;
+  useEffect(() => {
+    if (readAgain) setReloaded(undefined);
+  }, [readAgain]);
+  // A card the board's own refresh later put back where it was is no longer one that moved.
+  const movedRows = reloaded ? cards.filter((c) => (reloaded.moved.get(cardKey(c)) ?? c.card.column) !== c.card.column) : [];
+  const movedFrom = useMemo(
+    () => (reloaded ? new Map(movedRows.map((r) => [cardKey(r), reloaded.moved.get(cardKey(r))!])) : undefined),
+    [reloaded, cards],
+  );
   const headings = useMemo(() => boardHeadings(boards), [machines, sources]);
   const problems = ready.flatMap((machine) => (sources[machine.id]?.plugins?.problems ?? []).map((p) => ({ machine, ...p })));
+  // The plugins that cannot be loaded, each with its problems: 「Claude に直してもらう」 sends them to its conversation.
+  const broken = [...new Set(problems.flatMap((p) => (p.plugin === undefined || !CHAT_RUNS ? [] : [`${p.machine.id}\n${p.plugin}`])))].map((k) => {
+    const [machine = "", plugin = ""] = k.split("\n");
+    return { machine, plugin, problems: problems.filter((p) => p.machine.id === machine && p.plugin === plugin).map(({ machine: _, ...p }) => p) };
+  });
+  const askFix = (b: (typeof broken)[number]) => openChat({ n: Date.now(), ...b });
   // A board whose repositories chose board plugins waits for them, rather than putting every card in "mine" first.
   const pluginsPending = boards.some((b) => b.board.repos.some((m) => m.plugin) && !sources[b.machine.id]?.plugins && !sources[b.machine.id]?.error);
   const watched = boards.reduce((n, b) => n + b.board.watched.length, 0);
@@ -350,206 +449,280 @@ export function KanbanPage(_: PageProps) {
     <MotionConfig reducedMotion="user">
       <CardActionsContext.Provider value={cardActions}>
         {machines.map((m) => (
-          <BoardSource key={m.id} machine={m} refreshAsk={refreshAsk} onChange={onSource} />
+          <BoardSource key={m.id} machine={m} refreshAsk={refreshAsk} hold={hold?.machine === m.id} onChange={onSource} />
         ))}
-        {/* On a computer the board fills the page's height and each column scrolls by itself; on a phone the page scrolls. */}
-        <div className={cn("flex flex-col gap-4 p-4 md:p-6", wide && showBoard && "h-full min-h-0")}>
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight">カンバン</h1>
-              <p className="text-sm text-muted-foreground">{firstLoad ? "読み込み中…" : `${watched} 個の repo・${cards.length} 枚のカード`}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {watched > 0 && (
-                <Badge variant="outline" tone={stale ? "danger" : "neutral"} dot={stale} title="working server が最後に repo を読んだ時刻">
-                  {updatedAt === undefined ? "まだ読んでいない" : stale ? `${time(updatedAt)} から更新されていない` : `${time(updatedAt)} 更新`}
-                </Badge>
-              )}
-              <Button size="sm" leftIcon={<Settings2 />} onClick={() => setChoosing(true)} disabled={ready.length === 0}>
-                見る repo
-              </Button>
-              {watched > 0 && (
-                <Button
-                  size="sm"
-                  leftIcon={<FileDown />}
-                  isLoading={exporting}
-                  loadingText="書き出し中…"
-                  disabled={boards.length === 0}
-                  title="カードと fetch の結果を、working server のカンバン用のプラグインの置き場（cards/）に JSON で書き出す。置き場で node check.ts を流すと、state を当てた結果を一覧にできる"
-                  onClick={() => void exportCards()}
-                >
-                  カードを書き出す
+        <div className={cn("flex min-w-0", wide && (showBoard || chatShown) && "h-full min-h-0")}>
+          {/* On a computer the board fills the page's height and each column scrolls by itself; on a phone the page scrolls. */}
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6",
+              wide && showBoard && "h-full min-h-0",
+              wide && !showBoard && chatShown && "h-full overflow-y-auto",
+              !wide && chatShown && "hidden",
+            )}
+            hidden={!wide && chatShown}
+          >
+            <header className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight">カンバン</h1>
+                <p className="text-sm text-muted-foreground">{firstLoad ? "読み込み中…" : `${watched} 個の repo・${cards.length} 枚のカード`}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {watched > 0 && (
+                  <Badge variant="outline" tone={stale ? "danger" : "neutral"} dot={stale} title="working server が最後に repo を読んだ時刻">
+                    {updatedAt === undefined ? "まだ読んでいない" : stale ? `${time(updatedAt)} から更新されていない` : `${time(updatedAt)} 更新`}
+                  </Badge>
+                )}
+                <Button size="sm" leftIcon={<Settings2 />} onClick={() => setChoosing(true)} disabled={ready.length === 0}>
+                  見る repo
                 </Button>
-              )}
-              {watched > 0 && (
-                <Button
-                  size="sm"
-                  leftIcon={<RefreshCw />}
-                  isLoading={checking}
-                  loadingText="見直し中…"
-                  disabled={ready.length === 0}
-                  onClick={() => {
-                    setAsked(true);
-                    setRefreshAsk((n) => n + 1);
-                  }}
-                >
-                  今すぐ見直す
-                </Button>
-              )}
-            </div>
-          </header>
+                {watched > 0 && (
+                  <Button
+                    size="sm"
+                    leftIcon={<FileDown />}
+                    isLoading={exporting}
+                    loadingText="書き出し中…"
+                    disabled={boards.length === 0}
+                    title="カードと fetch の結果を、working server のカンバン用のプラグインの置き場（cards/）に JSON で書き出す。置き場で node check.ts を流すと、state を当てた結果を一覧にできる"
+                    onClick={() => void exportCards()}
+                  >
+                    カードを書き出す
+                  </Button>
+                )}
+                {CHAT_RUNS && (
+                  <Button
+                    size="sm"
+                    leftIcon={<Sparkles className="text-blue-400" />}
+                    aria-pressed={chatShown}
+                    className={cn(chatShown && "border-blue-400")}
+                    disabled={ready.length === 0}
+                    onClick={() => (chatShown && wide ? setChat({ shown: false }) : openChat())}
+                  >
+                    プラグインを作る
+                  </Button>
+                )}
+                {watched > 0 && (
+                  <Button
+                    size="sm"
+                    leftIcon={<RefreshCw />}
+                    isLoading={checking}
+                    loadingText="見直し中…"
+                    disabled={ready.length === 0}
+                    onClick={() => {
+                      setAsked(true);
+                      setRefreshAsk((n) => n + 1);
+                    }}
+                  >
+                    今すぐ見直す
+                  </Button>
+                )}
+              </div>
+            </header>
 
-          <Headings rows={headings} now={now} />
+            {reloaded && (
+              <div role="status" className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm">
+                <span className="size-2 shrink-0 rounded-full bg-blue-400" />
+                <span className="min-w-0 flex-1">
+                  <b className="font-medium text-foreground">{reloaded.hold.plugin}</b> を読み込み直しました。
+                  {movedRows.length > 0 ? `${movedRows.length} 枚のカードの列が変わりました。` : "列が変わったカードはありません。"}
+                </span>
+                <button type="button" aria-label="閉じる" onClick={() => setReloaded(undefined)} className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground">
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            )}
 
-          {problems.length > 0 && (
-            <Alert tone="danger">
-              <AlertTitle>読み込めないカンバン用のプラグインがあります</AlertTitle>
-              <AlertDescription>
-                <ul className="space-y-0.5">
-                  {problems.map((p, i) => (
-                    <li key={`${p.machine.id}/${p.plugin ?? ""}/${i}`} className="break-words">
-                      {ready.length > 1 && `${p.machine.name} · `}
-                      {p.file && (
-                        <code className="text-neutral-900 dark:text-neutral-200">
-                          {p.file}
-                          {p.line !== undefined && `:${p.line}`}
-                        </code>
-                      )}
-                      {p.file && "："}
-                      {p.error}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1">ファイルを直して保存すると、読み込み直します。それまで、そのプラグインを選んだ repo のカードは「自分の番」に置きます。</p>
-              </AlertDescription>
-            </Alert>
-          )}
+            <Headings rows={headings} now={now} />
 
-          {errors.length > 0 && (
-            <Alert tone="danger">
-              <AlertTitle>読めなかった repo があります</AlertTitle>
-              <AlertDescription>
-                <ul className="space-y-0.5">
-                  {errors.map((e) => (
-                    <li key={`${e.machine.id}/${e.path}`} className="break-words">
-                      {ready.length > 1 && `${e.machine.name} · `}
-                      <span className="text-neutral-900 dark:text-neutral-200">{e.repo}</span>：{e.error}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1">前に読めたカードは、そのまま出しています。</p>
-              </AlertDescription>
-            </Alert>
-          )}
-          {paused.length > 0 && (
-            <Alert tone="warning">
-              <AlertTitle>GitHub の API の残りが少ないので、カンバン用のプラグインの fetch を止めています</AlertTitle>
-              <AlertDescription>
-                {paused.map((p) => `${ready.length > 1 ? `${p.machine.name}：` : ""}${time(p.until)}`).join("、")}
-                に再開します。それまでは、前に fetch で読んだ情報でカードの列を決めます。
-              </AlertDescription>
-            </Alert>
-          )}
-          {failed.length > 0 && (
-            <Alert tone="danger">
-              <AlertTitle>カンバンを読み込めなかった working server があります</AlertTitle>
-              <AlertDescription>
-                <ul className="space-y-0.5">
-                  {failed.map((f) => (
-                    <li key={f.machine.id} className="break-words">
-                      {f.machine.name}：{f.error}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          )}
-          {unavailable.length > 0 && (
-            <Alert tone="warning">
-              <AlertTitle>カンバンを使えない working server があります</AlertTitle>
-              <AlertDescription>
-                <ul className="space-y-0.5">
-                  {unavailable.map((m) => (
-                    <li key={m.id} className="break-words">
-                      {m.name}：{sources[m.id]?.reason ?? "カンバンの daemon の部分が動いていません。"}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1">
-                  <a href="#/plugins" className="underline underline-offset-2 hover:text-foreground">
-                    プラグインの画面
-                  </a>
-                  で、カンバンの状態を見られます。
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
-          {offline.length > 0 && (
-            <Alert>
-              <AlertTitle>オフラインの working server があります</AlertTitle>
-              <AlertDescription>{offline.map((m) => m.name).join("、")} の repo のカードは、つながるまで出しません。</AlertDescription>
-            </Alert>
-          )}
-
-          {firstLoad ? (
-            <FirstLoad />
-          ) : !showBoard ? (
-            <EmptyState canChoose={ready.length > 0} onChoose={() => setChoosing(true)} />
-          ) : wide ? (
-            <LayoutGroup>
-              {/* layoutScroll: cards that move between columns start from where they show, however far the board scrolled. */}
-              <motion.div layoutScroll className="-mx-4 min-h-0 flex-1 overflow-x-auto pb-2 pl-4 md:-mx-6 md:pl-6">
-                <div className="flex h-full w-max gap-3 pr-4 md:pr-6">
-                  {BOARD_COLUMNS.map((col) => (
-                    <Column key={col.id} id={col.id} label={col.label} rows={byColumn(col.id)} loading={loading} now={now} where={where} prefs={prefs} wide />
-                  ))}
+            {problems.length > 0 && (
+              <Alert tone="danger">
+                <div className="flex flex-wrap items-center gap-2">
+                  <AlertTitle className="min-w-0 flex-1">読み込めないカンバン用のプラグインがあります</AlertTitle>
+                  {broken.length === 1 && <FixButton onClick={() => broken[0] && askFix(broken[0])} />}
                 </div>
-              </motion.div>
-            </LayoutGroup>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <ColumnTabs value={tab} onChange={setTab} count={(id) => byColumn(id).length} />
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={motionTransitions.springGentle}>
-                  <Column
-                    id={tab}
-                    label={BOARD_COLUMNS.find((c) => c.id === tab)?.label ?? ""}
-                    rows={byColumn(tab)}
-                    loading={loading}
-                    now={now}
-                    where={where}
-                    prefs={prefs}
-                  />
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          )}
+                <AlertDescription>
+                  <ul className="space-y-0.5">
+                    {problems.map((p, i) => (
+                      <li key={`${p.machine.id}/${p.plugin ?? ""}/${i}`} className="break-words">
+                        {broken.length > 1 && p.plugin !== undefined && problems.findIndex((q) => q.machine.id === p.machine.id && q.plugin === p.plugin) === i && (
+                          <FixButton
+                            className="float-right ml-2"
+                            onClick={() => {
+                              const b = broken.find((x) => x.machine === p.machine.id && x.plugin === p.plugin);
+                              if (b) askFix(b);
+                            }}
+                          />
+                        )}
+                        {ready.length > 1 && `${p.machine.name} · `}
+                        {p.file && (
+                          <code className="text-neutral-900 dark:text-neutral-200">
+                            {p.file}
+                            {p.line !== undefined && `:${p.line}`}
+                          </code>
+                        )}
+                        {p.file && "："}
+                        {p.error}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1">ファイルを直して保存すると、読み込み直します。それまで、そのプラグインを選んだ repo のカードは「自分の番」に置きます。</p>
+                </AlertDescription>
+              </Alert>
+            )}
 
-          <ReposDialog
-            open={choosing}
-            onClose={() => setChoosing(false)}
-            machines={ready}
-            watched={(id) => {
-              const board = sources[id]?.board;
-              return board && { paths: board.watched, plugins: board.plugins ?? {} };
-            }}
-            pluginSet={(id) => sources[id]?.pluginSet}
-            reload={(id) => sources[id]?.reload()}
-          />
-          {/* Opens anew for the next folder, so that it shows as another question rather than the same one changing. */}
-          <TrustDialog key={trust?.path} question={trust} onAnswer={(yes) => trust?.answer(yes)} />
-          <Toast
-            notice={notice}
-            asking={trust !== undefined}
-            onClose={() => setNotice(undefined)}
-            onOpen={(s) => {
-              setNotice(undefined);
-              nav.openSession(s.machine, s.sessionId);
-            }}
-          />
+            {errors.length > 0 && (
+              <Alert tone="danger">
+                <AlertTitle>読めなかった repo があります</AlertTitle>
+                <AlertDescription>
+                  <ul className="space-y-0.5">
+                    {errors.map((e) => (
+                      <li key={`${e.machine.id}/${e.path}`} className="break-words">
+                        {ready.length > 1 && `${e.machine.name} · `}
+                        <span className="text-neutral-900 dark:text-neutral-200">{e.repo}</span>：{e.error}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1">前に読めたカードは、そのまま出しています。</p>
+                </AlertDescription>
+              </Alert>
+            )}
+            {paused.length > 0 && (
+              <Alert tone="warning">
+                <AlertTitle>GitHub の API の残りが少ないので、カンバン用のプラグインの fetch を止めています</AlertTitle>
+                <AlertDescription>
+                  {paused.map((p) => `${ready.length > 1 ? `${p.machine.name}：` : ""}${time(p.until)}`).join("、")}
+                  に再開します。それまでは、前に fetch で読んだ情報でカードの列を決めます。
+                </AlertDescription>
+              </Alert>
+            )}
+            {failed.length > 0 && (
+              <Alert tone="danger">
+                <AlertTitle>カンバンを読み込めなかった working server があります</AlertTitle>
+                <AlertDescription>
+                  <ul className="space-y-0.5">
+                    {failed.map((f) => (
+                      <li key={f.machine.id} className="break-words">
+                        {f.machine.name}：{f.error}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+            {unavailable.length > 0 && (
+              <Alert tone="warning">
+                <AlertTitle>カンバンを使えない working server があります</AlertTitle>
+                <AlertDescription>
+                  <ul className="space-y-0.5">
+                    {unavailable.map((m) => (
+                      <li key={m.id} className="break-words">
+                        {m.name}：{sources[m.id]?.reason ?? "カンバンの daemon の部分が動いていません。"}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1">
+                    <a href="#/plugins" className="underline underline-offset-2 hover:text-foreground">
+                      プラグインの画面
+                    </a>
+                    で、カンバンの状態を見られます。
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
+            {offline.length > 0 && (
+              <Alert>
+                <AlertTitle>オフラインの working server があります</AlertTitle>
+                <AlertDescription>{offline.map((m) => m.name).join("、")} の repo のカードは、つながるまで出しません。</AlertDescription>
+              </Alert>
+            )}
+
+            {firstLoad ? (
+              <FirstLoad />
+            ) : !showBoard ? (
+              <EmptyState canChoose={ready.length > 0} onChoose={() => setChoosing(true)} />
+            ) : wide ? (
+              <LayoutGroup>
+                {/* layoutScroll: cards that move between columns start from where they show, however far the board scrolled. */}
+                <motion.div layoutScroll className="-mx-4 min-h-0 flex-1 overflow-x-auto pb-2 pl-4 md:-mx-6 md:pl-6">
+                  <div className="flex h-full w-max gap-3 pr-4 md:pr-6">
+                    {BOARD_COLUMNS.map((col) => (
+                      <Column key={col.id} id={col.id} label={col.label} rows={byColumn(col.id)} loading={loading} now={now} where={where} prefs={prefs} moved={movedFrom} wide />
+                    ))}
+                  </div>
+                </motion.div>
+              </LayoutGroup>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <ColumnTabs value={tab} onChange={setTab} count={(id) => byColumn(id).length} />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={motionTransitions.springGentle}>
+                    <Column
+                      id={tab}
+                      label={BOARD_COLUMNS.find((c) => c.id === tab)?.label ?? ""}
+                      rows={byColumn(tab)}
+                      loading={loading}
+                      now={now}
+                      where={where}
+                      prefs={prefs}
+                      moved={movedFrom}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+          {chat && (
+            <PluginChat
+              shown={chatShown}
+              wide={wide}
+              machines={ready}
+              sources={sources}
+              request={chat.request}
+              reloaded={
+                reloaded && {
+                  ...reloaded.hold,
+                  moved: movedRows.map((r) => ({ label: r.card.label, from: reloaded.moved.get(cardKey(r))!, to: r.card.column })),
+                }
+              }
+              onHold={onHold}
+              onClose={() => setChat({ shown: false })}
+              onBoard={() => setPhoneBoard(true)}
+            />
+          )}
         </div>
+        <ReposDialog
+          open={choosing}
+          onClose={() => setChoosing(false)}
+          machines={ready}
+          watched={(id) => {
+            const board = sources[id]?.board;
+            return board && { paths: board.watched, plugins: board.plugins ?? {} };
+          }}
+          pluginSet={(id) => sources[id]?.pluginSet}
+          reload={(id) => sources[id]?.reload()}
+        />
+        {/* Opens anew for the next folder, so that it shows as another question rather than the same one changing. */}
+        <TrustDialog key={trust?.path} question={trust} onAnswer={(yes) => trust?.answer(yes)} />
+        <Toast
+          notice={notice}
+          asking={trust !== undefined}
+          onClose={() => setNotice(undefined)}
+          onOpen={(s) => {
+            setNotice(undefined);
+            nav.openSession(s.machine, s.sessionId);
+          }}
+        />
       </CardActionsContext.Provider>
     </MotionConfig>
+  );
+}
+
+/** 「Claude に直してもらう」: opens the plugin's conversation in the panel, with what keeps it from loading. */
+function FixButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <Button size="sm" leftIcon={<Sparkles className="text-blue-400" />} className={cn("border-blue-400", className)} onClick={onClick}>
+      Claude に直してもらう
+    </Button>
   );
 }
 
@@ -616,6 +789,7 @@ function Column({
   now,
   where,
   prefs,
+  moved,
   wide = false,
 }: {
   id: BoardColumn;
@@ -625,6 +799,8 @@ function Column({
   now: number;
   where: Where;
   prefs: KanbanPrefs;
+  /** The cards the board plugins read again after Claude's work moved, with the column each was in. */
+  moved?: ReadonlyMap<string, BoardColumn>;
   wide?: boolean;
 }) {
   // The width while its grip is dragged; stored only when the drag ends.
@@ -681,7 +857,11 @@ function Column({
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={motionTransitions.springSmooth}
               >
-                {compact ? <CompactCard row={row} now={now} where={where} /> : <Card row={row} now={now} where={where} />}
+                {compact ? (
+                  <CompactCard row={row} now={now} where={where} from={moved?.get(cardKey(row))} />
+                ) : (
+                  <Card row={row} now={now} where={where} from={moved?.get(cardKey(row))} />
+                )}
               </motion.div>
             ))}
           </AnimatePresence>

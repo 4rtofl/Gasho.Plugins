@@ -184,6 +184,28 @@ export class BoardFolder {
     }
   }
 
+  /**
+   * Makes the folder of a new board plugin (`name`, checked by newPluginProblem): empty, or a copy of the sample
+   * (`sample`), example/ as it is in the folder, or as the kanban places it when that is gone. A folder of that name
+   * that is there already is taken only when it is empty. Gives the plugins read again.
+   */
+  async create(name: string, sample: boolean): Promise<PluginSet> {
+    const to = path.join(this.deps.dir, name);
+    const there = await fsp.readdir(to).catch((e: unknown) => ((e as { code?: unknown }).code === "ENOENT" ? undefined : Promise.reject(e)));
+    if (there && there.length > 0) throw new Error(`${name} は、もう置き場にあります。`);
+    const from = path.join(this.deps.dir, "example");
+    if (!sample) await fsp.mkdir(to, { recursive: true });
+    else if (fs.existsSync(path.join(from, "index.ts"))) await fsp.cp(from, to, { recursive: true, filter: (src) => !SKIP.has(path.basename(src)) });
+    else {
+      for (const [file, text] of Object.entries(this.deps.sample)) {
+        const target = path.join(to, file.slice("example/".length));
+        await fsp.mkdir(path.dirname(target), { recursive: true });
+        await fsp.writeFile(target, text);
+      }
+    }
+    return this.reload();
+  }
+
   /** Writes `value` (the cards of a repository) to cards/<name>.json, for check.ts; the file's path. */
   async writeCards(name: string, value: unknown): Promise<string> {
     const file = path.join(this.deps.dir, "cards", `${name}.json`);

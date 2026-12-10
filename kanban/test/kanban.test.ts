@@ -9,10 +9,12 @@ import type { MachineInfo, SessionInfo } from "@gasho/plugin-sdk";
 import { arrangeCards, assignSessions, blockTarget, boardCards, boardHeadings, cardsOf, issueOf, kanbanCards, placeCard, type BoardPlugins, type SessionLike } from "../src/cards.ts";
 import type { Fetch, FetchContext, FetchRepo, StateCard, Worktree } from "../plugins/types.ts";
 import { ghError, gitCommonDir, nameArgs, parseClosed, parseGitConfig, parseGitHubUrl, parseName, parsePrs, parseReviews, parseWorktrees, readRepo, repoOptions, reviewQuery, type Exec, type GitHubRead } from "../src/daemon/git.ts";
+import { cardKey, heldBoard, movedCards, newPluginProblem } from "../src/chat.ts";
+import { ChatMemory } from "../src/daemon/chats.ts";
 import { BoardFolder } from "../src/daemon/folder.ts";
 import { FETCH_EVERY_MS, READ_EVERY_MS, Reader } from "../src/daemon/reader.ts";
 import { linkPlugin } from "../src/board-code.ts";
-import type { OpenPr, RepoMaterial } from "../src/types.ts";
+import type { Board, OpenPr, RepoMaterial } from "../src/types.ts";
 
 const pr = (over: Partial<OpenPr> = {}): OpenPr => ({ number: 1, title: "t", url: "https://github.com/o/r/pull/1", headRefName: "feat/1-x", ...over });
 const session = (status: SessionLike["status"], cwd = "/r/wt", over: Partial<SessionLike> = {}): SessionLike => ({ sessionId: `s-${status}`, cwd, status, ...over });
@@ -917,4 +919,94 @@ test("a clone whose origin says its owner's old name shows my pull requests by t
   await gone.reading(READ_EVERY_MS);
   assert.equal(gone.asked(), 1);
   await fs.rm(dir, { recursive: true, force: true });
+});
+
+test("a new board plugin gets a folder of its own: empty, or a copy of the sample as the folder has it, and never one there is", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "kanban-new-"));
+  await writeFiles(dir, {
+    "example/index.ts": "changed sample",
+    "example/stacks.ts": "stacks",
+    "example/node_modules/x/index.js": "installed",
+    "mine/index.ts": 'export const state = () => ({ column: "mine" });\n',
+  });
+  const folder = new BoardFolder({ dir, placed: {}, sample: { "example/index.ts": "sample" }, log: () => undefined });
+  try {
+    await folder.create("ci-flow", true);
+    assert.deepEqual((await fs.readdir(path.join(dir, "ci-flow"))).sort(), ["index.ts", "stacks.ts"]);
+    assert.equal(await fs.readFile(path.join(dir, "ci-flow/index.ts"), "utf8"), "changed sample");
+    // Without the sample in the folder, the one the kanban places.
+    await fs.rm(path.join(dir, "example"), { recursive: true });
+    await folder.create("again", true);
+    assert.equal(await fs.readFile(path.join(dir, "again/index.ts"), "utf8"), "sample");
+    const set = await folder.create("blank", false);
+    assert.deepEqual(await fs.readdir(path.join(dir, "blank")), []);
+    // An empty folder has no index.ts yet: it is not a plugin, and can be made again.
+    assert.equal(set.names.includes("blank"), false);
+    await folder.create("blank", true);
+    await assert.rejects(folder.create("mine", false), /mine は、もう置き場にあります。/);
+
+    const names = (await folder.reload()).names;
+    assert.equal(newPluginProblem("mine", names), "mine は、もう置き場にあります。");
+    assert.equal(newPluginProblem("cards", names), "cards は、カンバンが使う名前です。");
+    for (const bad of ["", "../x", "a/b", "-x", ".hidden", "x".repeat(65)]) assert.notEqual(newPluginProblem(bad, names), undefined, bad);
+    assert.equal(newPluginProblem("ci_flow-2", names), undefined);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the conversation last used for each board plugin is kept in the kanban's folder, forgotten on asking, and a broken file is taken for none", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "kanban-chats-"));
+  const file = path.join(dir, "chats.json");
+  try {
+    const chats = new ChatMemory(file);
+    assert.deepEqual(await chats.all(), {});
+    await Promise.all([chats.remember({ plugin: "flow", sessionId: "s1" }), chats.remember({ plugin: "ci", sessionId: "s2" })]);
+    assert.deepEqual(await new ChatMemory(file).all(), { flow: "s1", ci: "s2" });
+    assert.deepEqual(await chats.remember({ plugin: "flow" }), { ci: "s2" });
+    assert.deepEqual(await new ChatMemory(file).all(), { ci: "s2" });
+    await assert.rejects(Promise.resolve().then(() => chats.remember({ plugin: "a/b", sessionId: "s3" })), /覚える会話の指定が正しくありません。/);
+    await fs.writeFile(file, "{ broken");
+    assert.deepEqual(await new ChatMemory(file).all(), {});
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("while Claude works on the board plugins, each repository keeps its plugin, what its fetch gave and its error, and the cards that moved after are told", () => {
+  const repo = (p: string, over: Partial<RepoMaterial> = {}): RepoMaterial => ({ repo: `o/${p}`, primary: { path: `/r/${p}`, branch: "main" }, worktrees: [], prs: [], closed: [], ...over });
+  const held: Board = {
+    watched: ["/r/a", "/r/b"],
+    repos: [repo("a", { plugin: "flow", fetched: { ci: "old" } }), repo("b")],
+    errors: [{ path: "/r/a", repo: "o/a", error: "before" }],
+  };
+  const now: Board = {
+    watched: ["/r/a", "/r/b", "/r/c"],
+    plugins: { "/r/a": "flow", "/r/b": "ci-flow", "/r/c": "flow" },
+    repos: [repo("a", { plugin: "flow", fetched: { ci: "half written" } }), repo("b", { plugin: "ci-flow" }), repo("c", { plugin: "flow", fetched: 1 })],
+    errors: [
+      { path: "/r/a", repo: "o/a", error: "カンバン用のプラグイン（flow）の fetch が失敗しました" },
+      { path: "/r/c", repo: "o/c", error: "new" },
+    ],
+  };
+  const shown = heldBoard(now, held);
+  assert.deepEqual(
+    shown.repos.map((m) => [m.primary.path, m.plugin, m.fetched]),
+    [
+      ["/r/a", "flow", { ci: "old" }],
+      ["/r/b", undefined, undefined],
+      ["/r/c", "flow", 1],
+    ],
+  );
+  assert.deepEqual(shown.errors.map((e) => e.error).sort(), ["before", "new"]);
+  // What the person chose stays as it is now ("見る repo").
+  assert.deepEqual(shown.plugins, now.plugins);
+
+  const m = { id: "m1", name: "mac", connected: true, lastSeen: 0, sessions: [] } as MachineInfo;
+  const row = (id: string, column: "mine" | "review") => ({ machine: m, card: { id, column } }) as unknown as Parameters<typeof cardKey>[0];
+  const before = new Map([
+    ["m1/x", "mine" as const],
+    ["m1/y", "mine" as const],
+  ]);
+  assert.deepEqual([...movedCards(before, [row("x", "review"), row("y", "mine"), row("z", "review")])], [["m1/x", "mine"]]);
 });

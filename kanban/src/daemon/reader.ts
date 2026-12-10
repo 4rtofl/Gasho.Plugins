@@ -38,7 +38,7 @@ const FETCH_TIMEOUT_MS = 60_000;
 const FETCH_MAX_BYTES = 256 * 1024;
 
 /** A board plugin's name: a folder of the board plugins' folder. Only kept here; the web part gets their code itself. */
-const pluginName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 100 && !v.includes("/");
+export const pluginName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 100 && !v.includes("/");
 
 /** The board plugins of `v` ({ path: name }) for the repositories of `paths`; anything else is left out. */
 function pluginsOf(v: unknown, paths: readonly string[]): Record<string, string> {
@@ -110,7 +110,7 @@ function fetchError(name: string, e: unknown): string {
 }
 
 /** Writes `text` to `file` whole or not at all: through a file of its own, renamed over it. */
-async function writeWhole(file: string, text: string): Promise<void> {
+export async function writeWhole(file: string, text: string): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {

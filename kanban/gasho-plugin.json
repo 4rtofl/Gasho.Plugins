@@ -1,10 +1,10 @@
 {
   "id": "kanban",
   "name": "カンバン",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "選んだ repo の worktree と自分の Pull request を、列のボードに並べる（working server の git と gh を使う）",
   "genre": "workflow",
-  "api": "1.5",
+  "api": "1.21",
   "permissions": ["session.input", "session.launch"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
@@ -16,6 +16,9 @@
     "block": { "kind": "write", "timeoutSeconds": 30 },
     "unblock": { "kind": "write", "timeoutSeconds": 30 },
     "plugins": { "kind": "read", "timeoutSeconds": 30 },
-    "exportCards": { "kind": "write", "timeoutSeconds": 30 }
+    "exportCards": { "kind": "write", "timeoutSeconds": 30 },
+    "createPlugin": { "kind": "write", "timeoutSeconds": 30 },
+    "chats": { "kind": "read", "timeoutSeconds": 15 },
+    "rememberChat": { "kind": "write", "timeoutSeconds": 15 }
   }
 }
