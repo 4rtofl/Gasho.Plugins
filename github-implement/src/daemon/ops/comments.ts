@@ -78,7 +78,7 @@ const AVATAR = "avatarUrl(size: 40)";
 // Reactors are bots, users, organizations and mannequins: all of them actors with a login.
 const GROUPS = `reactionGroups { content viewerHasReacted reactors(first: ${REACTORS_NAMED}) { totalCount nodes { ... on Actor { login } } } }`;
 const COMMENT = `id url author { __typename login ${AVATAR} } viewerDidAuthor viewerCanUpdate viewerCanDelete ${GROUPS}`;
-const SUBJECT = `id author { login ${AVATAR} } assignees(first: ${PEOPLE}) { nodes { login ${AVATAR} } } ${GROUPS} comments(last: ${PAGE}, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { ${COMMENT} } }`;
+const SUBJECT = `id author { __typename login ${AVATAR} } assignees(first: ${PEOPLE}) { nodes { login ${AVATAR} } } ${GROUPS} comments(last: ${PAGE}, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { ${COMMENT} } }`;
 // GitHub counts the points of a query before it runs, so the reviews cost a point even of an issue unless left out.
 const REVIEWS =
   `reviews(last: ${PAGE}) @include(if: $reviews) { nodes { id url author { login ${AVATAR} } comments { totalCount } ${GROUPS} } } ` +
@@ -128,6 +128,10 @@ export function parseComments(json: string): { meta: ConversationMeta; before?: 
     if (name && url) avatars[name] = url;
   };
   see(subject.author);
+  // gh names the author of an item a GitHub App opened app/<login> (of its comments and reviews, <login>).
+  const author = (subject.author ?? {}) as Record<string, unknown>;
+  const app = author.__typename === "Bot" ? str(author.login) : undefined;
+  if (app) see({ login: `app/${app}`, avatarUrl: author.avatarUrl });
   nodesOf(subject.assignees).forEach(see);
   nodesOf(subject.reviewRequests).forEach((r) => see((r as { requestedReviewer?: unknown } | null)?.requestedReviewer));
   const page = (subject.comments ?? {}) as { pageInfo?: { hasPreviousPage?: unknown; startCursor?: unknown }; nodes?: unknown[] };

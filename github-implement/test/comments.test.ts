@@ -85,6 +85,12 @@ test("the comments' read tells bots, gh's own comments it may change, and the re
     c3: avatar("c3"),
     reviewer: avatar("reviewer"),
   });
+  // An item a GitHub App opened: gh names its author app/<login>, the name the body shows.
+  const app = JSON.parse(page([])) as { data: { repository: { issueOrPullRequest: Record<string, unknown> } } };
+  app.data.repository.issueOrPullRequest.author = { __typename: "Bot", login: "gasho-triage", avatarUrl: avatar("triage") };
+  const byApp = parseComments(JSON.stringify(app))?.meta.avatars;
+  assert.equal(byApp?.["app/gasho-triage"], avatar("triage"));
+  assert.equal(byApp?.["gasho-triage"], avatar("triage"));
 });
 
 test("older pages are read until there are as many comments as the item's read keeps, oldest first; a pull request's reviews only with the first", async () => {
