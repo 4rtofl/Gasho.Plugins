@@ -134,7 +134,7 @@ export class ChatStore {
   async create(params: unknown): Promise<ChatWithDir> {
     if (!isObject(params)) throw this.refuse("チャットの作り方が正しくありません。");
     const { agent, model, effort, title } = params as Partial<CreateParams>;
-    if (!CHAT_AGENTS.includes(agent as ChatAgent)) throw this.refuse("エージェントは Claude Code か Codex を選んでください。");
+    if (!CHAT_AGENTS.includes(agent as ChatAgent)) throw this.refuse("エージェントは Claude Code・Codex・Antigravity から選んでください。");
     if (model !== undefined && !MODELS.includes(model)) throw this.refuse("モデルの指定が正しくありません。");
     if (effort !== undefined && !EFFORTS.includes(effort)) throw this.refuse("effort の指定が正しくありません。");
     return this.change(async (chats) => {

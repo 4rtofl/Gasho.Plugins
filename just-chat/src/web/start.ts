@@ -1,9 +1,12 @@
 // Starting a chat's session: in the chat's empty folder, as a chat (profile "chat": web search and fetching only), with
-// the agent, model and effort it was made with. Then its list keeps the session (attach). Opening again the conversation
+// the agent it was made with (Claude Code: Opus, with Gasho's default effort; Codex and Antigravity: Gasho's defaults
+// for them). Then its list keeps the session (attach). Opening again the conversation
 // of a chat whose session Gasho lists no more (session.resume): gasho-daemon brings it back as a chat, with its limits.
 import { useCall, useLaunchSession, usePluginState, useResumeSession, type CallResult } from "@gasho/plugin-sdk";
-import type { ChatWithDir, CreateParams } from "../types.ts";
-import type { Choice } from "./chats.ts";
+import type { ChatAgent, ChatWithDir, CreateParams } from "../types.ts";
+
+/** Why the session of a chat could not be started, by the chat's id: shown by the chat, kept while the page is open. */
+export const START_ERRORS = "startErrors";
 
 export type Started = { ok: true; chat: ChatWithDir } | { ok: false; error: string; chat?: ChatWithDir };
 
@@ -52,19 +55,20 @@ export function useLaunchChat(): (machine: string, chat: ChatWithDir) => Promise
   };
 }
 
-/** Makes a chat (its folder and its line in the list) and starts its session. */
-export function useStartChat(): (choice: Choice) => Promise<Started> {
+/**
+ * What a new chat starts with: Claude Code with Opus and Gasho's default effort; Codex and Antigravity with Gasho's
+ * defaults for them (AgentDefault), so no model. The chat box changes them later (MessageInput's pickers).
+ */
+export const newChatParams = (agent: ChatAgent): CreateParams => (agent === "claude" ? { agent, model: "opus" } : { agent });
+
+/** Makes a chat of the agent on the working server (its folder and its line in the list) and starts its session. */
+export function useStartChat(): (machine: string, agent: ChatAgent) => Promise<Started> {
   const call = useCall();
   const launchChat = useLaunchChat();
-  return async (choice) => {
-    const params: CreateParams = {
-      agent: choice.agent,
-      ...(choice.model ? { model: choice.model } : {}),
-      ...(choice.effort ? { effort: choice.effort } : {}),
-    };
-    const made = await call<ChatWithDir>({ machine: choice.machine, method: "create", params, summary: "チャットを作る" });
+  return async (machine, agent) => {
+    const made = await call<ChatWithDir>({ machine, method: "create", params: newChatParams(agent), summary: "チャットを作る" });
     if (!made.ok) return { ok: false, error: made.error };
-    return launchChat(choice.machine, made.data);
+    return launchChat(machine, made.data);
   };
 }
 

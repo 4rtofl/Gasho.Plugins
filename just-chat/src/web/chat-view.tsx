@@ -1,5 +1,6 @@
 // A chat open on the Chat page: its name (which can be changed), its working server and agent, and its conversation
-// with a chat box (the SDK's Transcript and MessageInput). Its session's process is stopped by gasho-daemon when nobody
+// with a chat box (the SDK's Transcript and MessageInput, whose pickers change the model and the effort from the next
+// message on; a Gasho without them, or with the Beta feature just-chat-pickers Off, shows the chat box without them). Its session's process is stopped by gasho-daemon when nobody
 // uses it for a while (hibernation), and a message sent to it brings it back (`claude --resume`, Codex's thread/resume);
 // when that fails, 「もう一度再開」 asks again (useWakeSession). A chat whose session Gasho no longer lists (Claude Code
 // ended and gasho-daemon forgot it) is opened again when it is opened (useResumeSession), as a chat.
@@ -16,13 +17,10 @@ import {
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatWithDir } from "../types.ts";
-import { AGENT_NAMES, chatTitle, type ListedChat } from "./chats.ts";
-import { START_ERRORS } from "./new-chat.tsx";
-import { freshFor, useFreshSessions, useLaunchChat, useResumeChat } from "./start.ts";
-import { BUTTON, DANGER, INPUT, PRIMARY } from "./ui.ts";
-
-const when = (ms: number) =>
-  new Date(ms).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+import { AGENT_NAMES, AgentMark } from "./agents.tsx";
+import { chatTitle, type ListedChat } from "./chats.ts";
+import { freshFor, START_ERRORS, useFreshSessions, useLaunchChat, useResumeChat } from "./start.ts";
+import { BUTTON, DANGER, ICON_BUTTON, INPUT, PRIMARY } from "./ui.ts";
 
 export function ChatView({ listed, reload }: { listed: ListedChat; reload: () => void }) {
   const { machine, chat, session } = listed;
@@ -123,18 +121,11 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
   };
 
   const startError = startErrors[chat.id];
-  const details = [
-    machine.name,
-    AGENT_NAMES[chat.agent],
-    chat.model,
-    chat.effort && `effort ${chat.effort}`,
-    `${when(chat.createdAt)} に作成`,
-  ].filter(Boolean);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-start gap-2 border-b border-border px-3 py-2">
-        <a href={nav.pageHref("chat")} className="mt-0.5 text-muted-foreground hover:text-foreground md:hidden" aria-label="チャットの一覧">
+      <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <a href={nav.pageHref("chat")} className="text-muted-foreground hover:text-foreground md:hidden" aria-label="チャットの一覧">
           <ArrowLeft className="size-4" aria-hidden />
         </a>
         <div className="min-w-0 flex-1">
@@ -143,17 +134,32 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
           ) : (
             <h2 className="truncate text-sm font-semibold">{title}</h2>
           )}
-          <p className="truncate text-xs text-muted-foreground">{details.join(" · ")}</p>
+          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+            <AgentMark agent={chat.agent} className="size-3.5" decorative />
+            {machine.name} · {AGENT_NAMES[chat.agent]}
+          </p>
         </div>
         {!renaming && !confirming && (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" className={BUTTON} onClick={() => setRenaming(true)} disabled={busy !== undefined || !machine.connected}>
-              <Pencil className="size-3.5" aria-hidden />
-              名前を変える
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              className={ICON_BUTTON}
+              aria-label="名前を変える"
+              title="名前を変える"
+              onClick={() => setRenaming(true)}
+              disabled={busy !== undefined || !machine.connected}
+            >
+              <Pencil className="size-4" aria-hidden />
             </button>
-            <button type="button" className={BUTTON} onClick={() => setConfirming(true)} disabled={busy !== undefined || !machine.connected}>
-              <Trash2 className="size-3.5" aria-hidden />
-              削除
+            <button
+              type="button"
+              className={ICON_BUTTON}
+              aria-label="削除"
+              title="削除"
+              onClick={() => setConfirming(true)}
+              disabled={busy !== undefined || !machine.connected}
+            >
+              <Trash2 className="size-4" aria-hidden />
             </button>
           </div>
         )}
@@ -183,7 +189,7 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
           <Transcript
             machine={machine.id}
             sessionId={session.sessionId}
-            footer={<MessageInput machine={machine.id} sessionId={session.sessionId} className="mx-auto w-full max-w-3xl px-3 pb-3" />}
+            footer={<MessageInput machine={machine.id} sessionId={session.sessionId} pickers className="mx-auto w-full max-w-3xl px-3 pb-3" />}
           />
         ) : !chat.sessionId ? (
           <Notice>

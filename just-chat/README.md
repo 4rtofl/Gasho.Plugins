@@ -1,43 +1,95 @@
 # Just Chat
 
-どのフォルダーにも属さないチャットを、選んだ working server の Claude Code・Codex で使う（4rtofl/Gasho.Epic#176）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.24 に対応した Gasho（SDK の `Transcript`・`MessageInput`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
+どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
+
+最初の画面（新しいチャット）：
 
 ```
-┌ Chat ──────────── [新しいチャット] ┬──────────────────────────────────────────────┐
-│ 旅行の計画                         │ 旅行の計画     [名前を変える] [削除]         │
-│ Claude Code · 3分前                │ mac · Claude Code · sonnet · 2026/12/8 に作成 │
-│ 新しいチャット                     ├──────────────────────────────────────────────┤
-│ Codex · 2時間前                    │ （会話）                                      │
-│                                    │ ┌──────────────────────────────────────────┐ │
-│                                    │ │ メッセージを入力…                        │ │
-└────────────────────────────────────┴──────────────────────────────────────────────┘
+┌──────────────────────┬──────────────────────────────────────────────────────────────┐
+│ [✎ 新しいチャット   ] │                                                              │
+│ 今日                 │                            (💬)                              │
+│  ✳ 旅行の計画        │                         Just Chat                            │
+│  ◎ 正規表現の質問    │                                                              │
+│ 昨日                 │  [✳ Claude でチャットを始める] [◎ GPT でチャットを始める]    │
+│  A 論文の要約        │                [A Gemini でチャットを始める]                 │
+│ それより前           │                                                              │
+│  ✳ 献立              │             mac で動きます · 設定で変える                    │
+└──────────────────────┴──────────────────────────────────────────────────────────────┘
+```
+
+チャット：
+
+```
+┌──────────────────────┬──────────────────────────────────────────────────────────────┐
+│ [✎ 新しいチャット   ] │ 旅行の計画                                        [✎] [🗑]  │
+│ 今日                 │ ✳ mac · Claude Code                                          │
+│ ▌✳ 旅行の計画        ├──────────────────────────────────────────────────────────────┤
+│  ◎ 正規表現の質問    │ （会話）                                                     │
+│                      │ ┌──────────────────────────────────────────────────────────┐ │
+│                      │ │ メッセージを入力…                                        │ │
+│                      │ │                                  [Opus ▾] [High ▾]  [↑]  │ │
+└──────────────────────┴──────────────────────────────────────────────────────────────┘
 ```
 
 ## 入り口
 
-- サイドバーの「Chat」（P1）が、Chat の画面（P2、`#/p/just-chat/chat`）を開く。引数なしで開くと、最後に使ったチャットを開く。チャットが無ければ、新しいチャットの画面を出す
-- 画面の引数：`machine` と `chat`（開くチャット）、`new=1`（新しいチャットの画面）
-- 左に、すべての working server のチャットを、最後に使った順（セッションの最後の活動、無ければ作った時刻）に並べる。行には題名、エージェント、最後に使った時刻を出し、チャットを起動できる working server が 2 つ以上あるときは、working server の名前も出す。一覧は daemon の部分から読むので、オフラインの working server のチャットは、つながるまで出ない。読めなかった working server は、名前と理由を一覧の上に出す
+- サイドバーの「Chat」（P1）が、Chat の画面（P2、`#/p/just-chat/chat`）を開く。引数なしで開くと、最後に使ったチャットを開く。チャットが無ければ、最初の画面を出す
+- 画面の引数：`machine` と `chat`（開くチャット）、`new=1`（最初の画面）
+- 左の一覧は、上に幅いっぱいの「新しいチャット」（最初の画面を開く）。その下に、すべての working server のチャットを、最後に使った日（セッションの最後の活動、無ければ作った時刻。ブラウザーの時間帯で）で「今日」「昨日」「それより前」に分け、それぞれを最後に使った順に並べる。行には、エージェントのアイコンと題名を出す。開いているチャットの行を明るくする
+- 一覧は daemon の部分から読むので、オフラインの working server のチャットは、つながるまで出ない。読めなかった working server は、名前と理由を一覧の上に出す
 - 狭い画面（スマートフォン）では、一覧と右の画面のどちらか一方を出し、右の画面の左上の「←」で一覧に戻る
 
-## 新しいチャット
+## 最初の画面（新しいチャット）
 
-1. working server・エージェント（Claude Code / Codex）・モデル・effort を選ぶ。前回「チャットを始める」を押したときの選択（Gasho サーバーの `useSharedState` の `lastChoice`。どのブラウザーでも同じ）を既定にする。前回の working server が今は使えなければ、使える最初の working server にする
-   - 選べる working server：`MachineInfo.profiles` に `"chat"` があるもの。オフライン、Just Chat の daemon の部分が動いていない、Claude Code も Codex も使えないものは、理由を添えて選べなくする
-   - 選べるエージェント：その working server の `agents` で、見つかっていて起動でき（`canLaunch` が false でない）、ログインが要る状態でないもの。`agents` を知らせない gasho-daemon では Claude Code だけ
-   - モデル：Claude Code だけ。working server が読んだ `/model` の一覧（`MachineInfo.models`）、まだ無ければ Default・Opus・Sonnet・Haiku。「Gasho の既定」は送らない（Gasho サーバーの既定のモデル）。Codex ではモデルを選べず、Codex の既定で動く
-   - effort：「Gasho の既定」（送らない）か、low〜max。Codex には max が無い。Codex は、そのモデルに無い effort を断る
-2. 「チャットを始める」で、daemon の部分の `create` がチャットを一覧に足し、その working server の `dataDir/chats/<chatId>/` に空のフォルダーを作る
-3. 画面の部分が、そのフォルダーで `useLaunchSession` を、`profile: "chat"`、選んだエージェント・モデル・effort、`trust: true`（プラグインが作った空のフォルダーなので、信頼の問いに「はい」と答える）で呼ぶ。セッションの名前は付けず、gasho-daemon が最初の発言から付ける
-4. 起動できたら、daemon の部分の `attach` がセッションの ID を一覧に覚え、そのチャットを開く
-5. 起動できなかったときも、チャットは一覧に残す。そのチャットを開き、理由と「起動する」を出す。「起動する」は、同じフォルダーで同じ設定のセッションを起動し直す
+真ん中にチャットのアイコン、「Just Chat」、エージェントごとのボタンを出す。ボタンを押すと、選ぶ欄を挟まず、その場でチャットを起動する。
 
-チャットのツールの制限（Claude Code は WebSearch・WebFetch だけ、Codex は sandbox を read-only・承認を never にして Web 検索あり）と、セッションの印（`SessionInfo.profile`）は gasho-daemon がする。印の付いたセッションは、Gasho の worktree とセッションの一覧に出ない。
+| ボタン | エージェント | 起動するときのモデルと effort |
+|---|---|---|
+| Claude でチャットを始める | Claude Code | Opus と、Gasho の既定の effort |
+| GPT でチャットを始める | Codex | Gasho の設定の Codex の既定（`AgentDefault`）。モデルも effort も渡さない |
+| Gemini でチャットを始める | Antigravity | Gasho の設定の Antigravity の既定。モデルも effort も渡さない |
+
+- 起動する working server は、Just Chat の設定の「working server」（下の「設定」）。ボタンの下に「<working server> で動きます · 設定で変える」を出し、「設定で変える」は Gasho の設定の Just Chat の欄（`#/settings/p/just-chat`）を開く
+- 押せないボタンには、ボタンの下に理由を出す（`aria-describedby` でボタンにも結ぶ）
+  - working server がオフライン、Just Chat の daemon の部分が動いていない：3 つとも押せない
+  - エージェントが入っていない、ログインが要る、起動できない（`canLaunch` が false）：そのエージェントのボタンだけ。`agents` を知らせない gasho-daemon では Claude Code だけ押せる
+  - Antigravity は、その working server の `agents.antigravity.operations` に `chat` があるときだけ押せる（Antigravity をチャットとして起動できる gasho-daemon。Beta 機能 `just-chat-pickers` が Off のときは出ない）
+- チャットを起動できる working server が無ければ、そう出してボタンを出さない
+
+起動の流れ：
+
+1. daemon の部分の `create` がチャットを一覧に足し、その working server の `dataDir/chats/<chatId>/` に空のフォルダーを作る
+2. 画面の部分が、そのフォルダーで `useLaunchSession` を、`profile: "chat"`、エージェント（Claude Code は `model: "opus"` も）、`trust: true`（プラグインが作った空のフォルダーなので、信頼の問いに「はい」と答える）で呼ぶ。セッションの名前は付けず、gasho-daemon が最初の発言から付ける
+3. 起動できたら、daemon の部分の `attach` がセッションの ID を一覧に覚え、そのチャットを開く
+4. 起動できなかったときも、チャットは一覧に残す。そのチャットを開き、理由と「起動する」を出す。「起動する」は、同じフォルダーで同じ設定のセッションを起動し直す
+
+チャットのツールの制限（Claude Code は WebSearch・WebFetch だけ、Codex は sandbox を read-only・承認を never にして Web 検索あり、Antigravity も Web の検索と取得だけ）と、セッションの印（`SessionInfo.profile`）は gasho-daemon がする。印の付いたセッションは、Gasho の worktree とセッションの一覧に出ない。
+
+## 設定
+
+Gasho の設定の Just Chat の欄（`definePlugin` の `settings` の部品）。
+
+- **working server**：新しいチャットを、この working server で起動する。今あるチャットは、作った working server で動き続ける
+  - 選べるのは `MachineInfo.profiles` に `"chat"` があるもの。オフラインのものは「（オフライン）」を付けて選べなくする
+  - Gasho サーバーの `useSharedState` の `workingServer` に覚える（どのブラウザーでも同じ）
+  - 選んでいない、または選んだものが Gasho の一覧に無いときは、チャットを起動できる最初の working server（つながっているものが先）を使う
 
 ## チャットを開く
 
 - 一覧に覚えたセッション（`sessionId`）を、working server のセッションから探す。`/clear` などでセッションが別の ID で続いているとき（`previousSessionIds`）は、そのセッションを使い、一覧の `sessionId` を今の ID に `attach` で直す
 - セッションがあれば、会話を SDK の `Transcript` で、その下に入力欄を `MessageInput` で出す。会話の中身はプラグインが持たず、セッションの transcript を正とする
+- 見出しには、題名と、その下に「<working server> · <エージェント>」を出す。「名前を変える」「削除」は、名前の付いたアイコンのボタン（名前は `aria-label` と、指を乗せたときの `title`）
+
+### 入力欄のモデルと effort
+
+`MessageInput` に `pickers` を渡す。Gasho（API 1.30、Beta 機能 `just-chat-pickers` が On）は、送るボタンの左にモデルと effort のボタンを出す。
+
+- モデル：Claude Code は working server が読んだ `/model` の一覧（`MachineInfo.models`）、Codex と Antigravity は `AgentInfo.models`。「既定（おすすめ）」は出さない
+- effort：ボタンを押すと横向きのスライダーが開く。Claude Code は Low〜Max、Codex と Antigravity は選んだモデルの `efforts`
+- 初めは、セッションが今使っているモデルと effort を出す。変えると、次に送るときに切り替える（Claude Code は `model`・`effort`、Codex と Antigravity は `agentModel`・`agentEffort`）
+- 選んだものは `MessageInput` が持つ。プラグインは `model`・`effort` を渡さない
+- `pickers` を知らない Gasho（API 1.29 以前）と、`just-chat-pickers` が Off の Gasho では、ボタンは出ず、入力欄は今までと同じ
+- `MessageInputProps` の新しい項目は、新しい SDK が npm に出るまで `src/web/sdk.d.ts` で手元に足している。SDK が出たら、このファイルを外して SDK を上げる
 - working server がオフラインなら、つながれば続けられることを出す
 - セッションを起動していないチャット（起動に失敗したもの）は、上の「起動する」を出す
 - Gasho がもうセッションを一覧に出していないチャットは、下の「記録の消えたチャット」のとおり、続きから開き直す
@@ -88,8 +140,8 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 |---|---|
 | `id` | UUID。フォルダー `dataDir/chats/<id>/` の名前 |
 | `title` | 利用者が付けた名前。付けるまでは無い |
-| `agent` | `claude` か `codex` |
-| `model`・`effort` | 起動したときのもの。無ければ Gasho サーバーの既定 |
+| `agent` | `claude`・`codex`・`antigravity` |
+| `model`・`effort` | 起動したときのもの（Claude Code は `opus`）。無ければ Gasho サーバーの既定。入力欄で変えたものは残さない（セッションが持つ） |
 | `createdAt` | 作った時刻（ms） |
 | `sessionId` | チャットの会話を動かすセッション。起動するまでは無い |
 
@@ -109,11 +161,10 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 ## 権限
 
 - `session.launch`：チャットのセッションを起動する。記録の消えたチャットを開き直し（`useResumeSession`）、起こせなかったチャットを起こし直す（`useWakeSession`）
-- `session.input`：`MessageInput` で発言を送る
+- `session.input`：`MessageInput` で発言を送り、モデルと effort を切り替える
 - `session.remove`：チャットを削除するときに、そのセッションを終了する
 
 ## 対象外
 
 - GPUI・Mobile の画面（別の Issue）
-- Antigravity（4rtofl/Gasho.Epic#79 のあと）
 - 会話の中身の保存（transcript を正とする）

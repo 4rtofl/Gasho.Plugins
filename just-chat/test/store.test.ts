@@ -29,6 +29,13 @@ describe("just-chat daemon", () => {
     assert.deepEqual(Object.keys(kept.chats[0]).sort(), ["agent", "createdAt", "effort", "id", "model"]);
   });
 
+  it("makes a chat of Antigravity", async () => {
+    const { ctx } = fakeContext();
+    const made = (await daemon.call("create", { agent: "antigravity" }, ctx)) as { agent: string };
+    assert.equal(made.agent, "antigravity");
+    assert.deepEqual(((await daemon.call("list", undefined, ctx)) as { chats: { agent: string }[] }).chats.map((c) => c.agent), ["antigravity"]);
+  });
+
   it("lists nothing before the first chat", async () => {
     const { ctx } = fakeContext();
     assert.deepEqual(await daemon.call("list", undefined, ctx), { chats: [] });
@@ -36,7 +43,7 @@ describe("just-chat daemon", () => {
 
   it("refuses an agent, a model or an effort it does not know", async () => {
     const { ctx } = fakeContext();
-    await assert.rejects(daemon.call("create", { agent: "antigravity" }, ctx), /Claude Code か Codex/);
+    await assert.rejects(daemon.call("create", { agent: "gemini" }, ctx), /Claude Code・Codex・Antigravity/);
     await assert.rejects(daemon.call("create", { agent: "claude", model: "gpt" }, ctx), /モデル/);
     await assert.rejects(daemon.call("create", { agent: "claude", effort: "huge" }, ctx), /effort/);
     await assert.rejects(daemon.call("create", "claude", ctx), /作り方/);
