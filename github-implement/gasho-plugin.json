@@ -1,7 +1,7 @@
 {
   "id": "github-implement",
   "name": "GitHub Implement",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "description": "worktree の Issue と Pull request を読み、操作する",
   "genre": "integration",
   "api": "1.10",
