@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import comments from "../src/daemon/detail/comments.ts";
 import commits from "../src/daemon/detail/commits.ts";
+import pinned from "../src/daemon/detail/pinned.ts";
 import type { DaemonContext, GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
 import { addDetailParts, askFresh, begin, end, itemRead, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
 import itemsOp from "../src/daemon/ops/items.ts";
@@ -429,31 +430,46 @@ test("the reason a conversation was locked for, as GitHub's REST API names it, i
   assert.equal(reason("constructor"), undefined);
 });
 
-// Leaves readDetail without stateReason for the rest of this file, as it stays on a gh that does not know it.
-test("an issue is read on a gh that does not know stateReason, without why it was closed", async () => {
-  let old = false;
+// Leaves readDetail without stateReason and isPinned for the rest of this file, as it stays on a gh that does not know them.
+test("an issue is read on a gh that knows neither stateReason nor isPinned, without why it was closed and that it is pinned", async () => {
+  addDetailParts([pinned]);
+  let unknown: string[] = [];
   const asked: string[][] = [];
+  const logged: unknown[][] = [];
   const ctx = {
     github: {
       read: async (args: string[]) => {
         asked.push(args);
         const fields = args.at(-1)?.split(",") ?? [];
-        if (old && fields.includes("stateReason")) throw Object.assign(new Error("Command failed: gh issue view 9"), { stderr: 'Unknown JSON field: "stateReason"\nAvailable fields:\n  assignees\n' });
-        return { stdout: JSON.stringify({ number: 9, title: "t", url: "https://github.com/o/k/issues/9", state: "CLOSED", ...(fields.includes("stateReason") ? { stateReason: "NOT_PLANNED" } : {}) }), stderr: "" };
+        // gh names only the first field it does not know.
+        const first = fields.find((f) => unknown.includes(f));
+        if (first) throw Object.assign(new Error("Command failed: gh issue view 9"), { stderr: `Unknown JSON field: "${first}"\nAvailable fields:\n  assignees\n` });
+        return { stdout: JSON.stringify({ number: 9, title: "t", url: "https://github.com/o/k/issues/9", state: "CLOSED", ...(fields.includes("stateReason") ? { stateReason: "NOT_PLANNED" } : {}), ...(fields.includes("isPinned") ? { isPinned: true } : {}) }), stderr: "" };
       },
     },
-    log: () => undefined,
+    log: (...args: unknown[]) => logged.push(args),
   } as unknown as Ctx;
-  assert.equal((await readDetail(ctx, "o/k", "issues", 9)).stateReason, "not_planned");
-  old = true;
+  // A gh that knows them is asked for both.
+  const now = await readDetail(ctx, "o/k", "issues", 9);
+  assert.deepEqual([now.stateReason, now.pinned], ["not_planned", true]);
+  assert.equal(asked.length, 1);
+  // A field the screen cannot do without is not left out.
+  unknown = ["title"];
+  asked.length = 0;
+  await assert.rejects(readDetail(ctx, "o/k", "issues", 9), (e: { stderr?: string }) => /Unknown JSON field: "title"/.test(e.stderr ?? ""));
+  assert.equal(asked.length, 1);
+  assert.deepEqual(logged, []);
+  unknown = ["stateReason", "isPinned"];
   asked.length = 0;
   const item = await readDetail(ctx, "o/k", "issues", 9);
-  assert.deepEqual([item.state, item.stateReason], ["closed", undefined]);
-  assert.equal(asked.length, 2);
-  // Once told, gh is not asked for the field again.
+  assert.deepEqual([item.state, item.stateReason, item.pinned], ["closed", undefined, undefined]);
+  assert.equal(asked.length, 3);
+  assert.deepEqual(logged.map((l) => /field (\S+)/.exec(String(l[0]))?.[1]), ["stateReason", "isPinned"]);
+  // Once told, gh is not asked for the fields again.
   asked.length = 0;
   await readDetail(ctx, "o/k", "issues", 9);
   assert.equal(asked.length, 1);
+  assert.ok(!asked[0]?.at(-1)?.split(",").some((f) => unknown.includes(f)));
   // Any other failure is still the read's.
   const failing = { github: { read: async () => Promise.reject(Object.assign(new Error("Command failed"), { stderr: "HTTP 502: Bad Gateway" })) }, log: () => undefined } as unknown as Ctx;
   await assert.rejects(readDetail(failing, "o/k", "issues", 9), /Command failed/);

@@ -227,12 +227,18 @@ const CORE_FIELDS: Record<GitHubKind, string[]> = {
   pulls: ["number", "title", "url", "state", "author", "createdAt", "updatedAt", "closedAt", "mergedAt", "labels", "assignees", "body", "isDraft", "headRefName", "baseRefName", "reviewDecision", "additions", "deletions", "changedFiles"],
 };
 
-/** `stateReason` false leaves out the field that older gh (Debian 13's 2.46) does not know: see noStateReason. */
-export function detailArgs(repo: string, kind: GitHubKind, number: number, parts: DetailPart[], stateReason = true): string[] {
-  const fields = new Set([...CORE_FIELDS[kind], ...parts.flatMap((p) => p.fields[kind] ?? [])]);
-  if (!stateReason) fields.delete("stateReason");
+/** `unknown` leaves out the fields that an older gh (Debian 13's 2.46) said it does not know: see droppable. */
+export function detailArgs(repo: string, kind: GitHubKind, number: number, parts: DetailPart[], unknown: ReadonlySet<string> = new Set()): string[] {
+  const fields = new Set([...CORE_FIELDS[kind], ...parts.flatMap((p) => p.fields[kind] ?? [])].filter((f) => !unknown.has(f)));
   return [cmd(kind), "view", String(number), "--repo", repo, "--json", [...fields].join(",")];
 }
+
+/**
+ * Whether an item can be shown without a field that gh does not know: the fields of the parts of detail/ and why an
+ * issue was closed, which only leave out what they show. The others are what the screen is made of.
+ */
+export const droppable = (kind: GitHubKind, field: string, parts: DetailPart[]): boolean =>
+  field === "stateReason" || (!CORE_FIELDS[kind].includes(field) && parts.some((p) => p.fields[kind]?.includes(field)));
 
 const REVIEW: Record<string, GitHubItemDetail["review"]> = {
   APPROVED: "approved",
@@ -331,8 +337,8 @@ const errorText = (e: unknown): string => {
   return [err.stderr, err.message].filter((t): t is string => typeof t === "string").join("\n");
 };
 
-/** gh issue view failed because gh is older than the field `stateReason` of `--json`. */
-export const noStateReason = (e: unknown): boolean => /Unknown JSON field: "stateReason"/.test(errorText(e));
+/** The field of `--json` that gh is older than, when that is why it failed: gh names only the first it does not know. */
+export const unknownJsonField = (e: unknown): string | undefined => /Unknown JSON field: "([^"]+)"/.exec(errorText(e))?.[1];
 
 /** gh pr view failed because the number is an issue's (or nothing's). */
 export const notAPull = (e: unknown): boolean => /Could not resolve to a PullRequest/i.test(errorText(e));

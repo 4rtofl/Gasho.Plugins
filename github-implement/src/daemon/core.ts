@@ -9,7 +9,7 @@ import { PluginError, type DaemonContext, type ExecResult, type GitHubReadOption
 import type { GitHubItemDetail, GitHubKind, WorktreeItems } from "../types.ts";
 import { branchNumber } from "../number.ts";
 import { commitsCountArgs, GH_COMMITS, parseCommitsCount } from "./detail/commits.ts";
-import { detailArgs, ghError, itemsQueryArgs, itemVersions, noStateReason, notAPull, parseDetail, parseItems, urlKind, type DetailPart } from "./gh.ts";
+import { detailArgs, droppable, ghError, itemsQueryArgs, itemVersions, notAPull, parseDetail, parseItems, unknownJsonField, urlKind, type DetailPart } from "./gh.ts";
 import { Store, type KeptWorktree } from "./store.ts";
 
 /** The worktrees read in the background: those Gasho showed in the last day. */
@@ -209,8 +209,8 @@ export function itemRead(ctx: Ctx, repo: string, number: number, params: Record<
   };
 }
 
-/** Whether gh knows the field `stateReason` of `gh issue view --json`; false once it said it does not. */
-let ghKnowsStateReason = true;
+/** The fields of `gh issue view` / `gh pr view --json` that gh said it does not know: never asked for again. */
+const unknownFields: Record<GitHubKind, Set<string>> = { issues: new Set(), pulls: new Set() };
 
 /**
  * One issue or pull request, as the kind it is: a link or a number typed by hand may name an issue as a pull request
@@ -219,12 +219,16 @@ let ghKnowsStateReason = true;
 export async function readDetail(ctx: Ctx, repo: string, kind: GitHubKind, number: number, params: Record<string, unknown> = {}): Promise<GitHubItemDetail> {
   const read = itemRead(ctx, repo, number, params);
   const readAs = async (k: GitHubKind): Promise<GitHubItemDetail | undefined> => {
+    const args = detailArgs(repo, k, number, detailParts, unknownFields[k]);
     try {
-      return parseDetail((await read(detailArgs(repo, k, number, detailParts, ghKnowsStateReason), { maxBuffer: 32 * 1024 * 1024 })).stdout, k, detailParts);
+      return parseDetail((await read(args, { maxBuffer: 32 * 1024 * 1024 })).stdout, k, detailParts);
     } catch (e) {
-      if (!ghKnowsStateReason || !noStateReason(e)) throw e;
-      // Issues are then shown without why they were closed.
-      ghKnowsStateReason = false;
+      const field = unknownJsonField(e);
+      // Asked for: a read that ran at the same time may have left it out already, and gh would not say it again.
+      if (!field || !args.at(-1)?.split(",").includes(field) || !droppable(k, field, detailParts)) throw e;
+      // Items are then shown without what the field shows (why an issue was closed, that it is pinned, …).
+      if (!unknownFields[k].has(field)) ctx.log(`gh does not know the field ${field} of gh ${k === "issues" ? "issue" : "pr"} view --json: read without it`);
+      unknownFields[k].add(field);
       return readAs(k);
     }
   };
