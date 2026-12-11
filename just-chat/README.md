@@ -50,7 +50,8 @@
 | Gemini でチャットを始める | Antigravity | Gasho の設定の Antigravity の既定。モデルも effort も渡さない |
 
 - 起動する working server は、Just Chat の設定の「working server」（下の「設定」）。ボタンの下に「<working server> で動きます · 設定で変える」を出し、「設定で変える」は Gasho の設定の Just Chat の欄（`#/settings/p/just-chat`）を開く
-- 押せないボタンには、ボタンの下に理由を出す（`aria-describedby` でボタンにも結ぶ）
+- 開いた直後、その working server で Just Chat の daemon の部分が動いているかがまだ分からないあいだは、3 つとも押せなくし、理由ではなく「読み込み中…」を出す
+- 押せないボタンには、ボタンの下に理由を出す（`aria-describedby` でボタンにも結ぶ）。行の先頭はボタンの呼び名（「GPT：ログインが要ります。」）にし、理由の文ではエージェントの名前を繰り返さない（「このエージェント」と書く）
   - working server がオフライン、Just Chat の daemon の部分が動いていない：3 つとも押せない
   - エージェントが入っていない、ログインが要る、起動できない（`canLaunch` が false）：そのエージェントのボタンだけ。`agents` を知らせない gasho-daemon では Claude Code だけ押せる
   - Antigravity は、その working server の `agents.antigravity.operations` に `chat` があるときだけ押せる（Antigravity をチャットとして起動できる gasho-daemon。Beta 機能 `just-chat-pickers` が Off のときは出ない）

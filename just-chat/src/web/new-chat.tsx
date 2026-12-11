@@ -25,8 +25,14 @@ export function NewChat({ sources, reload }: { sources: Sources; reload: (machin
   const [error, setError] = useState<string>();
   const reasonsId = useId();
 
-  const problem = machine && machineProblem(machine, sources[machine.id]?.ready === true);
-  const problems = Object.fromEntries(CHAT_AGENTS.map((a) => [a, machine && !problem ? agentProblem(machine, a) : undefined])) as Record<ChatAgent, string | undefined>;
+  // Until the page has the working server's source (whether Just Chat's daemon part runs there), nothing is known yet:
+  // the buttons wait, without a reason.
+  const loading = machine !== undefined && machine.connected && sources[machine.id] === undefined;
+  const problem = machine && !loading ? machineProblem(machine, sources[machine.id]?.ready === true) : undefined;
+  const problems = Object.fromEntries(CHAT_AGENTS.map((a) => [a, machine && !loading && !problem ? agentProblem(machine, a) : undefined])) as Record<
+    ChatAgent,
+    string | undefined
+  >;
   const reasons = CHAT_AGENTS.flatMap((a) => (problems[a] ? [{ agent: a, text: problems[a] }] : []));
 
   const begin = async (agent: ChatAgent) => {
@@ -67,7 +73,7 @@ export function NewChat({ sources, reload }: { sources: Sources; reload: (machin
                   type="button"
                   className={START}
                   onClick={() => void begin(agent)}
-                  disabled={problem !== undefined || problems[agent] !== undefined || busy !== undefined}
+                  disabled={loading || problem !== undefined || problems[agent] !== undefined || busy !== undefined}
                   aria-describedby={problem || problems[agent] ? reasonsId : undefined}
                 >
                   <AgentMark agent={agent} decorative />
@@ -81,6 +87,11 @@ export function NewChat({ sources, reload }: { sources: Sources; reload: (machin
                 設定で変える
               </a>
             </p>
+            {loading && (
+              <p role="status" className="text-xs text-muted-foreground">
+                読み込み中…
+              </p>
+            )}
             {(problem || reasons.length > 0) && (
               <ul id={reasonsId} className="flex flex-col gap-0.5 text-xs text-muted-foreground">
                 {problem ? (

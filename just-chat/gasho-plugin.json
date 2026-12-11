@@ -1,7 +1,7 @@
 {
   "id": "just-chat",
   "name": "Just Chat",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "フォルダーを選ばずに、Claude・GPT・Gemini とチャットする",
   "genre": "other",
   "api": "1.30",

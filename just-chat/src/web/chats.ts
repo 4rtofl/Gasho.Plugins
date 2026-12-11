@@ -27,19 +27,20 @@ export function machineProblem(m: MachineInfo, daemonReady: boolean): string | u
 }
 
 /**
- * Why the working server cannot start a chat of the agent, for people; undefined when it can. One that does not tell
- * its agents runs only Claude Code. Antigravity needs a gasho-daemon that starts it as a chat (`chat` among its
+ * Why the working server cannot start a chat of the agent, for people; undefined when it can. The screen puts the
+ * button's name (Claude, GPT, Gemini) before it, so it does not name the agent again. One that does not tell its agents
+ * runs only Claude Code. Antigravity needs a gasho-daemon that starts it as a chat (`chat` among its
  * operations; not while the Beta feature just-chat-pickers is Off).
  */
 export function agentProblem(m: MachineInfo, agent: ChatAgent): string | undefined {
-  if (!m.agents) return agent === "claude" ? undefined : "この working server の gasho-daemon は、Claude Code のほかを起動できません。";
+  if (!m.agents) return agent === "claude" ? undefined : "この working server の gasho-daemon は、このエージェントを起動できません。";
   const info = m.agents[agent];
   if (!info) return "この working server に入っていません。";
   if (info.status === "loginRequired") return "ログインが要ります。";
   if (info.canLaunch === false) return "この working server では起動できません。";
   // "chat" is not an AgentOperation of the SDK yet: a gasho-daemon of 4rtofl/Gasho.Epic#649 adds it.
   if (agent === "antigravity" && !(info.operations as readonly string[] | undefined)?.includes("chat"))
-    return "この working server の gasho-daemon は、Antigravity のチャットに対応していません。";
+    return "この working server の gasho-daemon は、このエージェントのチャットに対応していません。";
   return undefined;
 }
 
