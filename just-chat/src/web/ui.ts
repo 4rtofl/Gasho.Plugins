@@ -9,3 +9,9 @@ export const SELECT =
   "h-8 w-full cursor-pointer rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50";
 export const INPUT =
   "h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+/** A button that shows only its icon: its name is its aria-label (and its title, on hover). */
+export const ICON_BUTTON =
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50";
+/** A button that starts a chat with an agent, on the first screen. */
+export const START =
+  "inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-50";

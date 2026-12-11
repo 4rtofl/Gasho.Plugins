@@ -2,10 +2,10 @@
 // and finds its session is kept; the conversation is the session's transcript, which the plugin never copies.
 import type { EffortLevel, SessionModel } from "@gasho/plugin-sdk";
 
-/** The agents a chat can be started with (Antigravity comes after 4rtofl/Gasho.Epic#79). */
-export type ChatAgent = "claude" | "codex";
+/** The agents a chat can be started with (Antigravity: on a gasho-daemon that starts it as a chat, 4rtofl/Gasho.Epic#649). */
+export type ChatAgent = "claude" | "codex" | "antigravity";
 
-export const CHAT_AGENTS: readonly ChatAgent[] = ["claude", "codex"];
+export const CHAT_AGENTS: readonly ChatAgent[] = ["claude", "codex", "antigravity"];
 
 /** A chat of a working server, as its list keeps it (chats.json in the plugin's dataDir). */
 export interface Chat {
@@ -14,7 +14,7 @@ export interface Chat {
   /** The name the person gave it. Absent until then: the screen shows the session's title meanwhile. */
   title?: string;
   agent: ChatAgent;
-  /** What it was started with; absent: the Gasho server's default. Kept for the next chat's defaults and the list. */
+  /** What it was started with (Claude Code: Opus); absent: the Gasho server's default. */
   model?: SessionModel;
   effort?: EffortLevel;
   /** When it was made (ms since the epoch). */

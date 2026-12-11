@@ -1,14 +1,14 @@
 // The Chat page (#/p/just-chat/chat): the chats of every working server on the left, and on the right the one open
-// (chat-view.tsx) or the form of a new one (new-chat.tsx). Its params: `machine` and `chat` (the chat open), or `new`
-// (the form). Without them, the chat used last opens; without any chat, the form.
-import { cn, relativeTime, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
-import { MessageCirclePlus } from "lucide-react";
+// (chat-view.tsx) or the first screen of a new one (new-chat.tsx). Its params: `machine` and `chat` (the chat open), or
+// `new` (the first screen). Without them, the chat used last opens; without any chat, the first screen.
+import { cn, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
+import { SquarePen } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChatList } from "../types.ts";
-import { AGENT_NAMES, listChats, startsChats, type ListedChat } from "./chats.ts";
+import { AgentMark } from "./agents.tsx";
+import { byDay, DAY_NAMES, listChats, startsChats, type ListedChat } from "./chats.ts";
 import { ChatView } from "./chat-view.tsx";
 import { NewChat } from "./new-chat.tsx";
-import { BUTTON } from "./ui.ts";
 
 /** What one working server gave: its list of chats, and whether its daemon part runs. */
 export interface Source {
@@ -55,7 +55,6 @@ export function ChatPage({ params }: PageProps) {
   const { sources, parts } = useSources(machines);
   const lists = useMemo(() => Object.fromEntries(Object.entries(sources).map(([id, s]) => [id, s.list?.chats])), [sources]);
   const chats = useMemo(() => listChats(machines, lists), [machines, lists]);
-  const several = machines.filter(startsChats).length > 1;
 
   const asked = params.chat ? chats.find((c) => c.machine.id === params.machine && c.chat.id === params.chat) : undefined;
   // Without params: the chat used last, once every working server's list has come.
@@ -71,43 +70,51 @@ export function ChatPage({ params }: PageProps) {
   return (
     <div className="flex h-full min-h-0">
       {parts}
-      <aside className={cn("w-full shrink-0 flex-col border-r border-border md:flex md:w-72", open || params.new ? "hidden" : "flex")}>
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <h1 className="text-sm font-semibold">Chat</h1>
-          <button type="button" className={BUTTON} onClick={() => nav.openPage("chat", { new: "1" })}>
-            <MessageCirclePlus className="size-3.5" aria-hidden />
+      <aside className={cn("w-full shrink-0 flex-col border-r border-border bg-surface md:flex md:w-72", open || params.new ? "hidden" : "flex")}>
+        <div className="p-2">
+          <button
+            type="button"
+            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-background text-sm text-foreground hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            onClick={() => nav.openPage("chat", { new: "1" })}
+          >
+            <SquarePen className="size-4" aria-hidden />
             新しいチャット
           </button>
         </div>
-        <nav aria-label="チャット" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <nav aria-label="チャット" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {errors.map(([id, s]) => (
             <p key={id} className="px-2 py-1 text-xs text-red-400">
               {machines.find((m) => m.id === id)?.name ?? id}：{s.error}
             </p>
           ))}
           {chats.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{allRead ? "チャットはまだありません。" : "読み込み中…"}</p>}
-          <ul className="flex flex-col gap-0.5">
-            {chats.map((c) => {
-              const current = open?.chat.id === c.chat.id && open.machine.id === c.machine.id;
-              return (
-                <li key={`${c.machine.id}/${c.chat.id}`}>
-                  <a
-                    href={nav.pageHref("chat", { machine: c.machine.id, chat: c.chat.id })}
-                    aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "flex flex-col rounded-md px-2 py-1.5 text-sm hover:bg-surface-hover",
-                      current ? "bg-surface-hover text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    <span className="truncate text-foreground">{c.title}</span>
-                    <span className="truncate text-xs">
-                      {[several ? c.machine.name : undefined, AGENT_NAMES[c.chat.agent], relativeTime(c.lastUsed, now)].filter(Boolean).join(" · ")}
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          {byDay(chats, now).map((group) => (
+            <section key={group.day} aria-labelledby={`just-chat-day-${group.day}`} className="mt-2 first:mt-0">
+              <h3 id={`just-chat-day-${group.day}`} className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                {DAY_NAMES[group.day]}
+              </h3>
+              <ul className="flex flex-col gap-0.5">
+                {group.chats.map((c) => {
+                  const current = open?.chat.id === c.chat.id && open.machine.id === c.machine.id;
+                  return (
+                    <li key={`${c.machine.id}/${c.chat.id}`}>
+                      <a
+                        href={nav.pageHref("chat", { machine: c.machine.id, chat: c.chat.id })}
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-hover",
+                          current ? "bg-surface-hover font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <AgentMark agent={c.chat.agent} />
+                        <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </nav>
       </aside>
       <main className={cn("min-h-0 min-w-0 flex-1 flex-col", open || params.new ? "flex" : "hidden md:flex")}>
