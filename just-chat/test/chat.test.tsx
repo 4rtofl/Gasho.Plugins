@@ -5,6 +5,7 @@ import type { MachineInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, machine, NOW, respond, scene, sdk, session, set } from "../../test/sdk.tsx";
 import { agentProblem, agentsOf, byDay, chatMachine, chatSession, chatTitle, dayOf, listChats } from "../src/web/chats.ts";
 import plugin from "../src/web/index.tsx";
+import { NewChat } from "../src/web/new-chat.tsx";
 import { ChatPage } from "../src/web/page.tsx";
 import { Settings } from "../src/web/settings.tsx";
 import { FRESH_MS, freshFor } from "../src/web/start.ts";
@@ -44,9 +45,12 @@ describe("chats.ts", () => {
     expect(agentProblem(m, "claude")).toBe("ログインが要ります。");
     expect(agentProblem(m, "codex")).toBe("この working server では起動できません。");
     // A gasho-daemon that does not start Antigravity as a chat (or with just-chat-pickers Off).
-    expect(agentProblem(m, "antigravity")).toMatch(/Antigravity のチャットに対応していません/);
+    expect(agentProblem(m, "antigravity")).toBe("この working server の gasho-daemon は、このエージェントのチャットに対応していません。");
     expect(agentProblem(chatServer({ agents: { claude: { status: "available" } } }), "codex")).toBe("この working server に入っていません。");
-    expect(agentProblem(machine(), "codex")).toMatch(/Claude Code のほかを起動できません/);
+    expect(agentProblem(machine(), "codex")).toBe("この working server の gasho-daemon は、このエージェントを起動できません。");
+    // The screen puts the button's name before them: they name no agent again.
+    for (const a of ["claude", "codex", "antigravity"] as const)
+      for (const x of [m, machine(), chatServer({ agents: {} })]) expect(agentProblem(x, a) ?? "").not.toMatch(/Claude|Codex|Antigravity|GPT|Gemini/);
   });
 
   it("starts new chats on the working server of the settings, else on the first that starts chats, a connected one first", () => {
@@ -188,9 +192,18 @@ describe("ChatPage", () => {
     expect(startButton("GPT").disabled).toBe(true);
     expect(startButton("Gemini").disabled).toBe(true);
     expect(screen.getByText("GPT：ログインが要ります。")).toBeTruthy();
-    expect(screen.getByText(/Gemini：.*Antigravity のチャットに対応していません/)).toBeTruthy();
+    expect(screen.getByText("Gemini：この working server の gasho-daemon は、このエージェントのチャットに対応していません。")).toBeTruthy();
     await userEvent.click(startButton("Gemini"));
     expect(sdk.call).not.toHaveBeenCalled();
+  });
+
+  it("waits, without a reason, until the page knows whether Just Chat's daemon part runs on the working server", () => {
+    set({ machines: [chatServer()] });
+    render(<NewChat sources={{}} reload={() => {}} />);
+    for (const name of ["Claude", "GPT", "Gemini"] as const) expect(startButton(name).disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("読み込み中…");
+    expect(screen.queryByText(/動いていません/)).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("presses no button while the working server of the settings is offline", () => {
