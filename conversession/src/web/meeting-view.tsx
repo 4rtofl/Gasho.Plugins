@@ -82,8 +82,12 @@ export function MeetingView({
   const [error, setError] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [busy, setBusy] = useState<string>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmWrapUp, setConfirmWrapUp] = useState(false);
+  const [confirming, setConfirming] = useState<"wrapUp" | "delete" | null>(null);
+  const confirmTriggerRef = useRef<"header-wrapUp" | "banner-wrapUp" | "delete" | null>(null);
+  const headerWrapUpBtnRef = useRef<HTMLButtonElement>(null);
+  const bannerWrapUpBtnRef = useRef<HTMLButtonElement>(null);
+  const deleteBtnRef = useRef<HTMLButtonElement>(null);
+  const confirmPrimaryRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -164,8 +168,31 @@ export function MeetingView({
   // Clear wrap-up confirmation automatically if the meeting advances to closing/minutes/finished.
   const canWrapUp = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing");
   useEffect(() => {
-    if (!canWrapUp) setConfirmWrapUp(false);
+    if (!canWrapUp) setConfirming((cur) => (cur === "wrapUp" ? null : cur));
   }, [canWrapUp]);
+
+  // Move focus into inline confirmation when it opens (WCAG 2.4.3).
+  useEffect(() => {
+    if (confirming !== null) {
+      confirmPrimaryRef.current?.focus();
+    }
+  }, [confirming]);
+
+  const openConfirm = (kind: "wrapUp" | "delete", trigger: "header-wrapUp" | "banner-wrapUp" | "delete") => {
+    confirmTriggerRef.current = trigger;
+    setConfirming(kind);
+  };
+
+  const cancelConfirm = () => {
+    const trigger = confirmTriggerRef.current;
+    confirmTriggerRef.current = null;
+    setConfirming(null);
+    queueMicrotask(() => {
+      if (trigger === "header-wrapUp") headerWrapUpBtnRef.current?.focus();
+      else if (trigger === "banner-wrapUp") bannerWrapUpBtnRef.current?.focus();
+      else if (trigger === "delete") deleteBtnRef.current?.focus();
+    });
+  };
 
   // Heartbeat every 10s while this browser actively holds hand-raise (so 30s timeout only fires if browser closes).
   const canSpeak = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing" || meeting.status === "closing");
@@ -310,7 +337,7 @@ export function MeetingView({
       summary: "会議のまとめに入る",
     });
     setBusy(undefined);
-    setConfirmWrapUp(false);
+    setConfirming(null);
     if (!r.ok) {
       setActionError(r.error);
       return;
@@ -366,7 +393,7 @@ export function MeetingView({
       summary: "会議を削除する",
     });
     setBusy(undefined);
-    setConfirmDelete(false);
+    setConfirming(null);
     if (!r.ok) {
       setActionError(r.error);
       return;
@@ -444,7 +471,7 @@ export function MeetingView({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {canSpeak && !confirmDelete && !(confirmWrapUp && canWrapUp) && (
+          {canSpeak && confirming === null && (
             <>
               <button
                 type="button"
@@ -457,9 +484,10 @@ export function MeetingView({
               </button>
               {canWrapUp && (
                 <button
+                  ref={headerWrapUpBtnRef}
                   type="button"
                   className={BUTTON}
-                  onClick={() => setConfirmWrapUp(true)}
+                  onClick={() => openConfirm("wrapUp", "header-wrapUp")}
                   disabled={busy !== undefined || !machine.connected}
                 >
                   <Flag className="size-3.5" aria-hidden />
@@ -468,35 +496,37 @@ export function MeetingView({
               )}
             </>
           )}
-          {confirmWrapUp && canWrapUp && (
-            <div role="group" aria-label="まとめの確認" className="flex flex-wrap items-center gap-1.5">
+          {confirming === "wrapUp" && canWrapUp && (
+            <div role="group" aria-label="まとめの確認" aria-live="polite" className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-muted-foreground">議論を終えてまとめに進みますか？</span>
-              <button type="button" className={PRIMARY} onClick={() => void wrapUp()} disabled={busy !== undefined}>
+              <button ref={confirmPrimaryRef} type="button" className={PRIMARY} onClick={() => void wrapUp()} disabled={busy !== undefined}>
                 {busy === "wrapUp" ? "移行中…" : "まとめに進む"}
               </button>
-              <button type="button" className={BUTTON} onClick={() => setConfirmWrapUp(false)} disabled={busy !== undefined}>
+              <button type="button" className={BUTTON} onClick={cancelConfirm} disabled={busy !== undefined}>
                 やめる
               </button>
             </div>
           )}
-          {!confirmDelete && !(confirmWrapUp && canWrapUp) && (
+          {confirming === null && (
             <button
+              ref={deleteBtnRef}
               type="button"
               className={ICON_BUTTON}
               aria-label="会議を削除"
               title="会議を削除"
-              onClick={() => setConfirmDelete(true)}
+              onClick={() => openConfirm("delete", "delete")}
               disabled={busy !== undefined || !machine.connected}
             >
               <Trash2 className="size-4" aria-hidden />
             </button>
           )}
-          {confirmDelete && (
-            <div role="group" aria-label="会議の削除" className="flex items-center gap-1.5">
-              <button type="button" className={DANGER} onClick={() => void removeMeeting()} disabled={busy !== undefined}>
+          {confirming === "delete" && (
+            <div role="group" aria-label="会議の削除" aria-live="polite" className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">会議を削除しますか？</span>
+              <button ref={confirmPrimaryRef} type="button" className={DANGER} onClick={() => void removeMeeting()} disabled={busy !== undefined}>
                 {busy === "remove" ? "削除中…" : "削除する"}
               </button>
-              <button type="button" className={BUTTON} onClick={() => setConfirmDelete(false)} disabled={busy !== undefined}>
+              <button type="button" className={BUTTON} onClick={cancelConfirm} disabled={busy !== undefined}>
                 やめる
               </button>
             </div>
@@ -573,8 +603,14 @@ export function MeetingView({
                 {p.name} を戻す
               </button>
             ))}
-            {canWrapUp && (
-              <button type="button" className={BUTTON} onClick={() => setConfirmWrapUp(true)} disabled={busy !== undefined || !machine.connected}>
+            {canWrapUp && confirming !== "wrapUp" && (
+              <button
+                ref={bannerWrapUpBtnRef}
+                type="button"
+                className={BUTTON}
+                onClick={() => openConfirm("wrapUp", "banner-wrapUp")}
+                disabled={busy !== undefined || !machine.connected}
+              >
                 <Flag className="size-3" aria-hidden />
                 まとめに入る
               </button>

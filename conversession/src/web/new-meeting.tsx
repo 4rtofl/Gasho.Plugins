@@ -146,11 +146,11 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
   const daemonReady = source?.ready === true;
 
   const machineIssue = useMemo(() => {
-    if (!machine) return "working server がありません。";
-    if (!machine.connected) return `${machine.name} はオフラインです。`;
+    if (!machine) return "working server が見つかりません。Gasho に working server を接続してからやり直してください。";
+    if (!machine.connected) return `${machine.name} はオフラインです。接続を待つか、設定で別の working server を選んでください。`;
     if (loading) return undefined;
-    if (!daemonReady) return `${machine.name} で Conversession が動いていません。`;
-    if (models.length === 0) return `${machine.name} で使える Claude Code または Codex が見つかりません。`;
+    if (!daemonReady) return `${machine.name} で会議を始める準備ができていません。このサーバーでプラグインを有効にするか、設定で別の working server を選んでください。`;
+    if (models.length === 0) return `${machine.name} で使える Claude Code または Codex が見つかりません。ログインを確認するか、設定で別の working server を選んでください。`;
     return undefined;
   }, [machine, loading, daemonReady, models.length]);
 
@@ -247,9 +247,14 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
       <div className="min-h-0 flex-1 overflow-y-auto">
         <form onSubmit={(e) => void submit(e)} className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 md:p-6">
           {machineIssue && (
-            <p role="alert" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
-              {machineIssue}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
+              <span>{machineIssue}</span>
+              {machine && (
+                <a href={SETTINGS_HREF} className="shrink-0 text-foreground underline underline-offset-2 hover:opacity-80">
+                  設定を開く
+                </a>
+              )}
+            </div>
           )}
           {activeMeetingId && machine && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
