@@ -262,9 +262,59 @@ describe("MeetingView", () => {
     await user.click(screen.getByRole("button", { name: "送信" }));
     expect(callsOf("send")[0]).toEqual({ id: ID1, text: "補足します" });
 
-    // Departed AI has a 「戻す」 button
-    await user.click(screen.getByRole("button", { name: "戻す" }));
+    // Departed AI has a 「戻す」 button with accessible participant name
+    await user.click(screen.getByRole("button", { name: "GPT-5.4 を戻す" }));
     expect(callsOf("rejoin")[0]).toEqual({ id: ID1, participantId: "p2" });
+  });
+
+  it("asks for inline confirmation before wrapping up and keeps Enter as newline on touch devices", async () => {
+    const user = userEvent.setup();
+    const m = server();
+    set({ machines: [m] });
+    const snap = snapshot();
+    answerCalls({
+      get: { ok: true, data: snap },
+      wrapUp: { ok: true, data: { ...snap, status: "closing", wrapUpRequested: true } },
+      handRaise: { ok: true, data: snap },
+      send: { ok: true, data: snap },
+    });
+
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(pointer: coarse)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await waitFor(() => expect(screen.getByRole("button", { name: "まとめに入る" })).toBeTruthy());
+
+      // Clicking 「まとめに入る」 opens inline confirmation instead of immediately calling wrapUp.
+      await user.click(screen.getByRole("button", { name: "まとめに入る" }));
+      expect(callsOf("wrapUp")).toHaveLength(0);
+      expect(screen.getByRole("group", { name: "まとめの確認" })).toBeTruthy();
+
+      // Canceling closes confirmation without calling wrapUp.
+      await user.click(screen.getByRole("button", { name: "やめる" }));
+      expect(callsOf("wrapUp")).toHaveLength(0);
+
+      // Confirming calls wrapUp.
+      await user.click(screen.getByRole("button", { name: "まとめに入る" }));
+      await user.click(screen.getByRole("button", { name: "まとめに進む" }));
+      expect(callsOf("wrapUp")).toEqual([{ id: ID1 }]);
+
+      // Touch device: pressing Enter inserts a newline instead of sending.
+      const box = screen.getByLabelText("会議への発言");
+      await user.type(box, "1行目{Enter}2行目");
+      expect(callsOf("send")).toHaveLength(0);
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
   });
 
   it("merges incremental entries on useEvent and renders copyable Markdown minutes", async () => {

@@ -116,6 +116,7 @@ export function ConversessionPage({ params }: PageProps) {
                 {group.items.map((item) => {
                   const current = open?.meeting.id === item.meeting.id && open.machine.id === item.machine.id;
                   const active = item.meeting.status !== "finished";
+                  const statusLabel = !active ? "終了" : item.meeting.paused ? "一時停止中" : "進行中";
                   return (
                     <li key={`${item.machine.id}/${item.meeting.id}`}>
                       <a
@@ -129,12 +130,13 @@ export function ConversessionPage({ params }: PageProps) {
                         )}
                       >
                         <span
+                          aria-hidden
                           className={cn(
                             "size-2 shrink-0 rounded-full",
                             !active ? "bg-muted-foreground/40" : item.meeting.paused ? "bg-amber-400" : "bg-emerald-400",
                           )}
-                          aria-label={!active ? "終了" : item.meeting.paused ? "一時停止中" : "進行中"}
                         />
+                        <span className="sr-only">{statusLabel}</span>
                         <span className="min-w-0 flex-1 truncate">{item.meeting.topic}</span>
                       </a>
                     </li>

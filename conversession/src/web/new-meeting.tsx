@@ -149,7 +149,7 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
     if (!machine) return "working server がありません。";
     if (!machine.connected) return `${machine.name} はオフラインです。`;
     if (loading) return undefined;
-    if (!daemonReady) return `${machine.name} で Conversession の daemon の部分が動いていません。`;
+    if (!daemonReady) return `${machine.name} で Conversession が動いていません。`;
     if (models.length === 0) return `${machine.name} で使える Claude Code または Codex が見つかりません。`;
     return undefined;
   }, [machine, loading, daemonReady, models.length]);
@@ -224,15 +224,19 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-        <a href={nav.pageHref("conversession", { list: "1" })} className="text-muted-foreground hover:text-foreground md:hidden" aria-label="会議の一覧">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+        <a
+          href={nav.pageHref("conversession", { list: "1" })}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+          aria-label="会議の一覧"
+        >
           <ArrowLeft className="size-4" aria-hidden />
         </a>
         <MessagesSquare className="size-4 text-muted-foreground" aria-hidden />
         <h2 className="text-sm font-semibold">新しい会議</h2>
         {machine && (
-          <p className="ml-auto text-xs text-muted-foreground">
-            {machine.name} で動きます ·{" "}
+          <p className="ml-auto flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>{machine.name} で動きます</span>
             <a href={SETTINGS_HREF} className="underline underline-offset-2 hover:text-foreground">
               設定で変える
             </a>
@@ -335,11 +339,23 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
                 const style = styleOfParticipant(idx);
                 const name = displayNames[idx] ?? `AI ${idx + 1}`;
                 return (
-                  <div key={idx} className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2">
-                    <span className={cn("inline-flex w-24 shrink-0 items-center gap-1.5 truncate text-xs font-medium", style.text)} title={name}>
-                      <span aria-hidden>{style.symbol}</span>
-                      <span className="truncate text-foreground">{name}</span>
-                    </span>
+                  <div key={idx} className="flex flex-col gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 sm:flex-row sm:items-center">
+                    <div className="flex items-center justify-between gap-2 sm:w-24 sm:shrink-0">
+                      <span className={cn("inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium", style.text)} title={name}>
+                        <span aria-hidden>{style.symbol}</span>
+                        <span className="truncate text-foreground">{name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className={cn(ICON_BUTTON, "sm:hidden")}
+                        aria-label={`${name} を外す`}
+                        title="外す"
+                        disabled={busy || participants.length <= MIN_PARTICIPANTS}
+                        onClick={() => removeParticipant(idx)}
+                      >
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    </div>
                     <ModelEffortPicker
                       id={`participant-${idx}`}
                       label={`参加 AI ${idx + 1}（${name}）`}
@@ -350,7 +366,7 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
                     />
                     <button
                       type="button"
-                      className={ICON_BUTTON}
+                      className={cn(ICON_BUTTON, "hidden sm:inline-flex")}
                       aria-label={`${name} を外す`}
                       title="外す"
                       disabled={busy || participants.length <= MIN_PARTICIPANTS}
