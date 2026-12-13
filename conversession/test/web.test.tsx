@@ -294,14 +294,16 @@ describe("MeetingView", () => {
       render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
       await waitFor(() => expect(screen.getByRole("button", { name: "まとめに入る" })).toBeTruthy());
 
-      // Clicking 「まとめに入る」 opens inline confirmation instead of immediately calling wrapUp.
+      // Clicking 「まとめに入る」 opens inline confirmation and moves focus into it.
       await user.click(screen.getByRole("button", { name: "まとめに入る" }));
       expect(callsOf("wrapUp")).toHaveLength(0);
       expect(screen.getByRole("group", { name: "まとめの確認" })).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "まとめに進む" }));
 
-      // Canceling closes confirmation without calling wrapUp.
+      // Canceling closes confirmation and restores focus back to 「まとめに入る」.
       await user.click(screen.getByRole("button", { name: "やめる" }));
       expect(callsOf("wrapUp")).toHaveLength(0);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "まとめに入る" })));
 
       // Confirming calls wrapUp.
       await user.click(screen.getByRole("button", { name: "まとめに入る" }));
