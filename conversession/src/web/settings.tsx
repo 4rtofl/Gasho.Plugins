@@ -26,7 +26,7 @@ export function Settings() {
         working server
       </label>
       <p id={`${id}-help`} className="text-xs text-muted-foreground">
-        新しい会議を、この working server で進める。すでに作った会議は、作った working server に残る。
+        新しい会議は、この working server で進めます。作った会議は、作った working server に残ります。
       </p>
       {machines.length === 0 ? (
         <p className="text-xs text-muted-foreground">つながっている working server がありません。</p>

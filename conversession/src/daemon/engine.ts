@@ -223,7 +223,7 @@ export class MeetingEngine {
         } else {
           m.paused = true;
           m.systemPausedReason = "restarted";
-          const restartMsg = "gasho-daemon が再起動したため、一時停止しました。";
+          const restartMsg = "サーバーが再起動したため、一時停止しました。";
           const lastEntry = m.entries.at(-1);
           if (!lastEntry || lastEntry.kind !== "system" || lastEntry.text !== restartMsg) {
             this.pushEntry(m, { kind: "system", at: t, text: restartMsg });

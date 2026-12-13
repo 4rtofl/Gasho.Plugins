@@ -79,6 +79,8 @@ export function codexArgs(prompt: string, config: Pick<ModelConfig, "model" | "e
     "--skip-git-repo-check",
     "-s",
     "read-only",
+    "-c",
+    'approval_policy="never"',
     "--json",
     "--color",
     "never",
@@ -284,7 +286,7 @@ export async function runModelCli(ctx: Pick<DaemonContext, "exec">, opts: CliRun
       if (!inspected.ok && inspected.kind === "command_violation") return inspected;
     }
     if (err.killed) {
-      return { ok: false, kind: "timeout", reason: "時間切れ（60秒）" };
+      return { ok: false, kind: "timeout", reason: `時間切れ（${Math.round(opts.timeoutMs / 1000)}秒）` };
     }
     if (err.code === "ENOENT" || err.code === 127) {
       const name = opts.config.agent === "claude" ? "Claude Code" : "Codex";
