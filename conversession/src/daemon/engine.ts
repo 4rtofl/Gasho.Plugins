@@ -1247,7 +1247,20 @@ export class MeetingEngine {
     }
 
     const t = this.now();
-    m.minutes = outcome.text.trim();
+    const minutesText = outcome.text.trim();
+    const next: Meeting = {
+      ...m,
+      minutes: minutesText,
+      status: "finished",
+      finishedAt: t,
+      updatedAt: t,
+    };
+    delete next.minutesError;
+    // Persist the finished state to disk before flipping in-memory status so any reader seeing
+    // status === "finished" is guaranteed to find the finished record on disk.
+    await this.store.save(next);
+    if (this.isGone(m.id)) return;
+    m.minutes = minutesText;
     delete m.minutesError;
     m.status = "finished";
     m.finishedAt = t;
@@ -1255,7 +1268,6 @@ export class MeetingEngine {
     if (this.activeMeetingId === m.id) {
       this.activeMeetingId = null;
     }
-    await this.store.save(m);
     this.scheduleEmit(m, true);
   }
 

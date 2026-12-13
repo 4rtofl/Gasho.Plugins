@@ -161,6 +161,12 @@ export function MeetingView({
     writeDraft(machine.id, meetingId, draft);
   }, [machine.id, meetingId, draft]);
 
+  // Clear wrap-up confirmation automatically if the meeting advances to closing/minutes/finished.
+  const canWrapUp = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing");
+  useEffect(() => {
+    if (!canWrapUp) setConfirmWrapUp(false);
+  }, [canWrapUp]);
+
   // Heartbeat every 10s while this browser actively holds hand-raise (so 30s timeout only fires if browser closes).
   const canSpeak = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing" || meeting.status === "closing");
   useEffect(() => {
@@ -437,8 +443,8 @@ export function MeetingView({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {canSpeak && !confirmDelete && !confirmWrapUp && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canSpeak && !confirmDelete && !(confirmWrapUp && canWrapUp) && (
             <>
               <button
                 type="button"
@@ -449,7 +455,7 @@ export function MeetingView({
                 {isPausedOrPending ? <Play className="size-3.5" aria-hidden /> : <Pause className="size-3.5" aria-hidden />}
                 {isPausedOrPending ? "再開" : "一時停止"}
               </button>
-              {meeting.status !== "closing" && (
+              {canWrapUp && (
                 <button
                   type="button"
                   className={BUTTON}
@@ -462,8 +468,8 @@ export function MeetingView({
               )}
             </>
           )}
-          {confirmWrapUp && (
-            <div role="group" aria-label="まとめの確認" className="flex items-center gap-1.5">
+          {confirmWrapUp && canWrapUp && (
+            <div role="group" aria-label="まとめの確認" className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-muted-foreground">議論を終えてまとめに進みますか？</span>
               <button type="button" className={PRIMARY} onClick={() => void wrapUp()} disabled={busy !== undefined}>
                 {busy === "wrapUp" ? "移行中…" : "まとめに進む"}
@@ -473,7 +479,7 @@ export function MeetingView({
               </button>
             </div>
           )}
-          {!confirmDelete && !confirmWrapUp && (
+          {!confirmDelete && !(confirmWrapUp && canWrapUp) && (
             <button
               type="button"
               className={ICON_BUTTON}
@@ -567,10 +573,12 @@ export function MeetingView({
                 {p.name} を戻す
               </button>
             ))}
-            <button type="button" className={BUTTON} onClick={() => void wrapUp()} disabled={busy !== undefined || !machine.connected}>
-              <Flag className="size-3" aria-hidden />
-              まとめに入る
-            </button>
+            {canWrapUp && (
+              <button type="button" className={BUTTON} onClick={() => setConfirmWrapUp(true)} disabled={busy !== undefined || !machine.connected}>
+                <Flag className="size-3" aria-hidden />
+                まとめに入る
+              </button>
+            )}
           </div>
         </div>
       )}
