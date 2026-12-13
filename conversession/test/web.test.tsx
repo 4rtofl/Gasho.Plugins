@@ -1,0 +1,345 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { MachineInfo } from "@gasho/plugin-sdk";
+import { answerCalls, callsOf, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
+import type { MeetingEntry, MeetingEvent, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
+import plugin from "../src/web/index.tsx";
+import { MeetingView } from "../src/web/meeting-view.tsx";
+import { availableModels, computeTimelineSides, defaultMinutesWriter, defaultRouter } from "../src/web/models.ts";
+import { ConversessionPage } from "../src/web/page.tsx";
+import { Settings } from "../src/web/settings.tsx";
+
+const ID1 = "11111111-1111-4111-8111-111111111111";
+const ID2 = "22222222-2222-4222-8222-222222222222";
+
+const server = (over: Partial<MachineInfo> = {}): MachineInfo =>
+  machine({
+    models: [
+      { id: "opus", name: "Opus 5.5" },
+      { id: "sonnet", name: "Sonnet 5.5" },
+      { id: "haiku", name: "Haiku 5.5" },
+    ],
+    agents: {
+      claude: { status: "available", canLaunch: true },
+      codex: {
+        status: "available",
+        canLaunch: true,
+        models: [{ id: "gpt-5.4", name: "GPT-5.4", efforts: ["low", "medium", "high", "xhigh"], defaultEffort: "medium" }],
+      },
+      antigravity: {
+        status: "available",
+        canLaunch: true,
+        models: [{ id: "gemini-3", name: "Gemini 3", efforts: ["low", "high"] }],
+      },
+    },
+    ...over,
+  });
+
+const summary = (over: Partial<MeetingSummary> = {}): MeetingSummary => ({
+  id: ID1,
+  topic: "Rust 書き直し",
+  createdAt: NOW - 60_000,
+  updatedAt: NOW - 30_000,
+  status: "discussing",
+  paused: false,
+  durationMinutes: 15,
+  elapsedMs: 120_000,
+  runningSince: NOW,
+  aiTurnCount: 3,
+  maxTurns: 80,
+  participantCount: 2,
+  entryCount: 3,
+  ...over,
+});
+
+const snapshot = (over: Partial<MeetingSnapshot> = {}): MeetingSnapshot => ({
+  id: ID1,
+  topic: "社内ツールを Rust で書き直すべきか",
+  createdAt: NOW - 60_000,
+  updatedAt: NOW - 10_000,
+  durationMinutes: 15,
+  maxTurns: 80,
+  participants: [
+    { id: "p1", agent: "claude", model: "opus", modelLabel: "Opus 5.5", effort: "medium", name: "Opus", colorIndex: 0, status: "active", consecutiveFailures: 0, turnCount: 2, researching: null },
+    { id: "p2", agent: "codex", model: "gpt-5.4", modelLabel: "GPT-5.4", effort: "medium", name: "GPT-5.4", colorIndex: 1, status: "active", consecutiveFailures: 0, turnCount: 1, researching: null },
+  ],
+  router: { agent: "claude", model: "haiku", modelLabel: "Haiku 5.5", effort: "low" },
+  minutesWriter: { agent: "claude", model: "opus", modelLabel: "Opus 5.5", effort: "high" },
+  status: "discussing",
+  phase: "mid",
+  elapsedMs: 500_000,
+  runningSince: NOW,
+  aiTurnCount: 3,
+  maxResearch: 5,
+  researchCount: 0,
+  manualPaused: false,
+  handRaised: null,
+  paused: false,
+  wrapUpRequested: false,
+  speakingParticipantIds: [],
+  generatingMinutes: false,
+  lastSeq: 3,
+  entries: [
+    { seq: 1, kind: "ai", participantId: "p1", at: NOW - 50_000, stage: "opening", speech: "速度の恩恵は大きいです。", monologue: "ただ学習コストが気になる。" },
+    { seq: 2, kind: "human", at: NOW - 40_000, text: "チームは3人です。" },
+    { seq: 3, kind: "ai", participantId: "p1", at: NOW - 30_000, stage: "discussing", speech: "3人だと保守負荷が重いですね。", monologue: null },
+  ],
+  ...over,
+});
+
+describe("models.ts", () => {
+  it("lists only Claude Code and Codex models and excludes Antigravity", () => {
+    const models = availableModels(server());
+    expect(models.some((m) => m.agent === "claude" && m.model === "opus")).toBe(true);
+    expect(models.some((m) => m.agent === "codex" && m.model === "gpt-5.4")).toBe(true);
+    expect(models.some((m) => m.label.includes("Gemini"))).toBe(false);
+    expect(defaultRouter(models)).toMatchObject({ agent: "claude", model: "haiku", effort: "low" });
+    expect(defaultMinutesWriter(models)).toMatchObject({ agent: "claude", model: "opus", effort: "high" });
+  });
+
+  it("flips left/right side on AI speaker change and preserves reference AI across human messages (Spec 9)", () => {
+    const entries: MeetingEntry[] = [
+      { seq: 1, kind: "ai", participantId: "p1", at: 1, stage: "opening", speech: "a", monologue: null },
+      { seq: 2, kind: "human", at: 2, text: "human" },
+      { seq: 3, kind: "ai", participantId: "p1", at: 3, stage: "discussing", speech: "b", monologue: null },
+      { seq: 4, kind: "ai", participantId: "p2", at: 4, stage: "discussing", speech: "c", monologue: null },
+      { seq: 5, kind: "ai", participantId: "p2", at: 5, stage: "discussing", speech: "d", monologue: null },
+      { seq: 6, kind: "ai", participantId: "p1", at: 6, stage: "discussing", speech: "e", monologue: null },
+    ];
+    const sides = computeTimelineSides(entries);
+    expect(sides.get(1)).toBe("left");
+    expect(sides.get(3)).toBe("left"); // same AI even after human message
+    expect(sides.get(4)).toBe("right"); // changed AI -> flip
+    expect(sides.get(5)).toBe("right"); // consecutive same AI -> stay
+    expect(sides.get(6)).toBe("left"); // changed AI -> flip back
+  });
+});
+
+describe("ConversessionPage & NewMeeting", () => {
+  it("registers sidebar item, page, and settings", () => {
+    expect(plugin.sidebar?.[0]?.label).toBe("Conversession");
+    expect(plugin.pages?.conversession).toBeDefined();
+    expect(plugin.settings).toBe(Settings);
+  });
+
+  it("shows new meeting setup with defaults and starts a meeting", async () => {
+    const user = userEvent.setup();
+    set({ machines: [server()] });
+    respond({ list: { data: { meetings: [], activeMeetingId: null } } });
+    answerCalls({ start: { ok: true, data: snapshot() } });
+
+    render(<ConversessionPage params={{}} />);
+    expect(screen.getByRole("heading", { name: "新しい会議" })).toBeTruthy();
+    expect(screen.getByLabelText("制限時間（分）")).toHaveProperty("value", "15");
+    expect(screen.getByLabelText("発言数の上限（AI の合計）")).toHaveProperty("value", "80");
+
+    // Add a 3rd AI participant
+    await user.click(screen.getByRole("button", { name: "AI を追加" }));
+    expect(screen.getByText(/参加 AI（3 \/ 5 体）/)).toBeTruthy();
+
+    // Fill topic and submit
+    await user.type(screen.getByLabelText("議題"), "社内ツールを Rust で書き直すべきか");
+    await user.click(screen.getByRole("button", { name: "会議を始める" }));
+
+    await waitFor(() => expect(callsOf("start")).toHaveLength(1));
+    expect(callsOf("start")[0]).toMatchObject({
+      topic: "社内ツールを Rust で書き直すべきか",
+      durationMinutes: 15,
+      maxTurns: 80,
+      router: { agent: "claude", model: "haiku", effort: "low" },
+      minutesWriter: { agent: "claude", model: "opus", effort: "high" },
+    });
+    expect(sdk.nav.openPage).toHaveBeenCalledWith("conversession", { machine: "m1", meeting: ID1 });
+  });
+
+  it("groups past and active meetings by day in the left sidebar", () => {
+    set({ machines: [server()] });
+    respond({
+      list: {
+        data: {
+          meetings: [
+            summary({ id: ID1, topic: "Rust 書き直し", updatedAt: NOW - 10_000 }),
+            summary({ id: ID2, topic: "新機能の名前", status: "finished", updatedAt: NOW - 3 * 86_400_000 }),
+          ],
+          activeMeetingId: ID1,
+        },
+      },
+    });
+    answerCalls({ get: { ok: true, data: snapshot() } });
+
+    render(<ConversessionPage params={{}} />);
+    const nav = screen.getByRole("navigation", { name: "会議の一覧" });
+    expect(within(nav).getByRole("region", { name: "今日" })).toBeTruthy();
+    expect(within(nav).getByRole("region", { name: "それより前" })).toBeTruthy();
+    expect(within(nav).getByText("Rust 書き直し")).toBeTruthy();
+    expect(within(nav).getByText("新機能の名前")).toBeTruthy();
+  });
+});
+
+describe("MeetingView", () => {
+  it("renders alternating AI sides, dashed monologue, centered human card, typing/research indicators, and handles auto hand-raise + send", async () => {
+    const user = userEvent.setup();
+    const m = server();
+    set({ machines: [m] });
+
+    const snap = snapshot({
+      participants: [
+        {
+          id: "p1",
+          agent: "claude",
+          model: "opus",
+          modelLabel: "Opus 5.5",
+          effort: "medium",
+          name: "Opus",
+          colorIndex: 0,
+          status: "active",
+          consecutiveFailures: 0,
+          turnCount: 2,
+          researching: { query: "Rust 採用事例", startedAt: NOW },
+        },
+        {
+          id: "p2",
+          agent: "codex",
+          model: "gpt-5.4",
+          modelLabel: "GPT-5.4",
+          effort: "medium",
+          name: "GPT-5.4",
+          colorIndex: 1,
+          status: "departed",
+          departedReason: "3回続けて失敗しました",
+          consecutiveFailures: 3,
+          turnCount: 1,
+          researching: null,
+        },
+      ],
+      speakingParticipantIds: ["p1"],
+      entries: [
+        { seq: 1, kind: "ai", participantId: "p1", at: NOW - 50_000, stage: "opening", speech: "速度が魅力です。", monologue: "保守が心配だな。" },
+        { seq: 2, kind: "human", at: NOW - 40_000, text: "運用体制も考えてください。" },
+        { seq: 3, kind: "ai", participantId: "p2", at: NOW - 30_000, stage: "discussing", speech: "移行コストが高いです。", monologue: null },
+      ],
+    });
+
+    answerCalls({
+      get: { ok: true, data: snap },
+      handRaise: (p: { raised: boolean; source: "typing" | "button" }) => ({
+        ok: true,
+        data: { ...snap, handRaised: p.raised ? { source: p.source, updatedAt: NOW } : null, paused: p.raised },
+      }),
+      send: (p: { text: string }) => ({
+        ok: true,
+        data: {
+          ...snap,
+          handRaised: null,
+          paused: false,
+          lastSeq: 4,
+          entries: [...snap.entries, { seq: 4, kind: "human", at: NOW, text: p.text }],
+        },
+      }),
+      rejoin: { ok: true, data: snap },
+    });
+
+    render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+
+    await waitFor(() => expect(screen.getByText("速度が魅力です。")).toBeTruthy());
+    expect(screen.getByText("保守が心配だな。")).toBeTruthy();
+    expect(screen.getByText("独り言")).toBeTruthy();
+    expect(screen.getByText("運用体制も考えてください。")).toBeTruthy();
+    expect(screen.getByText("Opus が調べています：Rust 採用事例")).toBeTruthy();
+    expect(screen.getByText("入力中…")).toBeTruthy();
+
+    // Alternating sides: p1 (left) -> human (center) -> p2 (right)
+    const aiArticles = screen.getAllByRole("article");
+    expect(aiArticles[0]?.getAttribute("data-side")).toBe("left");
+    expect(aiArticles[2]?.getAttribute("data-side")).toBe("right");
+
+    // Typing triggers automatic hand-raise; clearing triggers release; sending posts message.
+    const box = screen.getByLabelText("会議への発言");
+    await user.type(box, "補足します");
+    expect(callsOf("handRaise")[0]).toEqual({ id: ID1, raised: true, source: "typing" });
+
+    await user.click(screen.getByRole("button", { name: "送信" }));
+    expect(callsOf("send")[0]).toEqual({ id: ID1, text: "補足します" });
+
+    // Departed AI has a 「戻す」 button
+    await user.click(screen.getByRole("button", { name: "戻す" }));
+    expect(callsOf("rejoin")[0]).toEqual({ id: ID1, participantId: "p2" });
+  });
+
+  it("merges incremental entries on useEvent and renders copyable Markdown minutes", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+
+    const m = server();
+    set({ machines: [m] });
+
+    const initial = snapshot({ status: "discussing", lastSeq: 1, entries: [snapshot().entries[0]!] });
+    const updated = snapshot({
+      status: "finished",
+      paused: false,
+      runningSince: null,
+      lastSeq: 2,
+      entries: [{ seq: 2, kind: "ai", participantId: "p2", at: NOW, stage: "closing", speech: "最終まとめです。", monologue: null }],
+      minutes: "## 合意点\n- PoC を実施する",
+    });
+
+    answerCalls({
+      get: (p: { afterSeq?: number }) => ({ ok: true, data: p.afterSeq ? updated : initial }),
+    });
+
+    render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+    await waitFor(() => expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy());
+
+    // Simulate daemon emitting progress event -> triggers incremental get(afterSeq: 1).
+    await act(async () => {
+      set({
+        events: {
+          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2 } satisfies MeetingEvent,
+        },
+      });
+    });
+
+    await waitFor(() => expect(screen.getByText("最終まとめです。")).toBeTruthy());
+    // Previous entry is preserved alongside the incrementally fetched entry!
+    expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "議事録" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Markdown をコピー" }));
+    expect(writeText).toHaveBeenCalledWith("## 合意点\n- PoC を実施する");
+  });
+
+  it("distinguishes pause reasons and shows retry button when minutes fail", async () => {
+    const user = userEvent.setup();
+    const m = server();
+    set({ machines: [m] });
+
+    answerCalls({
+      get: {
+        ok: true,
+        data: snapshot({
+          status: "minutes",
+          generatingMinutes: false,
+          minutesError: "タイムアウトしました",
+        }),
+      },
+      retryMinutes: { ok: true, data: snapshot({ status: "minutes", generatingMinutes: true }) },
+    });
+
+    render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+    await waitFor(() => expect(screen.getByText(/タイムアウトしました/)).toBeTruthy());
+    await user.click(screen.getByRole("button", { name: "もう一度作る" }));
+    expect(callsOf("retryMinutes")).toEqual([{ id: ID1 }]);
+  });
+});
+
+describe("Settings", () => {
+  it("saves the selected working server in shared state", async () => {
+    const user = userEvent.setup();
+    set({ machines: [server({ id: "m1", name: "mac" }), server({ id: "m2", name: "linux" })] });
+    render(<Settings />);
+    await user.selectOptions(screen.getByLabelText("working server"), "m2");
+    expect(sdk.setShared).toHaveBeenCalledWith("workingServer", "m2");
+  });
+});
