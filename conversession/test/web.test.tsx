@@ -6,7 +6,7 @@ import { answerCalls, callsOf, machine, NOW, respond, sdk, set } from "../../tes
 import type { MeetingEntry, MeetingEvent, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
 import plugin from "../src/web/index.tsx";
 import { MeetingView } from "../src/web/meeting-view.tsx";
-import { availableModels, computeTimelineSides, defaultMinutesWriter, defaultRouter } from "../src/web/models.ts";
+import { availableMinutesModels, availableModels, computeTimelineSides, defaultMinutesWriter, defaultRouter } from "../src/web/models.ts";
 import { ConversessionPage } from "../src/web/page.tsx";
 import { Settings } from "../src/web/settings.tsx";
 
@@ -112,6 +112,35 @@ describe("models.ts", () => {
     expect(fallback.find((m) => m.model === "gpt-6.3-astra")?.efforts).toEqual(["low", "medium", "ultra"]);
   });
 
+  it("exposes Antigravity models only in availableMinutesModels and keeps defaultMinutesWriter on Claude/Codex", () => {
+    const minutesModels = availableMinutesModels(server());
+    expect(minutesModels.some((m) => m.agent === "antigravity" && m.model === "gemini-3")).toBe(true);
+    // Default minutes writer stays Claude/Codex even when Antigravity is present.
+    expect(defaultMinutesWriter(minutesModels)).toMatchObject({ agent: "claude", model: "opus", effort: "high" });
+
+    // Even when only Antigravity is passed, defaultMinutesWriter never picks Antigravity.
+    const agyOnly = minutesModels.filter((m) => m.agent === "antigravity");
+    expect(defaultMinutesWriter(agyOnly)).toBeUndefined();
+
+    // Daemon fallback when machine.agents.antigravity.models is absent (including effort-less model).
+    const unpolledAgy = server({
+      agents: {
+        claude: { status: "available", canLaunch: true },
+        codex: { status: "available", canLaunch: true },
+        antigravity: { status: "available", canLaunch: true },
+      },
+    });
+    const withDaemonAgy = availableMinutesModels(unpolledAgy, undefined, [
+      { id: "gemini-4-neon", name: "Gemini 4 Neon", efforts: ["low", "medium", "high", "xhigh"], defaultEffort: "high" },
+      { id: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)", efforts: [] },
+    ]);
+    expect(withDaemonAgy.filter((m) => m.agent === "antigravity").map((m) => m.model)).toEqual([
+      "gemini-4-neon",
+      "gemini-pro-orchestrator",
+    ]);
+    expect(withDaemonAgy.find((m) => m.model === "gemini-pro-orchestrator")?.efforts).toEqual([]);
+  });
+
   it("flips left/right side on AI speaker change and preserves reference AI across human messages (Spec 9)", () => {
     const entries: MeetingEntry[] = [
       { seq: 1, kind: "ai", participantId: "p1", at: 1, stage: "opening", speech: "a", monologue: null },
@@ -204,6 +233,72 @@ describe("ConversessionPage & NewMeeting", () => {
     expect(callsOf("start")[0]).toMatchObject({
       participants: expect.arrayContaining([expect.objectContaining({ agent: "codex", model: "gpt-6.2-sol", modelLabel: "GPT-6.2-Sol" })]),
     });
+  });
+
+  it("offers Antigravity only in the minutes writer picker, keeps Claude/Codex default, and shows Google terms & log notice when selected", async () => {
+    const user = userEvent.setup();
+    set({ machines: [server()] });
+    respond({ list: { data: { meetings: [], activeMeetingId: null } } });
+    answerCalls({ start: { ok: true, data: snapshot() } });
+
+    render(<ConversessionPage params={{}} />);
+
+    // Participant and router pickers must NOT include Antigravity.
+    const p1Model = screen.getByLabelText(/参加 AI 1.*のモデル/);
+    const routerModel = screen.getByLabelText("ルーターのモデル");
+    const minutesModel = screen.getByLabelText("議事録担当のモデル");
+    expect(within(p1Model).queryByRole("option", { name: "Gemini 3" })).toBeNull();
+    expect(within(routerModel).queryByRole("option", { name: "Gemini 3" })).toBeNull();
+    expect(within(minutesModel).getByRole("option", { name: "Gemini 3" })).toBeTruthy();
+
+    // Default minutes writer is Claude Opus; notice is hidden until Antigravity is selected.
+    expect(minutesModel).toHaveProperty("value", "claude:opus");
+    expect(screen.queryByText(/Google の規約上の扱いははっきりしていません/)).toBeNull();
+
+    // Selecting Antigravity shows both the terms ambiguity and Google log transmission notice.
+    await user.selectOptions(minutesModel, "antigravity:gemini-3");
+    const notice = screen.getByRole("note");
+    expect(notice.textContent).toContain("Google の規約上の扱いははっきりしていません");
+    expect(notice.textContent).toContain("会議のログが Google に送られます");
+
+    await user.type(screen.getByLabelText("議題"), "議事録だけ Antigravity テスト");
+    await user.click(screen.getByRole("button", { name: "会議を始める" }));
+
+    await waitFor(() => expect(callsOf("start")).toHaveLength(1));
+    expect(callsOf("start")[0]).toMatchObject({
+      minutesWriter: { agent: "antigravity", model: "gemini-3", modelLabel: "Gemini 3", effort: "high" },
+    });
+  });
+
+  it("loads Antigravity models from daemon models method when machine.agents.antigravity.models is absent", async () => {
+    const unpolledAgy = server({
+      agents: {
+        claude: { status: "available", canLaunch: true },
+        codex: {
+          status: "available",
+          canLaunch: true,
+          models: [{ id: "gpt-5.4", name: "GPT-5.4", efforts: ["low", "medium", "high"], defaultEffort: "medium" }],
+        },
+        antigravity: { status: "available", canLaunch: true },
+      },
+    });
+    set({ machines: [unpolledAgy] });
+    respond({
+      list: { data: { meetings: [], activeMeetingId: null } },
+      models: {
+        data: {
+          codex: [],
+          antigravity: [{ id: "gemini-4-neon", name: "Gemini 4 Neon", efforts: ["low", "medium", "high", "xhigh"], defaultEffort: "high" }],
+        },
+      },
+    });
+
+    render(<ConversessionPage params={{}} />);
+    const minutesModel = await screen.findByLabelText("議事録担当のモデル");
+    expect(within(minutesModel).getByRole("option", { name: "Gemini 4 Neon" })).toBeTruthy();
+    // Still absent from participant picker.
+    const p1Model = screen.getByLabelText(/参加 AI 1.*のモデル/);
+    expect(within(p1Model).queryByRole("option", { name: "Gemini 4 Neon" })).toBeNull();
   });
 
   it("groups past and active meetings by day in the left sidebar", () => {

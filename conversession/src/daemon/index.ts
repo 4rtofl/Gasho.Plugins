@@ -2,6 +2,7 @@
 // runs the AI discussion loop on the working server, and emits progress events via ctx.emit.
 import { defineDaemonPlugin, type DaemonContext } from "@gasho/plugin-sdk/daemon";
 import type { DaemonModelsResponse } from "../types.ts";
+import { readAgyModels } from "./agy.ts";
 import { readCodexModels } from "./codex-models.ts";
 import { MeetingEngine } from "./engine.ts";
 
@@ -36,9 +37,17 @@ export default defineDaemonPlugin({
   },
   methods: {
     list: (_params, ctx) => engineFor(ctx).list(ctx),
-    models: async (_params, ctx): Promise<DaemonModelsResponse> => ({
-      codex: await readCodexModels({ cwd: engineFor(ctx).store.workDir }),
-    }),
+    models: async (params, ctx): Promise<DaemonModelsResponse> => {
+      const workDir = engineFor(ctx).store.workDir;
+      const req = typeof params === "object" && params !== null ? (params as { wantCodex?: unknown; wantAntigravity?: unknown }) : {};
+      const wantCodex = req.wantCodex !== false;
+      const wantAntigravity = req.wantAntigravity === true;
+      const [codex, antigravity] = await Promise.all([
+        wantCodex ? readCodexModels({ cwd: workDir }) : Promise.resolve([]),
+        wantAntigravity ? readAgyModels({ cwd: workDir }) : Promise.resolve(undefined),
+      ]);
+      return antigravity !== undefined ? { codex, antigravity } : { codex };
+    },
     get: (params, ctx) => engineFor(ctx).get(params, ctx),
     start: (params, ctx) => engineFor(ctx).startMeeting(params, ctx),
     send: (params, ctx) => engineFor(ctx).sendMessage(params, ctx),

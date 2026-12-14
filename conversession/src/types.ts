@@ -3,6 +3,10 @@
 export const MEETING_AGENTS = ["claude", "codex"] as const;
 export type MeetingAgent = (typeof MEETING_AGENTS)[number];
 
+/** Agents allowed for the minutes writer only (participants and router stay Claude/Codex). */
+export const MINUTES_AGENTS = ["claude", "codex", "antigravity"] as const;
+export type MinutesAgent = (typeof MINUTES_AGENTS)[number];
+
 export const MIN_PARTICIPANTS = 2;
 export const MAX_PARTICIPANTS = 5;
 
@@ -41,6 +45,14 @@ export interface ModelConfig {
   /** Human-readable label shown in the UI and used to build display names. */
   modelLabel: string;
   /** Effort level ("low", "medium", "high", "xhigh", "max", …); empty string omits the flag. */
+  effort: string;
+}
+
+/** Model configuration for the minutes writer (allows Antigravity in addition to Claude/Codex). */
+export interface MinutesModelConfig {
+  agent: MinutesAgent;
+  model: string;
+  modelLabel: string;
   effort: string;
 }
 
@@ -120,7 +132,7 @@ export interface Meeting {
   maxTurns: number;
   participants: Participant[];
   router: ModelConfig;
-  minutesWriter: ModelConfig;
+  minutesWriter: MinutesModelConfig;
   status: MeetingStatus;
   /** Accumulated active discussion time (ms), excluding paused intervals. */
   elapsedMs: number;
@@ -197,6 +209,7 @@ export interface CodexModelInfo {
 /** Response of the `models` read method on the daemon part. */
 export interface DaemonModelsResponse {
   codex: CodexModelInfo[];
+  antigravity?: CodexModelInfo[];
 }
 
 /** Snapshot returned by `get`; `entries` contains only entries with seq > afterSeq. */
@@ -210,7 +223,7 @@ export interface MeetingSnapshot {
   maxTurns: number;
   participants: Participant[];
   router: ModelConfig;
-  minutesWriter: ModelConfig;
+  minutesWriter: MinutesModelConfig;
   status: MeetingStatus;
   phase: DiscussionPhase;
   elapsedMs: number;
@@ -239,7 +252,7 @@ export interface StartMeetingParams {
   maxTurns?: number;
   participants: ModelConfig[];
   router: ModelConfig;
-  minutesWriter: ModelConfig;
+  minutesWriter: MinutesModelConfig;
 }
 
 /** Event emitted on topic "meeting" via ctx.emit (at most once per second). */

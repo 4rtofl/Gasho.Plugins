@@ -17,10 +17,12 @@ import {
   MIN_PARTICIPANTS,
   type DaemonModelsResponse,
   type MeetingSnapshot,
+  type MinutesModelConfig,
   type ModelConfig,
   type StartMeetingParams,
 } from "../types.ts";
 import {
+  availableMinutesModels,
   availableModels,
   defaultMinutesWriter,
   defaultParticipants,
@@ -28,35 +30,50 @@ import {
   meetingMachine,
   modelKey,
   styleOfParticipant,
+  toMinutesModelConfig,
   toModelConfig,
   WORKING_SERVER,
-  type AvailableModel,
+  type AvailableMinutesModel,
 } from "./models.ts";
 import type { Sources } from "./page.tsx";
 import { BUTTON, ICON_BUTTON, INPUT, PRIMARY, SELECT, TEXTAREA } from "./ui.ts";
 
 export const SETTINGS_HREF = "#/settings/p/conversession";
 
-interface ModelPickerProps {
+interface ModelPickerProps<T extends MinutesModelConfig, M extends AvailableMinutesModel> {
   id: string;
   label: string;
-  value: ModelConfig;
-  models: readonly AvailableModel[];
+  value: T;
+  models: readonly M[];
   disabled?: boolean;
-  onChange: (next: ModelConfig) => void;
+  onChange: (next: T) => void;
 }
 
-function ModelEffortPicker({ id, label, value, models, disabled, onChange }: ModelPickerProps) {
+function ModelEffortPicker<T extends MinutesModelConfig, M extends AvailableMinutesModel>({
+  id,
+  label,
+  value,
+  models,
+  disabled,
+  onChange,
+}: ModelPickerProps<T, M>) {
   const claude = models.filter((m) => m.agent === "claude");
   const codex = models.filter((m) => m.agent === "codex");
+  const antigravity = models.filter((m) => m.agent === "antigravity");
   const currentKey = modelKey(value.agent, value.model);
   const selected = models.find((m) => m.key === currentKey) ?? models[0];
-  const efforts = selected?.efforts ?? ["low", "medium", "high"];
+  const efforts = selected ? selected.efforts : ["low", "medium", "high"];
 
   const pickModel = (key: string) => {
     const found = models.find((m) => m.key === key);
     if (!found) return;
-    onChange(toModelConfig(found, found.efforts.includes(value.effort) ? value.effort : found.defaultEffort));
+    const effort = found.efforts.includes(value.effort) ? value.effort : found.defaultEffort;
+    onChange({
+      agent: found.agent,
+      model: found.model,
+      modelLabel: found.label,
+      effort,
+    } as T);
   };
 
   return (
@@ -87,6 +104,15 @@ function ModelEffortPicker({ id, label, value, models, disabled, onChange }: Mod
             ))}
           </optgroup>
         )}
+        {antigravity.length > 0 && (
+          <optgroup label="Antigravity">
+            {antigravity.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
       <select
         id={`${id}-effort`}
@@ -96,11 +122,15 @@ function ModelEffortPicker({ id, label, value, models, disabled, onChange }: Mod
         disabled={disabled || efforts.length === 0}
         onChange={(e) => onChange({ ...value, effort: e.target.value })}
       >
-        {efforts.map((ef) => (
-          <option key={ef} value={ef}>
-            {ef}
-          </option>
-        ))}
+        {efforts.length === 0 ? (
+          <option value="">—</option>
+        ) : (
+          efforts.map((ef) => (
+            <option key={ef} value={ef}>
+              {ef}
+            </option>
+          ))
+        )}
       </select>
     </div>
   );
@@ -118,34 +148,48 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
   const activeMeetingId = source?.list?.activeMeetingId ?? null;
   const daemonReady = source?.ready === true;
 
-  // gasho-daemon reads Codex's model/list only once a Codex session connects, so ask our daemon's
-  // `models` method whenever MachineInfo.agents.codex.models is absent on a ready working server.
-  const needsDaemonModels =
+  // gasho-daemon populates Codex and Antigravity model lists only after a session connects, so ask
+  // our daemon's `models` method whenever either list is absent on a ready working server.
+  const needsCodexModels =
     machine !== undefined &&
-    machine.connected &&
-    daemonReady &&
     !(machine.agents?.codex?.models && machine.agents.codex.models.length > 0) &&
     machine.agents?.codex?.status !== "loginRequired";
+  const needsAgyModels =
+    machine !== undefined &&
+    machine.agents?.antigravity?.status === "available" &&
+    !(machine.agents.antigravity.models && machine.agents.antigravity.models.length > 0);
+  const needsDaemonModels = machine !== undefined && machine.connected && daemonReady && (needsCodexModels || needsAgyModels);
   const modelsReq = useRequest<DaemonModelsResponse>(
-    needsDaemonModels ? { machine: machine.id, method: "models" } : undefined,
+    needsDaemonModels
+      ? {
+          machine: machine.id,
+          method: "models",
+          params: { wantCodex: needsCodexModels, wantAntigravity: needsAgyModels },
+        }
+      : undefined,
     { staleSeconds: 60 },
   );
 
   const models = useMemo(() => availableModels(machine, modelsReq.data?.codex), [machine, modelsReq.data?.codex]);
+  const minutesModels = useMemo(
+    () => availableMinutesModels(machine, modelsReq.data?.codex, modelsReq.data?.antigravity),
+    [machine, modelsReq.data?.codex, modelsReq.data?.antigravity],
+  );
   const modelSignature = useMemo(() => models.map((m) => m.key).join(","), [models]);
+  const minutesModelSignature = useMemo(() => minutesModels.map((m) => m.key).join(","), [minutesModels]);
 
   const [topic, setTopic] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(String(DEFAULT_DURATION_MINUTES));
   const [maxTurns, setMaxTurns] = useState(String(DEFAULT_MAX_TURNS));
   const [participants, setParticipants] = useState<ModelConfig[]>(() => defaultParticipants(models));
   const [router, setRouter] = useState<ModelConfig | undefined>(() => defaultRouter(models));
-  const [minutesWriter, setMinutesWriter] = useState<ModelConfig | undefined>(() => defaultMinutesWriter(models));
+  const [minutesWriter, setMinutesWriter] = useState<MinutesModelConfig | undefined>(() => defaultMinutesWriter(models));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  // Sync defaults and upgrade placeholder Codex selection once the available model list updates.
+  // Sync defaults and upgrade placeholder Codex / Antigravity selections once available models load.
   useEffect(() => {
-    const resolveConfig = (cfg: ModelConfig): ModelConfig | undefined => {
+    const resolveMeetingConfig = (cfg: ModelConfig): ModelConfig | undefined => {
       if (models.some((m) => m.key === modelKey(cfg.agent, cfg.model))) return cfg;
       if (cfg.agent === "codex" && cfg.model === "") {
         const firstCodex = models.find((m) => m.agent === "codex" && m.model !== "");
@@ -155,13 +199,23 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
       }
       return undefined;
     };
+    const resolveMinutesConfig = (cfg: MinutesModelConfig): MinutesModelConfig | undefined => {
+      if (minutesModels.some((m) => m.key === modelKey(cfg.agent, cfg.model))) return cfg;
+      if ((cfg.agent === "codex" || cfg.agent === "antigravity") && cfg.model === "") {
+        const firstForAgent = minutesModels.find((m) => m.agent === cfg.agent && m.model !== "");
+        if (firstForAgent) {
+          return toMinutesModelConfig(firstForAgent, firstForAgent.efforts.includes(cfg.effort) ? cfg.effort : undefined);
+        }
+      }
+      return undefined;
+    };
     setParticipants((cur) => {
-      const resolved = cur.map(resolveConfig).filter((c): c is ModelConfig => c !== undefined);
+      const resolved = cur.map(resolveMeetingConfig).filter((c): c is ModelConfig => c !== undefined);
       return resolved.length >= MIN_PARTICIPANTS ? resolved : defaultParticipants(models);
     });
-    setRouter((cur) => (cur ? (resolveConfig(cur) ?? defaultRouter(models)) : defaultRouter(models)));
-    setMinutesWriter((cur) => (cur ? (resolveConfig(cur) ?? defaultMinutesWriter(models)) : defaultMinutesWriter(models)));
-  }, [modelSignature]);
+    setRouter((cur) => (cur ? (resolveMeetingConfig(cur) ?? defaultRouter(models)) : defaultRouter(models)));
+    setMinutesWriter((cur) => (cur ? (resolveMinutesConfig(cur) ?? defaultMinutesWriter(models)) : defaultMinutesWriter(models)));
+  }, [modelSignature, minutesModelSignature]);
 
   const topicId = useId();
   const durationId = useId();
@@ -421,11 +475,28 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
               </div>
             )}
             {minutesWriter && (
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                <label htmlFor={`${minutesId}-model`} className="w-24 shrink-0 text-xs font-medium">
-                  議事録担当
-                </label>
-                <ModelEffortPicker id={minutesId} label="議事録担当" value={minutesWriter} models={models} disabled={busy} onChange={setMinutesWriter} />
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <label htmlFor={`${minutesId}-model`} className="w-24 shrink-0 text-xs font-medium">
+                    議事録担当
+                  </label>
+                  <ModelEffortPicker
+                    id={minutesId}
+                    label="議事録担当"
+                    value={minutesWriter}
+                    models={minutesModels}
+                    disabled={busy}
+                    onChange={setMinutesWriter}
+                  />
+                </div>
+                {minutesWriter.agent === "antigravity" && (
+                  <p
+                    role="note"
+                    className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-foreground sm:ml-[6.75rem]"
+                  >
+                    Antigravity を議事録担当に選んだ場合、Google の規約上の扱いははっきりしていません。また、議事録作成のために会議のログが Google に送られます。呼び出しは 1 会議につき 1 回だけで、失敗しても自動では再試行・他モデルへの切り替えを行いません。
+                  </p>
+                )}
               </div>
             )}
           </div>

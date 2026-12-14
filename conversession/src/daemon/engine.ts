@@ -21,6 +21,7 @@ import {
   MIN_DURATION_MINUTES,
   MIN_MAX_TURNS,
   MIN_PARTICIPANTS,
+  MINUTES_AGENTS,
   MINUTES_TIMEOUT_MS,
   phaseOf,
   remainingMs,
@@ -33,10 +34,13 @@ import {
   type MeetingEvent,
   type MeetingListResponse,
   type MeetingSnapshot,
+  type MinutesAgent,
+  type MinutesModelConfig,
   type ModelConfig,
   type Participant,
   type PendingResearch,
 } from "../types.ts";
+import { runAgyMinutes } from "./agy.ts";
 import {
   parseOpeningRewriteJson,
   parseResearchJson,
@@ -67,6 +71,7 @@ export interface EngineOptions {
   emitThrottleMs?: number;
   claudeBin?: string;
   codexBin?: string;
+  agyBin?: string;
 }
 
 type RuntimeCtx = Pick<DaemonContext, "dataDir" | "exec" | "emit" | "log">;
@@ -83,6 +88,19 @@ function validateModelConfig(raw: unknown, label: string): ModelConfig {
   const modelLabel = typeof raw.modelLabel === "string" && raw.modelLabel.trim() ? raw.modelLabel.trim().slice(0, 60) : model || (agent === "claude" ? "Claude" : "Codex");
   const effort = typeof raw.effort === "string" ? raw.effort.trim().slice(0, 32) : "";
   return { agent: agent as MeetingAgent, model, modelLabel, effort };
+}
+
+function validateMinutesModelConfig(raw: unknown, label: string): MinutesModelConfig {
+  if (!isObject(raw)) throw new PluginError(`${label}のモデル設定が正しくありません。`);
+  const agent = raw.agent;
+  if (!MINUTES_AGENTS.includes(agent as MinutesAgent)) {
+    throw new PluginError(`${label}には Claude Code、Codex、または Antigravity のみ指定できます。`);
+  }
+  const model = typeof raw.model === "string" ? raw.model.trim() : "";
+  const fallbackName = agent === "claude" ? "Claude" : agent === "codex" ? "Codex" : "Antigravity";
+  const modelLabel = typeof raw.modelLabel === "string" && raw.modelLabel.trim() ? raw.modelLabel.trim().slice(0, 60) : model || fallbackName;
+  const effort = typeof raw.effort === "string" ? raw.effort.trim().slice(0, 32) : "";
+  return { agent: agent as MinutesAgent, model, modelLabel, effort };
 }
 
 function validateInt(v: unknown, fallback: number, min: number, max: number, label: string): number {
@@ -162,6 +180,7 @@ export class MeetingEngine {
   private readonly emitThrottleMs: number;
   private readonly claudeBin?: string;
   private readonly codexBin?: string;
+  private readonly agyBin?: string;
 
   private ctx?: RuntimeCtx;
   private initialized?: Promise<void>;
@@ -190,6 +209,7 @@ export class MeetingEngine {
     this.emitThrottleMs = opts.emitThrottleMs ?? 1_000;
     this.claudeBin = opts.claudeBin;
     this.codexBin = opts.codexBin;
+    this.agyBin = opts.agyBin;
   }
 
   /** Initialize from disk and put any previously in-progress meeting into paused state (Spec 8). */
@@ -430,7 +450,7 @@ export class MeetingEngine {
     }
     const participantConfigs = params.participants.map((p, i) => validateModelConfig(p, `参加 AI ${i + 1}`));
     const router = validateModelConfig(params.router, "ルーター");
-    const minutesWriter = validateModelConfig(params.minutesWriter, "議事録担当");
+    const minutesWriter = validateMinutesModelConfig(params.minutesWriter, "議事録担当");
     const names = assignDisplayNames(participantConfigs);
 
     const t = this.now();
@@ -1225,15 +1245,31 @@ export class MeetingEngine {
     await this.store.save(m);
     this.scheduleEmit(m, true);
 
-    const outcome = await runModelCli(this.ctx!, {
-      config: m.minutesWriter,
-      prompt: buildMinutesPrompt(m),
-      cwd: this.store.workDir,
-      timeoutMs: this.minutesTimeoutMs,
-      allowWebSearch: false,
-      claudeBin: this.claudeBin,
-      codexBin: this.codexBin,
-    });
+    const prompt = buildMinutesPrompt(m);
+    const writer = m.minutesWriter;
+    const outcome =
+      writer.agent === "antigravity"
+        ? await runAgyMinutes({
+            config: writer,
+            prompt,
+            agyDir: this.store.agyMinutesDir,
+            timeoutMs: this.minutesTimeoutMs,
+            agyBin: this.agyBin,
+          })
+        : await runModelCli(this.ctx!, {
+            config: {
+              agent: writer.agent,
+              model: writer.model,
+              modelLabel: writer.modelLabel,
+              effort: writer.effort,
+            },
+            prompt,
+            cwd: this.store.workDir,
+            timeoutMs: this.minutesTimeoutMs,
+            allowWebSearch: false,
+            claudeBin: this.claudeBin,
+            codexBin: this.codexBin,
+          });
 
     if (this.isGone(m.id)) return;
     m.generatingMinutes = false;

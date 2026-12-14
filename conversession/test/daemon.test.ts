@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { execError, fakeContext, loadDaemon, type Ran } from "../../test/daemon.ts";
@@ -503,9 +504,116 @@ describe("conversession daemon", () => {
       /Claude Code または Codex/,
     );
     await assert.rejects(
+      daemon.call(
+        "start",
+        {
+          topic: "NG router",
+          participants: [CLAUDE_OPUS, CLAUDE_SONNET],
+          router: { agent: "antigravity", model: "gemini-4-neon", modelLabel: "Gemini 4 Neon", effort: "low" },
+          minutesWriter: MINUTES_WRITER,
+        },
+        ctx,
+      ),
+      /Claude Code または Codex/,
+    );
+    await assert.rejects(
       daemon.call("start", { topic: "only one", participants: [CLAUDE_OPUS], router: ROUTER, minutesWriter: MINUTES_WRITER }, ctx),
       /2〜5 体/,
     );
     await daemon.stop();
+  });
+
+  it("allows Antigravity for minutesWriter only, invokes fake agy once without auto-retry or model fallback, and succeeds on manual retryMinutes", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "conv-daemon-agy-"));
+    const countFile = path.join(tmpDir, "agy-calls.txt");
+    const fakeAgy = path.join(tmpDir, "fake-agy.mjs");
+    fs.writeFileSync(
+      fakeAgy,
+      `#!${process.execPath}
+import fs from "node:fs";
+const prev = fs.existsSync(${JSON.stringify(countFile)}) ? Number(fs.readFileSync(${JSON.stringify(countFile)}, "utf8")) : 0;
+const count = prev + 1;
+fs.writeFileSync(${JSON.stringify(countFile)}, String(count));
+const send = (m) => process.stdout.write(JSON.stringify(m) + "\\n");
+let buf = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (c) => {
+  buf += c;
+  let i;
+  while ((i = buf.indexOf("\\n")) !== -1) {
+    const req = JSON.parse(buf.slice(0, i));
+    buf = buf.slice(i + 1);
+    if (req.method === "initialize") send({ jsonrpc: "2.0", id: req.id, result: { protocolVersion: 1 } });
+    else if (req.method === "session/new") {
+      send({
+        jsonrpc: "2.0",
+        id: req.id,
+        result: {
+          sessionId: "s-agy-" + count,
+          configOptions: [
+            { id: "model", category: "model", currentValue: "gemini-4-neon", options: [{ value: "gemini-4-neon" }] },
+            { id: "thought_level", category: "thought_level", currentValue: "high", options: [{ value: "low" }, { value: "high" }] },
+          ],
+        },
+      });
+    } else if (req.method === "session/prompt") {
+      if (count === 1) {
+        send({ jsonrpc: "2.0", id: req.id, error: { code: -32001, message: "temporary minutes error" } });
+      } else {
+        send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-agy-" + count, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "## 合意点\\n- Antigravity 議事録" } } } });
+        send({ jsonrpc: "2.0", id: req.id, result: { stopReason: "end_turn" } });
+      }
+    }
+  }
+});
+`,
+      { mode: 0o755 },
+    );
+
+    const { ctx, calls } = fakeContext({
+      run: (ran) => {
+        const p = promptArg(ran);
+        if (p.includes("既定の問い（賛否を問う議題向け）")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
+        if (p.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p2", prompt: "続けて" }));
+        if (p.includes("議事録担当")) throw new Error("minutes must not fall back to Claude/Codex");
+        if (p.includes("最初の一巡")) return claudeJson(JSON.stringify({ speech: "賛成です。", monologue: null, research: null }));
+        if (p.includes("ラスト1周")) return claudeJson(JSON.stringify({ speech: "まとめます。", monologue: null, research: null }));
+        return claudeJson(JSON.stringify({ speech: "議論します。", monologue: null, research: null }));
+      },
+    });
+
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 10, agyBin: fakeAgy });
+    try {
+      const started = await engine.startMeeting(
+        {
+          topic: "Agy 議事録のテスト",
+          durationMinutes: 10,
+          maxTurns: 4,
+          participants: [CLAUDE_OPUS, CLAUDE_SONNET],
+          router: ROUTER,
+          minutesWriter: { agent: "antigravity", model: "gemini-4-neon", modelLabel: "Gemini 4 Neon", effort: "high" },
+        },
+        ctx,
+      );
+
+      await waitUntil(async () => {
+        const s = await engine.get({ id: started.id }, ctx);
+        return s.status === "minutes" && !s.generatingMinutes && typeof s.minutesError === "string";
+      });
+
+      // Exactly ONE call to fake agy: no automatic retry and no fallback to Claude/Codex.
+      assert.equal(Number(fs.readFileSync(countFile, "utf8")), 1);
+      assert.equal(calls.filter((c) => promptArg(c).includes("議事録担当")).length, 0);
+
+      // Human triggers manual retry -> 2nd call succeeds.
+      await engine.retryMinutes({ id: started.id }, ctx);
+      await waitUntil(async () => (await engine.get({ id: started.id }, ctx)).status === "finished");
+      const finished = await engine.get({ id: started.id }, ctx);
+      assert.equal(Number(fs.readFileSync(countFile, "utf8")), 2);
+      assert.match(finished.minutes ?? "", /Antigravity 議事録/);
+    } finally {
+      engine.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
