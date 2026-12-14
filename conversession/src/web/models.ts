@@ -1,7 +1,16 @@
-// Pure helpers for the Conversession web UI: working server choice, available Claude/Codex models,
+// Pure helpers for the Conversession web UI: working server choice, available models
+// (Claude/Codex for participants and router; Antigravity additionally allowed for minutes writer only),
 // default role configs, day grouping, participant visual identity, and alternating speaker layout.
 import type { MachineInfo } from "@gasho/plugin-sdk";
-import type { CodexModelInfo, MeetingAgent, MeetingEntry, MeetingSummary, ModelConfig } from "../types.ts";
+import type {
+  CodexModelInfo,
+  MeetingAgent,
+  MeetingEntry,
+  MeetingSummary,
+  MinutesAgent,
+  MinutesModelConfig,
+  ModelConfig,
+} from "../types.ts";
 
 /** Shared-state key for the working server new meetings start on. */
 export const WORKING_SERVER = "workingServer";
@@ -10,6 +19,16 @@ export const WORKING_SERVER = "workingServer";
 export interface AvailableModel {
   key: string;
   agent: MeetingAgent;
+  model: string;
+  label: string;
+  efforts: string[];
+  defaultEffort: string;
+}
+
+/** Available model option for the minutes writer (allows Antigravity in addition to Claude/Codex). */
+export interface AvailableMinutesModel {
+  key: string;
+  agent: MinutesAgent;
   model: string;
   label: string;
   efforts: string[];
@@ -29,7 +48,7 @@ const CLAUDE_EFFORTS_BY_ID: Record<string, { efforts: string[]; defaultEffort: s
   haiku: { efforts: ["low", "medium", "high"], defaultEffort: "low" },
 };
 
-export const modelKey = (agent: MeetingAgent, model: string): string => `${agent}:${model}`;
+export const modelKey = (agent: MinutesAgent, model: string): string => `${agent}:${model}`;
 
 /** Working server new meetings start on: chosen one if still listed, else first connected, else first. */
 export function meetingMachine(machines: MachineInfo[], chosen: string | undefined): MachineInfo | undefined {
@@ -106,7 +125,62 @@ export function availableModels(machine: MachineInfo | undefined, daemonCodexMod
   return options;
 }
 
+/**
+ * Models available for the minutes writer only: includes Claude Code and Codex from `availableModels`,
+ * plus Antigravity models when `machine.agents.antigravity.status === "available"`.
+ */
+export function availableMinutesModels(
+  machine: MachineInfo | undefined,
+  daemonCodexModels?: readonly CodexModelInfo[],
+  daemonAgyModels?: readonly CodexModelInfo[],
+): AvailableMinutesModel[] {
+  const options: AvailableMinutesModel[] = [...availableModels(machine, daemonCodexModels)];
+  if (!machine) return options;
+
+  const agy = machine.agents?.antigravity;
+  if (agy?.status === "available") {
+    const agyList = agy.models && agy.models.length > 0 ? agy.models : daemonAgyModels;
+    if (agyList && agyList.length > 0) {
+      for (const m of agyList) {
+        const efforts = [...m.efforts];
+        const defaultEffort =
+          efforts.length === 0
+            ? ""
+            : m.defaultEffort && efforts.includes(m.defaultEffort)
+              ? m.defaultEffort
+              : efforts.includes("high")
+                ? "high"
+                : efforts[0]!;
+        options.push({
+          key: modelKey("antigravity", m.id),
+          agent: "antigravity",
+          model: m.id,
+          label: m.name,
+          efforts,
+          defaultEffort,
+        });
+      }
+    } else {
+      options.push({
+        key: modelKey("antigravity", ""),
+        agent: "antigravity",
+        model: "",
+        label: "Antigravity",
+        efforts: ["low", "medium", "high", "xhigh"],
+        defaultEffort: "high",
+      });
+    }
+  }
+
+  return options;
+}
+
 export function toModelConfig(m: AvailableModel, effortOverride?: string): ModelConfig {
+  const effort = effortOverride && m.efforts.includes(effortOverride) ? effortOverride : m.defaultEffort;
+  return { agent: m.agent, model: m.model, modelLabel: m.label, effort };
+}
+
+export function toMinutesModelConfig(m: AvailableMinutesModel, effortOverride?: string): MinutesModelConfig {
   const effort = effortOverride && m.efforts.includes(effortOverride) ? effortOverride : m.defaultEffort;
   return { agent: m.agent, model: m.model, modelLabel: m.label, effort };
 }
@@ -133,11 +207,12 @@ export function defaultRouter(models: readonly AvailableModel[]): ModelConfig | 
   return models[0] ? toModelConfig(models[0], "low") : undefined;
 }
 
-/** Default minutes writer: Claude Opus · high (Spec 2), falling back to the first available model. */
-export function defaultMinutesWriter(models: readonly AvailableModel[]): ModelConfig | undefined {
-  const opus = models.find((m) => m.agent === "claude" && m.model === "opus");
-  if (opus) return toModelConfig(opus, "high");
-  return models[0] ? toModelConfig(models[0], "high") : undefined;
+/** Default minutes writer: Claude Opus · high (Spec 2), falling back to Claude or Codex (never Antigravity). */
+export function defaultMinutesWriter(models: readonly AvailableMinutesModel[]): MinutesModelConfig | undefined {
+  const nonAgy = models.filter((m) => m.agent !== "antigravity");
+  const opus = nonAgy.find((m) => m.agent === "claude" && m.model === "opus");
+  if (opus) return toMinutesModelConfig(opus, "high");
+  return nonAgy[0] ? toMinutesModelConfig(nonAgy[0], "high") : undefined;
 }
 
 /** Distinct visual identity (shape symbol + color classes) per participant index (0..4) so color is never the sole cue. */

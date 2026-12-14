@@ -65,6 +65,7 @@ export class MeetingStore {
   readonly dataDir: string;
   readonly meetingsDir: string;
   readonly workDir: string;
+  readonly agyMinutesDir: string;
   private writeQueues = new Map<string, Promise<unknown>>();
   private tmpSeq = 0;
 
@@ -72,6 +73,7 @@ export class MeetingStore {
     this.dataDir = dataDir;
     this.meetingsDir = path.join(dataDir, "meetings");
     this.workDir = path.join(dataDir, "work");
+    this.agyMinutesDir = path.join(dataDir, "agy-minutes");
   }
 
   fileOf(id: string): string {
