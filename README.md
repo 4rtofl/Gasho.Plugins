@@ -98,6 +98,21 @@ Pull request と main への push（と main 以外での起動）では、`gash
 
 GitHub Actions は、GitHub Packages の SDK を、このリポジトリの `GITHUB_TOKEN` で入れる。そのため、SDK のパッケージ（`@4rtofl/gasho-plugin-sdk`）の設定の「Manage Actions access」に、このリポジトリを Read で足しておく。
 
+### 検証ステージに載せる（pack）
+
+`node scripts/release.ts pack <出力のフォルダー>` は、今の作業ツリーのプラグインを、すべてその版で公開したときにリリースが持つものを、フォルダーに書き出す。Gasho.Epic の検証ステージのビルド（`scripts/staging/build.sh`）が、Epic の PR の指すコミットのプラグインをステージに載せるのに使う。ステージの中の代わりの gh は、`gh release download <リリース> --pattern <ファイル>` に、`<出力>/<リリース>/<ファイル>` で答える。
+
+```sh
+npm ci
+npm run build
+node scripts/release.ts pack out
+```
+
+- `out/<ID>-v<版>/<ID>-<版>.tgz`：プラグインごとの、公開と同じ中身のファイル（`dist/` と、あれば `LICENSE`。同じ作り方で作る）
+- `out/catalog/catalog.json`：公開と同じ形のカタログ（`repo`・`updatedAt`・`genres`・`plugins`）。プラグインは、作業ツリーの `gasho-plugin.json` の版で、すべて入れる。公開済みかどうかは見ない。`sha256` と `size` は、書き出した tgz のもの
+
+要るのは、ビルド済みの作業ツリー（`npm ci` と `npm run build` のあと）と tar だけである。gh も、ネットワークも、git のタグも、`GH_TOKEN` も使わない。`gasho-plugin.json` の確認（`checkPlugins`）で問題があるか、`dist/` がビルドされていなければ、何も書き出さずに 0 でない終了コードで終わる。`--root <フォルダー>` で、ほかの作業ツリーを書き出せる。
+
 ## sub PR の自動マージ
 
 [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の親につながった sub-issue を閉じる PR（sub PR）は、`bump:*` に関係なく、必須のチェックが通ると人が見ずにマージされます（[4rtofl/Gasho.Epic#175](https://github.com/4rtofl/Gasho.Epic/issues/175)）。レビューは、この PR ではなく、Gasho.Epic の submodule の更新の PR でまとめてします。

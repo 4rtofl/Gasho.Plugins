@@ -21,6 +21,11 @@
 // release made before this way, from a commit of main that Gasho.Epic does not point at yet) is not released from it,
 // and the catalog keeps that release. On pull requests and pushes to main it runs with --dry-run: it then changes
 // nothing, and only says what it would release. Run it by hand with --dry-run to see what it would do.
+//
+// `node scripts/release.ts pack <out>` writes, from a built tree (npm ci and npm run build), what the releases would hold
+// if every plugin were released at its version now, for Gasho.Epic's staging (its scripts/staging/build.sh), whose
+// stand-in for gh answers `gh release download <release> --pattern <file>` with <out>/<release>/<file> (pack). It uses
+// neither gh, the network nor git.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -291,6 +296,37 @@ function tarArgs(gnu: boolean, out: string, dir: string): string[] {
     : ["-czf", out, "-C", dir, "--uid", "0", "--gid", "0", "--numeric-owner", "--no-mac-metadata", "."];
 }
 
+/** Whether tar is GNU tar, found on the first file made. */
+interface Tar {
+  gnu?: boolean;
+}
+
+/**
+ * Makes the file of a plugin, `out`: the tgz of its dist/, and of its LICENSE when its folder has one. `work` is a
+ * temporary folder to gather the files in. Gives the SHA-256 and size of the file, or the problems that keep it from being
+ * made: dist/ not the build of its gasho-plugin.json, or a file it names not there.
+ */
+function makeFile(root: string, folder: string, m: CheckedManifest, work: string, out: string, tar: Tar): { sha256: string; size: number } | { problems: string[] } {
+  const dist = path.join(root, folder, "dist");
+  let built: unknown;
+  try {
+    built = JSON.parse(fs.readFileSync(path.join(dist, "gasho-plugin.json"), "utf8"));
+  } catch {
+    built = undefined;
+  }
+  if (!isDeepStrictEqual(built, m)) return { problems: [`${folder}/dist is not the build of ${folder}/gasho-plugin.json: run npm run build first`] };
+  const files = path.join(work, "files", m.id);
+  fs.cpSync(dist, files, { recursive: true });
+  // An upstream license (the themes') goes with the files.
+  if (fs.existsSync(path.join(root, folder, "LICENSE"))) fs.copyFileSync(path.join(root, folder, "LICENSE"), path.join(files, "LICENSE"));
+  const wrong = checkManifest(built, { folder, files: new Set(filesOf(files)) });
+  if (wrong.length > 0) return { problems: wrong.map((w) => `${folder}/dist/gasho-plugin.json: ${w}`) };
+  tar.gnu ??= execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
+  execFileSync("tar", tarArgs(tar.gnu, out, files));
+  const data = fs.readFileSync(out);
+  return { sha256: sha256(data), size: data.length };
+}
+
 /**
  * The files of `folder` that changed from its release `tag` (the commit it was made at) to HEAD, but for its README.md,
  * test/ and the tests of src/, which are not in its file. Only those: a build can take in other files as text (the
@@ -401,7 +437,7 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
     });
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-release-"));
-  let gnu: boolean | undefined;
+  const tar: Tar = {};
   try {
     const catalogRelease = published.find((r) => r.tag_name === CATALOG_RELEASE);
     // catalog-next.json alone: a run stopped before it took the name catalog.json.
@@ -470,32 +506,14 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
         } else log(`${m.id} ${m.version}: released before`);
         continue;
       }
-      const dist = path.join(root, folder, "dist");
-      let built: unknown;
-      try {
-        built = JSON.parse(fs.readFileSync(path.join(dist, "gasho-plugin.json"), "utf8"));
-      } catch {
-        built = undefined;
-      }
-      if (!isDeepStrictEqual(built, m)) {
-        problems.push(`${folder}/dist is not the build of ${folder}/gasho-plugin.json: run npm run build first`);
-        continue;
-      }
-      const files = path.join(tmp, "files", m.id);
-      fs.cpSync(dist, files, { recursive: true });
-      // An upstream license (the themes') goes with the files.
-      if (fs.existsSync(path.join(root, folder, "LICENSE"))) fs.copyFileSync(path.join(root, folder, "LICENSE"), path.join(files, "LICENSE"));
-      const wrong = checkManifest(built, { folder, files: new Set(filesOf(files)) });
-      if (wrong.length > 0) {
-        problems.push(...wrong.map((w) => `${folder}/dist/gasho-plugin.json: ${w}`));
-        continue;
-      }
       const out = path.join(tmp, fileOf(m));
-      gnu ??= execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
-      execFileSync("tar", tarArgs(gnu, out, files));
-      const data = fs.readFileSync(out);
-      entries.push(entryOf(m, { sha256: sha256(data), size: data.length }));
-      made.push({ m, out, size: data.length });
+      const packed = makeFile(root, folder, m, tmp, out, tar);
+      if ("problems" in packed) {
+        problems.push(...packed.problems);
+        continue;
+      }
+      entries.push(entryOf(m, packed));
+      made.push({ m, out, size: packed.size });
     }
     if (problems.length > 0) throw new Error(problems.join("\n"));
 
@@ -558,6 +576,54 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
   }
 }
 
+/** This repository, as release.yml releases it: the repo of the catalog that pack writes. */
+export const REPO = "4rtofl/Gasho.Plugins";
+
+export interface PackOptions {
+  /** The root of the repository of plugins, built. */
+  root: string;
+  /** The folder to write into. */
+  out: string;
+  log: (line: string) => void;
+}
+
+/**
+ * Writes what the releases would hold if every plugin were released at the version of its gasho-plugin.json now:
+ * `out`/<id>-v<version>/<id>-<version>.tgz, made as release() makes it, and `out`/catalog/catalog.json, listing every
+ * plugin with the SHA-256 and size of that file. Whether a version was released already is not asked: it uses neither gh,
+ * the network nor git. Throws, before writing anything, when a plugin is not right (checkPlugins) or not built. Gives the
+ * catalog.
+ */
+export function pack(o: PackOptions): Catalog {
+  const { root, log } = o;
+  const plugins = readPlugins(root);
+  const genres = readGenres(root).map(({ id, name }) => ({ id, name }));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-pack-"));
+  const tar: Tar = {};
+  try {
+    const problems: string[] = [];
+    const entries: CatalogEntry[] = [];
+    for (const { folder, manifest: m } of plugins) {
+      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar);
+      if ("problems" in packed) problems.push(...packed.problems);
+      else entries.push(entryOf(m, packed));
+    }
+    if (problems.length > 0) throw new Error(problems.join("\n"));
+    const catalog: Catalog = { repo: REPO, updatedAt: new Date().toISOString(), genres, plugins: entries.sort((a, b) => (a.id < b.id ? -1 : 1)) };
+    for (const e of catalog.plugins) {
+      fs.mkdirSync(path.join(o.out, e.release), { recursive: true });
+      fs.copyFileSync(path.join(tmp, e.file), path.join(o.out, e.release, e.file));
+      log(`${e.release}/${e.file} (${e.size} bytes)`);
+    }
+    fs.mkdirSync(path.join(o.out, CATALOG_RELEASE), { recursive: true });
+    fs.writeFileSync(path.join(o.out, CATALOG_RELEASE, CATALOG_FILE), `${JSON.stringify(catalog, null, 2)}\n`);
+    log(`${CATALOG_RELEASE}/${CATALOG_FILE}: ${catalog.plugins.map((p) => `${p.id} ${p.version}`).join(", ")}`);
+    return catalog;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 if (import.meta.main) {
   const actions = process.env.GITHUB_ACTIONS === "true";
   const argv = process.argv.slice(2);
@@ -568,10 +634,14 @@ if (import.meta.main) {
   const gitlink = () => readGitlink(process.env.GASHO_GITLINK_URL || GITLINK_URL, process.env.GH_TOKEN || process.env.GITHUB_TOKEN || undefined);
   try {
     if (argv[0] === "gitlink") console.log(await gitlink());
-    else {
+    else if (argv[0] === "pack") {
+      const out = argv[1];
+      if (!out || out.startsWith("--")) throw new Error("usage: node scripts/release.ts pack <out> [--root <root>]");
+      pack({ root, out: path.resolve(out), log: (line) => console.log(line) });
+    } else {
       const { unreleased, warnings } = release({
         root,
-        repo: process.env.GITHUB_REPOSITORY ?? "4rtofl/Gasho.Plugins",
+        repo: process.env.GITHUB_REPOSITORY ?? REPO,
         // Read again just before releasing: a run that waited for another may be of a commit it has moved on from.
         gitlink: dry ? undefined : await gitlink(),
         dry,
