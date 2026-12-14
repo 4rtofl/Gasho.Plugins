@@ -1,7 +1,7 @@
 // Pure helpers for the Conversession web UI: working server choice, available Claude/Codex models,
 // default role configs, day grouping, participant visual identity, and alternating speaker layout.
 import type { MachineInfo } from "@gasho/plugin-sdk";
-import type { MeetingAgent, MeetingEntry, MeetingSummary, ModelConfig } from "../types.ts";
+import type { CodexModelInfo, MeetingAgent, MeetingEntry, MeetingSummary, ModelConfig } from "../types.ts";
 
 /** Shared-state key for the working server new meetings start on. */
 export const WORKING_SERVER = "workingServer";
@@ -36,8 +36,12 @@ export function meetingMachine(machines: MachineInfo[], chosen: string | undefin
   return machines.find((m) => m.id === chosen) ?? machines.find((m) => m.connected) ?? machines[0];
 }
 
-/** Claude Code and Codex models available on a working server (Antigravity is always excluded). */
-export function availableModels(machine: MachineInfo | undefined): AvailableModel[] {
+/**
+ * Claude Code and Codex models available on a working server (Antigravity is always excluded).
+ * Falls back to `daemonCodexModels` (read by the plugin's daemon `models` method) when
+ * `machine.agents.codex.models` has not yet been populated by gasho-daemon.
+ */
+export function availableModels(machine: MachineInfo | undefined, daemonCodexModels?: readonly CodexModelInfo[]): AvailableModel[] {
   if (!machine) return [];
   const options: AvailableModel[] = [];
 
@@ -71,9 +75,11 @@ export function availableModels(machine: MachineInfo | undefined): AvailableMode
   }
 
   const codex = machine.agents?.codex;
-  if (codex && codex.status === "available") {
-    if (codex.models && codex.models.length > 0) {
-      for (const m of codex.models) {
+  const codexAvailable = codex?.status === "available" || (!machine.agents && (daemonCodexModels?.length ?? 0) > 0);
+  if (codexAvailable) {
+    const codexList = codex?.models && codex.models.length > 0 ? codex.models : daemonCodexModels;
+    if (codexList && codexList.length > 0) {
+      for (const m of codexList) {
         const efforts = m.efforts.length > 0 ? [...m.efforts] : ["low", "medium", "high"];
         const defaultEffort = m.defaultEffort && efforts.includes(m.defaultEffort) ? m.defaultEffort : (efforts.includes("medium") ? "medium" : efforts[0]!);
         options.push({

@@ -1,7 +1,7 @@
 // New meeting configuration screen: topic (<=4,000 chars), time limit (default 15 min),
 // turn limit (default 80), 2-5 participating AIs (model + effort each, no personality presets),
 // and router / minutes writer model + effort.
-import { cn, useCall, useMachines, useNavigation, useSharedState } from "@gasho/plugin-sdk";
+import { cn, useCall, useMachines, useNavigation, useRequest, useSharedState } from "@gasho/plugin-sdk";
 import { ArrowLeft, MessagesSquare, Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
@@ -15,6 +15,7 @@ import {
   MIN_DURATION_MINUTES,
   MIN_MAX_TURNS,
   MIN_PARTICIPANTS,
+  type DaemonModelsResponse,
   type MeetingSnapshot,
   type ModelConfig,
   type StartMeetingParams,
@@ -112,7 +113,25 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
   const [chosen] = useSharedState<string | undefined>(WORKING_SERVER, undefined);
   const machine = meetingMachine(machines, chosen);
 
-  const models = useMemo(() => availableModels(machine), [machine]);
+  const source = machine ? sources[machine.id] : undefined;
+  const loading = machine !== undefined && machine.connected && source === undefined;
+  const activeMeetingId = source?.list?.activeMeetingId ?? null;
+  const daemonReady = source?.ready === true;
+
+  // gasho-daemon reads Codex's model/list only once a Codex session connects, so ask our daemon's
+  // `models` method whenever MachineInfo.agents.codex.models is absent on a ready working server.
+  const needsDaemonModels =
+    machine !== undefined &&
+    machine.connected &&
+    daemonReady &&
+    !(machine.agents?.codex?.models && machine.agents.codex.models.length > 0) &&
+    machine.agents?.codex?.status !== "loginRequired";
+  const modelsReq = useRequest<DaemonModelsResponse>(
+    needsDaemonModels ? { machine: machine.id, method: "models" } : undefined,
+    { staleSeconds: 60 },
+  );
+
+  const models = useMemo(() => availableModels(machine, modelsReq.data?.codex), [machine, modelsReq.data?.codex]);
   const modelSignature = useMemo(() => models.map((m) => m.key).join(","), [models]);
 
   const [topic, setTopic] = useState("");
@@ -124,14 +143,24 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  // Reset defaults when the selected working server's available model list changes.
+  // Sync defaults and upgrade placeholder Codex selection once the available model list updates.
   useEffect(() => {
+    const resolveConfig = (cfg: ModelConfig): ModelConfig | undefined => {
+      if (models.some((m) => m.key === modelKey(cfg.agent, cfg.model))) return cfg;
+      if (cfg.agent === "codex" && cfg.model === "") {
+        const firstCodex = models.find((m) => m.agent === "codex" && m.model !== "");
+        if (firstCodex) {
+          return toModelConfig(firstCodex, firstCodex.efforts.includes(cfg.effort) ? cfg.effort : undefined);
+        }
+      }
+      return undefined;
+    };
     setParticipants((cur) => {
-      const valid = cur.filter((c) => models.some((m) => m.key === modelKey(c.agent, c.model)));
-      return valid.length >= MIN_PARTICIPANTS ? valid : defaultParticipants(models);
+      const resolved = cur.map(resolveConfig).filter((c): c is ModelConfig => c !== undefined);
+      return resolved.length >= MIN_PARTICIPANTS ? resolved : defaultParticipants(models);
     });
-    setRouter((cur) => (cur && models.some((m) => m.key === modelKey(cur.agent, cur.model)) ? cur : defaultRouter(models)));
-    setMinutesWriter((cur) => (cur && models.some((m) => m.key === modelKey(cur.agent, cur.model)) ? cur : defaultMinutesWriter(models)));
+    setRouter((cur) => (cur ? (resolveConfig(cur) ?? defaultRouter(models)) : defaultRouter(models)));
+    setMinutesWriter((cur) => (cur ? (resolveConfig(cur) ?? defaultMinutesWriter(models)) : defaultMinutesWriter(models)));
   }, [modelSignature]);
 
   const topicId = useId();
@@ -139,11 +168,6 @@ export function NewMeeting({ sources, reload }: { sources: Sources; reload: (mac
   const maxTurnsId = useId();
   const routerId = useId();
   const minutesId = useId();
-
-  const source = machine ? sources[machine.id] : undefined;
-  const loading = machine !== undefined && machine.connected && source === undefined;
-  const activeMeetingId = source?.list?.activeMeetingId ?? null;
-  const daemonReady = source?.ready === true;
 
   const machineIssue = useMemo(() => {
     if (!machine) return "working server が見つかりません。Gasho に working server を接続してからやり直してください。";

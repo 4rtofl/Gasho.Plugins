@@ -9,6 +9,7 @@
   "daemon": { "js": "daemon.js" },
   "methods": {
     "list": { "kind": "read", "timeoutSeconds": 15 },
+    "models": { "kind": "read", "timeoutSeconds": 15 },
     "get": { "kind": "read", "timeoutSeconds": 15 },
     "start": { "kind": "write", "timeoutSeconds": 15 },
     "send": { "kind": "write", "timeoutSeconds": 15 },
