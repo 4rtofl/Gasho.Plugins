@@ -1,6 +1,8 @@
 // The daemon part of Conversession: persists meetings in dataDir/meetings/<id>.json,
 // runs the AI discussion loop on the working server, and emits progress events via ctx.emit.
 import { defineDaemonPlugin, type DaemonContext } from "@gasho/plugin-sdk/daemon";
+import type { DaemonModelsResponse } from "../types.ts";
+import { readCodexModels } from "./codex-models.ts";
 import { MeetingEngine } from "./engine.ts";
 
 // One engine per dataDir so tests with separate temp directories stay isolated.
@@ -34,6 +36,9 @@ export default defineDaemonPlugin({
   },
   methods: {
     list: (_params, ctx) => engineFor(ctx).list(ctx),
+    models: async (_params, ctx): Promise<DaemonModelsResponse> => ({
+      codex: await readCodexModels({ cwd: engineFor(ctx).store.workDir }),
+    }),
     get: (params, ctx) => engineFor(ctx).get(params, ctx),
     start: (params, ctx) => engineFor(ctx).startMeeting(params, ctx),
     send: (params, ctx) => engineFor(ctx).sendMessage(params, ctx),

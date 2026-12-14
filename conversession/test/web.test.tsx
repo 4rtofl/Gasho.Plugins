@@ -89,13 +89,27 @@ const snapshot = (over: Partial<MeetingSnapshot> = {}): MeetingSnapshot => ({
 });
 
 describe("models.ts", () => {
-  it("lists only Claude Code and Codex models and excludes Antigravity", () => {
+  it("lists only Claude Code and Codex models, falls back to daemonCodexModels when machine.agents.codex.models is absent, and excludes Antigravity", () => {
     const models = availableModels(server());
     expect(models.some((m) => m.agent === "claude" && m.model === "opus")).toBe(true);
     expect(models.some((m) => m.agent === "codex" && m.model === "gpt-5.4")).toBe(true);
     expect(models.some((m) => m.label.includes("Gemini"))).toBe(false);
     expect(defaultRouter(models)).toMatchObject({ agent: "claude", model: "haiku", effort: "low" });
     expect(defaultMinutesWriter(models)).toMatchObject({ agent: "claude", model: "opus", effort: "high" });
+
+    // Working server where gasho-daemon has not connected to Codex yet (agents.codex.models is undefined).
+    const noModelsMachine = server({
+      agents: {
+        claude: { status: "available", canLaunch: true },
+        codex: { status: "available", canLaunch: true },
+      },
+    });
+    const fallback = availableModels(noModelsMachine, [
+      { id: "gpt-6.3-astra", name: "GPT-6.3-Astra", efforts: ["low", "medium", "ultra"], defaultEffort: "low" },
+      { id: "gpt-6.2-sol", name: "GPT-6.2-Sol", efforts: ["low", "medium", "high"], defaultEffort: "medium" },
+    ]);
+    expect(fallback.filter((m) => m.agent === "codex").map((m) => m.model)).toEqual(["gpt-6.3-astra", "gpt-6.2-sol"]);
+    expect(fallback.find((m) => m.model === "gpt-6.3-astra")?.efforts).toEqual(["low", "medium", "ultra"]);
   });
 
   it("flips left/right side on AI speaker change and preserves reference AI across human messages (Spec 9)", () => {
@@ -151,6 +165,45 @@ describe("ConversessionPage & NewMeeting", () => {
       minutesWriter: { agent: "claude", model: "opus", effort: "high" },
     });
     expect(sdk.nav.openPage).toHaveBeenCalledWith("conversession", { machine: "m1", meeting: ID1 });
+  });
+
+  it("loads Codex models from the daemon models method when machine.agents.codex.models is absent", async () => {
+    const user = userEvent.setup();
+    const unpolledCodex = server({
+      agents: {
+        claude: { status: "available", canLaunch: true },
+        codex: { status: "available", canLaunch: true },
+      },
+    });
+    set({ machines: [unpolledCodex] });
+    respond({
+      list: { data: { meetings: [], activeMeetingId: null } },
+      models: {
+        data: {
+          codex: [
+            { id: "gpt-6.3-astra", name: "GPT-6.3-Astra", efforts: ["low", "medium", "high", "ultra"], defaultEffort: "low" },
+            { id: "gpt-6.2-sol", name: "GPT-6.2-Sol", efforts: ["low", "medium", "high"], defaultEffort: "medium" },
+          ],
+        },
+      },
+    });
+    answerCalls({ start: { ok: true, data: snapshot() } });
+
+    render(<ConversessionPage params={{}} />);
+
+    // Participant 2 (Codex) is upgraded from placeholder to concrete Codex model and offers both Codex models.
+    const p2Model = await screen.findByLabelText(/参加 AI 2.*のモデル/);
+    expect(within(p2Model).getByRole("option", { name: "GPT-6.3-Astra" })).toBeTruthy();
+    expect(within(p2Model).getByRole("option", { name: "GPT-6.2-Sol" })).toBeTruthy();
+
+    await user.selectOptions(p2Model, "codex:gpt-6.2-sol");
+    await user.type(screen.getByLabelText("議題"), "Codex モデル選択テスト");
+    await user.click(screen.getByRole("button", { name: "会議を始める" }));
+
+    await waitFor(() => expect(callsOf("start")).toHaveLength(1));
+    expect(callsOf("start")[0]).toMatchObject({
+      participants: expect.arrayContaining([expect.objectContaining({ agent: "codex", model: "gpt-6.2-sol", modelLabel: "GPT-6.2-Sol" })]),
+    });
   });
 
   it("groups past and active meetings by day in the left sidebar", () => {

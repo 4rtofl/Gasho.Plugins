@@ -186,6 +186,19 @@ export interface MeetingListResponse {
   activeMeetingId: string | null;
 }
 
+/** A Codex model offered by the working server (same shape as AgentModel in @gasho/protocol). */
+export interface CodexModelInfo {
+  id: string;
+  name: string;
+  efforts: string[];
+  defaultEffort?: string;
+}
+
+/** Response of the `models` read method on the daemon part. */
+export interface DaemonModelsResponse {
+  codex: CodexModelInfo[];
+}
+
 /** Snapshot returned by `get`; `entries` contains only entries with seq > afterSeq. */
 export interface MeetingSnapshot {
   id: string;
