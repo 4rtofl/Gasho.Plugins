@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-License-Identifier: MPL-2.0
 
-// The looks the kanban takes from Gasho's screen (PR #8), which the SDK does not provide: the surface of a home tile,
-// Gasho's dialogs and menus (Radix), and EasyUI's motion tokens (springs).
+// The looks the kanban takes from Gasho's screen (4rtofl/Gasho.Legacy#8), which the SDK does not provide: the surface
+// of a home tile, Gasho's dialogs and menus (Radix), and EasyUI's motion tokens (springs).
 import type { Transition } from "framer-motion";
 
 /** The surface of every tile on Gasho's home screen (components/ui/stat-card.tsx). */

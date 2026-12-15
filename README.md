@@ -84,7 +84,7 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。main にマージしただけでは公開しない。そのマージを取り込んだ Gasho.Epic の PR がマージされ、Gasho.Epic の main の submodule `Gasho.Plugins` が指すコミット（gitlink）が進むと、公開する。
 
-GitHub Actions（`.github/workflows/release.yml`）は、main で起動されたとき（`workflow_dispatch`。Gasho の Worker が 15 分ごとに起動する）に、gitlink を読み、そのコミットを checkout して、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。リリースのタグは gitlink のコミットに付け、main には何も push しない。gitlink が読めなければ、失敗にして何も公開しない。
+GitHub Actions（`.github/workflows/release.yml`）は、main で起動されたとき（`workflow_dispatch`。Gasho.Epic の `infra/release-trigger` の Worker が 15 分ごとに起動する）に、gitlink を読み、そのコミットを checkout して、`gasho-plugin.json` の確認（ジャンルなど）、型チェック、テスト、ビルドをしてから、版の上がったプラグインを公開する。リリースのタグは gitlink のコミットに付け、main には何も push しない。gitlink が読めなければ、失敗にして何も公開しない。
 
 - gitlink は `node scripts/release.ts gitlink` で読む。読み先は環境変数 `GASHO_GITLINK_URL` で変えられる。既定は `https://api.github.com/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`（返る JSON の `.sha`）。`file:` の URL なら、中身が 40 桁の sha か、`{"sha": "..."}` の JSON のファイルを読む。http(s) では、`GH_TOKEN` か `GITHUB_TOKEN` があれば、それを Authorization に付ける
 - 公開は、main の `scripts/release.ts` を、checkout した gitlink のコミットに対して `--root` で走らせる

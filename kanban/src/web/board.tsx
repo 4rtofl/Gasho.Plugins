@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The kanban's page (moved here from Gasho's views/kanban.tsx of PR #8, after 4rtofl/Dashboard): the worktrees and my
-// pull requests of the watched repositories, read by each working server's daemon part, in the columns the board plugin
-// of each repository gives (in the first one without a plugin), run from the working server's folder. The look follows
-// easyui.site: dark tiles with hairline borders, color only where it tells a state, and springs. On a computer the board
-// fills the page and each column scrolls by itself; on a phone one column shows at a time, picked with a sliding pill.
+// The kanban's page (moved here from views/kanban.tsx of 4rtofl/Gasho.Legacy#8, after 4rtofl/Dashboard): the worktrees
+// and my pull requests of the watched repositories, read by each working server's daemon part, in the columns the board
+// plugin of each repository gives (in the first one without a plugin), run from the working server's folder. The look
+// follows easyui.site: dark tiles with hairline borders, color only where it tells a state, and springs. On a computer
+// the board fills the page and each column scrolls by itself; on a phone one column shows at a time, picked with a
+// sliding pill.
 // 「プラグインを作る」 opens a panel beside the board (in its place on a phone) to make and change the board plugins with
 // Claude (plugin-chat.tsx): the board keeps them as they were while Claude works, and reads them again once it is done,
 // framing the cards that moved.

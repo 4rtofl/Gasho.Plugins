@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The cards of the kanban and the menu that opens from them (moved here from Gasho's views/kanban.tsx of PR #8). A card
-// shows why its board plugin put it in its column. Pressing a card opens its menu: the instructions its board plugin
-// gave, to send to its Gasho session (started in its worktree when it has none), its Gasho sessions to open, or one to
-// start there and open, and its pull request on GitHub. The pull request opens from the menu only, so a press meant for
-// the menu does not leave for GitHub. The menu also puts the card in "Blocked", with a note of whom it waits for, and
-// takes it out again; a Blocked card shows the note and how long it has waited.
+// The cards of the kanban and the menu that opens from them (moved here from views/kanban.tsx of
+// 4rtofl/Gasho.Legacy#8). A card shows why its board plugin put it in its column. Pressing a card opens its menu: the
+// instructions its board plugin gave, to send to its Gasho session (started in its worktree when it has none), its
+// Gasho sessions to open, or one to start there and open, and its pull request on GitHub. The pull request opens from
+// the menu only, so a press meant for the menu does not leave for GitHub. The menu also puts the card in "Blocked",
+// with a note of whom it waits for, and takes it out again; a Blocked card shows the note and how long it has waited.
 import { ExternalLink, FolderGit2, GitBranch, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Hand, Hourglass, Moon, Plus, Send, Server, Undo2, Zap, type LucideIcon } from "lucide-react";
 import { Dialog, DropdownMenu } from "radix-ui";
 import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";

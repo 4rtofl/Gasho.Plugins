@@ -6,10 +6,11 @@
 //
 // - fakeCommands: gh and git (any command) answered by a function of the test, with every command it was asked.
 // - fakeContext: a DaemonContext whose exec and github run those, with a session, settings, folders and a dataDir.
-// - loadDaemon: a plugin's src/daemon/index.ts, called as gasho-daemon calls it (Gasho's apps/daemon/src/plugin-host.ts):
-//   params and results go through JSON, a PluginError's message reaches the person and any other error shows as
-//   「処理に失敗しました。…」, and ctx.github.write fails outside a method whose kind is "write". It checks that the
-//   daemon part defines the methods its gasho-plugin.json lists, and expands Vite's import.meta.glob (eager only, and ?raw).
+// - loadDaemon: a plugin's src/daemon/index.ts, called as gasho-daemon calls it (apps/daemon/src/plugin-host.ts of
+//   4rtofl/Gasho.Legacy): params and results go through JSON, a PluginError's message reaches the person and any other
+//   error shows as 「処理に失敗しました。…」, and ctx.github.write fails outside a method whose kind is "write". It checks that the
+//   daemon part defines the methods its gasho-plugin.json lists, and expands Vite's import.meta.glob (eager only, and
+//   ?raw).
 //
 //   import { execError, fakeContext, loadDaemon } from "../../test/daemon.ts";
 //
@@ -44,9 +45,11 @@ import type {
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
-/** What gasho-daemon shows for an error that is not a PluginError (Gasho's apps/daemon/src/plugins.ts). */
+/**
+ * What gasho-daemon shows for an error that is not a PluginError (apps/daemon/src/plugins.ts of 4rtofl/Gasho.Legacy).
+ */
 export const FAILED = "処理に失敗しました。詳しくは、working server の gasho-daemon のログを見てください。";
-/** What ctx.github.write fails with outside a write method (Gasho's apps/daemon/src/plugins.ts). */
+/** What ctx.github.write fails with outside a write method (apps/daemon/src/plugins.ts of 4rtofl/Gasho.Legacy). */
 export const READ_ONLY = "GitHub を変える操作（ctx.github.write）は、gasho-plugin.json の kind が write のメソッドの中でだけできます。";
 
 /** A command the code under test ran: with ctx.exec, or gh with ctx.github.read or .write (or a script's own runner). */
@@ -136,7 +139,7 @@ export interface FakeContext {
 /** An error whose message gasho-daemon shows to the person, as a PluginError. */
 const userError = (message: string) => Object.assign(new Error(message), { gashoPluginError: true });
 
-/** A session with repo(), as Gasho's plugin-host.ts makes it. */
+/** A session with repo(), as plugin-host.ts of 4rtofl/Gasho.Legacy makes it. */
 function sessionOf(s: FakeSession): DaemonSession {
   const repos = (s.repos ?? []).map((r) => ({ path: r.path, dir: path.join(s.cwd, r.path), github: r.github, branch: r.branch }));
   return {

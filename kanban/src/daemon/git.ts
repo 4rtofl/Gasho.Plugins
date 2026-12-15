@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Reading a repository for the kanban (moved here from Gasho's apps/daemon/src/kanban.ts of PR #8): its worktrees with
-// git (ctx.exec: no shell, no terminal, no prompts), and my open and closed pull requests with the GitHub CLI (gh) of
-// the working server, which gasho-daemon runs for every plugin (ctx.github), logged in as whoever runs it. Only reads.
+// Reading a repository for the kanban (moved here from apps/daemon/src/kanban.ts of 4rtofl/Gasho.Legacy#8): its
+// worktrees with git (ctx.exec: no shell, no terminal, no prompts), and my open and closed pull requests with the
+// GitHub CLI (gh) of the working server, which gasho-daemon runs for every plugin (ctx.github), logged in as whoever
+// runs it. Only reads.
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { DaemonStartContext } from "@gasho/plugin-sdk/daemon";

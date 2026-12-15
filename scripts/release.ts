@@ -17,14 +17,15 @@
 // Plugins are released only from the commit that Gasho.Epic's main points at (its submodule Gasho.Plugins, the gitlink),
 // so that a pull request merged into main is released once the pull request of Gasho.Epic that takes it in is merged.
 // `node scripts/release.ts gitlink` prints that commit, read from $GASHO_GITLINK_URL (readGitlink).
-// .github/workflows/release.yml, when started (workflow_dispatch, every 15 minutes by Gasho's Worker), checks out that
-// commit, checks and builds it, and runs this script of main on it with --root, with gh logged in (GH_TOKEN). It reads
-// the gitlink again: once it has moved on from the commit checked out, or when it cannot be read, nothing is released.
-// The releases are tagged at that commit; nothing is pushed to main. Whether a released plugin changed since is told
-// from its tag to that commit; a plugin whose newest release is tagged at a commit that is not one of its ancestors (a
-// release made before this way, from a commit of main that Gasho.Epic does not point at yet) is not released from it,
-// and the catalog keeps that release. On pull requests and pushes to main it runs with --dry-run: it then changes
-// nothing, and only says what it would release. Run it by hand with --dry-run to see what it would do.
+// .github/workflows/release.yml, when started (workflow_dispatch, every 15 minutes by the Worker of Gasho.Epic's
+// infra/release-trigger), checks out that commit, checks and builds it, and runs this script of main on it with --root,
+// with gh logged in (GH_TOKEN). It reads the gitlink again: once it has moved on from the commit checked out, or when
+// it cannot be read, nothing is released. The releases are tagged at that commit; nothing is pushed to main. Whether a
+// released plugin changed since is told from its tag to that commit; a plugin whose newest release is tagged at a
+// commit that is not one of its ancestors (a release made before this way, from a commit of main that Gasho.Epic does
+// not point at yet) is not released from it, and the catalog keeps that release. On pull requests and pushes to main it
+// runs with --dry-run: it then changes nothing, and only says what it would release. Run it by hand with --dry-run to
+// see what it would do.
 //
 // `node scripts/release.ts pack <out>` writes, from a built tree (npm ci and npm run build), what the releases would hold
 // if every plugin were released at its version now, for Gasho.Epic's staging (its scripts/staging/build.sh), whose
