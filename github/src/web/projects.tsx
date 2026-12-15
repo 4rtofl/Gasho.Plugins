@@ -9,7 +9,7 @@
 import { ArrowLeft, CircleCheck, CircleDot, CircleSlash, FileText, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, KanbanSquare, Lock } from "lucide-react";
 import { cn, relativeTime, useNavigation, useNow, type PanelProps } from "@gasho/plugin-sdk";
 import type { Board, BoardItem, ProjectRef, Projects } from "../types.ts";
-import { Empty, LoadedAt, MissingScopeNote, PanelFrame, PanelRepoTabs, Status, usePanelRepo, useRead } from "./common";
+import { Empty, LoadedAt, MissingScopeNote, PanelFrame, PanelRepoTabs, Select, Status, usePanelRepo, useRead } from "./common";
 
 /** Open projects and closed ones read per list (PROJECTS_MAX of the daemon part). */
 const PROJECTS_MAX = 50;
@@ -134,17 +134,17 @@ export function BoardPanel({ machine, session, params }: PanelProps) {
               {board.fields.length > 0 && (
                 <label className="inline-flex items-center gap-1.5">
                   列
-                  <select
+                  <Select
                     value={field?.id ?? ""}
                     onChange={(e) => nav.replacePanel("project", { ...where, number: number ?? "", field: e.target.value })}
-                    className="h-7 rounded-md border border-border bg-surface px-2 text-foreground"
+                    className="h-7 rounded-md border border-border bg-surface text-foreground"
                   >
                     {board.fields.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <span>{board.items.length} 件</span>
