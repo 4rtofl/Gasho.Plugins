@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { cn, useCall, useRequest, type MachineInfo } from "@gasho/plugin-sdk";
 import type { PluginSet } from "../board-code.ts";
 import { MAX_REPOS, type Board, type RepoOption } from "../types.ts";
-import { Button, PortalScope } from "./ui/parts";
+import { Button, PortalScope, Select } from "./ui/parts";
 import { DIALOG_OVERLAY, DIALOG_PANEL } from "./ui/styles";
 
 /** What a working server watches: its repositories, and the board plugin of each that has one ({ path: name }). */
@@ -370,13 +370,14 @@ function PluginSelect({ repo, set, value, onChange }: { repo: string; set: Plugi
   const names = set?.names ?? [];
   const broken = new Set(set?.problems.flatMap((p) => (p.plugin === undefined ? [] : [p.plugin])));
   return (
-    <select
+    <Select
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || undefined)}
       aria-label={`${repo} のカンバン用のプラグイン`}
       title="カードを置く列を決めるカンバン用のプラグイン"
+      boxClassName="max-w-40 shrink-0"
       className={cn(
-        "h-[30px] max-w-40 shrink-0 cursor-pointer rounded-lg border border-border bg-background px-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        "h-[30px] cursor-pointer rounded-lg border border-border bg-background font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
         value ? "text-foreground" : "text-muted-foreground",
       )}
     >
@@ -387,6 +388,6 @@ function PluginSelect({ repo, set, value, onChange }: { repo: string; set: Plugi
         </option>
       ))}
       {value && !names.includes(value) && <option value={value}>{set ? `${value}（ありません）` : value}</option>}
-    </select>
+    </Select>
   );
 }

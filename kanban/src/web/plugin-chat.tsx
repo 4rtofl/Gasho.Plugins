@@ -28,7 +28,7 @@ import { BOARD_COLUMNS, type BoardColumn } from "../cards.ts";
 import { chatSession, fixMessage, IDEAS, newPluginMessage, newPluginProblem, pluginMessage } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { CardActionsContext } from "./card";
-import { Button, DrawCheckbox } from "./ui/parts";
+import { Button, DrawCheckbox, Select } from "./ui/parts";
 
 /** A session the panel just started or opened again shows in Gasho's list a little later: it is waited for, not opened again. */
 const FRESH_MS = 30_000;
@@ -329,10 +329,10 @@ export function PluginChat({
         <div className="flex items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-muted-foreground">
             プラグイン
-            <select
+            <Select
               value={plugin && machine ? JSON.stringify([machine.id, plugin]) : ""}
               onChange={(e) => pick(e.target.value)}
-              className="h-8 min-w-0 rounded-lg border border-border bg-surface px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="h-8 rounded-lg border border-border bg-surface text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {machines.flatMap((m) => {
                 const list = m.id === machine?.id ? names : (sources[m.id]?.pluginSet?.names ?? []);
@@ -343,7 +343,7 @@ export function PluginChat({
                 ));
               })}
               <option value="">新しく作る</option>
-            </select>
+            </Select>
           </label>
           <Button size="sm" leftIcon={<Plus />} onClick={() => pick("")} disabled={!machine}>
             新しく作る
@@ -623,17 +623,17 @@ function NewPlugin({
           {machines.length > 1 && (
             <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               working server
-              <select
+              <Select
                 value={machine.id}
                 onChange={(e) => onMachine(e.target.value)}
-                className="h-8 rounded-lg border border-border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="h-8 rounded-lg border border-border bg-background text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {machines.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
