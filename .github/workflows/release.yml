@@ -39,6 +39,10 @@ jobs:
         with:
           # The tags of the releases: release.ts compares each released plugin with the commit it was released at.
           fetch-depth: 0
+      # Every file says its copyright and license (REUSE: https://reuse.software/; REUSE.toml for the files that cannot
+      # hold a comment). In this required check, so that no ruleset changes, and before a
+      # workflow_dispatch checks out the commit Gasho.Epic's main points at.
+      - run: pipx run reuse==6.3.0 lint
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
