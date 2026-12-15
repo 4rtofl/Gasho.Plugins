@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { machine, sdk, session } from "../../test/sdk.tsx";
+import { exitTerminal, machine, sdk, session } from "../../test/sdk.tsx";
 import plugin from "../src/web/index.tsx";
 import { END_QUESTION, ShellPanel } from "../src/web/panel.tsx";
 
@@ -57,6 +57,22 @@ describe("ShellPanel", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("このページで開いているターミナルがありません。");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "終了" }));
     expect(document.activeElement).not.toBe(document.body);
+    expect(sdk.nav.closePanel).not.toHaveBeenCalled();
+  });
+
+  it("closes the panel once the shell ended, by 終了 (no code) or by exit (a code)", () => {
+    draw();
+    expect(sdk.nav.closePanel).not.toHaveBeenCalled();
+    act(() => exitTerminal({}));
+    expect(sdk.nav.closePanel).toHaveBeenCalledTimes(1);
+    act(() => exitTerminal({ code: 0 }));
+    expect(sdk.nav.closePanel).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the panel open when the terminal ended with an error, for the terminal to say why", () => {
+    draw();
+    act(() => exitTerminal({ error: "working server との接続が切れました。" }));
+    expect(sdk.nav.closePanel).not.toHaveBeenCalled();
   });
 });
 
