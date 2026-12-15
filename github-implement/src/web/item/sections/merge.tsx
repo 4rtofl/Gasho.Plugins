@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // An open pull request's merge, as one line: the state as its heading with why under it, and the one thing that can be
 // done now (open it on GitHub, turn auto-merge on or off, merge). The method and deleting the head branch are chosen in
 // the menu of the merge button. Merging asks twice, as it cannot be undone here; turning auto-merge on or off can, with

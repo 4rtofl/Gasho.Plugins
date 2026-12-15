@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The sessions that were sent a review, until the end of the review is notified: kept in the plugin's own folder on the
 // working server (ctx.dataDir), as a review outlasts the page, and gasho-daemon may restart meanwhile.
 import fs from "node:fs/promises";

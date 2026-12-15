@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Below the "refreshSeconds" input of the settings screen: how many points of GitHub's hourly limit the background
 // reads take, per working server, and how many worktrees each interval allows. GitHub's GraphQL API allows 5000
 // points an hour per login, shared with every other use of gh (the kanban plugin, gh in a terminal).

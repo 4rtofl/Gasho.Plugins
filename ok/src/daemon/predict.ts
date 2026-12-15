@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The prompts the person is likely to send next, predicted from the end of a session's conversation. The conversation
 // is read from Claude Code's transcript (~/.claude/projects/<folder>/<session id>.jsonl), and a Claude Code started
 // with -p in this plugin's own folder (ctx.dataDir, where gasho-daemon does not take it for a session, plugin API 1.4)

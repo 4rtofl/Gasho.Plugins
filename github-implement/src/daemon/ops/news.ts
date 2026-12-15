@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What came since an item's tab was last open, for the number on its worktree tab: { repo, items: [{ kind, number }],
 // fresh? } → { [number]: ItemNews }, only the items with some. The screen asks it for the items the background reads
 // (the issue the branch is named after and the branch's open pull requests), so that their reads are what gasho-daemon

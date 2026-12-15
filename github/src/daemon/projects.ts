@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // GitHub Projects of a repository: those linked to it and the other ones of its owner (one GraphQL query, open and
 // closed ones apart, so that many closed ones do not leave open ones out), and one of them as a board: its single
 // select and iteration fields (what the columns can be made of) and its items with the options or iterations chosen in

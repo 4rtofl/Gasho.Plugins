@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The #numbers and the commits' hashes in the conversation's cards (the body, comments, reviews), as GitHub shows them
 // (refs.ts): in the color of a link; a number opens its issue or pull request in the worktree's screen when clicked
 // (open.ts; #17 is of the screen's repository), a hash its commit on GitHub; and for a number a card that GitHub calls

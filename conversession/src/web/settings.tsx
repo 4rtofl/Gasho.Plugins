@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Conversession's section of Gasho's settings: picks the working server new meetings run on.
 import { useMachines, useSharedState } from "@gasho/plugin-sdk";
 import { useId, useState } from "react";

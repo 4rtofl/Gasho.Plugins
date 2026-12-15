@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The shell panel of a session (README.md「パネル」): the terminal of the session's folder, drawn by Gasho's screen
 // (the SDK's Terminal), and "終了" in its header, which ends the shell after asking in a row above the terminal.
 import { useEffect, useRef, useState } from "react";

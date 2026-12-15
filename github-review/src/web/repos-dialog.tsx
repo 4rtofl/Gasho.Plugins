@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Chooses the repositories whose pull requests each working server lists in the lower part of the page, as the
 // kanban's "見る repo" does. The daemon part of each working server offers the repositories in the folders Gasho can
 // start sessions in, and keeps the choice in its own folder.

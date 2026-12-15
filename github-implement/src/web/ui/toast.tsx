@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's VelocityToast and Undo Toast (easyui.site/components/velocity-toast, …/undo-toast): a toast that enters
 // with velocity and settles, with a bar that runs down and pauses while the pointer is on it; the Undo Toast also
 // offers to put the change back. Changed for Gasho: one toast at a time from a provider (a new one takes the place of

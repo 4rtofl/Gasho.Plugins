@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The web part of OK: once Claude has replied in a session, buttons with the prompts the person is likely to send next
 // (suggestions.tsx), and useSendInput (the permission session.input) to send one. They go at the bottom of the latest
 // reply's card (replyCardEnd, P24, plugin API 1.29) on a screen that has it (the Beta feature ai-response-cards on), and

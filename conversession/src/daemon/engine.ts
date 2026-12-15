@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Core meeting engine running inside gasho-daemon for Conversession.
 // Orchestrates opening round, router-driven discussion, background web search,
 // auto hand-raise / manual pause, last round, minutes generation, failure handling, and restart recovery.

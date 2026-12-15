@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Pins an issue to the top of its repository's issues (pin: true; GitHub allows 3), or unpins it (pin: false):
 // { repo, number, pin }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

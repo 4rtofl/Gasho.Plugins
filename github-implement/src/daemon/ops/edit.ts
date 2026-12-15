@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Title, body, assignees and labels: { repo, kind, number, title?, body?, addAssignees?, removeAssignees?, addLabels?, removeLabels?, was? }.
 // `was` ({ title?, bodyHash? }) is the title, or the hash of the body (edit-was.ts), the screen's edit started from:
 // GitHub's is read again first, and the edit is refused when it is no longer that, as saving would undo what changed

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A new comment: { repo, kind, number, body }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import type { GitHubKind } from "../../types.ts";

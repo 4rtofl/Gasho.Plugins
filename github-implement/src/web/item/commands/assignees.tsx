@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K: gh's own login as an assignee, or off the assignees, as sections/assignees.tsx does.
 import { UserMinus, UserPlus } from "lucide-react";
 import { useRequest } from "@gasho/plugin-sdk";

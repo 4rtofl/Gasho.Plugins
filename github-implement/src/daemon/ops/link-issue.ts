@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Links an issue for a pull request to close when it is merged (linked: true), or takes a link made by hand off
 // (false): { repo, number, issue, linked }. GitHub makes the change on the issue, by the node IDs of both; a link made by
 // the body ("Closes #12") stays, as GitHub only takes it off with the body.

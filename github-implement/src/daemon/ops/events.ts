@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The changes the conversation shows between the comments: labels and assignees put on and taken off, closed,
 // reopened and merged: { repo, number, fresh? } → GitHubEvent[], oldest first. One GraphQL query (1 point), read when
 // the conversation shows, not in the background.

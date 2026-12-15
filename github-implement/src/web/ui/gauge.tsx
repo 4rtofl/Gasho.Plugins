@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // The half-ring gauge of EasyUI's Donut Chart (easyui.site/components/donut-chart, variant "semi"): an arc that grows to
 // its value over a track, and the value in the middle counting up to it. Changed for Gasho: one value against a
 // maximum instead of slices (no legend), a tone for the arc, and a line under the value.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // One operation of the daemon part is one file in ops/, named after it. The screen calls it through the method "read"
 // or "write" of gasho-plugin.json with { op: <its name>, ... }, so that a new operation is a new file and never a new
 // line of gasho-plugin.json, which operations added side by side would all change.

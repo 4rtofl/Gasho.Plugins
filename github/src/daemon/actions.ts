@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // GitHub Actions of a repository: its runs (filtered by workflow and branch) and one run with its jobs, steps and, for
 // a failed job, the end of its log. `gh run list`, `gh workflow list` and `gh run view` give JSON; a job's log comes
 // from the REST API (`gh api repos/<repo>/actions/jobs/<id>/logs`) as text. A run run again is read at its latest

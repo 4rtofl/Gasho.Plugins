@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Animated Tabs (easyui.site/components/animated-tabs): a pill that slides to the tab chosen, and the content
 // cross-fading. Changed for Gasho: the roles and keys of a tab list (arrows, Home and End), a count that rolls (Badge)
 // beside a label, the tab chosen scrolled into the row when the row is narrower, and the colors on Gasho's tokens.

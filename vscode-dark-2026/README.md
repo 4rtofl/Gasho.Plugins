@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # VS Code Dark 2026（vscode-dark-2026）
 
 Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。色は `gasho-plugin.json` の `theme` に書く。値は `2026-dark.json` のキーから写し、次の2つだけを変えた。

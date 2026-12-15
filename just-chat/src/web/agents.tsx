@@ -1,3 +1,11 @@
+// SPDX-FileCopyrightText: 2023 LobeHub
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: Simple Icons Collaborators
+//
+// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // The agents of a chat: their names, the label of the button that starts each, and their icons. The icons are those of
 // Gasho's screen (apps/web/src/components/agent-mark.tsx), in the same colors: the Claude mark from simple-icons (CC0),
 // the Codex mark from @lobehub/icons (MIT), and for Antigravity a stand-in of Gasho's own (its initial on a rounded

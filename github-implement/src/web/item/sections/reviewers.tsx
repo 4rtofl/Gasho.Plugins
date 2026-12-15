@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's reviewers with their pictures and where each stands (waiting, approved, changes requested,
 // commented), a picker that asks one more and an × that takes a request back (an Undo Toast can put either back), and
 // the form that sends a review: a comment, an approval or a request for changes. On one's own pull request, GitHub

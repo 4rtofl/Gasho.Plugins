@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The repositories an issue of `repo` can be moved to: { repo } → string[] (owner/name, by name). GitHub moves issues
 // only between repositories of the same owner that have issues and that the login can write to, and never from a
 // repository that is not public into a public one. gh reads at most 200 of the owner's repositories.

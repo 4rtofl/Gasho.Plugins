@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The branch a pull request merges into: { repo, number, base }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { gh } from "../core.ts";

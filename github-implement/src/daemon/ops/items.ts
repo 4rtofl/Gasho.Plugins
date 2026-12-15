@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A worktree's issues and pull requests: { repo, branch?, worktree, repoDir?, fresh? } → WorktreeItems, with why it was
 // not removed without asking once merged. `repoDir` is the folder of the worktree's main worktree, where its HEAD is
 // found (head.ts). It also writes down that Gasho showed the worktree, so that the background reads it again.

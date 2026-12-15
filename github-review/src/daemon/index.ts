@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of github-review: on each working server, the repositories that can be watched (from the folders
 // Gasho can start sessions in), the pull requests of the review page with where each is here, making and removing the
 // review worktrees with git, and what Claude Code would read in one. gh runs through gasho-daemon (ctx.github); git

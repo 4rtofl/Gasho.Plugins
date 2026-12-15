@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The references in the text of an issue or pull request that GitHub links: #17 after a space, a bracket or the start
 // (not inside a word or a URL, …/#17), another repository's owner/name#17 and owner/name@sha, and a commit's hash of 7
 // to 40 characters. A hash needs a digit and a letter, as GitHub links only the hashes of commits it has, and words

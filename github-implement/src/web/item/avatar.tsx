@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A person's picture on GitHub, left of their name: the item's assignees and reviewers, and who wrote the body, a
 // comment or a review. The conversation's read has the pictures (conversation-meta.ts); without one, or when it does
 // not load, only the name shows, as before.

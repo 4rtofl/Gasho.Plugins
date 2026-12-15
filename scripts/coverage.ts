@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Runs the tests of the .ts files, as `npm run test:node` does, and shows the share of the lines, branches and functions
 // they run, per top folder (a plugin, or scripts). Run it with `npm run test:coverage`; .github/workflows/release.yml
 // runs it in place of `npm run test:node` and puts the table in the job's summary. The numbers are not a goal and never

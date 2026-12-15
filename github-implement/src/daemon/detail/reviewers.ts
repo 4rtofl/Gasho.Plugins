@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The reviewers of a pull request and where each stands: the ones asked for a review and not yet answered, then the
 // ones who reviewed, with what they decided last.
 import { login, str, type DetailPart } from "../gh.ts";

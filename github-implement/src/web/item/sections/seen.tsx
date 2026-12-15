@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Tells the daemon part what the screen shows of the item (ops/seen.ts), every time the item is read, so that its
 // worktree tab counts only what comes after; and, while the screen is open, keeps a number off the tab (web/news.ts).
 // It shows nothing.

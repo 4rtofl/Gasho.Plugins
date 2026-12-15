@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The reviews of a pull request, with what they decided, how many comments on lines of the code they hold (with a link
 // to them on GitHub, which shows them beside the code) and their reactions (read with the comments', conversation-meta.ts).
 import { CircleAlert, CircleCheck, CircleSlash, Clock, ExternalLink, History, MessageSquareText, type LucideIcon } from "lucide-react";

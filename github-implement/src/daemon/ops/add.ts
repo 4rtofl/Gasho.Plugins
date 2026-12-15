@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Adds an issue or pull request to a worktree by hand, once GitHub says it is there: { repo, worktree, number }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { current, forgetMissing, gh, readItems } from "../core.ts";

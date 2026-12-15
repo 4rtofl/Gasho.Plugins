@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Moves an issue to another repository of the same owner: { repo, number, to } → { url?, number? } of the issue in
 // `to`, where it has a number of its own. Afterwards GitHub's GraphQL (and so `gh issue view`) no longer finds the old
 // number, and the screen says where it went.

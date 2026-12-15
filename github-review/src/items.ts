@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The page's rows from the lists of every working server: a pull request once, with where it is on each working server
 // that listed it (the clone of its repository there, and its worktree), so that one with a worktree anywhere opens
 // there. One without a clone on any working server cannot get a worktree, and is left out (the page says how many).

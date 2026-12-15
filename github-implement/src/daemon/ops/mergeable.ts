@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Whether a pull request can be merged now, how, and what keeps it from it: { repo, number, fresh? } → PullMerge.
 // One GraphQL query (1 point) reads the repository's merge settings with the pull request, as `gh pr view --json` has
 // neither those nor which checks the base branch requires.

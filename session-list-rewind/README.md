@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # Session List Rewind（session-list-rewind）
 
 サイドバーに、worktree の行の代わりに、セッションそのものを並べる。セッションは、リポジトリごとのカテゴリ（見出し）に分ける。サイドバーにセッションが並ぶので、セッション画面の上のタブからは、セッションのタブと「＋」を外す。

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The repository's labels found by `query`, for the pickers when the repository has more labels than "meta" reads
 // (RepoMeta.labelsMore): { repo, query } → FoundLabels. GitHub finds those with a word that starts with it ("en" finds
 // "enhancement", "e" and "ment" nothing), so the pickers also narrow what "meta" read. One GraphQL query (1 point).

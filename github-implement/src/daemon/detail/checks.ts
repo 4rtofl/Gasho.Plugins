@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The checks and statuses of a pull request's latest commit (CI).
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import type { GitHubCheck } from "../../types.ts";

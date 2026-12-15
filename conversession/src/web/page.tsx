@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Main Conversession page (#/p/conversession/conversession):
 // Left sidebar with "+ 新しい会議" and day-grouped meetings across working servers;
 // Right main pane showing either the open meeting (MeetingView) or new meeting setup (NewMeeting).

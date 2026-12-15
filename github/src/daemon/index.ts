@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of the GitHub plugin: it reads a session's repository's Actions, Projects and Packages with the
 // working server's gh, through gasho-daemon (ctx.github.read, plugin API 1.3). Every method only reads. The web part
 // names the session and, in a folder of several repositories, the repository inside it; gasho-daemon turns these into

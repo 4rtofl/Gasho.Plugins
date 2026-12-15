@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Open issues and pull requests of a GitHub repository, read with the GitHub CLI (`gh`) of the working server (moved
 // here from gasho-daemon's github.ts). It uses the login of whoever runs gasho-daemon, so Gasho never handles a GitHub
 // token itself. gasho-daemon runs gh for the plugins (ctx.github.read, plugin API 1.3), and answers a read from what gh

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What github-implement reads with gh and shows beside a worktree's sessions: the issue its branch is named after, the
 // pull requests of its branch, the ones added to it by hand, and one of them with its conversation. The daemon part
 // (src/daemon) makes them, the web part (src/web) shows them and asks the daemon part to change them on GitHub.

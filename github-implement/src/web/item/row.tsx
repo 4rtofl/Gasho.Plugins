@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A row of the list under the line of the state (a section with place "row"): a label and what it shows. Every row
 // takes the list's two columns (subgrid), so the values start at the same place whatever the labels are. In the right
 // column of a wide screen (SideRows), each row puts its label above its values instead, as GitHub's sidebar does.

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # カンバン（kanban）
 
 サイドバーの「カンバン」で、選んだ repo の worktree と自分の Pull request を、6つの列（自分の番、エージェント作業中、GitHub 待ち、レビュー待ち、Blocked、完了）のボードに並べる。Gasho の PR #8（元は [4rtofl/Dashboard](https://github.com/4rtofl/Dashboard)）をプラグインに移したもの。カードをどの列に置くかと、カードのメニューから Claude に送る指示は、人によって進め方が違うので、repo ごとに選んだカンバン用のプラグイン（書き方は [plugins/AGENTS.md](plugins/AGENTS.md)）が決める。カンバン用のプラグインは、カンバンのビルドに入れず、working server の置き場のフォルダーから読み込む（下の「カンバン用のプラグインの置き場」）。プラグインを選んでいない repo のカードは、「自分の番」に並べる。「Blocked」の列には、カンバン用のプラグインではなく、利用者がカードのメニューから手で置く（下の「Blocked」）。

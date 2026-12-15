@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The rules a Gasho server checks a plugin's gasho-plugin.json by (checkManifest in Gasho's apps/hub/src/plugins.ts),
 // so that what it would refuse fails here first: scripts/check.ts checks every plugin's gasho-plugin.json, and
 // release.ts the one of dist/ with its files, before releasing it. Keep them in line with the hub's.

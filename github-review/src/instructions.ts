@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The instructions the page sends to the session in a review worktree, besides the templates: how to post the review
 // (added at the end of the template sent when the worktree is made, so that a template changed in the settings never
 // loses the verdict), and what "マージしてもらう", "差し戻す" and, on my own pull request, "修正してもらう" ask; and the

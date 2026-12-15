@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What a pull request closes when it is merged, and what closes an issue (GitHub's "Development"): { repo, kind,
 // number, fresh? } → ItemLinks. For a pull request, also the repository's open issues it could be linked to. One
 // GraphQL query (1 or 2 points), read when the screen shows, not in the background.

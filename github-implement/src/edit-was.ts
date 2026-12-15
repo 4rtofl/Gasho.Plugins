@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What both parts of github-implement share about an edit's `was` (ops/edit.ts): for the body, the screen sends a hash of
 // the body its edit started from rather than the body, as the Gasho server takes at most 64 KB of JSON as a call's
 // params and the new body is in them too. The daemon part hashes GitHub's body the same way. Not crypto.subtle: a Gasho

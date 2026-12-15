@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Button (easyui.site/components/button): a spring tap and a loading spinner. Changed for Gasho: the colors on
 // Gasho's tokens, only the variants and sizes github-implement uses, and buttonClass for links that look like buttons.
 import { motion, type HTMLMotionProps } from "framer-motion";

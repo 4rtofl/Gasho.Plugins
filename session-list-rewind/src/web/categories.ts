@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // How Session List Rewind puts the sidebar's sessions in categories: one per repository on each working server, and
 // one per folder for the sessions outside a repository (Gasho's docs/plugins.md, P17). The sessions come the one used
 // last first, so the categories come out in the order they were last used, and the sessions in each too. Gasho draws

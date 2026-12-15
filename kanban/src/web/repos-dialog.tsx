@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Chooses the repositories each working server's kanban watches (moved here from Gasho's views/kanban.tsx of PR #8), and
 // the board plugin that puts each one's cards in their columns. The daemon part of each working server offers the
 // repositories in the folders Gasho can start sessions in, and keeps the choices in its own folder; the board plugins

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The people who can be assigned (and asked for reviews) found by `query`, for the pickers when the repository has more
 // of them than "meta" reads (RepoMeta.assignableMore): { repo, query } → FoundAssignable. GitHub finds those whose login
 // or name starts with it, so the pickers also narrow what "meta" read. One GraphQL query (1 point).

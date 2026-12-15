@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's stack as a breadcrumb: the branch it starts from (the default branch), the parents (each one's head
 // is the next one's base), this one, and the open pull requests whose base is its head. A pull request opens in the
 // worktree's screen. Shown only when there is a parent or a child.

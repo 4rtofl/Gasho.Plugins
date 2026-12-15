@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Breadcrumb (easyui.site/components/breadcrumb): crumbs with a hover pill that slides between them, and the
 // middle folded into "…" when there are many. Changed for Gasho: the colors on Gasho's tokens, the current crumb marked
 // anywhere (not only last), several crumbs at one place (a pull request's children), links opened by a function (the

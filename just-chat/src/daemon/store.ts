@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The list of chats of this working server (chats.json in the plugin's dataDir) and their folders (dataDir/chats/<id>/).
 // Each change reads the file, changes it and writes it again (to a file beside it, then renamed over it), one at a
 // time, so that two calls at once lose neither change.

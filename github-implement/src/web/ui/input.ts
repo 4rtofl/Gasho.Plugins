@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The text boxes of github-implement (a title, a body, a comment), on Gasho's tokens, the keys typed into them, and
 // what stays typed in them.
 import { useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";

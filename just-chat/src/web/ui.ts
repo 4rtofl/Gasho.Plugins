@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The classes of the page's buttons and inputs, in Gasho's look.
 export const BUTTON =
   "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-surface-hover disabled:cursor-default disabled:opacity-50";

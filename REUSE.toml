@@ -1,0 +1,31 @@
+version = 1
+
+# Files that cannot hold a comment, and the test fixtures, kept as they are read.
+[[annotations]]
+path = [
+  "**/*.json",
+  ".nvmrc",
+  "**/test/fixtures/**",
+]
+SPDX-FileCopyrightText = "2026 4rtofl"
+SPDX-License-Identifier = "MPL-2.0"
+
+# The themes' colors are taken from others' themes (each folder's LICENSE).
+[[annotations]]
+path = "ayu-dark/gasho-plugin.json"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 4rtofl",
+  "2016 Ike Kurghinyan",
+  "Konstantin Pschera <me@kons.ch> (kons.ch)",
+]
+SPDX-License-Identifier = "MPL-2.0 AND MIT"
+
+[[annotations]]
+path = "vscode-dark-2026/gasho-plugin.json"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 4rtofl",
+  "2015 - present Microsoft Corporation",
+]
+SPDX-License-Identifier = "MPL-2.0 AND MIT"

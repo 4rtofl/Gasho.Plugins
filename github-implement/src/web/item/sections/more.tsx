@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The rest of what GitHub's sidebar does to an item, after the buttons that change the state: lock and unlock the
 // conversation, pin and unpin an issue and move it to another repository, and open a pull request that reverts a
 // merged one. An Undo Toast can put a lock or a pin back. Moving gives the issue a new number in the other repository

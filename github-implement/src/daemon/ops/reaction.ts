@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Gives a reaction to the body or a comment, or takes it back: { repo, subject, content, add }, with the node id of the
 // issue, pull request or comment (ops/comments.ts) and one of REACTIONS.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

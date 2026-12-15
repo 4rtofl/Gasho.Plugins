@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of Just Chat: the list of this working server's chats and their folders (store.ts). The web part
 // starts and removes the sessions (useLaunchSession, useRemoveSession); these methods are what GPUI and Mobile call too.
 import { defineDaemonPlugin, PluginError, type DaemonContext } from "@gasho/plugin-sdk/daemon";

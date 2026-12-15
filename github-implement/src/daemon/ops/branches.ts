@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The repository's branches whose names have `query` in them, by name, for picking a pull request's base:
 // { repo, query? } → { names: string[], more: boolean }. GitHub narrows them (refs' query), so a repository with many
 // branches finds any of them.

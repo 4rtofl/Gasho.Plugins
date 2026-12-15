@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # Remote Control Shell（remote-control-shell）
 
 Remote Control Shell は、セッションのヘッダーの「シェル」から右にパネルを開き、そのセッションのフォルダーのターミナルを出すプラグインである。ターミナルでは、gasho-daemon がそのフォルダーで動かすログインシェルに、打ったキーがそのまま届く。vim、top、less のように画面全体を使うプログラム、パスワードや y/n の確認を待つプログラム、Tab の補完、Ctrl+C が、ふつうのターミナルと同じに動く。入力欄から「!」で送るコマンドと違って、シェルは Claude が作業しているあいだもすぐに動き、その出力は Claude の会話に入らない。

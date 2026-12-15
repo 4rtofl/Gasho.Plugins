@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The sample board plugin: puts a card in a column by its pull request, the pull request's CI and conflicts, its Claude
 // Code sessions and its deploys, marks the Stacks each worktree deployed to, offers what to ask Claude next on the
 // card's menu, and shows above the board the worktree that deployed to each Stack last. The cards do not have the CI,

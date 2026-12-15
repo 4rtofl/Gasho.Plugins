@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Whether the conversation of an issue or pull request is locked, and why: { repo, number, fresh? } → LockState.
 // `gh … view --json` has no field for it, so this reads GitHub's REST API (a pull request is an issue there), which
 // has an hourly limit of its own apart from the GraphQL points the background reads use.

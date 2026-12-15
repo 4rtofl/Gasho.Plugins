@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The sessions a review was sent to, until the review is posted and the page removes them (review-session.ts): kept in
 // the plugin's own folder on the working server (ctx.dataDir), as a review outlasts the page. A browser claims one before
 // it removes it, so that two pages open at the same time do not both try.

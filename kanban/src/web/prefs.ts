@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // How this browser shows each column of the kanban: its width, detailed or one-line cards, and the order of the cards
 // (moved here from Gasho's lib/kanban-prefs.ts of PR #8). Kept in localStorage; a private window or blocked storage
 // starts from the defaults and keeps changes for the page view.

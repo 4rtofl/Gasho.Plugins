@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A chat open on the Chat page: its name (which can be changed), its working server and agent, and its conversation
 // with a chat box (the SDK's Transcript and MessageInput, whose pickers change the model and the effort from the next
 // message on; a Gasho without them, or with the Beta feature just-chat-pickers Off, shows the chat box without them). Its session's process is stopped by gasho-daemon when nobody

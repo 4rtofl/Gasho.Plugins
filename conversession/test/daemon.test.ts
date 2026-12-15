@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

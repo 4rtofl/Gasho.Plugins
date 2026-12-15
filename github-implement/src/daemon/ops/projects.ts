@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The projects (GitHub Projects) an issue or pull request is in, with the values of their fields, and the open projects
 // it can be put in (the repository's, its owner's and gh's own login's): { repo, number, fresh? } → ProjectsRead. One
 // GraphQL query (1 point), read when the screen shows, not in the background. gh's login needs the scope "project" (or

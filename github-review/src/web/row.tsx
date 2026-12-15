@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's row, with what GitHub's list of pull requests shows (its state, title, labels, checks, number,
 // author, when it was opened, its review decision and its comments), where the Agent's review of it is (verdict.ts), the
 // worktrees it has on the working servers, and its buttons: "マージしてもらう", "差し戻す" or "修正してもらう" for the

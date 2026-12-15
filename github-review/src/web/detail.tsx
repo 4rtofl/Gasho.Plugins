@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The panel of a pull request beside the review page (P19: as a session's panel, beside the page on a computer and in
 // its place on a phone): where the Agent's review is, with the button its verdict calls for; the review's comment; the
 // checks of its head; its body; and its latest comments. A light cut of github-implement's pull request screen, with

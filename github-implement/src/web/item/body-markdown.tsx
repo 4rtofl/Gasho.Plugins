@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // GitHub's Markdown of the item's body, a comment or a review, with the daemon part's copies of the images GitHub shows
 // only to people signed in (the operation "images"): Markdown draws them from the copies, and the others from GitHub.
 // Its task lists' checkboxes can be pressed when it is given onTaskToggle.

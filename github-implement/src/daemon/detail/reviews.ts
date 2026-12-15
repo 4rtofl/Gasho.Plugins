@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The reviews of a pull request, also those that only hold comments on lines of the code (the conversation says how
 // many, from ops/comments.ts, as gh does not read them).
 import type { GitHubReview } from "../../types.ts";

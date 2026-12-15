@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Opens a pull request that reverts a merged one, as GitHub's "Revert" button does (a new branch with the commit that
 // undoes the merge, titled Revert "<title>"): { repo, number, draft? } → { number, url } of the new pull request.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

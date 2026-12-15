@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the conversation needs of the body, the comments and the reviews besides gh's read of the item, which does not
 // tell which comments bots wrote (its authors are logins only), which reactions gh's login gave or who gave them, or
 // the pictures of the people: the node ids the changes name them by, those, and whether gh's login may change each

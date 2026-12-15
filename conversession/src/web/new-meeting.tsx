@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // New meeting configuration screen: topic (<=4,000 chars), time limit (default 15 min),
 // turn limit (default 80), 2-5 participating AIs (model + effort each, no personality presets),
 // and router / minutes writer model + effort.

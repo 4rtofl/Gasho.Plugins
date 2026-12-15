@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The repository's open milestones, the nearest due first and those without a due date last: { repo, fresh? } →
 // GitHubMilestone[].
 import { gh, maxAge } from "../core.ts";

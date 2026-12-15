@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The tabs github-implement adds beside a worktree's sessions: one per issue and pull request of the worktree (the one
 // its branch is named after, the pull requests of its branch, the ones added by hand), then "GitHub", which lists them
 // and adds more. They are read again every "refreshSeconds" while they show, and while a row of them shows, the page

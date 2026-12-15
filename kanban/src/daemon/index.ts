@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of the kanban plugin: on each working server, the repositories that can be watched (from the folders
 // Gasho can start sessions in), and the worktrees and my pull requests of the watched ones, read with git and gh, with
 // what their board plugins' `fetch` gives. The board plugins live in the kanban's folder of the working server

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # Word Meaning
 
 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出す。押すと、その語の意味を、前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で聞く。

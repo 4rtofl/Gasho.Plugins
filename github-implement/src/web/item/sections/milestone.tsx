@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The milestone, with an × that takes it off and a list of the repository's open milestones (the nearest due first)
 // to choose one from; an Undo Toast can put each change back.
 import { useRequest } from "@gasho/plugin-sdk";

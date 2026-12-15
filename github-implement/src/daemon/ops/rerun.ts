@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The failed jobs of a workflow run of GitHub Actions, run again with the jobs that need them: { repo, run }. All of
 // them at once, as GitHub runs no job of a run again while another job of it runs.
 import { setTimeout as sleep } from "node:timers/promises";

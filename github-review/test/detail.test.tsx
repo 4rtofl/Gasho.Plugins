@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The panel of a pull request beside the review page: it reads the pull request on the working server that lists it,
 // and its buttons get the tools of the page's rows. What was asked of the Agents is kept for the whole file (asked.ts),
 // so each test that asks or ends something has a pull request of its own.

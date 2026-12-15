@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The box of the "GitHub" tab that adds an issue or pull request to the worktree: by its number, its GitHub URL, or
 // words of its title, which list the repository's matches to pick from (↑ ↓ and Enter, or a click). A number already
 // in the list, or one that cannot be added (0, another repository's URL), is told at once and not searched.

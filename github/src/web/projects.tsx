@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The Projects panels: the projects linked to the repository and its owner's others, and one project as a board whose
 // columns are the options of a single select field or the iterations of an iteration field (the one its board view
 // uses, else Status). The board scrolls sideways when its columns do not fit the panel. The views' filters are not

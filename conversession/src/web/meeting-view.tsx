@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Live & archived meeting view: alternating left/right AI messages, centered human card,
 // dashed muted monologues, typing & research indicators, auto hand-raise + pause button,
 // departed AI rejoin, and Markdown minutes with copy button.

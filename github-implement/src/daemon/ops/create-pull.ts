@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A new pull request of a branch: { repo, branch, base, title, body, draft } → { number?, url? }. The branch must be on
 // GitHub already: gh gets --head, so it never pushes or forks.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

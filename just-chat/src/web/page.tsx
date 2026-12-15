@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The Chat page (#/p/just-chat/chat): the chats of every working server on the left, and on the right the one open
 // (chat-view.tsx) or the first screen of a new one (new-chat.tsx). Its params: `machine` and `chat` (the chat open), or
 // `new` (the first screen). Without them, the chat used last opens; without any chat, the first screen.

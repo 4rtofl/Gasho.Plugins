@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The people's pictures left of their names: the assignees, the reviewers, and who wrote the body, a comment or a
 // review. Without a picture, or when it does not load, the name shows alone as before.
 import { fireEvent, screen } from "@testing-library/react";

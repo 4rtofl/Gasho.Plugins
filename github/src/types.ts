@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the GitHub plugin reads with gh and shows: a repository's Actions runs (and one run's jobs and steps), its
 // Projects (and one project as a board), and its Packages (and one package's versions). The daemon part (src/daemon)
 // makes them, the web part (src/web) shows them. Everything is read only.

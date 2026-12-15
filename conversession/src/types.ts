@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Types and constants shared by the daemon part and the web part of Conversession.
 
 export const MEETING_AGENTS = ["claude", "codex"] as const;

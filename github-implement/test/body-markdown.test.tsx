@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The Markdown of a body, a comment or a review gets the daemon part's copies of the images pasted on GitHub in it.
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";

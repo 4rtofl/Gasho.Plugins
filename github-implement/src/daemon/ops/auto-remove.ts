@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What a page does with a worktree of the operation "merged" it removes without asking: { action, worktree, problem? }.
 // "claim" → { claimed }: it may go on, and no other page tries the same worktree for CLAIM_MS (pages open in several
 // browsers each look). "failed" with `problem`: it was not removed, which the merged section shows; it is not tried

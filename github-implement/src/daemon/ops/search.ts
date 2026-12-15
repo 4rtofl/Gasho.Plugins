@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Issues and pull requests of a repository with the words in their titles: { repo, query, fresh? } → ItemSummary[],
 // the best match first (10 at most). One GraphQL query (1 point).
 import { PluginError } from "@gasho/plugin-sdk/daemon";

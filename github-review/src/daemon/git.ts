@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // git for github-review, run with ctx.exec (no shell, no terminal, no prompts), and only in the clones found in the
 // folders Gasho can start sessions in: a path from a browser never reaches git. A review worktree is
 // review-<repository>-<number> beside the primary checkout (review-<owner>-<repository>-<number> when that name is

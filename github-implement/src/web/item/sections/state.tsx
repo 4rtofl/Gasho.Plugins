@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Close and reopen, and a pull request's draft and ready, at the end of the line of the state; an Undo Toast can put
 // each back. A merged pull request has none. As on GitHub, a close or reopen button says what it closes and has the
 // icon and color of the state it leads to, and an issue closes as done or, when that is picked in the menu beside its

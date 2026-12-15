@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A worktree's HEAD commit, which tells the merged pull requests of its branch from those merged before from a branch
 // of the same name (gh.ts, parseItems), and its branch. git runs only in a folder Gasho can start sessions in
 // (ctx.folders: those Claude Code trusts): the worktree's folders from the browser are only compared with them and with

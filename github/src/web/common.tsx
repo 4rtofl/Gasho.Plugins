@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the panels of the GitHub plugin share: the repository a panel is about (tabs in a folder of several), the
 // request with a reload that makes gh read again, the header's buttons, the notes for a missing scope or an offline
 // working server, and the marks and durations of Actions.

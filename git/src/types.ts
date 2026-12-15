@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the Git plugin reads with gh and shows: a repository's open issues or pull requests, and one of them with its
 // conversation. The daemon part (src/daemon) makes them, the web part (src/web) shows them.
 import type { GitHubRepo } from "@gasho/plugin-sdk";

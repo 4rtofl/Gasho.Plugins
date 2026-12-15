@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # ayu Dark（ayu-dark）
 
 Gasho の画面全体を、ayu Dark（ayu-theme/vscode-ayu の `ayu-dark.json`、MIT）の色にするテーマ。色は `gasho-plugin.json` の `theme` に書く。`neutral-50`〜`700` のほかの値は `ayu-dark.json` のキーから写し、次の2つだけを変えた。

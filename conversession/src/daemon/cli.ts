@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Safe CLI runners and output parsers for Claude Code and Codex.
 // Every invocation disables file reading and command execution; Web search is enabled ONLY when
 // explicitly requested for a declared research call (Spec 11.2).

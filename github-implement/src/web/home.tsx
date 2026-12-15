@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The "GitHub" tab of a worktree: its issues and pull requests (the one its branch is named after, the pull requests of
 // its branch, the ones added by hand), a box that makes the pull request of a branch without one, a box that adds one by
 // its number, its GitHub URL or words of its title (home/), and a form for a new issue.

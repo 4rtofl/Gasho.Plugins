@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the page asks and tells around the rows' buttons: whether to start a session in a fork's code, whether Claude
 // Code may trust a folder before a session starts there, whether to remove a review worktree, whether to ask the Agent
 // to merge or to send it back (and to remove its review worktree once that is done), one of them on screen at a time,

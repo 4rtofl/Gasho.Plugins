@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the buttons of a pull request's row do: make its review worktree on a working server, start a session there and
 // send the chosen template, staying on the page (the notice offers to open the session); open the worktree it has (its
 // Gasho session, or one started there), or start a new session there and open it; remove its review worktree; send the

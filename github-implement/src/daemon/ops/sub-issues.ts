@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // An issue's parent and its sub-issues, which `gh issue view --json` has no fields for: { repo, number, fresh? } →
 // SubIssues. One GraphQL query (1 point), read when the issue's screen shows, not in the background. GitHub lets an
 // issue have 100 sub-issues, so the first 100 are all of them.

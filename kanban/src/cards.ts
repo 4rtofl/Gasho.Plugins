@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The kanban's cards (moved here from Gasho's apps/daemon/src/kanban.ts and apps/web/src/lib/kanban.ts of PR #8): a card
 // for each worktree of a watched repository, with its branch's pull request and the Claude Code sessions in it, and one
 // for each open pull request of mine without a worktree. The web part makes them from what the daemon part read

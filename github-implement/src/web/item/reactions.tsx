@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The reactions of the body, a comment or a review: a button per kind someone gave, with how many gave it (pressed when
 // gh's login is one of them) and, as GitHub's tooltip, who gave it while the pointer is on it; and a button that opens
 // the 8 kinds GitHub has. Pressing one gives it or takes it back, and an Undo Toast can put that back.

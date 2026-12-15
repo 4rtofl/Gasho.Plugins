@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What github-review's daemon part reads on a working server and sends to the web part: the repositories that can be
 // watched, and the pull requests of the review page, each with where it is on that working server (the clone of its
 // repository, and its worktree there) and the verdict of its review. The web part puts the answers of every working

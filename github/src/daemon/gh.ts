@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the reads of the GitHub plugin share about gh: the checks of what comes from the browser, the helpers that read
 // gh's JSON, and the message for a failure. gasho-daemon runs gh for every plugin (ctx.github.read, plugin API 1.3),
 // with the login of whoever runs it, and answers a read from what it kept when the same arguments were read recently.

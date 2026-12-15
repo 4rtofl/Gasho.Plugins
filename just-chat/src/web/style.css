@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 4rtofl
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
 /* Just Chat's styles: the Tailwind classes it uses, in Gasho's theme (see @gasho/plugin-sdk/plugin.css). */
 @import "@gasho/plugin-sdk/plugin.css";
 @source "../";

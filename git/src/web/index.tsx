@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The web part of the Git plugin: "Issues" and "Pull requests" in a session's header (between its branch and its
 // files, as before the plugin), their panels (the list, and one issue or pull request with its conversation), and the
 // GitHub tile of the home screen.

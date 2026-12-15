@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The projects (GitHub Projects) the issue or pull request is in, each with the values of its fields: a single select,
 // a date, a number and a text can be changed (an iteration only shows), an × takes it out of the project, and a picker
 // puts it in another. An Undo Toast puts each change back; one taken out comes back with the values it held. They are

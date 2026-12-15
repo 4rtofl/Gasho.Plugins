@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // The looks the kanban takes from Gasho's screen (PR #8), which the SDK does not provide: the surface of a home tile,
 // Gasho's dialogs and menus (Radix), and EasyUI's motion tokens (springs).
 import type { Transition } from "framer-motion";

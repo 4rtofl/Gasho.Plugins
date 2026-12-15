@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of the Git plugin: it reads a session's repository's open issues and pull requests, and one of
 // them, with the working server's gh (ctx.github.read). The web part names the session and, in a folder of several
 // repositories, the repository inside it; gasho-daemon turns these into the folder and its GitHub repository

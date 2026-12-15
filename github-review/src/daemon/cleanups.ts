@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The review worktrees to remove once what was asked of their Agent is done (cleanup.ts): kept in the plugin's own
 // folder on the working server (ctx.dataDir), so that every browser sees them and they outlast the page. A browser
 // claims one before it removes it, so that two pages open at the same time do not both try.

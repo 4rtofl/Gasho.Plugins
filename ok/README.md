@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # OK
 
 Claude が返答したあと、利用者が次に送りそうな指示を予測して、最新の返答のカードの下端か、入力欄のすぐ上にボタンで出す。ボタンを押すと、その指示を入力欄から送ったときと同じくセッションに送る。

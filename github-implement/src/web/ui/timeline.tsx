@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Interactive Timeline (easyui.site/components/interactive-timeline): nodes on a line that fills as it comes
 // in, cards that fold and unfold, the one pressed last picked out, and a commit hash that copies. Changed for Gasho:
 // the entries are a conversation (a node's icon and tone say what happened), an entry without text is one line

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // "まとめてレビューさせる" while it runs, kept here, outside the review page. Gasho draws the page only while it is open:
 // a session opened from the dialog or the sidebar, or on a phone a pull request's panel, takes its place. The run goes on
 // meanwhile, as what it does (the daemon part's calls, starting sessions, sending) does not need the page. A folder that

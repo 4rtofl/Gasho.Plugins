@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Merges a pull request's base into its head on GitHub, as GitHub's "Update branch" does: { repo, number }. A worktree
 // of the head gets the merge with git pull.
 import { gh } from "../core.ts";

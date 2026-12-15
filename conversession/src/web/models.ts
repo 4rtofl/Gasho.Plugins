@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Pure helpers for the Conversession web UI: working server choice, available models
 // (Claude/Codex for participants and router; Antigravity additionally allowed for minutes writer only),
 // default role configs, day grouping, participant visual identity, and alternating speaker layout.

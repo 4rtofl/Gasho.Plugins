@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K: close and reopen, and a pull request's ready for review and draft, as the buttons of sections/state.tsx do.
 import { CircleCheck, CircleDot, CircleSlash, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, type LucideIcon } from "lucide-react";
 import type { PaletteCommand } from "../../palette.tsx";

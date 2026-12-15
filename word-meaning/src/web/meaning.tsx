@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What shows in Gasho's popup by a word selected in one of Claude's answers: a button, and once it is pressed the
 // meaning of the word in the text around it, from the daemon part (`meaning`).
 import { useRef, useState, type ReactNode } from "react";

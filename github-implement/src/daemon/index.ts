@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of github-implement: a worktree's issues and pull requests, one of them in full, and the changes the
 // screen asks for, all with gh through gasho-daemon (ctx.github). Each operation is a file of ops/ and each part of the
 // read of one item a file of detail/ (Vite puts every file of the folder here), so that new ones are new files. The

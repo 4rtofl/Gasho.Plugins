@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Prompt builders for opening round, discussion turns, router selection, web research, and minutes.
 import {
   MAX_RESEARCH_PER_MEETING,
