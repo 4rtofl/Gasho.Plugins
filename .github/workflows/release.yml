@@ -6,13 +6,13 @@
 # main, and says what it would release (scripts/release.ts --dry-run), with a warning on each plugin changed since its
 # release whose version did not go up. Nothing is released then.
 #
-# Started on main (workflow_dispatch: Gasho's Worker, infra/release-trigger, starts it every 15 minutes), it releases
-# from the commit that Gasho.Epic's main points at (its submodule Gasho.Plugins, the gitlink; $GASHO_GITLINK_URL), so
-# that what is merged into main is released once Gasho.Epic's pull request that takes it in is merged. It checks out
-# that commit, checks and builds it the same way, then releases each plugin whose version in gasho-plugin.json has no
-# release yet, tagged at that commit, and remakes catalog.json in the release "catalog", which Gasho's plugins screen
-# reads (scripts/release.ts; Gasho's docs/plugins.md, P10). It pushes nothing to main. When the gitlink cannot be read,
-# it fails and releases nothing.
+# Started on main (workflow_dispatch: the Worker of Gasho.Epic's infra/release-trigger starts it every 15 minutes), it
+# releases from the commit that Gasho.Epic's main points at (its submodule Gasho.Plugins, the gitlink;
+# $GASHO_GITLINK_URL), so that what is merged into main is released once Gasho.Epic's pull request that takes it in is
+# merged. It checks out that commit, checks and builds it the same way, then releases each plugin whose version in
+# gasho-plugin.json has no release yet, tagged at that commit, and remakes catalog.json in the release "catalog", which
+# Gasho's plugins screen reads (scripts/release.ts; Gasho's docs/plugins.md, P10). It pushes nothing to main. When the
+# gitlink cannot be read, it fails and releases nothing.
 name: Plugins
 
 on:

@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Chooses the repositories each working server's kanban shows (moved here from Gasho's views/kanban.tsx of PR #8), and
-// the board plugin that puts each one's cards in their columns. The daemon part of each working server offers the
-// repositories in the folders Gasho can start sessions in, and keeps the choices in its own folder; the board plugins
-// offered are the ones in its board plugins' folder. The left column finds and adds repositories, the right one holds
-// those chosen with their board plugins.
+// Chooses the repositories each working server's kanban shows (moved here from views/kanban.tsx of
+// 4rtofl/Gasho.Legacy#8), and the board plugin that puts each one's cards in their columns. The daemon part of each
+// working server offers the repositories in the folders Gasho can start sessions in, and keeps the choices in its own
+// folder; the board plugins offered are the ones in its board plugins' folder. The left column finds and adds
+// repositories, the right one holds those chosen with their board plugins.
 import { Search, TriangleAlert, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";

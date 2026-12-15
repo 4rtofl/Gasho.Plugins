@@ -2,14 +2,15 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The kanban of one working server (moved here from the Kanban class of Gasho's apps/daemon/src/kanban.ts of PR #8):
-// which repositories it watches and the board plugin chosen for each (kept in the plugin's own folder, ctx.dataDir),
-// and what it last read of them. It reads while someone looks: the web part asks for the board every minute while it
-// shows, and a request that finds the last reading older than a minute starts the next one. However many browsers
-// look, it reads at most once a minute. A repository that fails keeps what it read before, with the error. The board
-// plugin's `fetch` runs in every other reading, and not while few of GitHub's GraphQL points are left for the hour; what
-// it keeps for itself (FetchStore) is in a file of its own for each repository. The cards put in "Blocked" by hand are
-// kept in blocked.json beside the watched repositories, and dropped once a reading finds them gone or done.
+// The kanban of one working server (moved here from the Kanban class of apps/daemon/src/kanban.ts of
+// 4rtofl/Gasho.Legacy#8): which repositories it watches and the board plugin chosen for each (kept in the plugin's own
+// folder, ctx.dataDir), and what it last read of them. It reads while someone looks: the web part asks for the board
+// every minute while it shows, and a request that finds the last reading older than a minute starts the next one.
+// However many browsers look, it reads at most once a minute. A repository that fails keeps what it read before, with
+// the error. The board plugin's `fetch` runs in every other reading, and not while few of GitHub's GraphQL points are
+// left for the hour; what it keeps for itself (FetchStore) is in a file of its own for each repository. The cards put
+// in "Blocked" by hand are kept in blocked.json beside the watched repositories, and dropped once a reading finds them
+// gone or done.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";

@@ -2,14 +2,15 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The kanban's cards (moved here from Gasho's apps/daemon/src/kanban.ts and apps/web/src/lib/kanban.ts of PR #8): a card
-// for each worktree of a watched repository, with its branch's pull request and the Claude Code sessions in it, and one
-// for each open pull request of mine without a worktree. The web part makes them from what the daemon part read
-// (Board) and the sessions of the working server (MachineInfo.sessions, Gasho's and the others alike). The board plugin
-// chosen for the repository decides each card's column, the marks on it and the instructions on its menu, and the
-// headings above the board (the working server's folder of board plugins, kanban/plugins/ of this repository at
-// first); without one, every card goes in the first column. A card put in "Blocked" by hand goes there instead, with
-// what its board plugin gave. No React here, so that the tests run it as it is.
+// The kanban's cards (moved here from apps/daemon/src/kanban.ts and apps/web/src/lib/kanban.ts of
+// 4rtofl/Gasho.Legacy#8): a card for each worktree of a watched repository, with its branch's pull request and the
+// Claude Code sessions in it, and one for each open pull request of mine without a worktree. The web part makes them
+// from what the daemon part read (Board) and the sessions of the working server (MachineInfo.sessions, Gasho's and the
+// others alike). The board plugin chosen for the repository decides each card's column, the marks on it and the
+// instructions on its menu, and the headings above the board (the working server's folder of board plugins,
+// kanban/plugins/ of this repository at first); without one, every card goes in the first column. A card put in
+// "Blocked" by hand goes there instead, with what its board plugin gave. No React here, so that the tests run it as it
+// is.
 import type { MachineInfo } from "@gasho/plugin-sdk";
 import { headingsWith, KANBAN_COLUMNS, placeWith } from "../plugins/place.ts";
 import type { BoardHeading, CardAction, CardMark, CardSession, KanbanColumn, StateCard, Worktree } from "../plugins/types.ts";

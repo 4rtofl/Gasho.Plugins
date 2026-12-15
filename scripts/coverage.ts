@@ -5,7 +5,7 @@
 // Runs the tests of the .ts files, as `npm run test:node` does, and shows the share of the lines, branches and functions
 // they run, per top folder (a plugin, or scripts). Run it with `npm run test:coverage`; .github/workflows/release.yml
 // runs it in place of `npm run test:node` and puts the table in the job's summary. The numbers are not a goal and never
-// fail it: it fails only when a test fails (as in Gasho, 4rtofl/Gasho#126).
+// fail it: it fails only when a test fails (as in Gasho, 4rtofl/Gasho.Legacy#126).
 //
 // Node counts only the files the tests load, and every line of them, blank lines and comments too. Here, a .ts file no
 // test loads counts too, all its lines as not run, unless it holds only types; its branches and functions are left out,
