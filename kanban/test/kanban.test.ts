@@ -1001,7 +1001,7 @@ test("while Claude works on the board plugins, each repository keeps its plugin,
     ],
   );
   assert.deepEqual(shown.errors.map((e) => e.error).sort(), ["before", "new"]);
-  // What the person chose stays as it is now ("見る repo").
+  // What the person chose stays as it is now ("表示するリポジトリ").
   assert.deepEqual(shown.plugins, now.plugins);
 
   const m = { id: "m1", name: "mac", connected: true, lastSeen: 0, sessions: [] } as MachineInfo;

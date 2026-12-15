@@ -34,7 +34,7 @@ export interface ReviewPr {
 export interface RepoMaterial extends FetchRepo {
   /** The review worktrees, with the pull request each is for. */
   reviews?: ReviewPr[];
-  /** The board plugin chosen for it in "見る repo" (a folder of the board plugins' folder). */
+  /** The board plugin chosen for it in "表示するリポジトリ" (a folder of the board plugins' folder). */
   plugin?: string;
   /** What that board plugin's `fetch` gave for it last (JSON); its `state` gets it. */
   fetched?: unknown;

@@ -300,12 +300,12 @@ export class Reader {
 
   private async watchNow(paths: unknown, plugins?: unknown): Promise<Board> {
     await this.load();
-    if (!Array.isArray(paths) || !paths.every((p) => typeof p === "string")) throw new PluginError("見る repo の指定が正しくありません。");
+    if (!Array.isArray(paths) || !paths.every((p) => typeof p === "string")) throw new PluginError("表示するリポジトリの指定が正しくありません。");
     if (plugins !== undefined && (typeof plugins !== "object" || plugins === null || !Object.values(plugins).every(pluginName))) {
       throw new PluginError("カンバン用のプラグインの指定が正しくありません。");
     }
     const next = [...new Set(paths as string[])];
-    if (next.length > MAX_REPOS) throw new PluginError(`見る repo は、1 台の working server に ${MAX_REPOS} 個までです。`);
+    if (next.length > MAX_REPOS) throw new PluginError(`表示するリポジトリは、1 台の working server に ${MAX_REPOS} 個までです。`);
     const added = next.filter((p) => !this.watched.includes(p));
     if (added.length > 0) {
       // Those the dialog was offered are in the list it got, kept a while; it is made again only for others.

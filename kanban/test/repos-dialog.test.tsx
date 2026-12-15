@@ -28,7 +28,8 @@ function draw({
   return { onClose, reload, rerender: (w: (id: string) => Watch) => view.rerender(<ReposDialog open onClose={onClose} machines={machines} watched={w} pluginSet={pluginSet} reload={reload} />) };
 }
 
-const box = (path: string) => screen.getByRole("checkbox", { name: new RegExp(`${path}$`) });
+const addButton = (repo: string) => screen.getByRole("button", { name: `${repo} を追加` });
+const dropButton = (repo: string) => screen.getByRole("button", { name: `${repo} を外す` });
 const save = () => userEvent.click(screen.getByRole("button", { name: "保存" }));
 
 describe("ReposDialog", () => {
@@ -40,12 +41,12 @@ describe("ReposDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("saves the repositories ticked, reads the board again and closes", async () => {
+  it("saves the repositories added, reads the board again and closes", async () => {
     respond({ options: { data: options } });
     const { onClose, reload } = draw();
-    await userEvent.click(box("/work/lib"));
+    await userEvent.click(addButton("4rtofl/lib"));
     await save();
-    expect(sdk.call).toHaveBeenCalledWith({ machine: "m1", method: "watch", params: { paths: ["/work/app", "/work/lib"], plugins: {} }, summary: "見る repo を 2 個にする" });
+    expect(sdk.call).toHaveBeenCalledWith({ machine: "m1", method: "watch", params: { paths: ["/work/app", "/work/lib"], plugins: {} }, summary: "表示するリポジトリを 2 個にする" });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(reload).toHaveBeenCalledWith("m1");
   });
@@ -54,7 +55,7 @@ describe("ReposDialog", () => {
     respond({ options: { data: options } });
     answerCalls({ watch: { ok: false, error: "書き込めません" } });
     const { onClose, reload } = draw();
-    await userEvent.click(box("/work/lib"));
+    await userEvent.click(addButton("4rtofl/lib"));
     await save();
     expect(await screen.findByText("mac：書き込めません")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
@@ -65,40 +66,71 @@ describe("ReposDialog", () => {
     respond({ options: { data: options } });
     const machines = [machine({ id: "m1", name: "mac" }), machine({ id: "m2", name: "linux" })];
     draw({ machines, watched: () => ({ paths: ["/work/app"], plugins: {} }) });
-    const [, onLinux] = screen.getAllByRole("checkbox", { name: /\/work\/lib$/ });
+    const [, onLinux] = screen.getAllByRole("button", { name: "4rtofl/lib を追加" });
     await userEvent.click(onLinux!);
     await save();
     expect(sdk.call).toHaveBeenCalledTimes(1);
     expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ machine: "m2" }));
   });
 
-  it("lists a repository chosen before that is no longer offered, so that it can be taken off", async () => {
+  it("gives a repository taken off back to the left column, with its board plugin dropped", async () => {
     respond({ options: { data: options } });
-    draw({ watched: () => ({ paths: ["/work/app", "/work/gone"], plugins: {} }) });
-    expect(screen.getByText("見つからない repo")).toBeTruthy();
-    await userEvent.click(box("/work/gone"));
+    draw({ watched: () => ({ paths: ["/work/app"], plugins: { "/work/app": "example" } }) });
+    expect(screen.getByRole("button", { name: "4rtofl/app（選択中）" })).toHaveProperty("disabled", true);
+    await userEvent.click(dropButton("4rtofl/app"));
+    expect(screen.getByText("リポジトリが選ばれていません")).toBeTruthy();
+    await userEvent.click(addButton("4rtofl/app"));
     await save();
     expect(callsOf("watch")).toEqual([{ paths: ["/work/app"], plugins: {} }]);
   });
 
-  it("lets no more repositories be ticked once a working server watches as many as it can", () => {
+  it("lists in the right column the repositories chosen before that are gone or not on GitHub, so that they can be taken off", async () => {
+    respond({ options: { data: [...options, { path: "/work/local" }] } });
+    draw({ watched: () => ({ paths: ["/work/app", "/work/gone", "/work/local"], plugins: {} }) });
+    expect(screen.getByText("見つかりません")).toBeTruthy();
+    expect(screen.getByText("GitHub にありません")).toBeTruthy();
+    await userEvent.click(dropButton("/work/gone"));
+    await userEvent.click(dropButton("/work/local"));
+    await save();
+    expect(callsOf("watch")).toEqual([{ paths: ["/work/app"], plugins: {} }]);
+  });
+
+  it("says how many repositories not on GitHub cannot be chosen", () => {
+    respond({ options: { data: [...options, { path: "/work/local" }] } });
+    draw();
+    expect(screen.getByText("GitHub 以外のリポジトリ（1）は選べません")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /\/work\/local/ })).toBeNull();
+  });
+
+  it("lets no more repositories be added once a working server watches as many as it can", () => {
     const many = Array.from({ length: MAX_REPOS + 1 }, (_, i) => ({ path: `/work/r${i}`, github: `4rtofl/r${i}` }));
     respond({ options: { data: many } });
     draw({ watched: () => ({ paths: many.slice(0, MAX_REPOS).map((o) => o.path), plugins: {} }) });
-    expect(box(`/work/r${MAX_REPOS}`)).toHaveProperty("disabled", true);
-    expect(box("/work/r0")).toHaveProperty("disabled", false);
+    expect(addButton(`4rtofl/r${MAX_REPOS}`)).toHaveProperty("disabled", true);
+    expect(screen.getByText(`${MAX_REPOS} / ${MAX_REPOS}`)).toBeTruthy();
+  });
+
+  it("narrows the left column to the repositories whose name or folder has what is typed", async () => {
+    respond({ options: { data: options } });
+    draw();
+    await userEvent.type(screen.getByPlaceholderText("リポジトリを探す"), "LIB");
+    expect(addButton("4rtofl/lib")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "4rtofl/app（選択中）" })).toBeNull();
+    await userEvent.clear(screen.getByPlaceholderText("リポジトリを探す"));
+    await userEvent.type(screen.getByPlaceholderText("リポジトリを探す"), "nothing");
+    expect(screen.getByText("一致するリポジトリがありません")).toBeTruthy();
   });
 
   it("starts a working server whose board arrives while the dialog is open from what it watches", async () => {
     respond({ options: { data: options } });
     const { rerender } = draw({ watched: () => undefined });
     rerender(() => ({ paths: ["/work/app"], plugins: {} }));
-    await userEvent.click(box("/work/lib"));
+    await userEvent.click(addButton("4rtofl/lib"));
     await save();
     expect(callsOf("watch")).toEqual([{ paths: ["/work/app", "/work/lib"], plugins: {} }]);
   });
 
-  it("saves the board plugin chosen for a watched repository", async () => {
+  it("saves the board plugin chosen for a chosen repository", async () => {
     respond({ options: { data: options } });
     draw();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "4rtofl/app のカンバン用のプラグイン" }), "example");

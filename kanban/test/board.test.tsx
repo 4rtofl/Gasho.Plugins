@@ -95,7 +95,7 @@ describe("KanbanPage", () => {
     expect(screen.getByText("カンバンを使えない working server があります")).toBeTruthy();
     expect(screen.getByText("mac：gasho-daemon が古すぎます。")).toBeTruthy();
     expect(sdk.request).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "見る repo を選ぶ" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "リポジトリを選ぶ" })).toHaveProperty("disabled", true);
   });
 
   it("keeps the board for an offline working server that watched repositories, rather than asking to choose some", () => {
@@ -103,7 +103,7 @@ describe("KanbanPage", () => {
     render(<KanbanPage params={{}} />);
     expect(screen.getByText("オフラインの working server があります")).toBeTruthy();
     expect(screen.getByText("mac の repo のカードは、つながるまで出しません。")).toBeTruthy();
-    expect(screen.queryByText("見る repo を選んでください")).toBeNull();
+    expect(screen.queryByText("表示するリポジトリを選んでください")).toBeNull();
     expect(screen.getByRole("region", { name: "自分の番：0 枚" })).toBeTruthy();
   });
 
