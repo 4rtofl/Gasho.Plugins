@@ -6,9 +6,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversationEndItem, SessionContext } from "@gasho/plugin-sdk";
-import { lastRequest, machine, respond, sdk, session, set } from "../../test/sdk.tsx";
+import { answerCalls, callsOf, lastRequest, machine, respond, sdk, session, set } from "../../test/sdk.tsx";
 import { HOLD_MS, holdMsOf } from "../src/web/hold.ts";
 import plugin, { hasReplyCardEnd, shows } from "../src/web/index.tsx";
+import { Settings } from "../src/web/settings.tsx";
 import { Suggestions } from "../src/web/suggestions.tsx";
 
 const idle = (over = {}) => session({ status: "idle", managed: true, lastActivityAt: 1000, ...over });
@@ -242,5 +243,46 @@ describe("holdMsOf", () => {
     expect(holdMsOf(1.5)).toBe(1500);
     expect(holdMsOf(0)).toBe(500);
     expect(holdMsOf(60)).toBe(10_000);
+  });
+});
+
+describe("Settings", () => {
+  it("counts the history of each connected working server, and removes it once asked again", async () => {
+    set({ machines: [machine(), machine({ id: "m2", name: "linux", connected: false })] });
+    respond({ history: { data: { count: 42, max: 1000 }, loading: false } });
+    const { container } = render(<Settings />);
+    expect(plugin.settings).toBe(Settings);
+    expect(lastRequest("history")).toMatchObject({ machine: "m1" });
+    expect(container.textContent).toContain("mac：42 件（1,000 件まで）");
+    expect(container.textContent).not.toContain("linux");
+    await userEvent.click(screen.getByRole("button", { name: "記録を消す" }));
+    expect(container.textContent).toContain("42 件の記録を消します。");
+    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(callsOf("clearHistory")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "記録を消す" }));
+    await userEvent.click(screen.getByRole("button", { name: "消す" }));
+    expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ machine: "m1", method: "clearHistory" }));
+    expect(sdk.reload).toHaveBeenCalledWith("history");
+    expect(screen.getByRole("button", { name: "記録を消す" })).toBeTruthy();
+  });
+
+  it("cannot remove an empty history, and says why removing failed", async () => {
+    set({ machines: [machine()] });
+    respond({ history: { data: { count: 0, max: 1000 }, loading: false } });
+    const { container, unmount } = render(<Settings />);
+    expect(container.textContent).toContain("記録はありません");
+    expect((screen.getByRole("button", { name: "記録を消す" }) as HTMLButtonElement).disabled).toBe(true);
+    unmount();
+    respond({ history: { data: { count: 3, max: 1000 }, loading: false } });
+    answerCalls({ clearHistory: { ok: false, error: "消せませんでした。" } });
+    render(<Settings />);
+    await userEvent.click(screen.getByRole("button", { name: "記録を消す" }));
+    await userEvent.click(screen.getByRole("button", { name: "消す" }));
+    expect(screen.getByRole("alert").textContent).toBe("消せませんでした。");
+  });
+
+  it("says when no working server is connected", () => {
+    render(<Settings />);
+    expect(screen.getByText("つながっている working server がありません。")).toBeTruthy();
   });
 });

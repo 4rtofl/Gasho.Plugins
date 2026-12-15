@@ -8,12 +8,15 @@ import os from "node:os";
 import path from "node:path";
 import { beforeEach, test } from "node:test";
 import { execError, fakeContext, loadDaemon } from "../../test/daemon.ts";
+import { examplesFor, HISTORY_FILE, HISTORY_MAX, pickedOf, readHistory, writeHistory, type Example } from "../src/daemon/history.ts";
 import {
   argsOf,
   CHARS,
   COUNT,
+  EXAMPLES,
   findTranscript,
   forget,
+  KEPT_REPLY_CHARS,
   LAST_REPLY_CHARS,
   limitsOf,
   MAX_TURNS,
@@ -21,6 +24,8 @@ import {
   promptOf,
   promptsOf,
   readTail,
+  replyOf,
+  sentAfter,
   turnsOf,
 } from "../src/daemon/predict.ts";
 
@@ -177,4 +182,121 @@ test("predict gives nothing without a transcript or a reply, and says why Claude
   await assert.rejects(daemon.call("predict", { at: 5 }, failing.ctx), { message: "Claude Code が見つかりません（gasho-daemon の GASHO_CLAUDE_BIN）。" });
   fail = execError({ stderr: "Invalid API key\nmore" });
   await assert.rejects(daemon.call("predict", { at: 5 }, failing.ctx), { message: "次の指示を予測できませんでした（Invalid API key）。" });
+});
+
+const example = (over: Partial<Example> = {}): Example => ({ cwd: "/work/app", at: 1, reply: "直しました。", prompts: ["マージして"], sent: "マージして", picked: 1, ...over });
+
+test("records what the person sent after a reply, and the number of the suggestion, with the next prediction", async () => {
+  const fixed = [user("直して"), assistant(text("直しました。マージしますか？"))];
+  process.env.CLAUDE_CONFIG_DIR = await transcript(fixed);
+  const daemon = await loadDaemon("ok");
+  const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["マージして", "テストを足して"]') });
+  await daemon.call("predict", { at: 1 }, ctx);
+  assert.deepEqual((await readHistory(ctx.dataDir)).examples, []);
+  // The second suggestion was pressed, and Claude replied.
+  const added = [...fixed, user("テストを足して"), assistant(text("足しました。"))];
+  process.env.CLAUDE_CONFIG_DIR = await transcript(added);
+  await daemon.call("predict", { at: 2 }, ctx);
+  const first = { cwd: "/work/app", at: 1, reply: "直しました。マージしますか？", prompts: ["マージして", "テストを足して"], sent: "テストを足して", picked: 2 };
+  assert.deepEqual((await readHistory(ctx.dataDir)).examples, [first]);
+  // The prediction that recorded it has it as an example, with the suggestion not chosen, before the conversation.
+  const prompt = calls[1]!.args[1]!;
+  assert.ok(prompt.includes('<example folder="this">\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nテストを足して\n</human>\n<not_chosen>["マージして"]</not_chosen>\n</example>'));
+  assert.ok(prompt.indexOf("</examples>") < prompt.indexOf("<conversation>"));
+  // What was typed instead of a suggestion has no number.
+  process.env.CLAUDE_CONFIG_DIR = await transcript([...added, user("ありがとう。\npush して"), assistant(text("push しました。"))]);
+  await daemon.call("predict", { at: 3 }, ctx);
+  const h = await readHistory(ctx.dataDir);
+  assert.equal(h.examples.length, 2);
+  assert.deepEqual(h.examples[1], { cwd: "/work/app", at: 2, reply: "足しました。", prompts: ["マージして", "テストを足して"], sent: "ありがとう。\npush して", picked: null });
+});
+
+test("records a reply once, and not when the transcript has no longer the reply", async () => {
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), assistant(text("直しました。"))]);
+  const daemon = await loadDaemon("ok");
+  const { ctx } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["マージして"]') });
+  await daemon.call("predict", { at: 1 }, ctx);
+  // The same reply again, with other settings: the person has not answered it yet.
+  ctx.settings.count = 2;
+  await daemon.call("predict", { at: 1 }, ctx);
+  assert.deepEqual((await readHistory(ctx.dataDir)).examples, []);
+  assert.equal((await readHistory(ctx.dataDir)).pending[SID]?.at, 1);
+  // A later reply whose transcript does not have the one predicted for (a new conversation): nothing is recorded.
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("別の話"), assistant(text("はい。"))]);
+  await daemon.call("predict", { at: 2 }, ctx);
+  const h = await readHistory(ctx.dataDir);
+  assert.deepEqual(h.examples, []);
+  assert.equal(h.pending[SID]?.reply, "はい。");
+});
+
+test("finds what was sent after a reply by the end of the reply, before the last one", () => {
+  const turns = [
+    { role: "assistant" as const, text: `${"a".repeat(KEPT_REPLY_CHARS)}END` },
+    { role: "user" as const, text: "続けて" },
+    { role: "assistant" as const, text: "はい。" },
+  ];
+  assert.equal(sentAfter(turns, replyOf(turns[0]!.text)), "続けて");
+  assert.ok(replyOf(turns[0]!.text).endsWith("END"));
+  assert.equal(sentAfter(turns, "はい。"), undefined);
+  assert.equal(sentAfter(turns, "none"), undefined);
+  // The last reply ends as the one asked for: it is not answered yet, though an earlier reply of the same text is.
+  assert.equal(sentAfter([...turns, { role: "user", text: "ok" }, { role: "assistant", text: "はい。" }], "はい。"), undefined);
+  assert.equal(pickedOf(["はい、進めて", "テストも足して"], " テストも足して\n"), 2);
+  assert.equal(pickedOf(["はい、進めて"], "はい"), null);
+});
+
+test("gives the newest examples of the session's folder first, and fills up with those of other folders", () => {
+  const list = [
+    example({ cwd: "/work/other", at: 1 }),
+    example({ cwd: "/work/app", at: 2 }),
+    example({ cwd: "/work/other", at: 3 }),
+    example({ cwd: "/work/app", at: 4 }),
+  ];
+  const at = (shown: { at: number; here: boolean }[]) => shown.map((e) => `${e.at}${e.here ? "" : "*"}`);
+  assert.deepEqual(at(examplesFor(list, "/work/app", 3)), ["4", "2", "3*"]);
+  assert.deepEqual(at(examplesFor(list, "/work/app", 1)), ["4"]);
+  assert.deepEqual(at(examplesFor(list, "/work/new", 2)), ["4*", "3*"]);
+  assert.ok(EXAMPLES > 0);
+  // In the prompt, the examples of another folder say so.
+  const prompt = promptOf([{ role: "assistant", text: "直しました。" }], DEFAULTS, examplesFor(list, "/work/app", 3))!;
+  assert.equal(prompt.split('<example folder="this">').length - 1, 2);
+  assert.equal(prompt.split('<example folder="other">').length - 1, 1);
+});
+
+test("keeps the newest examples up to the most, removing the oldest", async () => {
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), assistant(text("直しました。")), user("マージして"), assistant(text("マージしました。"))]);
+  const daemon = await loadDaemon("ok");
+  const { ctx } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["push して"]') });
+  const full = Array.from({ length: HISTORY_MAX }, (_, i) => example({ at: i, sent: `m${i}` }));
+  await writeHistory(ctx.dataDir, { examples: full, pending: { [SID]: { cwd: "/work/app", at: HISTORY_MAX, reply: "直しました。", prompts: ["マージして"] } } });
+  await daemon.call("predict", { at: HISTORY_MAX + 1 }, ctx);
+  const h = await readHistory(ctx.dataDir);
+  assert.equal(h.examples.length, HISTORY_MAX);
+  assert.equal(h.examples[0]!.sent, "m1");
+  assert.deepEqual(h.examples.at(-1), example({ at: HISTORY_MAX, sent: "マージして", picked: 1 }));
+  assert.deepEqual(await daemon.call("history", undefined, ctx), { count: HISTORY_MAX, max: HISTORY_MAX });
+});
+
+test("with learn off, predicts as without a history and records nothing; clearHistory removes the history", async () => {
+  const turns = [user("直して"), assistant(text("直しました。")), user("マージして"), assistant(text("マージしました。"))];
+  process.env.CLAUDE_CONFIG_DIR = await transcript(turns);
+  const daemon = await loadDaemon("ok");
+  const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, settings: { learn: false }, run: () => answer('["push して"]') });
+  const before = { examples: [example()], pending: { [SID]: { cwd: "/work/app", at: 1, reply: "直しました。", prompts: ["マージして"] } } };
+  await writeHistory(ctx.dataDir, before);
+  await daemon.call("predict", { at: 2 }, ctx);
+  assert.equal(calls[0]!.args[1], promptOf(turnsOf(turns.join("\n")), DEFAULTS));
+  assert.deepEqual(await readHistory(ctx.dataDir), before);
+
+  assert.deepEqual(await daemon.call("clearHistory", undefined, ctx), { count: 0, max: HISTORY_MAX });
+  assert.deepEqual(await readHistory(ctx.dataDir), { examples: [], pending: {} });
+  assert.deepEqual(await daemon.call("history", undefined, ctx), { count: 0, max: HISTORY_MAX });
+});
+
+test("a history that is not JSON reads as empty, and what is not of its shape is left out", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ok-history-"));
+  await fs.writeFile(path.join(dir, HISTORY_FILE), "{");
+  assert.deepEqual(await readHistory(dir), { examples: [], pending: {} });
+  await fs.writeFile(path.join(dir, HISTORY_FILE), JSON.stringify({ examples: [example(), { cwd: 1 }, example({ picked: 1.5 })], pending: { a: { cwd: "/w" } } }));
+  assert.deepEqual(await readHistory(dir), { examples: [example()], pending: {} });
 });
