@@ -5,12 +5,14 @@
 // The prompts the person is likely to send next, predicted from the end of a session's conversation. The conversation
 // is read from Claude Code's transcript (~/.claude/projects/<folder>/<session id>.jsonl), and a Claude Code started
 // with -p in this plugin's own folder (ctx.dataDir, where gasho-daemon does not take it for a session, plugin API 1.4)
-// is asked for the prompts, with no tools and no hooks.
+// is asked for the prompts, with no tools and no hooks. With the setting learn on, what the person sent after earlier
+// replies (history.ts) goes in as examples, those of the session's folder first.
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PluginError, type DaemonContext, type ExecError } from "@gasho/plugin-sdk/daemon";
 import type { Prediction } from "../types.ts";
+import { examplesFor, keepPending, recordSent, type Shown } from "./history.ts";
 
 /** A message of the conversation, as the prediction reads it. */
 export interface Turn {
@@ -45,6 +47,16 @@ export const LAST_REPLY_CHARS = 8000;
 /** How long Claude Code may take; the method waits 100 s (gasho-plugin.json). */
 export const RUN_MS = 90_000;
 export const MODELS = ["haiku", "sonnet"] as const;
+/** The examples given to the model, and how much of each reply and of what was sent after it goes in. */
+export const EXAMPLES = 8;
+export const EXAMPLE_CHARS = 300;
+export const NOT_CHOSEN_CHARS = 120;
+/** How much of a reply the history keeps (the end), to find it again in the transcript, and of what was sent after it. */
+export const KEPT_REPLY_CHARS = 600;
+export const KEPT_SENT_CHARS = 2000;
+
+/** The setting learn: on unless it is false. */
+export const learnOf = (settings: Record<string, unknown>) => settings.learn !== false;
 
 /** Claude Code's folder for a session's folder: every character other than a letter or a digit becomes "-". */
 export const projectFolder = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, "-");
@@ -136,8 +148,47 @@ export function turnsOf(jsonl: string): Turn[] {
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const cutHead = (s: string, n: number) => (s.length > n ? `…${s.slice(-n)}` : s);
 
-/** What Claude Code is asked, or undefined when the conversation does not end with a reply of Claude's. */
-export function promptOf(turns: Turn[], { count, chars }: Limits): string | undefined {
+/** The end of a reply, as the history keeps it. */
+export const replyOf = (text: string) => cutHead(text, KEPT_REPLY_CHARS);
+
+/**
+ * What the person sent after the reply whose end is `reply` (replyOf): the message after the newest such reply before
+ * the last one, which is the reply predicted for. Undefined when the transcript's end does not have it, and when the
+ * last reply ends the same: the time of a reply can change while the person has not answered it, and an earlier reply
+ * of the same text is not the one.
+ */
+export function sentAfter(turns: Turn[], reply: string): string | undefined {
+  const last = turns.at(-1);
+  if (last?.role === "assistant" && replyOf(last.text) === reply) return undefined;
+  // Messages of one role in a row are one turn, so the turn after a reply is the person's.
+  for (let i = turns.length - 2; i >= 0; i--) {
+    const t = turns[i]!;
+    if (t.role === "assistant" && replyOf(t.text) === reply) return cut(turns[i + 1]!.text, KEPT_SENT_CHARS);
+  }
+  return undefined;
+}
+
+/** The examples as the prompt shows them, before the conversation. */
+function examplesBlock(examples: Shown[]): string[] {
+  if (examples.length === 0) return [];
+  const one = (e: Shown) => {
+    const notChosen = e.prompts.filter((_, i) => i + 1 !== e.picked).map((p) => cut(p, NOT_CHOSEN_CHARS));
+    return [
+      `<example folder="${e.here ? "this" : "other"}">`,
+      `<agent>\n${cutHead(e.reply, EXAMPLE_CHARS)}\n</agent>`,
+      `<human>\n${cut(e.sent, EXAMPLE_CHARS)}\n</human>`,
+      ...(notChosen.length > 0 ? [`<not_chosen>${JSON.stringify(notChosen)}</not_chosen>`] : []),
+      "</example>",
+    ].join("\n");
+  };
+  return ["<examples>", ...examples.map(one), "</examples>", ""];
+}
+
+/**
+ * What Claude Code is asked, or undefined when the conversation does not end with a reply of Claude's. Without
+ * examples, it is what OK asked before it kept a history.
+ */
+export function promptOf(turns: Turn[], { count, chars }: Limits, examples: Shown[] = []): string | undefined {
   const recent = turns.slice(-MAX_TURNS);
   if (recent.at(-1)?.role !== "assistant") return undefined;
   const log = recent
@@ -153,8 +204,15 @@ export function promptOf(turns: Turn[], { count, chars }: Limits): string | unde
     `Predict the ${count} message${count === 1 ? "" : "s"} the human is most likely to type next, the likeliest first.`,
     `Write each as the human would type it: at most ${chars} characters, in the language the human uses, and something the agent can act on.`,
     'When the agent asked a question or offered choices, answer it ("はい、進めて", "2 で"). Do not repeat what was already done.',
+    ...(examples.length > 0
+      ? [
+          'Before the conversation, <examples> has earlier replies to this human and what the human typed next, the newest first; folder="this" is the folder of this conversation.',
+          "Write the way the human writes, and prefer what they often ask for. <not_chosen> has suggestions the human was shown and did not choose: do not suggest the like.",
+        ]
+      : []),
     `Answer with a JSON array of strings only, such as [${Array(count).fill('"..."').join(", ")}], with nothing else.`,
     "",
+    ...examplesBlock(examples),
     "<conversation>",
     log,
     "</conversation>",
@@ -221,6 +279,20 @@ function failure(e: ExecError): PluginError {
 }
 
 /**
+ * Records what the person sent after the session's previous suggestions, and gives the examples for this prediction.
+ * The history only helps: when it cannot be read or written, the prediction goes on without it.
+ */
+async function examplesOf(ctx: DaemonContext, session: { sessionId: string; cwd: string }, at: number, turns: Turn[]): Promise<Shown[]> {
+  try {
+    const h = await recordSent(ctx.dataDir, session.sessionId, at, (reply) => sentAfter(turns, reply));
+    return examplesFor(h.examples, session.cwd, EXAMPLES);
+  } catch (e) {
+    ctx.log("could not read the history", e);
+    return [];
+  }
+}
+
+/**
  * The answers already given, by session, the time of its last activity and the settings, so that browsers share one
  * run and one made before the settings changed is not given after.
  */
@@ -236,22 +308,34 @@ export function predict(ctx: DaemonContext, at: number, o: { base?: string; clau
   if (agent !== undefined && agent !== "claude") throw new PluginError("Claude Code のセッションでだけ予測します。");
   const model = modelOf(ctx.settings.model);
   const limits = limitsOf(ctx.settings);
-  const key = `${session.sessionId}@${at}:${model}:${limits.count}:${limits.chars}`;
+  const learn = learnOf(ctx.settings);
+  const key = `${session.sessionId}@${at}:${model}:${limits.count}:${limits.chars}:${learn}`;
   const had = known.get(key);
   if (had) return had;
   const run = (async (): Promise<Prediction> => {
     const file = await findTranscript(session.sessionId, session.cwd, o.base);
     if (!file) return { prompts: [] };
-    const prompt = promptOf(turnsOf(await readTail(file)), limits);
+    const turns = turnsOf(await readTail(file));
+    const reply = turns.at(-1);
+    if (reply?.role !== "assistant") return { prompts: [] };
+    const examples = learn ? await examplesOf(ctx, session, at, turns) : [];
+    const prompt = promptOf(turns, limits, examples);
     if (!prompt) return { prompts: [] };
     await fs.mkdir(ctx.dataDir, { recursive: true });
     const claude = o.claude ?? process.env.GASHO_CLAUDE_BIN ?? "claude";
+    let stdout: string;
     try {
-      const { stdout } = await ctx.exec(claude, argsOf(prompt, model), { cwd: ctx.dataDir, timeoutMs: RUN_MS, maxBuffer: 1024 * 1024 });
-      return { prompts: promptsOf(stdout, limits) };
+      ({ stdout } = await ctx.exec(claude, argsOf(prompt, model), { cwd: ctx.dataDir, timeoutMs: RUN_MS, maxBuffer: 1024 * 1024 }));
     } catch (e) {
       throw failure(e as ExecError);
     }
+    const prompts = promptsOf(stdout, limits);
+    if (learn) {
+      await keepPending(ctx.dataDir, session.sessionId, { cwd: session.cwd, at, reply: replyOf(reply.text), prompts }).catch((e: unknown) =>
+        ctx.log("could not keep the suggestions in the history", e),
+      );
+    }
+    return { prompts };
   })();
   known.set(key, run);
   // A failure is not kept: the next showing tries again.
