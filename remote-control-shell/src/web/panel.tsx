@@ -1,12 +1,13 @@
 // The shell panel of a session (README.md「パネル」): the terminal of the session's folder, drawn by Gasho's screen
 // (the SDK's Terminal), and "終了" in its header, which ends the shell after asking in a row above the terminal.
 import { useEffect, useRef, useState } from "react";
-import { cn, Panel, PANEL_BUTTON, Terminal, useTerminalEnd, type PanelProps } from "@gasho/plugin-sdk";
+import { cn, Panel, PANEL_BUTTON, Terminal, useNavigation, useTerminalEnd, type PanelProps, type TerminalExit } from "@gasho/plugin-sdk";
 
 export const END_QUESTION = "シェルを終了しますか？動いているコマンドと、ほかのブラウザーのターミナルも終わります。";
 
 export function ShellPanel({ machine, session }: PanelProps) {
   const end = useTerminalEnd();
+  const nav = useNavigation();
   const [asking, setAsking] = useState(false);
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState<string>();
@@ -35,6 +36,11 @@ export function ShellPanel({ machine, session }: PanelProps) {
     setEnding(false);
     if (!r.ok) setError(r.error);
     close();
+  };
+  // The shell ended ("終了" here or in another browser, or `exit`): the panel closes. With an error, Gasho's server
+  // only lost the working server (the shell may run on), so the terminal stays to say why and to open it again.
+  const exited = (exit: TerminalExit) => {
+    if (exit.error === undefined) nav.closePanel();
   };
 
   return (
@@ -76,7 +82,7 @@ export function ShellPanel({ machine, session }: PanelProps) {
             {error}
           </p>
         )}
-        <Terminal {...target} className="flex-1" />
+        <Terminal {...target} className="flex-1" onExit={exited} />
       </div>
     </Panel>
   );
