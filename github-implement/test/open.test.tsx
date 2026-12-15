@@ -110,7 +110,7 @@ describe("the screen of one issue or pull request", () => {
   });
 
   it("leaves the news of the worktree's tab of the same number, and tells what it showed of the other repository's", () => {
-    answer({ item: otherIssue(), items: { named: summary("issues", 7), pulls: [], added: [], missing: [], at: 0 }, news: { "7": { comments: 2, reviews: 0, checks: 0 } } });
+    answer({ item: otherIssue(), items: { named: summary("issues", 7), pulls: [], at: 0 }, news: { "7": { comments: 2, reviews: 0, checks: 0 } } });
     function Tabs() {
       const tabs = useItemTabs({ machine: machine(), worktree, daemon: { ready: true } });
       return (
@@ -163,7 +163,7 @@ describe("a #number in the conversation", () => {
 
   /** The conversation with TEXT, and a click on the character `offset` of it (happy-dom has no layout: the place under the pointer is given). */
   const show = () => {
-    respond({ read: (p: { op: string }) => (p.op === "items" ? { data: { pulls: [summary("pulls", 5)], added: [], missing: [], at: 0 } satisfies WorktreeItems } : undefined) });
+    respond({ read: (p: { op: string }) => (p.op === "items" ? { data: { pulls: [summary("pulls", 5)], at: 0 } satisfies WorktreeItems } : undefined) });
     renderItem(
       detail(),
       <div>

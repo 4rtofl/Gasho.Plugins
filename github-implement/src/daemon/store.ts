@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// What github-implement keeps per worktree on a working server (in its own folder, ctx.dataDir): the numbers added to
-// it by hand, when Gasho last showed it, and why it was not removed without asking once merged. The worktrees shown
-// recently are the ones read again in the background.
+// What github-implement keeps per worktree on a working server (in its own folder, ctx.dataDir): when Gasho last showed
+// it, and why it was not removed without asking once merged. The worktrees shown recently are the ones read again in
+// the background.
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { NotRemoved } from "../types.ts";
@@ -13,8 +13,6 @@ export interface KeptWorktree {
   /** owner/name on GitHub. */
   repo: string;
   branch?: string;
-  /** Added by hand, in the order they were added. */
-  added: number[];
   /** When Gasho last showed the worktree's tabs (ms since the epoch). */
   seenAt: number;
   /** The folder of its repository's main worktree, as the screen said: where its HEAD is found (head.ts). */
@@ -22,9 +20,6 @@ export interface KeptWorktree {
   /** Why it was not removed without asking; it goes when the worktree has another repository or branch. */
   notRemoved?: NotRemoved;
 }
-
-/** GitHub takes the names of owners and repositories in any case. */
-const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /** Shown worktrees are written down at most this often, so that every look at a tab does not write the file. */
 const SEEN_WRITE_MS = 10 * 60_000;
@@ -49,12 +44,11 @@ export class Store {
     this.loaded ??= readKept(this.file, this.log).then((data) => {
       const worktrees = (data as { worktrees?: Record<string, KeptWorktree> } | null)?.worktrees;
       for (const [key, w] of Object.entries(typeof worktrees === "object" && worktrees !== null ? worktrees : {})) {
-        if (typeof w?.repo !== "string" || !Array.isArray(w.added)) continue;
+        if (typeof w?.repo !== "string") continue;
         const notRemoved = w.notRemoved as Partial<NotRemoved> | undefined;
         this.worktrees.set(key, {
           repo: w.repo,
           ...(typeof w.branch === "string" ? { branch: w.branch } : {}),
-          added: w.added.filter((n) => Number.isInteger(n)),
           seenAt: Number(w.seenAt) || 0,
           ...(typeof w.repoDir === "string" ? { repoDir: w.repoDir } : {}),
           ...(typeof notRemoved?.problem === "string" && typeof notRemoved.at === "number" ? { notRemoved: { problem: notRemoved.problem, at: notRemoved.at } } : {}),
@@ -74,21 +68,15 @@ export class Store {
     return [...this.worktrees].filter(([, w]) => w.seenAt >= since).sort((a, b) => b[1].seenAt - a[1].seenAt);
   }
 
-  /**
-   * Gasho shows the worktree's tabs now: what it is, as the screen says. The numbers added to it stay when its repository
-   * has the same name, or another name that `renamed` says is of the same repository on GitHub (the origin was set to the
-   * repository's new name after a rename).
-   */
-  async seen(worktree: string, repo: string, branch: string | undefined, now: number, renamed: (was: string) => Promise<boolean>, repoDir?: string): Promise<KeptWorktree> {
+  /** Gasho shows the worktree's tabs now: what it is, as the screen says. */
+  async seen(worktree: string, repo: string, branch: string | undefined, now: number, repoDir?: string): Promise<KeptWorktree> {
     await this.load();
     const old = this.worktrees.get(worktree);
-    const keep = old !== undefined && (sameName(old.repo, repo) || (old.added.length > 0 && (await renamed(old.repo))));
     const dir = repoDir ?? old?.repoDir;
     const same = old !== undefined && old.repo === repo && old.branch === branch;
     const w: KeptWorktree = {
       repo,
       ...(branch ? { branch } : {}),
-      added: keep ? old.added : [],
       seenAt: now,
       ...(dir ? { repoDir: dir } : {}),
       ...(same && old?.notRemoved ? { notRemoved: old.notRemoved } : {}),
@@ -97,22 +85,6 @@ export class Store {
     const changed = !same || old?.repoDir !== dir;
     if (changed || now - (this.written.get(worktree) ?? 0) >= SEEN_WRITE_MS) await this.save();
     return w;
-  }
-
-  async add(worktree: string, repo: string, number: number, now: number): Promise<void> {
-    await this.load();
-    const old = this.worktrees.get(worktree);
-    const added = old && sameName(old.repo, repo) ? old.added : [];
-    this.worktrees.set(worktree, { ...old, repo, added: added.includes(number) ? added : [...added, number], seenAt: now });
-    await this.save();
-  }
-
-  async remove(worktree: string, number: number): Promise<void> {
-    await this.load();
-    const old = this.worktrees.get(worktree);
-    if (!old || !old.added.includes(number)) return;
-    this.worktrees.set(worktree, { ...old, added: old.added.filter((n) => n !== number) });
-    await this.save();
   }
 
   /** A page shows the worktree now, without reading its items: only one kept already. */

@@ -3,25 +3,21 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { test } from "node:test";
 import comments from "../src/daemon/detail/comments.ts";
 import commits from "../src/daemon/detail/commits.ts";
 import pinned from "../src/daemon/detail/pinned.ts";
 import type { DaemonContext, GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
-import { addDetailParts, askFresh, begin, end, itemRead, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
-import itemsOp from "../src/daemon/ops/items.ts";
+import { addDetailParts, askFresh, itemRead, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
 import { branchArg, detailArgs, fitDetail, ghError, itemsQueryArgs, itemVersions, parseDetail, parseItems, repoArg } from "../src/daemon/gh.ts";
 import { parseWorktreeList } from "../src/daemon/head.ts";
 import { parseLocked } from "../src/daemon/ops/locked.ts";
-import type { GitHubItemDetail, WorktreeItems } from "../src/types.ts";
+import type { GitHubItemDetail } from "../src/types.ts";
 import { commentArgs } from "../src/daemon/ops/comment.ts";
 import edit, { editArgs } from "../src/daemon/ops/edit.ts";
 import { bodyEditParams } from "../src/edit-was.ts";
 import { stateArgs } from "../src/daemon/ops/state.ts";
-import { branchNumber, numberFrom, typedItem } from "../src/number.ts";
+import { branchNumber, numberFrom } from "../src/number.ts";
 
 test("a branch is named after the issue in its number", () => {
   assert.equal(branchNumber("feat/17-resume-outside"), 17);
@@ -31,27 +27,26 @@ test("a branch is named after the issue in its number", () => {
   assert.equal(branchNumber(undefined), undefined);
 });
 
-test("one query reads the branch's pull requests and every number asked for, each once", () => {
-  const args = itemsQueryArgs("4rtofl/Gasho", "feat/30-plugin-tabs", [30, 17, 30]);
+test("one query reads the branch's pull requests and the number it is named after", () => {
+  const args = itemsQueryArgs("4rtofl/Gasho", "feat/30-plugin-tabs", 30);
   const query = args[args.indexOf("-f") + 1] ?? "";
   assert.match(query, /\$branch: String!/);
   // Inside PullRequest nodes, a fragment on Issue is an error of the whole query.
   const pulls = /pullRequests\(headRefName: \$branch.*? n30:/.exec(query)?.[0] ?? "";
   assert.match(pulls, /\{ nodes \{ __typename number title state isDraft url updatedAt /);
   assert.doesNotMatch(pulls, /on Issue/);
-  assert.equal(query.match(/n30: issueOrPullRequest/g)?.length, 1);
-  assert.match(query, /n17: issueOrPullRequest\(number: 17\)/);
+  assert.match(query, /n30: issueOrPullRequest\(number: 30\)/);
   assert.ok(args.includes("branch=feat/30-plugin-tabs") && args.includes("owner=4rtofl") && args.includes("name=Gasho"));
 
   // Without a branch, the query has no $branch (GitHub refuses a variable it does not use) and still asks for a field.
-  const bare = itemsQueryArgs("4rtofl/Gasho", undefined, []);
+  const bare = itemsQueryArgs("4rtofl/Gasho", undefined, undefined);
   const q = bare[bare.indexOf("-f") + 1] ?? "";
   assert.doesNotMatch(q, /\$branch/);
   assert.match(q, /repository\(owner: \$owner, name: \$name\) \{ __typename \}/);
   assert.ok(!bare.some((a) => a.startsWith("branch=")));
 });
 
-test("the answer becomes the worktree's items, and numbers GitHub does not have are told apart", () => {
+test("the answer becomes the worktree's items", () => {
   const json = JSON.stringify({
     data: {
       repository: {
@@ -63,17 +58,12 @@ test("the answer becomes the worktree's items, and numbers GitHub does not have 
         },
         // The tab of an issue closed as not planned looks apart from one closed as done.
         n30: { __typename: "Issue", number: 30, title: "タブの仕組み", state: "CLOSED", stateReason: "NOT_PLANNED", url: "https://github.com/4rtofl/Gasho/issues/30" },
-        n24: { __typename: "PullRequest", number: 24, title: "サイドバー", state: "MERGED", isDraft: false, url: "https://github.com/4rtofl/Gasho/pull/24" },
-        n99: null,
       },
     },
-    errors: [{ type: "NOT_FOUND", path: ["repository", "n99"] }],
   });
-  assert.deepEqual(parseItems(json, 30, [24, 99], 1000), {
+  assert.deepEqual(parseItems(json, 30, 1000), {
     named: { kind: "issues", number: 30, title: "タブの仕組み", state: "closed", stateReason: "not_planned", url: "https://github.com/4rtofl/Gasho/issues/30" },
     pulls: [{ kind: "pulls", number: 36, title: "タブを足す", state: "open", draft: true, url: "https://github.com/4rtofl/Gasho/pull/36" }],
-    added: [{ kind: "pulls", number: 24, title: "サイドバー", state: "merged", url: "https://github.com/4rtofl/Gasho/pull/24" }],
-    missing: [99],
     at: 1000,
   });
 });
@@ -97,12 +87,12 @@ test("a fork's pull request, and one merged before from a branch of the same nam
       },
     },
   });
-  const pulls = (h?: string) => parseItems(json, undefined, [], 0, h).pulls.map((p) => p.number);
+  const pulls = (h?: string) => parseItems(json, undefined, 0, h).pulls.map((p) => p.number);
   // An open one is the branch's whatever the worktree's HEAD; a merged one only at its head commit.
   assert.deepEqual(pulls(head), [7, 5, 4]);
   // Without the worktree's HEAD, no merged one is the worktree's.
   assert.deepEqual(pulls(), [7, 4]);
-  const query = itemsQueryArgs("o/r", "feat/5-x", []).find((a) => a.startsWith("query=")) ?? "";
+  const query = itemsQueryArgs("o/r", "feat/5-x", undefined).find((a) => a.startsWith("query=")) ?? "";
   assert.match(query, /isCrossRepository/);
 
   // The worktree's HEAD, as `git worktree list --porcelain` gives it.
@@ -142,13 +132,9 @@ test("what the browser sends never becomes a flag of gh", () => {
 test("a number is taken from 17, #17, or a URL of the same repository only", () => {
   assert.equal(numberFrom(" #17 ", "4rtofl/Gasho"), 17);
   assert.equal(numberFrom("https://github.com/4rtofl/Gasho/pull/36/files", "4rtofl/Gasho"), 36);
-  assert.deepEqual(typedItem("http://github.com/4rtofl/Gasho/issues/3", "4rtofl/Gasho"), { number: 3 });
+  assert.equal(numberFrom("http://github.com/4rtofl/Gasho/issues/3", "4rtofl/Gasho"), 3);
   assert.equal(numberFrom("https://github.com/4rtofl/GashoPlugins/issues/4", "4rtofl/Gasho"), undefined);
   assert.equal(numberFrom("abc", "4rtofl/Gasho"), undefined);
-  // Neither is searched: GitHub reads "-1" as "without 1", and another repository's number is not this one's.
-  assert.ok(typedItem("-1", "4rtofl/Gasho") && "wrong" in typedItem("-1", "4rtofl/Gasho")!);
-  assert.match((typedItem("https://github.com/4rtofl/GashoPlugins/issues/4", "4rtofl/Gasho") as { wrong: string }).wrong, /4rtofl\/GashoPlugins の URL/);
-  assert.equal(typedItem("ログイン 画面", "4rtofl/Gasho"), undefined);
 });
 
 test("a body comes whole, as the edit box starts from it and saves it back", () => {
@@ -251,7 +237,7 @@ test("the reads of an item use what gasho-daemon kept since its version was read
 
   // In no worktree's tabs: as old as other reads (keepSeconds with the default interval of 60 seconds).
   assert.equal(await maxAgeOfRead(), 55);
-  await readItems(ctx, "o/v", "feat/7-x", [], 55);
+  await readItems(ctx, "o/v", "feat/7-x", 55);
   tick(30);
   assert.equal(await maxAgeOfRead(), 30);
   // The version is read again first when it is older than keepSeconds; still the same, the kept answers stay good.
@@ -272,7 +258,7 @@ test("the reads of an item use what gasho-daemon kept since its version was read
   whileRead = async () => {
     whileRead = undefined;
     updatedAt = "2026-11-15T00:02:00Z";
-    await readItems(ctx, "o/v", "feat/7-x", [], 0);
+    await readItems(ctx, "o/v", "feat/7-x", 0);
     tick(5);
   };
   await maxAgeOfRead();
@@ -310,44 +296,21 @@ test("a repository this login cannot read fails the read of its items, and shows
     github: {
       read: async () => {
         if (!readable) throw ghFailure({ repository: null }, [{ type: "NOT_FOUND", path: ["repository"] }], "Could not resolve to a Repository with the name 'o/private'.");
-        return { stdout: JSON.stringify({ data: { repository: { pulls: { nodes: [] }, n7: { __typename: "Issue", number: 7, title: "t", state: "OPEN", url: "https://github.com/o/private/issues/7" }, n8: { __typename: "Issue", number: 8, title: "u", state: "OPEN", url: "https://github.com/o/private/issues/8" } } } }), stderr: "" };
+        return { stdout: JSON.stringify({ data: { repository: { pulls: { nodes: [] }, n7: { __typename: "Issue", number: 7, title: "t", state: "OPEN", url: "https://github.com/o/private/issues/7" } } } }), stderr: "" };
       },
     },
     log: () => undefined,
   } as unknown as Ctx;
-  // Not as numbers GitHub does not have: the branch's number and the ones added stay asked for.
-  await assert.rejects(readItems(ctx, "o/private", "feat/7-x", [8], 0), (e: { stderr?: string }) => /Could not resolve to a Repository/.test(e.stderr ?? ""));
+  // Not as a number GitHub does not have: the branch's number stays asked for.
+  await assert.rejects(readItems(ctx, "o/private", "feat/7-x", 0), (e: { stderr?: string }) => /Could not resolve to a Repository/.test(e.stderr ?? ""));
   readable = true;
-  const items = await readItems(ctx, "o/private", "feat/7-x", [8], 0);
+  const items = await readItems(ctx, "o/private", "feat/7-x", 0);
   assert.equal(items.named?.number, 7);
-  assert.deepEqual(items.added.map((i) => i.number), [8]);
-});
-
-test("numbers added under a name GitHub no longer has come off when the origin names another repository", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "github-implement-test-"));
-  await fs.writeFile(path.join(dir, "worktrees.json"), JSON.stringify({ worktrees: { "/w": { repo: "o/gone", added: [8], seenAt: 1 } } }));
-  begin(dir, {}, () => undefined);
-  const ctx = {
-    github: {
-      read: async (args: string[]) => {
-        if (args.some((a) => a.includes("a: repository"))) throw ghFailure({ a: null, b: { id: "R_1" } }, [{ type: "NOT_FOUND", path: ["a"] }], "Could not resolve to a Repository with the name 'o/gone'.");
-        return { stdout: JSON.stringify({ data: { repository: { pulls: { nodes: [] } } } }), stderr: "" };
-      },
-    },
-    log: () => undefined,
-  } as unknown as DaemonContext;
-  try {
-    const read = (await itemsOp.run({ repo: "o/now", worktree: "/w" }, ctx)) as WorktreeItems;
-    assert.deepEqual(read.added, []);
-  } finally {
-    end();
-    await fs.rm(dir, { recursive: true, force: true });
-  }
 });
 
 test("an issue closed as a duplicate is told apart from one closed as done", () => {
   const raw = { __typename: "Issue", number: 5, title: "t", state: "CLOSED", stateReason: "DUPLICATE", url: "https://github.com/o/r/issues/5" };
-  assert.equal(parseItems(JSON.stringify({ data: { repository: { n5: raw } } }), 5, [], 0).named?.stateReason, "duplicate");
+  assert.equal(parseItems(JSON.stringify({ data: { repository: { n5: raw } } }), 5, 0).named?.stateReason, "duplicate");
   assert.equal(parseDetail(JSON.stringify(raw), "issues", [])?.stateReason, "duplicate");
 });
 
@@ -391,18 +354,18 @@ test("after the reload button, the reads of the repository use only what gh read
     },
     log: () => undefined,
   } as unknown as Ctx;
-  await readItems(ctx, "o/fresh", "main", [], 55);
+  await readItems(ctx, "o/fresh", "main", 55);
   await itemRead(ctx, "o/fresh", 3)(["api", "graphql", "-f", "query=…"]);
   assert.deepEqual(maxAges.splice(0), [55, 55]);
   askFresh("O/Fresh");
   t.mock.timers.tick(2000);
-  await readItems(ctx, "o/fresh", "main", [], 55);
+  await readItems(ctx, "o/fresh", "main", 55);
   await itemRead(ctx, "o/fresh", 3)(["api", "graphql", "-f", "query=…"]);
   assert.deepEqual(maxAges.splice(0), [2, 2]);
   // Other repositories, and the same one once the interval has passed, read as before.
-  await readItems(ctx, "o/other", "main", [], 55);
+  await readItems(ctx, "o/other", "main", 55);
   t.mock.timers.tick(60_000);
-  await readItems(ctx, "o/fresh", "main", [], 55);
+  await readItems(ctx, "o/fresh", "main", 55);
   assert.deepEqual(maxAges, [55, 55]);
 });
 
@@ -421,7 +384,7 @@ test("the background reads the rest of a worktree when one of its items cannot b
     },
     log: (...a: unknown[]) => void logged.push(a),
   } as unknown as Ctx;
-  await readAgain(ctx, { repo: "o/again", branch: "feat/7-x", added: [] }, () => false);
+  await readAgain(ctx, { repo: "o/again", branch: "feat/7-x" }, () => false);
   assert.deepEqual(read, ["7", "8", "9"]);
   assert.equal(logged.length, 1);
 });

@@ -35,7 +35,7 @@ const pull = (over: Partial<GitHubItemDetail> = {}): GitHubItemDetail => ({
 });
 
 const tree = { path: "/home/u/r-feat", branch: "feat/7", repo: "/home/u/r", github: { owner: "o", name: "r", url: "https://github.com/o/r" } };
-const items: WorktreeItems = { pulls: [{ kind: "pulls", number: 7, title: "t", state: "merged", url: "https://github.com/o/r/pull/7" }], added: [], missing: [], at: 0 };
+const items: WorktreeItems = { pulls: [{ kind: "pulls", number: 7, title: "t", state: "merged", url: "https://github.com/o/r/pull/7" }], at: 0 };
 
 test("only a merged pull request opened in its head branch's worktree, not the main one, offers the removal", () => {
   assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, items), true);
@@ -50,9 +50,9 @@ test("only a merged pull request opened in its head branch's worktree, not the m
   assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, path: "/home/u/r/", repo: "/home/u/r" }, items), false);
   assert.equal(isMergedHeadWorktree(pull(), "o/r", { ...tree, repo: undefined }, items), false);
   assert.equal(isMergedHeadWorktree(pull({ head: undefined }), "o/r", tree, items), false);
-  // One merged before from a branch of the same name, or from a fork's: the worktree's items do not count it, even
-  // when it was added by hand. Nor before they are read.
-  assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, { ...items, pulls: [], added: items.pulls }), false);
+  // One merged before from a branch of the same name, or from a fork's: the worktree's items do not count it. Nor
+  // before they are read.
+  assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, { ...items, pulls: [] }), false);
   assert.equal(isMergedHeadWorktree(pull(), "o/r", tree, undefined), false);
   // Another repository's pull request of the same number and head branch, opened by its ref (item/open.ts); the name of
   // the worktree's own in another case is the same repository.
@@ -119,7 +119,7 @@ test("the merged worktrees are those shown in the last day whose branch's pull r
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-merged-"));
   const head = "a".repeat(40);
   const recent = Date.now() - 60_000;
-  const kept = (branch: string, over: object = {}) => ({ repo: "o/r", branch, added: [], seenAt: recent, repoDir: "/r", ...over });
+  const kept = (branch: string, over: object = {}) => ({ repo: "o/r", branch, seenAt: recent, repoDir: "/r", ...over });
   await fs.writeFile(
     path.join(dir, "worktrees.json"),
     JSON.stringify({

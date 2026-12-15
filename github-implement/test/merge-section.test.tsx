@@ -223,7 +223,7 @@ describe("the merge of an open pull request", () => {
 describe("the dialog that removes the worktree of a merged pull request", () => {
   it("closes on a press that begins and ends on the backdrop, and not on one that begins inside (selecting the folder)", async () => {
     const worktree = { path: "/work/app-12", repo: "/work/app", branch: "feat/12-merge", github, sessions: [] };
-    reads({ items: { data: { pulls: [{ kind: "pulls", number: 12, title: "マージを足す", state: "merged", url: "" }], added: [], missing: [], at: 0 } } });
+    reads({ items: { data: { pulls: [{ kind: "pulls", number: 12, title: "マージを足す", state: "merged", url: "" }], at: 0 } } });
     renderItem(pull({ state: "merged" }), <Merged.View />, worktree);
     await userEvent.click(screen.getByRole("button", { name: "worktree とセッションを削除…" }));
     // A press on the backdrop is a press on the dialog itself.
@@ -239,7 +239,7 @@ describe("the dialog that removes the worktree of a merged pull request", () => 
   it("says why removing it without asking did not, as the worktree's items have it", () => {
     const worktree = { path: "/work/app-12", repo: "/work/app", branch: "feat/12-merge", github, sessions: [] };
     const notRemoved = { problem: "未コミットの変更が 2 件あります。", at: 0 };
-    reads({ items: { data: { pulls: [{ kind: "pulls", number: 12, title: "マージを足す", state: "merged", url: "" }], added: [], missing: [], at: 0, notRemoved } } });
+    reads({ items: { data: { pulls: [{ kind: "pulls", number: 12, title: "マージを足す", state: "merged", url: "" }], at: 0, notRemoved } } });
     renderItem(pull({ state: "merged" }), <Merged.View />, worktree);
     expect(screen.getByRole("alert").textContent).toBe("自動では削除しませんでした：未コミットの変更が 2 件あります。");
   });

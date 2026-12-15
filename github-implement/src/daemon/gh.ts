@@ -103,8 +103,6 @@ export const cmd = (kind: GitHubKind): "issue" | "pr" => (kind === "issues" ? "i
 
 // ---- a worktree's issues and pull requests: one GraphQL query (1 point of the hourly 5000) ----
 
-export const SUMMARY = "__typename ... on Issue { number title state stateReason url } ... on PullRequest { number title state isDraft url }";
-
 /**
  * What tells that an item changed since it was read (itemVersions). GitHub moves updatedAt for a comment, a review, a
  * push, a label, …, but not when a check ends or the base branch moves on, which change an open pull request's screen.
@@ -117,12 +115,12 @@ const PULL = `__typename number title state isDraft url ${PULL_VERSION} isCrossR
 
 /**
  * The gh arguments that read a worktree's issues and pull requests at once: the pull requests whose head has the name
- * `branch` (forks' too: parseItems leaves them out) and every number asked for. The numbers go into the query itself
- * (aliases n<number>), which only ever holds digits.
+ * `branch` (forks' too: parseItems leaves them out) and the number the branch is named after. The number goes into the
+ * query itself (alias n<number>), which only ever holds digits.
  */
-export function itemsQueryArgs(repo: string, branch: string | undefined, numbers: number[]): string[] {
+export function itemsQueryArgs(repo: string, branch: string | undefined, named: number | undefined): string[] {
   const [owner, name] = repo.split("/") as [string, string];
-  const fields = [...new Set(numbers)].map((n) => `n${n}: issueOrPullRequest(number: ${n}) { ${ITEM} }`);
+  const fields = named === undefined ? [] : [`n${named}: issueOrPullRequest(number: ${named}) { ${ITEM} }`];
   if (branch) fields.unshift(`pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { ${PULL} } }`);
   // A query needs a field: __typename when there is nothing else to read.
   const query = `query($owner: String!, $name: String!${branch ? ", $branch: String!" : ""}) { repository(owner: $owner, name: $name) { ${fields.join(" ") || "__typename"} } }`;
@@ -163,37 +161,15 @@ function isOwnPull(raw: unknown, head: string | undefined): boolean {
 }
 
 /**
- * The output of itemsQueryArgs as a worktree's items. `named` and `added` are the numbers that were asked for, `head`
- * the worktree's HEAD commit (none when it could not be read: then no merged pull request is the worktree's).
+ * The output of itemsQueryArgs as a worktree's items. `named` is the number that was asked for, `head` the worktree's
+ * HEAD commit (none when it could not be read: then no merged pull request is the worktree's).
  */
-export function parseItems(json: string, named: number | undefined, added: number[], at: number, head?: string): WorktreeItems {
+export function parseItems(json: string, named: number | undefined, at: number, head?: string): WorktreeItems {
   const data = (JSON.parse(json) as { data?: { repository?: Record<string, unknown> | null } }).data?.repository ?? {};
   const pullNodes = ((data.pulls as { nodes?: unknown[] } | undefined)?.nodes ?? []) as unknown[];
   const pulls = pullNodes.flatMap((n) => (isOwnPull(n, head) ? (summary(n) ?? []) : []));
-  const of = (n: number) => summary(data[`n${n}`]);
-  const namedItem = named === undefined ? undefined : of(named);
-  return {
-    ...(namedItem ? { named: namedItem } : {}),
-    pulls,
-    added: added.flatMap((n) => of(n) ?? []),
-    missing: added.filter((n) => !of(n)),
-    at,
-  };
-}
-
-/** Whether two names are of one repository: GitHub still finds a repository by a name it had before a rename. */
-export function sameRepoArgs(a: string, b: string): string[] {
-  const [ao, an] = a.split("/") as [string, string];
-  const [bo, bn] = b.split("/") as [string, string];
-  const query = "query($ao: String!, $an: String!, $bo: String!, $bn: String!) { a: repository(owner: $ao, name: $an) { id } b: repository(owner: $bo, name: $bn) { id } }";
-  return ["api", "graphql", "-f", `query=${query}`, "-f", `ao=${ao}`, "-f", `an=${an}`, "-f", `bo=${bo}`, "-f", `bn=${bn}`];
-}
-
-/** The output of sameRepoArgs: false when GitHub does not have either name. */
-export function isSameRepo(json: string): boolean {
-  const data = (JSON.parse(json) as { data?: Record<string, { id?: unknown } | null> | null }).data;
-  const a = str(data?.a?.id);
-  return a !== undefined && a === str(data?.b?.id);
+  const namedItem = named === undefined ? undefined : summary(data[`n${named}`]);
+  return { ...(namedItem ? { named: namedItem } : {}), pulls, at };
 }
 
 /** The version of each item in the output of itemsQueryArgs, by number: it changes when what the item's screen reads does. */

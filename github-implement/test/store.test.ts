@@ -19,8 +19,8 @@ test("a file of what is kept that is broken starts empty, says so in the log, an
       const kept = path.join(dir, "worktrees.json");
       await fs.writeFile(kept, broken);
       const store = new Store(kept, log);
-      await store.add("/w", "o/r", 7, 1000);
-      assert.deepEqual(store.get("/w")?.added, [7]);
+      await store.seen("/w", "o/r", "feat/7", 1000);
+      assert.equal(store.get("/w")?.branch, "feat/7");
       assert.deepEqual(Object.keys((JSON.parse(await fs.readFile(kept, "utf8")) as { worktrees: object }).worktrees), ["/w"]);
 
       const seenFile = path.join(dir, "seen.json");
@@ -34,6 +34,11 @@ test("a file of what is kept that is broken starts empty, says so in the log, an
       const json = broken === "null" || broken.startsWith('"') || broken.startsWith('{"worktrees": null');
       assert.equal(logged.length, json ? 0 : 2, broken);
     }
+    // A file written when numbers were added to a worktree by hand keeps its worktrees, and the next write leaves them out.
+    await fs.writeFile(path.join(dir, "old.json"), JSON.stringify({ worktrees: { "/w": { repo: "o/r", branch: "feat/7", added: [8], seenAt: 5 } } }));
+    const old = new Store(path.join(dir, "old.json"), () => undefined);
+    await old.load();
+    assert.deepEqual(old.get("/w"), { repo: "o/r", branch: "feat/7", seenAt: 5 });
     // No file yet is nothing to tell.
     const logged: unknown[] = [];
     await new Store(path.join(dir, "none.json"), (...a) => void logged.push(a)).load();
@@ -48,16 +53,15 @@ test("why a worktree was not removed stays while it has the same branch, and goe
   try {
     const file = path.join(dir, "worktrees.json");
     const store = new Store(file, () => undefined);
-    const same = async () => false;
-    await store.seen("/w", "o/r", "feat/7", 1000, same, "/r");
+    await store.seen("/w", "o/r", "feat/7", 1000, "/r");
     await store.notRemoved("/w", "未コミットの変更が 1 件あります。", 2000);
     // Shown again, without the repository's folder: what was kept of it stays, and the file has it all.
-    await store.seen("/w", "o/r", "feat/7", 3000, same);
+    await store.seen("/w", "o/r", "feat/7", 3000);
     const reread = new Store(file, () => undefined);
     await reread.load();
     assert.equal(reread.get("/w")?.repoDir, "/r");
     assert.deepEqual(reread.get("/w")?.notRemoved, { problem: "未コミットの変更が 1 件あります。", at: 2000 });
-    await store.seen("/w", "o/r", "other", 4000, same);
+    await store.seen("/w", "o/r", "other", 4000);
     assert.equal(store.get("/w")?.notRemoved, undefined);
     await store.forget("/w");
     assert.equal(store.get("/w"), undefined);

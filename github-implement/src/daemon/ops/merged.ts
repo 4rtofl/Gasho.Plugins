@@ -34,7 +34,7 @@ export default {
       let pull: ItemSummary | undefined;
       try {
         // A merge shows within KEEP_MAX_SECONDS, sooner when the background reads read it.
-        pull = (await readItems(ctx, w.repo, branch, w.added, KEEP_MAX_SECONDS, listed.head)).pulls.find((i) => i.state === "merged");
+        pull = (await readItems(ctx, w.repo, branch, KEEP_MAX_SECONDS, listed.head)).pulls.find((i) => i.state === "merged");
       } catch (e) {
         ctx.log(`could not read whether the pull request of ${path} is merged`, e);
         continue;

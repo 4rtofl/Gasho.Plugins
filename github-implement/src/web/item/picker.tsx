@@ -3,12 +3,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // A "+" button that opens a list to pick one from, with a box that narrows it by name; picking closes it. When the list
-// holds only the first of them (a repository with many labels or people), what is typed is also looked up on GitHub.
+// holds only the first of them (a repository with many people), what is typed is also looked up on GitHub.
 import { Plus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Popover, useRequest, type RequestTarget } from "@gasho/plugin-sdk";
 import type { FoundAssignable } from "../../daemon/ops/assignable.ts";
-import type { FoundLabels } from "../../daemon/ops/labels.ts";
 import { readOp } from "../daemon.ts";
 import { Button } from "../ui/button.tsx";
 import { isComposing } from "../ui/input.ts";
@@ -53,11 +52,6 @@ export function useFound<T extends { more: boolean }>(choices: Choice[] | undefi
 /** Looks up the people who can be assigned on GitHub (the operation "assignable"); `choice` is undefined for one already there. */
 export function assignableSearch(machine: string, repo: string, choice: (login: string) => Choice | undefined): PickerSearch<FoundAssignable> {
   return { target: (query) => readOp(machine, "assignable", { repo, query }), choices: (found) => found.logins.flatMap((l) => choice(l) ?? []) };
-}
-
-/** Looks up the labels on GitHub (the operation "labels"). */
-export function labelSearch(machine: string, repo: string, choice: (label: FoundLabels["labels"][number]) => Choice | undefined): PickerSearch<FoundLabels> {
-  return { target: (query) => readOp(machine, "labels", { repo, query }), choices: (found) => found.labels.flatMap((l) => choice(l) ?? []) };
 }
 
 export function Picker<T extends { more: boolean }>({ label, choices, error, disabled, search }: { label: string; choices?: Choice[]; error?: string; disabled: boolean; search?: PickerSearch<T> }) {

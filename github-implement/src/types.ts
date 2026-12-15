@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // What github-implement reads with gh and shows beside a worktree's sessions: the issue its branch is named after, the
-// pull requests of its branch, the ones added to it by hand, and one of them with its conversation. The daemon part
-// (src/daemon) makes them, the web part (src/web) shows them and asks the daemon part to change them on GitHub.
+// pull requests of its branch, and one of them with its conversation. The daemon part (src/daemon) makes them, the web
+// part (src/web) shows them and asks the daemon part to change them on GitHub.
 // The parts of one item's read (src/daemon/detail) declare the fields they add to GitHubItemDetail where they are.
 import type { GitHubRepo } from "@gasho/plugin-sdk";
 
@@ -35,10 +35,6 @@ export interface WorktreeItems {
   named?: ItemSummary;
   /** The pull requests whose head is the branch, newest first. */
   pulls: ItemSummary[];
-  /** The ones added to the worktree by hand, in the order they were added. */
-  added: ItemSummary[];
-  /** Numbers added by hand that GitHub does not have (or that this login cannot read). */
-  missing: number[];
   /** When gh read them (ms since the epoch). */
   at: number;
   /** Why removing it without asking ("removeMergedMinutes") did not, as the working server keeps it. */
