@@ -36,7 +36,7 @@ SPDX-License-Identifier: MPL-2.0
 
 ## プラグインを作る
 
-ボードの上の「プラグインを作る」で、ボードの右に欄を開く（スマホの幅では、ボードの代わりに画面いっぱいに出し、上の「ボード」でボードに戻る）。欄では、カンバン用のプラグインの置き場を作業フォルダーにした Gasho のセッションと話す。置き場には書き方（`AGENTS.md`）と `check.ts` があるので、Claude Code はそれを読んで `<名前>/` を書く。
+ボードの上の「プラグインを作る」で、ボードの右に欄を開く（スマホの幅では、ボードの代わりに画面いっぱいに出し、上の「ボード」でボードに戻る）。欄では、カンバン用のプラグインの置き場を作業フォルダーにした Gasho のセッションと話す。置き場には書き方（`AGENTS.md`）があるので、Claude Code はそれを読んで `<名前>/` を書く。
 
 - 欄の上で、話す相手のプラグインを選ぶ。そのプラグインを使っている repo も出す。working server が 2 台以上なら、プラグインの名前の前に working server の名前を出す
 - 「新しく作る」では、名前（英数字と `-`・`_`）、使う repo（見ている repo から選ぶ。今のプラグインも出す）、見本（`example/`）を写して始めるかを決め、頼む例（「CI が落ちている PR のカードを『自分の番』に置く」など）を押すと入力欄に入る。最初の頼みごとを送ると、置き場でセッションを起動し、`<名前>/` を作り（見本を写すときは置き場の `example/`、無ければカンバンが置く見本）、選んだ repo でそのプラグインを使うようにし、どこに何を作るかを添えて頼みごとを送る
@@ -53,11 +53,11 @@ SPDX-License-Identifier: MPL-2.0
 
 working server ごとに、カンバンのフォルダーの下の `~/.local/share/gasho/plugin-data/kanban/plugins/` に置く。カンバンを更新しても、カタログから入れ直しても残る。
 
-- カンバンが動き始めるたびに、型（`types.ts`）、書き方の説明（`AGENTS.md` と、それを読み込む `CLAUDE.md`）、`check.ts`、`place.ts`、`package.json`、`tsconfig.json` を置き直す。見本（`example/`）は、フォルダーが無いときだけ置く。各自のプラグインは書き換えない。置くものは、この repo の [plugins/](plugins/) にあるものと同じ
+- カンバンが動き始めるたびに、型（`types.ts`）、書き方の説明（`AGENTS.md` と、それを読み込む `CLAUDE.md`）、`place.ts`、`package.json`、`tsconfig.json` を置き直し、前の版が置いた `check.ts` を消す。見本（`example/`）は、フォルダーが無いときだけ置く。各自のプラグインは書き換えない。置くものは、この repo の [plugins/](plugins/) にあるものと同じ
 - daemon の部分が、置き場の `<名前>/index.ts` と、それが import するファイルを、型を取り除いて読み込み（Node.js の `stripTypeScriptTypes`）、`fetch` を動かす。画面の部分は、同じコードを daemon の部分から受け取り、ブラウザーで `state` と `headings` を動かす
 - 置き場のファイルを保存すると、daemon の部分が読み込み直し、開いているボードに知らせて（プラグインの API 1.5 のイベント）、Gasho を起動し直さずに描き直す。`fetch` を書き換えたときは、そのプラグインを選んだ repo の `fetch` をすぐに呼び直す
 - 読み込めないプラグインは、ファイルと行と理由をボードの上に出す
-- 「カードを書き出す」で、実際のカードと `fetch` の結果を置き場の `cards/` に JSON で書き出し、置き場で `node check.ts <名前>` を流すと、`state` を当てた結果（列・理由・指示）を一覧にできる。型の確認（`npx tsc`）とテスト（`node --test`）も置き場で流せる（[plugins/AGENTS.md](plugins/AGENTS.md) の「確かめる」）
+- 型の確認（`npx tsc`）とテスト（`node --test`）は、置き場で流せる（[plugins/AGENTS.md](plugins/AGENTS.md) の「確かめる」）
 
 ### 今のプラグインを移す
 
@@ -80,7 +80,6 @@ working server ごとに、カンバンのフォルダーの下の `~/.local/sha
 | `unblock` | write | カードを Blocked から外す。`{ primary, path }` か `{ primary, pr }`。Blocked でなければ何もしない。`board` と同じものを返す |
 | `watch` | write | 見る repo を `{ paths }` に、repo ごとのカンバン用のプラグインを `{ plugins }`（primary checkout からプラグインの名前）に変える。新しく足せるのは `options` にある GitHub の repo だけ。`plugins` が無ければ、前に選んだものを残す。`fetch` のあるプラグインを選んだ repo があれば、読み直す |
 | `plugins` | read | 置き場のカンバン用のプラグイン（`PluginSet`：置き場のパス、版、名前、型を取り除いたコードと import の位置、読み込めないものの理由）。版が変わると、イベント `plugins` で画面の部分に知らせる |
-| `exportCards` | write | `{ repos: [{ path, cards }] }`（primary checkout と、その repo の `StateCard[]`）を、repo と `fetch` の結果と一緒に、置き場の `cards/<OWNER>__<REPO>.json` に書く |
 | `createPlugin` | write | `{ name, sample }` の新しいカンバン用のプラグインのフォルダーを置き場に作る（`sample: true` なら見本を写す）。名前は英数字と `-`・`_`（64 文字まで）で、置き場に無いもの（空のフォルダーはよい）。読み込み直した `PluginSet` を返す |
 | `chats` | read | 「プラグインを作る」の欄で、プラグインごとに最後に使った会話（`{ プラグインの名前: sessionId }`、`chats.json`） |
 | `rememberChat` | write | `{ plugin, sessionId }` を、そのプラグインの会話として覚える。`sessionId` が無ければ忘れる。`chats` と同じものを返す |

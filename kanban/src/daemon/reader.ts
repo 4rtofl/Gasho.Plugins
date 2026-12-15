@@ -347,9 +347,9 @@ export class Reader {
     if (!target || typeof note !== "string") throw new PluginError("Blocked にするカードの指定が正しくありません。");
     const text = note.trim();
     if (text.length > BLOCKED_NOTE_MAX) throw new PluginError(`一言は ${BLOCKED_NOTE_MAX} 文字までです。`);
-    const at = this.repo(target.primary);
-    if (!at) throw new PluginError(`見ていない repo です：${target.primary}`);
-    if (!blockable(at.material, target)) throw new PluginError("このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。");
+    const material = this.repo(target.primary);
+    if (!material) throw new PluginError(`見ていない repo です：${target.primary}`);
+    if (!blockable(material, target)) throw new PluginError("このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。");
     return this.changeBlocked([...this.blocked.filter((r) => !sameCard(r, target)), { ...target, note: text, at: this.now() }]);
   }
 
@@ -403,17 +403,10 @@ export class Reader {
     if (due.length > 0 && this.now() - this.startedAt < 2 * READ_EVERY_MS) void this.read();
   }
 
-  /**
-   * The watched repository whose primary checkout is `primary` (a real path, as in the board), as last read, with its
-   * board plugin and what its `fetch` gave: for writing its cards out.
-   */
-  repo(primary: string): { material: RepoMaterial; plugin?: string; fetched?: unknown } | undefined {
+  /** The watched repository whose primary checkout is `primary` (a real path, as in the board), as last read. */
+  private repo(primary: string): RepoMaterial | undefined {
     const p = this.watched.find((w) => this.material.get(w)?.primary.path === primary);
-    const material = p === undefined ? undefined : this.material.get(p);
-    if (p === undefined || !material) return undefined;
-    const plugin = this.plugins[p];
-    const fetched = this.fetched.get(p)?.value;
-    return { material, ...(plugin ? { plugin } : {}), ...(fetched !== undefined ? { fetched } : {}) };
+    return p === undefined ? undefined : this.material.get(p);
   }
 
   /** Stops reading (the process is being stopped). */

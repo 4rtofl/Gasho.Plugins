@@ -12,8 +12,8 @@ SPDX-License-Identifier: MPL-2.0
 
 - このフォルダーが置き場で、working server の `~/.local/share/gasho/plugin-data/kanban/plugins/` にある（`XDG_DATA_HOME` を変えていれば、その下の `gasho/plugin-data/kanban/plugins/`）。「見る repo」の画面に、working server ごとの置き場のパスが出る
 - `<名前>/index.ts` に1つ置く。中のファイルは分けてよい（`index.ts` から import する）。フォルダーの名前が、「見る repo」に出る名前になる
-- カンバンが動き始めるたび（カンバンを更新したときや、gasho-daemon を起動し直したとき）に、`AGENTS.md`、`CLAUDE.md`、`types.ts`、`place.ts`、`check.ts`、`package.json`、`tsconfig.json` を置き直す。書き換えても戻るので、これらのファイルは書き換えない
-- `example/` は見本で、フォルダーが無いときだけ置く。書き換えても消してもよい（消すと、次にカンバンが動き始めたときに置き直す）。各自のプラグインと `cards/` は、カンバンが書き換えない
+- カンバンが動き始めるたび（カンバンを更新したときや、gasho-daemon を起動し直したとき）に、`AGENTS.md`、`CLAUDE.md`、`types.ts`、`place.ts`、`package.json`、`tsconfig.json` を置き直す。書き換えても戻るので、これらのファイルは書き換えない
+- `example/` は見本で、フォルダーが無いときだけ置く。書き換えても消してもよい（消すと、次にカンバンが動き始めたときに置き直す）。各自のプラグインは、カンバンが書き換えない
 - ファイルを保存すると、カンバンが読み込み直し、開いているボードを描き直す。Gasho とカンバンを起動し直さなくてよい。`fetch` を書き換えたときは、そのプラグインを選んだ repo の `fetch` をすぐに呼び直す
 - 読み込めないプラグイン（構文の誤り、`state` が無い、import できないものを import している、など）は、ファイルと行と理由をボードの上に出す。直して保存すると消える。そのプラグインを選んだ repo のカードは「自分の番」に置く
 
@@ -101,9 +101,3 @@ export const state: State<Info> = (card, info) => {
 |---|---|
 | 型を確かめる | `npx tsc`（`npm run typecheck`） |
 | テストを流す（見本は [example/index.test.ts](example/index.test.ts)） | `node --test`（`npm test`） |
-| 実際のカードに `state` を当てた結果を一覧にする | `node check.ts [<名前>]`（`npm run check`） |
-
-- カンバンの「カードを書き出す」を押すと、見ている repo ごとに、カード（`state` が受け取る `StateCard`）と、repo（`fetch` と `headings` が受け取る `FetchRepo`）と、選んだプラグインの `fetch` が最後に返した値を、`cards/<OWNER>__<REPO>.json` に書き出す。押すたびに上書きする
-- `node check.ts <名前>` は、`cards/` のカードに `<名前>` の `state` を当て、列ごとに、カードと理由・印・指示を出す。見出しも出す。`<名前>` を省くと、書き出したときに repo ごとに選んでいたプラグインを当てる。`fetch` の結果は、書き出したときに選んでいたプラグインに当てるときだけ渡す（ほかのプラグインには `undefined` を渡す）
-- 列を決められないカード（ボードで「自分の番」に置き、「列を決められませんでした」と出すもの）は、最後に理由と一緒に出し、終了コードを 1 にする
-- 書き出したカードは、テストの材料にもできる（`JSON.parse(fs.readFileSync(...))` で読み、`state` に渡す）

@@ -257,12 +257,6 @@ export function boardCards(machine: MachineInfo, board: Board, plugins: BoardPlu
   return board.repos.flatMap((m) => cardsOf(m, byPath, plugins, board.blocked));
 }
 
-/** Each repository of one working server's board with its cards as `state` gets them: what "カードを書き出す" writes. */
-export function boardStateCards(machine: MachineInfo, board: Board): { path: string; repo: string; cards: StateCard[] }[] {
-  const byPath = sessionsByPath(machine, board);
-  return board.repos.map((m) => ({ path: m.primary.path, repo: m.repo, cards: stateCardsOf(m, byPath) }));
-}
-
 const ORDER = new Map(BOARD_COLUMNS.map((c, i) => [c.id, i]));
 
 /** By column, and in a column the pull request that has not moved for the longest first; cards without one last. */
