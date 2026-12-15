@@ -5,11 +5,10 @@
 // ⌘K (Ctrl+K but on a Mac) on github-implement's screens: a box that finds what the screen offers (its operations, the
 // worktree's issues and pull requests) by words of its name, and runs one with Enter or a click. Gasho has nothing of
 // its own on ⌘K, and one of the plugin's screens shows at a time, so the screen that shows listens for it on the window.
-import { ExternalLink, ListPlus, RefreshCw, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
 import { cn, useDaemonReady, useNavigation, useRequest, type WorktreeInfo } from "@gasho/plugin-sdk";
 import type { GitHubKind, WorktreeItems } from "../types.ts";
-import { useFreshReload } from "./daemon.ts";
 import { sameRepo, worktreeRepo } from "./item/open.ts";
 import { itemLook, itemsInOrder, itemsTarget, useRefreshOptions } from "./tabs.ts";
 import { isComposing, isComposingEscape } from "./ui/input.ts";
@@ -173,52 +172,24 @@ function PaletteBox({ groups, onChoose }: { groups: PaletteGroup[]; onChoose: (c
   );
 }
 
-/**
- * The worktree's issues and pull requests and its "GitHub" tab, each opening its tab, but for the item on screen
- * (`current`, which may be of another repository).
- */
-export function useWorktreeCommands(machine: string, worktree: WorktreeInfo, current?: { repo: string; kind: GitHubKind; number: number }): PaletteGroup {
+/** The worktree's issues and pull requests, each opening its tab, but for the item on screen (`current`, which may be of another repository). */
+export function useWorktreeCommands(machine: string, worktree: WorktreeInfo, current: { repo: string; kind: GitHubKind; number: number }): PaletteGroup {
   const daemon = useDaemonReady(machine);
   const r = useRequest<WorktreeItems>(itemsTarget(machine, worktree, daemon.ready), useRefreshOptions());
   const nav = useNavigation();
   const own = worktreeRepo(worktree);
-  const onScreen = current && own && sameRepo(current.repo, own) ? current : undefined;
+  const onScreen = own && sameRepo(current.repo, own) ? current : undefined;
   const items = (r.data ? itemsInOrder(r.data) : []).filter((i) => !(onScreen && i.kind === onScreen.kind && i.number === onScreen.number));
   return {
     label: "Issue と Pull request",
-    commands: [
-      ...items.map(
-        (i): PaletteCommand => ({
-          id: `open-${i.kind}-${i.number}`,
-          label: `#${i.number} ${i.title}`,
-          icon: itemLook(i).ColoredIcon,
-          hint: i.kind === "pulls" ? "Pull request" : "Issue",
-          run: () => nav.openWorktreeView("item", { kind: i.kind, number: String(i.number) }),
-        }),
-      ),
-      ...(current ? [{ id: "open-home", label: "GitHub（一覧と、番号で足す欄）", icon: ListPlus, hint: "タブ", keywords: "home list add", run: () => nav.openWorktreeView("home") }] : []),
-    ],
+    commands: items.map(
+      (i): PaletteCommand => ({
+        id: `open-${i.kind}-${i.number}`,
+        label: `#${i.number} ${i.title}`,
+        icon: itemLook(i).ColoredIcon,
+        hint: i.kind === "pulls" ? "Pull request" : "Issue",
+        run: () => nav.openWorktreeView("item", { kind: i.kind, number: String(i.number) }),
+      }),
+    ),
   };
-}
-
-/** ⌘K on the "GitHub" tab: reading again, the repository on GitHub, and the worktree's issues and pull requests. */
-export function HomePalette({ machine, worktree }: { machine: string; worktree: WorktreeInfo }) {
-  const daemon = useDaemonReady(machine);
-  const r = useRequest<WorktreeItems>(itemsTarget(machine, worktree, daemon.ready), useRefreshOptions());
-  const items = useWorktreeCommands(machine, worktree);
-  const github = worktree.github;
-  const reload = useFreshReload(machine, github && `${github.owner}/${github.name}`, r.reload);
-  const commands: PaletteCommand[] = [
-    { id: "reload", label: "再読み込み", icon: RefreshCw, keywords: "reload refresh", run: reload },
-    ...(github ? [{ id: "github", label: "GitHub でリポジトリを開く", icon: ExternalLink, keywords: "open browser", run: () => void window.open(github.url, "_blank", "noopener") }] : []),
-  ];
-  return (
-    <Palette
-      label="この worktree の操作と Issue・Pull request"
-      groups={[
-        { label: "この画面の操作", commands },
-        items,
-      ]}
-    />
-  );
 }

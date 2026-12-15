@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The tabs github-implement adds beside a worktree's sessions: one per issue and pull request of the worktree (the one
-// its branch is named after, the pull requests of its branch, the ones added by hand), then "GitHub", which lists them
-// and adds more. They are read again every "refreshSeconds" while they show, and while a row of them shows, the page
-// removes the merged worktrees nobody uses (auto-remove.ts).
-import { CircleCheck, CircleDot, CircleSlash, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, ListPlus, type LucideIcon } from "lucide-react";
+// its branch is named after, then the pull requests of its branch). They are read again every "refreshSeconds" while
+// they show, and while a row of them shows, the page removes the merged worktrees nobody uses (auto-remove.ts).
+import { CircleCheck, CircleDot, CircleSlash, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, type LucideIcon } from "lucide-react";
 import { createContext, createElement, useContext, type ComponentType } from "react";
 import { cn, useRequest, useSetting, type RequestOptions, type RequestTarget, type WorktreeContext, type WorktreeInfo, type WorktreeTab } from "@gasho/plugin-sdk";
 import { newsCount } from "../news.ts";
@@ -99,7 +98,7 @@ export const NOT_PLANNED_ICON = CircleSlash;
 /** The worktree's items, each once, in the order of the tabs. */
 export function itemsInOrder(items: WorktreeItems): ItemSummary[] {
   const seen = new Set<number>();
-  return [...(items.named ? [items.named] : []), ...items.pulls, ...items.added].filter((i) => !seen.has(i.number) && Boolean(seen.add(i.number)));
+  return [...(items.named ? [items.named] : []), ...items.pulls].filter((i) => !seen.has(i.number) && Boolean(seen.add(i.number)));
 }
 
 export function useItemTabs({ machine, worktree, daemon }: WorktreeContext): WorktreeTab[] {
@@ -110,7 +109,7 @@ export function useItemTabs({ machine, worktree, daemon }: WorktreeContext): Wor
   const github = worktree.github;
   const news = useNews(machine.id, github && `${github.owner}/${github.name}`, daemon.ready ? r.data : undefined, options);
   if (!github || !daemon.ready) return [];
-  const tabs: WorktreeTab[] = (r.data ? itemsInOrder(r.data) : []).map((i) => {
+  return (r.data ? itemsInOrder(r.data) : []).map((i) => {
     const n = news.get(i.number);
     return {
       label: `#${i.number}`,
@@ -121,6 +120,4 @@ export function useItemTabs({ machine, worktree, daemon }: WorktreeContext): Wor
       ...(n && { badge: newsCount(n) }),
     };
   });
-  tabs.push({ label: "GitHub", icon: ListPlus, title: "この worktree の Issue と Pull request（手で足す）", view: "home" });
-  return tabs;
 }

@@ -111,9 +111,9 @@ export async function withTextFile<T>(text: string, run: (file: string) => Promi
 /**
  * The output of a GraphQL read, also when a part of it is something GitHub does not have (a number, a branch): gh
  * fails then, with the rest of the answer on stdout. A repository this login cannot read (no access, renamed, deleted)
- * is NOT_FOUND too, but nothing in it was read: that stays a failure. `field`: the field of data the repository is in.
+ * is NOT_FOUND too, but nothing in it was read: that stays a failure.
  */
-export async function readAllowingNotFound(answer: Promise<ExecResult>, field = "repository"): Promise<string> {
+export async function readAllowingNotFound(answer: Promise<ExecResult>): Promise<string> {
   try {
     return (await answer).stdout;
   } catch (e) {
@@ -121,7 +121,7 @@ export async function readAllowingNotFound(answer: Promise<ExecResult>, field = 
     if (typeof out !== "string" || !out.includes('"NOT_FOUND"') || !out.includes('"data"')) throw e;
     let repository: unknown;
     try {
-      repository = (JSON.parse(out) as { data?: Record<string, unknown> | null } | null)?.data?.[field];
+      repository = (JSON.parse(out) as { data?: Record<string, unknown> | null } | null)?.data?.repository;
     } catch {
       throw e;
     }
@@ -134,20 +134,14 @@ export async function readAllowingNotFound(answer: Promise<ExecResult>, field = 
 const missingUntil = new Map<string, number>();
 const MISSING_FOR_MS = 10 * 60_000;
 
-/** It may have been made since GitHub last said it was not there. */
-export function forgetMissing(repo: string, number: number): void {
-  missingUntil.delete(`${repo}#${number}`);
-}
-
 /** What the last read of a worktree's items said of one of its issues and pull requests. */
 interface Version {
   value: string;
   /** When this value was first read: what gasho-daemon kept from before it may not have what changed it. */
   since: number;
-  /** When it was last read, and the worktree's items it was read with, to read it again. */
+  /** When it was last read, and the branch of the worktree it was read with, to read it again. */
   at: number;
   branch: string | undefined;
-  added: number[];
 }
 
 /** By versionKey. */
@@ -155,23 +149,20 @@ const versions = new Map<string, Version>();
 const versionKey = (repo: string, number: number): string => `${repo.toLowerCase()}#${number}`;
 
 /** `head`: the worktree's HEAD commit, without which no merged pull request is the worktree's (parseItems). */
-export async function readItems(ctx: Ctx, repo: string, branch: string | undefined, added: number[], maxAgeSeconds: number, head?: string): Promise<WorktreeItems> {
+export async function readItems(ctx: Ctx, repo: string, branch: string | undefined, maxAgeSeconds: number, head?: string): Promise<WorktreeItems> {
   const now = Date.now();
-  const gone = (n: number) => (missingUntil.get(`${repo}#${n}`) ?? 0) > now;
   const branchNamed = branchNumber(branch);
-  const named = branchNamed !== undefined && !gone(branchNamed) ? branchNamed : undefined;
-  const asked = added.filter((n) => !gone(n));
-  const stdout = await readAllowingNotFound(ctx.github.read(itemsQueryArgs(repo, branch, [...(named ? [named] : []), ...asked]), { repo, maxAgeSeconds: sinceAsked(repo, maxAgeSeconds) }));
-  const items = parseItems(stdout, named, asked, now, head);
+  const named = branchNamed !== undefined && (missingUntil.get(`${repo}#${branchNamed}`) ?? 0) <= now ? branchNamed : undefined;
+  const stdout = await readAllowingNotFound(ctx.github.read(itemsQueryArgs(repo, branch, named), { repo, maxAgeSeconds: sinceAsked(repo, maxAgeSeconds) }));
+  const items = parseItems(stdout, named, now, head);
   if (named !== undefined && !items.named) missingUntil.set(`${repo}#${named}`, now + MISSING_FOR_MS);
-  for (const n of items.missing) missingUntil.set(`${repo}#${n}`, now + MISSING_FOR_MS);
   const at = Date.now();
   for (const [n, value] of itemVersions(stdout)) {
     const was = versions.get(versionKey(repo, n));
-    if (was?.value === value) Object.assign(was, { at, branch, added });
-    else versions.set(versionKey(repo, n), { value, since: at, at, branch, added });
+    if (was?.value === value) Object.assign(was, { at, branch });
+    else versions.set(versionKey(repo, n), { value, since: at, at, branch });
   }
-  return { ...items, missing: added.filter((n) => !items.added.some((i) => i.number === n)) };
+  return items;
 }
 
 /**
@@ -182,7 +173,7 @@ async function versionOf(ctx: Ctx, repo: string, number: number): Promise<Versio
   const v = versions.get(versionKey(repo, number));
   if (v && Date.now() - v.at > keepSeconds() * 1000) {
     try {
-      await readItems(ctx, repo, v.branch, v.added, keepSeconds());
+      await readItems(ctx, repo, v.branch, keepSeconds());
     } catch (e) {
       ctx.log(`could not read the version of ${repo}#${number}`, e);
     }
@@ -262,10 +253,10 @@ export async function readDetail(ctx: Ctx, repo: string, kind: GitHubKind, numbe
  * Reads a worktree shown in the last day again: its items, then what its tabs open first (the issue the branch is named
  * after and its open pull requests), each apart, so that one that cannot be read does not keep the others from it.
  */
-export async function readAgain(ctx: Ctx, w: Pick<KeptWorktree, "repo" | "branch" | "added">, stopped: () => boolean): Promise<void> {
+export async function readAgain(ctx: Ctx, w: Pick<KeptWorktree, "repo" | "branch">, stopped: () => boolean): Promise<void> {
   let items: WorktreeItems;
   try {
-    items = await readItems(ctx, w.repo, w.branch, w.added, keepSeconds());
+    items = await readItems(ctx, w.repo, w.branch, keepSeconds());
   } catch (e) {
     ctx.log(`could not read ${w.repo}${w.branch ? ` (${w.branch})` : ""} again`, e);
     return;

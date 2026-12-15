@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { respond, sdk } from "../../test/sdk.tsx";
 import type { WorktreeInfo } from "@gasho/plugin-sdk";
-import { HomePalette, Palette, useWorktreeCommands, type PaletteGroup } from "../src/web/palette.tsx";
+import { Palette, useWorktreeCommands, type PaletteGroup } from "../src/web/palette.tsx";
 import type { ItemSummary, WorktreeItems } from "../src/types.ts";
 import { useChosenTab } from "../src/web/item/context.tsx";
 import { detail, github, itemScreen } from "./render.tsx";
@@ -146,42 +146,29 @@ describe("Palette on a Mac", () => {
 });
 
 const summary = (kind: ItemSummary["kind"], number: number, title: string): ItemSummary => ({ kind, number, title, state: "open", url: `https://github.com/4rtofl/app/${kind === "pulls" ? "pull" : "issues"}/${number}` });
-const items = (added: ItemSummary[]): WorktreeItems => ({ pulls: [], added, missing: [], at: 0 });
+const items: WorktreeItems = { named: summary("issues", 7, "不具合"), pulls: [summary("pulls", 8, "直す")], at: 0 };
 
-describe("the palettes of the worktree's screens", () => {
-  it("on the GitHub tab, lists the worktree's issues and pull requests to open, and reads them again", async () => {
-    respond({ read: { data: items([summary("issues", 7, "不具合"), summary("pulls", 8, "直す")]) } });
-    render(<HomePalette machine="m1" worktree={worktree} />);
-    await open();
-    expect(options()).toEqual(["再読み込み", "GitHub でリポジトリを開く", "#7 不具合Issue", "#8 直すPull request"]);
-    await userEvent.click(screen.getByRole("option", { name: /#8 直す/ }));
-    expect(sdk.nav.openWorktreeView).toHaveBeenCalledWith("item", { kind: "pulls", number: "8" }, undefined);
-
-    await open();
-    await userEvent.click(screen.getByRole("option", { name: "再読み込み" }));
-    expect(sdk.reload).toHaveBeenCalledWith("read");
-  });
-
+describe("the palette of an item's screen", () => {
   it("on the screen of another repository's item, leaves out none of the worktree's, the one of the same number neither", async () => {
-    respond({ read: { data: items([summary("issues", 7, "不具合"), summary("pulls", 8, "直す")]) } });
+    respond({ read: { data: items } });
     function OnItem() {
       return <Palette label="操作" groups={[useWorktreeCommands("m1", worktree, { repo: "4rtofl/other", kind: "pulls", number: 8 })]} />;
     }
     render(<OnItem />);
     await open();
-    expect(options()).toEqual(["#7 不具合Issue", "#8 直すPull request", "GitHub（一覧と、番号で足す欄）タブ"]);
+    expect(options()).toEqual(["#7 不具合Issue", "#8 直すPull request"]);
   });
 
-  it("on an item's screen, leaves out that item and offers the GitHub tab", async () => {
-    respond({ read: { data: items([summary("issues", 7, "不具合"), summary("pulls", 8, "直す")]) } });
+  it("leaves out the item on screen, and opens the tab of another", async () => {
+    respond({ read: { data: items } });
     function OnItem() {
       return <Palette label="操作" groups={[useWorktreeCommands("m1", worktree, { repo: "4rtofl/App", kind: "pulls", number: 8 })]} />;
     }
     render(<OnItem />);
     await open();
-    expect(options()).toEqual(["#7 不具合Issue", "GitHub（一覧と、番号で足す欄）タブ"]);
-    await userEvent.click(screen.getByRole("option", { name: /GitHub（一覧/ }));
-    expect(sdk.nav.openWorktreeView).toHaveBeenCalledWith("home", undefined, undefined);
+    expect(options()).toEqual(["#7 不具合Issue"]);
+    await userEvent.click(screen.getByRole("option", { name: /#7 不具合/ }));
+    expect(sdk.nav.openWorktreeView).toHaveBeenCalledWith("item", { kind: "issues", number: "7" }, undefined);
   });
 });
 
