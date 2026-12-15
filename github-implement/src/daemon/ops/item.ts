@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // One issue or pull request with its conversation: { repo, kind, number, fresh? } → GitHubItemDetail.
 import { gh, readDetail } from "../core.ts";
 import { kindArg, numberArg, repoArg } from "../gh.ts";

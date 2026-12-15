@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The tab of one issue or pull request of a worktree: its title and state, the parts of sections/ (the buttons that
 // change the state at the end of its line, the rows of assignees, labels and a pull request's branches, and blocks such
 // as the merge), and the tabs of tabs/ (the conversation, and for a pull request its commits, checks and files). After

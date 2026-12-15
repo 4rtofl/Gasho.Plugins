@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The card over a #number in the conversation, as GitHub's hovercard: { repo, number, fresh? } → ItemCard, or null
 // when GitHub does not have it. One GraphQL query (1 point).
 import type { ItemSummary } from "../../types.ts";

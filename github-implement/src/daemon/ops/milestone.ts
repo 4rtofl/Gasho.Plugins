@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Sets the milestone of an issue or pull request by its number, or takes it off (null): { repo, number, milestone }.
 // GitHub's REST API takes a pull request as an issue here, so one call does both kinds.
 import { gh } from "../core.ts";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Pressing the checkboxes of task lists in the conversation: the body and gh's own comments are saved with the item
 // pressed changed, over the text shown only, and an Undo Toast puts the text before back.
 import { screen } from "@testing-library/react";

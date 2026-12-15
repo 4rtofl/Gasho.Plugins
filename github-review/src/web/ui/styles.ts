@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // The looks github-review takes from Gasho's screen (as the kanban does), which the SDK does not provide: Gasho's
 // dialogs and menus (Radix), and EasyUI's motion tokens (springs).
 import type { Transition } from "framer-motion";

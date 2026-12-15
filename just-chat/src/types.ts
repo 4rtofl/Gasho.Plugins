@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the daemon part keeps and the web part shows: the list of chats of one working server. Only what names a chat
 // and finds its session is kept; the conversation is the session's transcript, which the plugin never copies.
 import type { EffortLevel, SessionModel } from "@gasho/plugin-sdk";

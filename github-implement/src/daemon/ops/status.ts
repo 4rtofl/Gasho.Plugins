@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the background reads: the worktrees shown in the last day, and the interval → { worktrees, refreshSeconds }.
 import { current, refreshSeconds, SHOWN_WITHIN_MS } from "../core.ts";
 import type { Op } from "../op.ts";

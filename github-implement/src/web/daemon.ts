@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Calls of the daemon part's operations (src/daemon/ops): a read through the method "read", a change through "write".
 import { useCall, type CallResult, type RequestTarget } from "@gasho/plugin-sdk";
 

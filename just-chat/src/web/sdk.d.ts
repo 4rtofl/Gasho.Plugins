@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What plugin API 1.30 adds to MessageInput (4rtofl/Gasho.Web#209), until @gasho/plugin-sdk has it on npm: take this
 // file away then, and raise the SDK in package.json.
 import type { EffortLevel, SessionModel } from "@gasho/plugin-sdk";

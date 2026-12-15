@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Another repository's issues and pull requests in the worktree's screen of one (src/web/item/open.ts): the screen
 // opened by its ref reads and changes that repository's, its links open theirs there, and the worktree's tabs stay.
 import { fireEvent, render, screen } from "@testing-library/react";

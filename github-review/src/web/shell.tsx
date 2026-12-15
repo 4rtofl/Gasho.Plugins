@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the review page and the page of one pull request share around the rows' buttons: the tools they use, the
 // templates and the settings of the merge, which rows are at work, and the dialogs and the notice they show; and the
 // removal of the review worktrees whose merge or send-back is done, and of the sessions that have posted their review.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The conversation, as GitHub's new pull request page shows it: the body at the top, under it what the files of
 // conversation/ put there (the box for a new comment), and then their comments, reviews and changes of state on a
 // timeline, newest first.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Below the setting "templates" (its JSON) on the settings screen: the templates as a list, to add, change and remove,
 // with the placeholders they can hold. Saving writes the JSON of the setting, the same for every browser.
 import { Plus, Trash2 } from "lucide-react";

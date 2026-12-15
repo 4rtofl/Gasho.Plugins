@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The number of an issue or pull request in a branch's name, which both parts read, and as a person types it into the
 // "GitHub" tab of a worktree.
 

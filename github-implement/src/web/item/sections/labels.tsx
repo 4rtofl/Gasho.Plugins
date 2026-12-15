@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The labels, each a Badge in its color with an ×, and a list of the repository's labels with a box that narrows it by
 // name. Several are checked and unchecked in a row, and go to GitHub in one edit when the list closes, as on GitHub. A
 // name no label has can be made a new label with a color, and put on at once. An Undo Toast can put each change back.

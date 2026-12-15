@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the form for a new pull request of a worktree's branch starts from: { repo, branch, base?, fresh? } → NewPull.
 // Whether the branch is on GitHub (gh only makes a pull request of a pushed branch), the branches it can go into, the
 // repository's pull request templates, and how the branch stands against the base (the default branch when no base is

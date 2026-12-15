@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K on an item's screen: the operations that fit the item now, each file of commands/ giving some, then the worktree's
 // other issues and pull requests. The screen takes every file of commands/ (Vite's import.meta.glob), as it does those
 // of tabs/ and sections/, so that a new operation is a new file.

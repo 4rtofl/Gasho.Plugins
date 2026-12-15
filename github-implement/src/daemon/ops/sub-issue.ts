@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Makes an issue a sub-issue of another (action "add"), or takes it off its parent (action "remove"):
 // { repo, action, parent, child, parentRepo?, childRepo? }. Both are numbers in `repo` unless their own repository is
 // given: a sub-issue may be in another one. GitHub's mutations take node IDs, which one query reads first.

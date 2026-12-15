@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Badge (easyui.site/components/badge): a pill whose number or short text rolls when it changes, with a status
 // dot and an × for a chip. Changed for Gasho: a violet tone for what GitHub shows in purple (merged, closed as done), a
 // dot of any color (a label's), a leading icon, and Japanese labels.

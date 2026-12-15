@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A comment's new text: { repo, id, body, was?, kind?, number? }, with the comment's node id (ops/comments.ts).
 // `was` ({ bodyHash }) is the hash of the comment the screen's change started from (edit-was.ts): the comment is read
 // again first, and the change refused when it is no longer that, as saving would undo what changed since (a press of a

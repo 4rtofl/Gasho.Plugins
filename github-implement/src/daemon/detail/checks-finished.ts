@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // When the checks and statuses of a pull request's latest commit finished, for the count of those that finished since
 // its tab was last open (src/news.ts).
 import { str, type DetailPart } from "../gh.ts";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The verdict of a review, as the Agent writes it in the comment it posts on the pull request: a mark the page of
 // GitHub does not show, `<!-- gasho-review verdict=mergeable sha=<the head reviewed> -->` (`verdict` is "mergeable" or
 // "changes"). The daemon part reads the marks of the comments I wrote (the latest few of each pull request); the row

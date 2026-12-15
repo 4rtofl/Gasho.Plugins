@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The repository's labels and the people who can be assigned, and gh's own login: { repo } → RepoMeta.
 import type { RepoMeta } from "../../types.ts";
 import { gh, KEEP_MAX_SECONDS } from "../core.ts";

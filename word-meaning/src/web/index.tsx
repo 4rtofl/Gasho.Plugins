@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The web part of Word Meaning: by a word selected in one of Claude's answers, in Gasho's popup (P22, plugin API
 // 1.21), a button that shows the word's meaning in the text around it (meaning.tsx).
 import { definePlugin, type AnswerSelectionItem } from "@gasho/plugin-sdk";

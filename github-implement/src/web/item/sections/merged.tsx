@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A merged pull request opened in the worktree of its head branch: removing that worktree and the sessions in it, as
 // the menu of the worktree's row in Gasho's sidebar does (useRemoveWorktree, plugin API 1.10). It asks first, naming
 // the folder, the branch and the sessions that end, with the local branch deleted too by default. The head commit goes

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The worktrees the screen may remove without asking once nobody uses them for "removeMergedMinutes": { shown? } →
 // { now, worktrees: MergedWorktree[] }. Those shown in the last day (the ones read in the background) whose branch's pull
 // request is merged at the commit the worktree has checked out, as the merged section of an item's screen takes them

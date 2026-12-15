@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The instructions sent to the session started in a review worktree: templates of the setting "templates" (JSON, the
 // same for every browser and every repository), whose {number}, {title}, {branch} and {url} become the pull request's.
 import { headName } from "./types.ts";

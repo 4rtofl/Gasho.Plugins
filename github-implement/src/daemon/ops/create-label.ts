@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A new label of the repository: { repo, name, color, description? }. The screen puts it on the item with "edit" next.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { gh } from "../core.ts";

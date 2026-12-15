@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The comments of an issue or pull request, oldest first; when there are many, the latest ones.
 import type { GitHubComment } from "../../types.ts";
 import { clip, httpsUrl, login, str, type DetailPart } from "../gh.ts";

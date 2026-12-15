@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Puts the issue or pull request in a project, takes it out, and sets or clears the value of a field of it:
 //   { repo, action: "add", projectId, contentId, values? }   values: [{ fieldId, value }], set right after it is put in
 //                                                           (the Undo Toast of "remove" puts it back with what it held)

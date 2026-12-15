@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # Conversession
 
 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作るプラグイン（4rtofl/Gasho.Epic#723）。

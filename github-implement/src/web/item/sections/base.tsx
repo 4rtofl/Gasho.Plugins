@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's branches in one row: head → base, the size, the review decision, a picker that changes the base to
 // a branch found by name (an Undo Toast puts it back), how many commits of the base its head does not have, with a
 // button that merges them in (Update branch) unless they conflict, and, when the parent was merged or the base branch

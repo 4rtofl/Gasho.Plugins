@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The board plugins as the daemon part reads them from the working server's folder (src/daemon/folder.ts) and gives
 // them to the web part: each file as JavaScript (Node.js took its types out), with where it imports the folder's other
 // files. Both parts run a plugin by linking its files into modules of URLs of their own (data: in Node.js, blob: in

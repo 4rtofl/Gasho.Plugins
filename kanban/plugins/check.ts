@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // node check.ts [<name>]: what the board plugin <name> makes of the cards written out with "カードを書き出す"
 // (cards/*.json), by default the plugin each repository chose then: each card's column, reason, marks and instructions,
 // and the headings above the board, as the board shows them (place.ts). Exits with 1 when the plugin cannot be loaded,

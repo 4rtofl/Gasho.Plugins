@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Merge a pull request, or turn its auto-merge on or off:
 // { repo, number, action: "merge", method: "merge" | "squash" | "rebase", deleteBranch?: boolean, head?: <sha> }
 // { repo, number, action: "auto", method, head? } and { repo, number, action: "cancel-auto" }.

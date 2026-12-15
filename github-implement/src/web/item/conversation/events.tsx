@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The changes between the comments: labels and assignees put on and taken off, closed, reopened and merged. They are
 // read apart from the item (the operation "events"), when the conversation shows.
 import { CircleCheck, CircleDot, CircleSlash, GitMerge, GitPullRequestClosed, Tag, UserMinus, UserPlus } from "lucide-react";

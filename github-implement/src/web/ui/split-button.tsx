@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // EasyUI's Split Button (easyui.site/components/split-button): a main action fused with a chevron that opens related
 // choices. Changed for Gasho: Button's look and size for both halves, and the SDK's Popover for the choices (it closes
 // on Esc and on a press outside), which holds whatever the caller puts in it rather than a list of options.

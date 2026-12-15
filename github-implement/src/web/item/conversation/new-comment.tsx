@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The box for a new comment, right under the body.
 import { Button } from "../../ui/button.tsx";
 import { INPUT, isComposing, leftAfter } from "../../ui/input.ts";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K: read the item again, open it on GitHub, and copy its link.
 import { ExternalLink, Link, RefreshCw } from "lucide-react";
 import type { PaletteCommand } from "../../palette.tsx";

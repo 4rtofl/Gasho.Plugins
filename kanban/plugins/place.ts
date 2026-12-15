@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the kanban makes of what a board plugin's `state` and `headings` give: the board and check.ts use the same, so
 // that check.ts lists the cards as the board shows them. The kanban writes this file again whenever it starts.
 import type { BoardHeading, CardAction, CardMark, FetchRepo, KanbanColumn, Placement, StateCard } from "./types.ts";

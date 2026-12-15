@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The keys of the boxes of an item's screen: ⌘ + Enter that sends a new comment or a review, and Esc that closes the
 // title's edit.
 import { act, fireEvent, render, screen } from "@testing-library/react";

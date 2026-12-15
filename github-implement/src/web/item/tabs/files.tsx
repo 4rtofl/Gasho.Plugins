@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The files a pull request changes, in the folders that hold them (each folds), each marked added, modified, removed or
 // renamed, with the lines it adds and takes away; the kinds of change choose which show. They are read apart from the
 // item (the operation "files"), when the tab shows. The diff itself is on GitHub: a file opens its diff there.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the merged section (sections/merged.tsx) needs to know before it offers removing a worktree, apart from Gasho:
 // whether the screen is open in the worktree of the merged pull request's head branch, the sessions that end with it,
 // and how to say why gasho-daemon would not remove it yet; and when a merged worktree is removed without asking

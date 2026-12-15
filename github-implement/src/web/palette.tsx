@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K (Ctrl+K but on a Mac) on github-implement's screens: a box that finds what the screen offers (its operations, the
 // worktree's issues and pull requests) by words of its name, and runs one with Enter or a click. Gasho has nothing of
 // its own on ⌘K, and one of the plugin's screens shows at a time, so the screen that shows listens for it on the window.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The board's 「プラグインを作る」 panel: a conversation with Claude Code about a board plugin, in a Gasho session started in
 // the working server's board plugins' folder (where AGENTS.md tells how to write one), beside the board. A new plugin
 // gets its folder (a copy of the sample, if asked) and the repositories chosen once the first message goes. Each

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What every part of one item's screen shares (useItem): the item as last read, where it is, the clock, and running a
 // change. A change is one operation of the daemon part; when it is done, a toast says so (an Undo Toast when it can be
 // put back), and the item, the worktree's tabs and what the parts read themselves (useAfterChange) are read again. What

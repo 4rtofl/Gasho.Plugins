@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The meaning of a word selected in one of Claude's answers, in the text around it. A Claude Code started with -p in
 // this plugin's own folder (ctx.dataDir, where gasho-daemon does not take it for a session, plugin API 1.4) is asked,
 // with no tools and no hooks, and a short system prompt in place of Claude Code's.

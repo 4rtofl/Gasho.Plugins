@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The review page (P2): above, the pull requests GitHub asks me to review and those I opened (all of GitHub); below, those
 // of the repositories each working server watches, and those that have a review worktree. One search box narrows both, in the
 // words of GitHub's list of pull requests. Every working server's daemon part is asked once a minute while the page shows.

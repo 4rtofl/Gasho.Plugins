@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A new issue: { repo, title, body, labels?, assignees?, worktree? } → { number?, url? }. With `worktree`, it is also
 // added to the worktree, as one added by hand.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

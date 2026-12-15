@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the rows' buttons asked the Agents ("レビューする", "マージしてもらう", "差し戻す", "修正してもらう"), by the pull
 // request's URL: kept for the screen, so that the review page and the panel of one pull request both show it is being
 // done (verdict.ts underway), and go on showing that, once it ends, until they have read how it went (workRechecking).

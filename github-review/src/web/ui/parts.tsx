@@ -1,3 +1,9 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+// SPDX-FileCopyrightText: 2026 Suraj Maurya
+//
+// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MPL-2.0
+
 // The parts github-review takes from Gasho's screen (as the kanban does), which the SDK does not provide: EasyUI's
 // Button, Alert, Badge, Skeleton and DrawCheckbox with their colors on Gasho's tokens; and the element that keeps the
 // plugin's CSS on what Radix's portals draw.

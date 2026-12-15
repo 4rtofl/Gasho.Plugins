@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What a board plugin (<name>/index.ts in this folder) gets and gives. The kanban's daemon part calls its `fetch` for
 // each repository that chose it in "見る repo", for what the cards do not have; the web part calls its `state` for each
 // card of those repositories, with what `fetch` gave, puts the card in the column it gives with the marks it gives, and

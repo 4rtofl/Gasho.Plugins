@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of Conversession: persists meetings in dataDir/meetings/<id>.json,
 // runs the AI discussion loop on the working server, and emits progress events via ctx.emit.
 import { defineDaemonPlugin, type DaemonContext } from "@gasho/plugin-sdk/daemon";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The search words of the review page, as GitHub's search reads them, and what github-review does with them. The upper
 // part of the page lists only open pull requests. The words that say where to search are in gh.ts (scopeWords).
 

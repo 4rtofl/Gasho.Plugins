@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Asks for reviews, or takes the requests back: { repo, number, add?: string[], remove?: string[] }, each a login or a
 // team as org/slug. A review already sent stays.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

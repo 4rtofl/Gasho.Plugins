@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The sample's tests: `node --test` in the board plugins' folder runs them. They give `fetch` what gh and the commands
 // print, and look at where `state` puts a card with what `fetch` gave.
 import assert from "node:assert/strict";

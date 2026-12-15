@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Releases the plugins whose version has no release yet, and remakes the catalog that Gasho's plugins screen reads
 // (Gasho's docs/plugins.md, P10). For each plugin (a workspace with a gasho-plugin.json), the release
 // <id>-v<version> holds <id>-<version>.tgz, the files of its dist/ (and its LICENSE, when its folder has one). The

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the web and daemon parts of Word Meaning share: which selections are words, and what the method gets and gives.
 
 /** The longest text that is taken for a word: longer ones are sentences, which the button does not show for. */

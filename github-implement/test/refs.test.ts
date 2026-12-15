@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commitUrl, refAt, refsIn } from "../src/web/refs.ts";

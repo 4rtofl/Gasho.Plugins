@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The commits of a pull request, oldest first: gh reads the oldest GH_COMMITS and no more, so how many there are is
 // read apart (commitsCountArgs) when it gave that many.
 import { num, str, type DetailPart } from "../gh.ts";

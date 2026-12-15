@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's files in the folders that hold them, for the tab of files. A folder that holds only one folder is
 // one row with it ("src/web/item"), as on GitHub, so that deep paths do not push the files far to the right.
 import type { GitHubFile } from "../../types.ts";

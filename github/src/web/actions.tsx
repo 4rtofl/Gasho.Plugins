@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The Actions panels: the repository's runs, filtered by workflow and branch (the session's branch one press away),
 // and one run with its jobs, steps and the end of a failed job's log, at its latest attempt or an earlier one. While a
 // run shown is going, both read again by themselves. Back from a run, the list is where it was scrolled to.

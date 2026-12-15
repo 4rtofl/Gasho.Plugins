@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Opening an issue or pull request in the screen of one (item/view.tsx), in the worktree on screen: the worktree's
 // repository's by { kind, number }, the params of its tabs, and another repository's by { kind, ref: owner/name#number }.
 // Gasho shows a worktree tab as chosen while the URL has every param of it, so another repository's number in `number`

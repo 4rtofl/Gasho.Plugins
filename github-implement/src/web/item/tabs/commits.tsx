@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's commits, oldest first, each with its hash to copy and a link to it on GitHub.
 import { GitCommit } from "lucide-react";
 import { RelativeTime } from "@gasho/plugin-sdk";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What one issue's or pull request's screen is made of, each part a file of its folder: the tabs (tabs/), the rows
 // between the title and the tabs (sections/), and what the conversation shows (conversation/). The screen takes every
 // file of those folders (Vite's import.meta.glob), so that a new part is a new file and changes no file that is there.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // ⌘K: another tab of the screen (コミット, チェック, …), and the box for a new comment under the body.
 import { MessageSquarePlus } from "lucide-react";
 import type { PaletteCommand } from "../../palette.tsx";

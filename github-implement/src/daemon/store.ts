@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What github-implement keeps per worktree on a working server (in its own folder, ctx.dataDir): the numbers added to
 // it by hand, when Gasho last showed it, and why it was not removed without asking once merged. The worktrees shown
 // recently are the ones read again in the background.

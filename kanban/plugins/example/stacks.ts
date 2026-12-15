@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Which worktree deployed to each Stack last, for the marks on the cards and the headings above the board. A deploy is
 // a process on the working server that runs the deploy script with a Stack's name (./deploy.sh --stage dev1): `fetch`
 // finds them with ps (and lsof, for the folder of a script started by a relative path) and keeps what it saw of each

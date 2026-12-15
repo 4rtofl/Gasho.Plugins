@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The checks of a pull request's latest commit: how many failed, run and passed, and each with a link to its details.
 // A failed job of GitHub Actions opens to the end of its log, and its run's failed jobs can be run again; the other
 // checks have their details on GitHub (or where their link goes).

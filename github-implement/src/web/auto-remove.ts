@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Removing the worktrees of merged pull requests, with the sessions in them and their local branches, once nobody has
 // used them for "removeMergedMinutes" (0, the default, turns it off): what the merged section's button does, without
 // asking and never forced, so that uncommitted changes or commits that were not pushed keep a worktree, with the reason

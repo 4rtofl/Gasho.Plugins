@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A working server's board plugins, run in this browser for `state` and `headings`: the daemon part gives their code
 // (PluginSet), and each plugin's files are linked into modules of blob: URLs and imported, once for each version of
 // it (its hash). A module stays in the page once imported, so a plugin saved many times keeps its old versions in

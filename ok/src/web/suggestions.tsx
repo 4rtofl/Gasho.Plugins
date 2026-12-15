@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The buttons above the chat box: the prompts the daemon part predicted for the session's last reply. Pressing one
 // sends it to the session, as the chat box would; so does holding the digit key of its number for the time of the
 // setting holdSeconds (hold.ts), while a ring around the number fills. They go away once one is sent, or "×" is pressed, until the next reply.

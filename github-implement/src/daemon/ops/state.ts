@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Close or reopen: { repo, kind, number, action: "close" | "reopen", reason?: "completed" | "not_planned" }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import type { GitHubKind } from "../../types.ts";

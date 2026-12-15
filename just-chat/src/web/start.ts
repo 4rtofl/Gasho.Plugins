@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Starting a chat's session: in the chat's empty folder, as a chat (profile "chat": web search and fetching only), with
 // the agent it was made with (Claude Code: Opus, with Gasho's default effort; Codex and Antigravity: Gasho's defaults
 // for them). Then its list keeps the session (attach). Opening again the conversation

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The milestone of an issue or pull request.
 import { num, str, type DetailPart } from "../gh.ts";
 

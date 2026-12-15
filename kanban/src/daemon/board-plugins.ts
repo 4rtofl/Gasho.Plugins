@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the kanban writes in the board plugins' folder of the working server (src/daemon/folder.ts): kanban/plugins/ of
 // the checkout that was built, taken into daemon.js by Vite. Not in folder.ts, which the tests run without Vite.
 const files = import.meta.glob<string>(["../../plugins/*", "../../plugins/example/*"], { query: "?raw", import: "default", eager: true });

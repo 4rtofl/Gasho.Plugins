@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The cards of the kanban and the menu that opens from them (moved here from Gasho's views/kanban.tsx of PR #8). A card
 // shows why its board plugin put it in its column. Pressing a card opens its menu: the instructions its board plugin
 // gave, to send to its Gasho session (started in its worktree when it has none), its Gasho sessions to open, or one to

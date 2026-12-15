@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
 # GitHub（github）
 
 セッションのリポジトリの GitHub Actions の実行、Projects のボード、Packages の版を、GitHub を開かずに読む。読むだけで、GitHub は変えない。gh は gasho-daemon の `ctx.github.read` で動かすので、プラグインの API 1.3 に対応した gasho-daemon が要る。

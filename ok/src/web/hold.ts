@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Choosing a suggestion from the keyboard: holding the digit key of its number (1 for the leftmost) for the time of the
 // setting holdSeconds (HOLD_MS by default) sends it. The keys are read on the whole page, except while the focus is
 // where text is typed, such as the chat box: there the digits are typed as usual.

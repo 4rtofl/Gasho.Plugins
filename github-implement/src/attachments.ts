@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Images pasted on GitHub: https://github.com/user-attachments/assets/<uuid>. GitHub shows those of a private
 // repository only to people signed in, and the screen loads images without GitHub's cookies, so the daemon part reads
 // them with gh's token (daemon/attachments.ts) and the screen gives Markdown the copies (its `images`).

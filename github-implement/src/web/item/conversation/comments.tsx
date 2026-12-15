@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The comments, and how many older ones are left out (GitHub has them). gh's login edits its own comments (an Undo
 // Toast puts the old text back), presses their task lists' checkboxes, and deletes them once it is asked again; the
 // comments of bots can be hidden, each run of them one line that shows them again. Which comments those are, and the

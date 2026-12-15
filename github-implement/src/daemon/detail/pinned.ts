@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Whether an issue is pinned to the top of its repository's issues.
 import type { DetailPart } from "../gh.ts";
 

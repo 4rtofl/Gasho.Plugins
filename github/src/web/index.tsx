@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The web part of the GitHub plugin: "Actions", "Projects" and "Packages" in a session's header, right of the Git
 // plugin's "Issues" and "Pull requests", and their panels (a list, and one run, project or package of it).
 import { Box, KanbanSquare, PlayCircle } from "lucide-react";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Deletes a comment: { repo, id }, with the comment's node id (ops/comments.ts). GitHub cannot bring it back.
 import { gh } from "../core.ts";
 import { repoArg } from "../gh.ts";

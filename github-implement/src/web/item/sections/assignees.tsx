@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The assignees with their pictures, a button that makes gh's own login one, a picker of the repository's assignable
 // people, and an × on each; an Undo Toast can put each change back.
 import { useRequest } from "@gasho/plugin-sdk";

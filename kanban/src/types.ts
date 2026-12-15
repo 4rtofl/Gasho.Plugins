@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the kanban's daemon part reads on a working server and sends to the web part: the repositories that can be
 // watched, and the worktrees and my pull requests of the watched ones, with what their board plugins fetched. The web
 // part turns them into cards with the sessions of the moment (src/cards.ts), so the daemon part never needs the sessions.

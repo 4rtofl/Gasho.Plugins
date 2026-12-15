@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The first screen of a new chat: the chat icon, 「Just Chat」, and a button for each agent (Claude = Claude Code, GPT =
 // Codex, Gemini = Antigravity), which starts a chat of it at once on the working server of the settings
 // (settings.tsx). Below them, that working server, with a link to the settings, and why a button cannot be pressed.

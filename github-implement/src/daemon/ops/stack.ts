@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A pull request's place in a stack of pull requests, and how far it is behind its base:
 // { repo, number, head, base, fresh? } → PullStack. The screen gives the head and base it read (GitHubItemDetail), so
 // that it is one GraphQL query (1 point), read when a pull request's screen shows, not in the background.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The daemon part of OK: the prompts the person is likely to send next to a session, predicted from the end of its
 // conversation (predict.ts).
 import { defineDaemonPlugin, PluginError } from "@gasho/plugin-sdk/daemon";

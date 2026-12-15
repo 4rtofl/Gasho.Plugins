@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Fakes for testing the daemon parts of the plugins (and scripts that run gh) without gh, git or Gasho:
 //
 // - fakeCommands: gh and git (any command) answered by a function of the test, with every command it was asked.

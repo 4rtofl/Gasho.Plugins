@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the Chat page decides, apart from drawing it: which working server starts a new chat, which agents it can start
 // one with, how a chat is named, which session runs it now, and on which day it was last used.
 import type { MachineInfo, SessionInfo } from "@gasho/plugin-sdk";

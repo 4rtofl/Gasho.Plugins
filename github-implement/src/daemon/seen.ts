@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What github-implement keeps on a working server (in its own folder, ctx.dataDir) of what each item's screen showed:
 // its marks (src/news.ts), by owner/name#number, so that the item's worktree tab counts only what came after them.
 import fs from "node:fs/promises";

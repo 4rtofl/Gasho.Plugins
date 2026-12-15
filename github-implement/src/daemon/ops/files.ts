@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The files a pull request changes, each added, modified, removed or renamed, with the lines it adds and takes away:
 // { repo, number, fresh? } → GitHubFile[], in GitHub's order. GitHub's REST API, since `gh pr view --json files` does
 // not say how a file changed; 100 files a call, read when the tab of files shows, not in the background.

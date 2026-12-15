@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The review page of one working server: which repositories it watches (kept in the plugin's own folder, ctx.dataDir),
 // the clones in the folders Gasho can start sessions in, and the pull requests the page lists, each with where it is
 // here. The web part asks for the list every minute while the page shows; gasho-daemon answers gh from what it kept

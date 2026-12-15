@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Locks the conversation of an issue or pull request (lock: true), so that only those with write access can comment,
 // with a reason or none; or unlocks it (lock: false): { repo, kind, number, lock, reason? }.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

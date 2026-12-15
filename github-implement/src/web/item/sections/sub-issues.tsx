@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // An issue's parent and sub-issues, read apart from the item (the operation "sub-issues"). The parent has an × that
 // takes the issue off it, or a "+" that chooses one by number; the sub-issues show how many are closed, each has an ×,
 // and a "+" adds one by number. An Undo Toast can put each change back. Each opens in the worktree's screen, an issue

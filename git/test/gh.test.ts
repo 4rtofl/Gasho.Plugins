@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkState, COMMITS_LISTED, ghError, listGitHub, parseGhItemDetail, parseGhItems, viewGitHub } from "../src/daemon/gh.ts";

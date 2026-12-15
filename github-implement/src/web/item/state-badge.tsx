@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The state of an issue or pull request, as GitHub colors it, with its icon: on an item's screen and on the card over a
 // #number.
 import type { GitHubItemDetail } from "../../types.ts";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The Packages panels: the packages whose repository is the session's (kind, visibility, versions, when the newest
 // version was published), and one package with its versions (a container's tags) and the command that installs the
 // newest.

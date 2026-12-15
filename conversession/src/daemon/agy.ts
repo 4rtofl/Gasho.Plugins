@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Antigravity (agy) minutes-only runner and model discovery.
 //
 // Calls the unmodified official `agy` binary via ACP (`agy acp --agent conversession-minutes`),

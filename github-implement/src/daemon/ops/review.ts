@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A review of a pull request: { repo, number, event: "approve" | "request_changes" | "comment", body? }. A comment and a
 // request for changes need a body. GitHub refuses the author's own approval and request for changes.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The board plugins' folder of the working server (<the kanban's dataDir>/plugins/), which updating the kanban keeps.
 // Whenever the kanban starts, it writes there again its types, its helpers and the guide for writing a plugin, and the
 // sample when its folder is not there. It reads every <name>/index.ts there with the files it imports, when it starts

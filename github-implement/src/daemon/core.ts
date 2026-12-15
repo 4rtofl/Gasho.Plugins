@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What the operations of the daemon part share: the worktrees kept on the working server, the settings as the last
 // call brought them, gh with its failures turned into messages, and the reads of a worktree's items and of one item,
 // which the background reads use too. A read of one item uses what gasho-daemon kept as long as the item's version

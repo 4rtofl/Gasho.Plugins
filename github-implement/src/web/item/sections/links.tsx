@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // What a pull request closes when it is merged, and what closes an issue (GitHub's "Development"). A pull request's
 // screen links issues by hand from a list of the open ones, and takes those links off with an ×; a link its body makes
 // ("Closes #12") has no ×, as only changing the body takes it off. An issue's screen shows the pull requests that close

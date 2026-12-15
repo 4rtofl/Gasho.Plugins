@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
 # Claude reviews the UI/UX of pull requests that change a plugin's web side (https://github.com/4rtofl/uiux-auto-reviewer).
 name: UI/UX review
 

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // GitHub Packages of a repository, and one package's versions. GraphQL's repository.packages leaves out npm packages,
 // so the owner's packages are read with REST, one kind at a time (/orgs/{org}/packages, /user/packages for gh's own
 // login, /users/{user}/packages for another user), and those whose repository is the session's are kept. gh's login

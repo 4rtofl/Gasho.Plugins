@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The kanban of one working server (moved here from the Kanban class of Gasho's apps/daemon/src/kanban.ts of PR #8):
 // which repositories it watches and the board plugin chosen for each (kept in the plugin's own folder, ctx.dataDir),
 // and what it last read of them. It reads while someone looks: the web part asks for the board every minute while it

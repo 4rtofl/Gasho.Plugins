@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The conversation last used for each board plugin in the board's 「プラグインを作る」 panel, kept in chats.json of the
 // kanban's folder of the working server, beside the watched repositories: the panel opens it again for that plugin.
 // Only the session's id is kept; the conversation itself is Claude Code's, on the working server.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Removing a review worktree once what "マージしてもらう" or "差し戻す" asked is done. The page asks with
 // "終わったら片付ける" (on by default); the daemon part keeps that it was asked (cleanups.ts) and tells, with each list,
 // whether it is done: the pull request was merged, or I requested changes on it after it was asked. A merge that did

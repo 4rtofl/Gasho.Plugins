@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Persistent storage for Conversession meetings: dataDir/meetings/<meetingId>.json.
 // Writes are atomic (temp file + rename) and serialized per meeting so concurrent updates never race.
 import fs from "node:fs/promises";

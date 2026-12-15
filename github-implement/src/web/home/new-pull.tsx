@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The "GitHub" tab's box for a branch without a pull request: whether the branch is pushed (and whether the worktree has
 // commits it has not pushed), how far it is ahead of the base, and a form for the pull request (title, body from the
 // repository's template, base, draft). gh needs the branch on GitHub, so the form opens only once it is pushed. What is

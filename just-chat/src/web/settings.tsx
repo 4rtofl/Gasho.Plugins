@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Just Chat's section of Gasho's settings (definePlugin's `settings`): the working server new chats start on, kept on
 // the Gasho server (useSharedState), so that every browser starts them there. A chat already made goes on on the
 // working server it was made on.

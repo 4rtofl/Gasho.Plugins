@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // A "+" button that opens a list to pick one from, with a box that narrows it by name; picking closes it. When the list
 // holds only the first of them (a repository with many labels or people), what is typed is also looked up on GitHub.
 import { Plus } from "lucide-react";

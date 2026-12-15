@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The body, at the top of the conversation, with a button that edits it (an Undo Toast can put the old text back), its
 // task lists' checkboxes, which save it with the item pressed changed, and its reactions.
 import { FileText, Pencil } from "lucide-react";

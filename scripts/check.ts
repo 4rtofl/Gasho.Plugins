@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Checks every plugin's gasho-plugin.json (checkPlugins in release.ts): by the rules of the Gasho server (manifest.ts),
 // it names a genre of genres.json, its id is the name of its folder, and its folder is a workspace; a plugin with sources
 // has a typecheck script. GitHub Actions runs it on every pull request and push to main, before installing anything

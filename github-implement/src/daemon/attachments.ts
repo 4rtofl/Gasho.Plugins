@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Copies of the images pasted on GitHub (../attachments.ts) that GitHub shows only to people signed in, as data: URLs
 // for the screen's Markdown. An image anyone can read is GitHub's redirect to it without a token: the screen loads it
 // itself, as before. The others are read with gh's token, which goes to github.com only; the image is then where

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The end of a job's log of GitHub Actions, up to the step that failed: { repo, job } → JobLog. A finished job's log
 // does not change, so it is kept as long as gasho-daemon keeps anything.
 import { PluginError } from "@gasho/plugin-sdk/daemon";

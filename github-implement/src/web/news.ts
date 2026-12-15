@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The numbers on the worktree tabs of the items the background reads: the comments, reviews and finished checks that
 // came since each tab was last open (ops/news.ts). While an item's screen is open, its tab has none; once the screen
 // has told the daemon part what it showed (item/sections/seen.tsx), the numbers are read again, so that the one of the

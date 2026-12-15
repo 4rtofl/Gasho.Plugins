@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Drawing the parts of github-implement's screens in the tests: an item's tab or section as the item's screen gives
 // it (item/view.tsx), its changes run by the same useChanges, and the toasts they show.
 import { render } from "@testing-library/react";

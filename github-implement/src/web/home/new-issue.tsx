@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The "GitHub" tab's form for a new issue: title, body, labels and assignees from the repository's (the pickers of an
 // item's screen), and whether to add it to the worktree, which makes it a tab beside the sessions. What is typed stays
 // while the page is open (another tab of the worktree chosen in between), until the issue is made or the form closed.

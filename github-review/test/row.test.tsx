@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The buttons of a pull request's row, drawn by the review page: the page gives them their tools (useCall, the session
 // launcher, the dialogs that ask first, the notice at the bottom).
 import { act, render, screen, waitFor, within } from "@testing-library/react";

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // Reads the models Codex offers on this working server so Conversession's setup screen can list
 // them even before gasho-daemon has opened a Codex session (and populated MachineInfo.agents.codex.models).
 //

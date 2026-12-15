@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // "@gasho/plugin-sdk" in the tests of the plugins' screens (vitest.config.ts points their imports here). In Gasho, the
 // screen gives the SDK at run time (globalThis.__gasho), so the tests have none: here, the hooks give what the test put
 // in `scene` (or `respond`), and keep what they were called with in the mocks of `sdk`; Page, Panel, Tile and the other

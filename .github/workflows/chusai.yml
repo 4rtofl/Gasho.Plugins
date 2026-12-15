@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
 # Brings main into the open pull requests, and has Claude Code fix their conflicts and what breaks the checks once merged
 # with main (https://github.com/4rtofl/Chusai; copied from its examples/chusai.yml). The commands it runs are in
 # .github/chusai.json, read from main.

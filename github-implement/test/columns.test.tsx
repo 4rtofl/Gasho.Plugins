@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The columns of an item's screen: a wide screen puts the reviewers, assignees, labels, projects, milestone and links in
 // a right column, as GitHub does, which stays in view as the left one scrolls, and a narrow one keeps them in its one
 // column, as they were before.

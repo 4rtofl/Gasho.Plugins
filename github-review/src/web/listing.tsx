@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
 // The lists of every working server, for the review page and the page of one pull request (a phone): each working
 // server's daemon part is asked once a minute while a page shows; the two pages ask the same, so they share the answer.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
