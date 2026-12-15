@@ -654,7 +654,7 @@ function NewPlugin({
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-xs text-muted-foreground">使う repo</legend>
             {watched.length === 0 ? (
-              <p className="text-xs text-muted-foreground">見ている repo がありません。「見る repo」で選ぶと、ここで選べます。</p>
+              <p className="text-xs text-muted-foreground">表示しているリポジトリがありません。「表示するリポジトリ」で選ぶと、ここで選べます。</p>
             ) : (
               watched.map((m) => {
                 const now = board?.plugins?.[m.primary.path];

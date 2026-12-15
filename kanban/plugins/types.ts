@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // What a board plugin (<name>/index.ts in this folder) gets and gives. The kanban's daemon part calls its `fetch` for
-// each repository that chose it in "見る repo", for what the cards do not have; the web part calls its `state` for each
+// each repository that chose it in "表示するリポジトリ", for what the cards do not have; the web part calls its `state` for each
 // card of those repositories, with what `fetch` gave, puts the card in the column it gives with the marks it gives, and
 // lists the instructions it gives on the card's menu; and it calls its `headings` for each of those repositories, for
 // the headings above the board. The kanban writes this file again whenever it starts: do not change it.

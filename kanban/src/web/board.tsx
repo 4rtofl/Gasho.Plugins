@@ -430,7 +430,7 @@ export function KanbanPage(_: PageProps) {
                   </Badge>
                 )}
                 <Button size="sm" leftIcon={<Settings2 />} onClick={() => setChoosing(true)} disabled={ready.length === 0}>
-                  見る repo
+                  表示するリポジトリ
                 </Button>
                 {CHAT_RUNS && (
                   <Button
@@ -1062,13 +1062,13 @@ function EmptyState({ canChoose, onChoose }: { canChoose: boolean; onChoose: () 
         <SquareKanban className="size-5" />
       </span>
       <div className="space-y-1.5">
-        <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">見る repo を選んでください</p>
+        <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100">表示するリポジトリを選んでください</p>
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
           選んだ repo の worktree と自分の Pull request を、次に動く人ごとの列に並べます。選べるのは、working server で Claude Code が信頼しているフォルダーにある repo です。
         </p>
       </div>
       <Button variant="primary" size="sm" leftIcon={<Settings2 />} onClick={onChoose} disabled={!canChoose}>
-        見る repo を選ぶ
+        リポジトリを選ぶ
       </Button>
       {!canChoose && <p className="text-xs text-muted-foreground">選べる working server がありません。カンバンの daemon の部分が動く working server がつながると選べます。</p>}
     </div>

@@ -6,12 +6,12 @@ SPDX-License-Identifier: MPL-2.0
 
 # カンバン用のプラグイン
 
-カンバンのカードを置く列と、その列に置いた理由と、カードのメニューに出す指示を決める。カードに印を付け、ボードの上に見出しを出すこともできる。カードに無い情報（CI、コンフリクト、ラベル、デプロイなど）が要るときは、gh や working server のコマンドで読む。どのプラグインを使うかは、カンバンの「見る repo」で repo ごとに選ぶ。
+カンバンのカードを置く列と、その列に置いた理由と、カードのメニューに出す指示を決める。カードに印を付け、ボードの上に見出しを出すこともできる。カードに無い情報（CI、コンフリクト、ラベル、デプロイなど）が要るときは、gh や working server のコマンドで読む。どのプラグインを使うかは、カンバンの「表示するリポジトリ」で repo ごとに選ぶ。
 
 ## 置き場
 
-- このフォルダーが置き場で、working server の `~/.local/share/gasho/plugin-data/kanban/plugins/` にある（`XDG_DATA_HOME` を変えていれば、その下の `gasho/plugin-data/kanban/plugins/`）。「見る repo」の画面に、working server ごとの置き場のパスが出る
-- `<名前>/index.ts` に1つ置く。中のファイルは分けてよい（`index.ts` から import する）。フォルダーの名前が、「見る repo」に出る名前になる
+- このフォルダーが置き場で、working server の `~/.local/share/gasho/plugin-data/kanban/plugins/` にある（`XDG_DATA_HOME` を変えていれば、その下の `gasho/plugin-data/kanban/plugins/`）
+- `<名前>/index.ts` に1つ置く。中のファイルは分けてよい（`index.ts` から import する）。フォルダーの名前が、「表示するリポジトリ」に出る名前になる
 - カンバンが動き始めるたび（カンバンを更新したときや、gasho-daemon を起動し直したとき）に、`AGENTS.md`、`CLAUDE.md`、`types.ts`、`place.ts`、`package.json`、`tsconfig.json` を置き直す。書き換えても戻るので、これらのファイルは書き換えない
 - `example/` は見本で、フォルダーが無いときだけ置く。書き換えても消してもよい（消すと、次にカンバンが動き始めたときに置き直す）。各自のプラグインは、カンバンが書き換えない
 - ファイルを保存すると、カンバンが読み込み直し、開いているボードを描き直す。Gasho とカンバンを起動し直さなくてよい。`fetch` を書き換えたときは、そのプラグインを選んだ repo の `fetch` をすぐに呼び直す

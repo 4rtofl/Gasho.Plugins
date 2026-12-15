@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 
 サイドバーの「カンバン」で、選んだ repo の worktree と自分の Pull request を、6つの列（自分の番、エージェント作業中、GitHub 待ち、レビュー待ち、Blocked、完了）のボードに並べる。Gasho の PR #8（元は [4rtofl/Dashboard](https://github.com/4rtofl/Dashboard)）をプラグインに移したもの。カードをどの列に置くかと、カードのメニューから Claude に送る指示は、人によって進め方が違うので、repo ごとに選んだカンバン用のプラグイン（書き方は [plugins/AGENTS.md](plugins/AGENTS.md)）が決める。カンバン用のプラグインは、カンバンのビルドに入れず、working server の置き場のフォルダーから読み込む（下の「カンバン用のプラグインの置き場」）。プラグインを選んでいない repo のカードは、「自分の番」に並べる。「Blocked」の列には、カンバン用のプラグインではなく、利用者がカードのメニューから手で置く（下の「Blocked」）。
 
-- 見る repo は、「見る repo」から working server ごとに選ぶ（1台に30まで）。選べるのは、Gasho がセッションを起動できるフォルダー（Claude Code が信頼しているフォルダー）にある GitHub の repo で、worktree がいくつあっても、repo ごとに primary checkout の1つにまとめる。選んだ repo には、カードを置く列を決めるカンバン用のプラグインも選べる。選んだ repo とプラグインは、working server のこのプラグイン専用のフォルダー（`~/.local/share/gasho/plugin-data/kanban/watched.json`）に覚える（壊れていれば、何も見ていないところから始める）。選び直すと、ホームの「最近の操作」に残る。選べる repo の一覧は、フォルダーの `.git` と repo の `config` のファイルから作り、ファイルで分からないもの（include のある config、bare の repo など）だけ git に聞く
+- 表示するリポジトリは、「表示するリポジトリ」から working server ごとに選ぶ（1台に30まで）。左の欄で探して「追加」を押すと右の欄に入り、右の欄で外せる。選べるのは、Gasho がセッションを起動できるフォルダー（Claude Code が信頼しているフォルダー）にある GitHub の repo で、worktree がいくつあっても、repo ごとに primary checkout の1つにまとめる。右の欄では、選んだ repo ごとに、カードを置く列を決めるカンバン用のプラグインも選べる。前に選んで、今は見つからない・GitHub に無い repo も右の欄に出るので、外せる。選んだ repo とプラグインは、working server のこのプラグイン専用のフォルダー（`~/.local/share/gasho/plugin-data/kanban/watched.json`）に覚える（壊れていれば、何も見ていないところから始める）。選び直すと、ホームの「最近の操作」に残る。選べる repo の一覧は、フォルダーの `.git` と repo の `config` のファイルから作り、ファイルで分からないもの（include のある config、bare の repo など）だけ git に聞く
 - daemon の部分が、repo ごとに `git worktree list` と、working server の gh で自分の Pull request（開いているものと閉じたもの）を読む。gh は、gasho-daemon に実行してもらう（`ctx.github`）。repo は GitHub の今の名前で読む（origin が Org の改名前の名前のままでも、Pull request が出る。名前は 1 時間に 1 回、GraphQL で引く）。読むのは、どこかのブラウザーでカンバンを開いているあいだだけで、1分に1回まで（画面が1分おきに呼び、前に読み始めてから50秒たっていれば読み直す）。「今すぐ見直す」で、gasho-daemon が覚えている gh の結果を使わずに、すぐに読み直す（10秒以内に読み始めたばかりなら読まない）。読めなかった repo は、前に読めたカードを出したまま、理由を上に出す
 - repo に選んだカンバン用のプラグインに `fetch` があれば、読み直す2回に1回（「今すぐ見直す」と、プラグインを選んだときはすぐ）、daemon の部分がそれを呼び、返した値を画面の部分に送ってプラグインの `state` と `headings` に渡す。`fetch` は gh のほかに working server のコマンド（`ps` など）も動かせ、次に呼ぶときまで残す値を、このプラグイン専用のフォルダーの `stores/` に書ける。GitHub の GraphQL の残りが1時間に1000点を切ったら（`gh api rate_limit` で読む。これは点を使わない）、残りが戻る時刻まで `fetch` を呼ばず、前に返した値を使い、そうボードの上に出す。`fetch` が失敗した repo は、前に返した値を使い、理由を上に出す
 - worktree 1つを1枚のカードにする。HEAD が detached の worktree もカードにし、「detached」と出す。rebase がコンフリクトで止まっている worktree は「rebase 中」と出し、rebase しているブランチの Pull request と結び付ける。worktree のない、開いた Pull request も1枚のカードにする。primary checkout は、開いた Pull request があるか、会話が作業しているか答えを待っているときだけ出す。フォルダーが消えた worktree（`git worktree list` の `prunable`）は出さない
@@ -39,7 +39,7 @@ SPDX-License-Identifier: MPL-2.0
 ボードの上の「プラグインを作る」で、ボードの右に欄を開く（スマホの幅では、ボードの代わりに画面いっぱいに出し、上の「ボード」でボードに戻る）。欄では、カンバン用のプラグインの置き場を作業フォルダーにした Gasho のセッションと話す。置き場には書き方（`AGENTS.md`）があるので、Claude Code はそれを読んで `<名前>/` を書く。
 
 - 欄の上で、話す相手のプラグインを選ぶ。そのプラグインを使っている repo も出す。working server が 2 台以上なら、プラグインの名前の前に working server の名前を出す
-- 「新しく作る」では、名前（英数字と `-`・`_`）、使う repo（見ている repo から選ぶ。今のプラグインも出す）、見本（`example/`）を写して始めるかを決め、頼む例（「CI が落ちている PR のカードを『自分の番』に置く」など）を押すと入力欄に入る。最初の頼みごとを送ると、置き場でセッションを起動し、`<名前>/` を作り（見本を写すときは置き場の `example/`、無ければカンバンが置く見本）、選んだ repo でそのプラグインを使うようにし、どこに何を作るかを添えて頼みごとを送る
+- 「新しく作る」では、名前（英数字と `-`・`_`）、使う repo（表示しているリポジトリから選ぶ。今のプラグインも出す）、見本（`example/`）を写して始めるかを決め、頼む例（「CI が落ちている PR のカードを『自分の番』に置く」など）を押すと入力欄に入る。最初の頼みごとを送ると、置き場でセッションを起動し、`<名前>/` を作り（見本を写すときは置き場の `example/`、無ければカンバンが置く見本）、選んだ repo でそのプラグインを使うようにし、どこに何を作るかを添えて頼みごとを送る
 - 既にあるプラグインでは、最初の頼みごとに、どのプラグインの話かを添えて送る。その後は、会話の下の入力欄（SDK の `MessageInput`）で送る。会話はセッションの画面と同じ形（SDK の `Transcript`）で出す
 - セッションは、置き場を作業フォルダーにして、ファイルを書けるふつうのセッションとして起動する（`profile: "chat"` は使わない）。Claude Code が置き場を信頼していなければ、カードから起動するときと同じように、起動の前に確かめる
 - gasho-daemon は、プラグインのデータの置き場の中で動く Claude Code を、ふだんはセッションの一覧に出さず、hooks も受け取らない。欄の会話と作業の状態が出るのは、gasho-daemon 1.57.0 からで、Beta 機能「カンバン用のプラグインを Claude と話しながら作る」（`kanban-plugin-chat`）が On のときだけ。Off のときは、欄が起動したセッションは Gasho に出ず、欄に会話が出ない。欄は、起動したか開き直したセッションが 30 秒たっても一覧に出なければ、開き直さずにその理由を出す
@@ -66,19 +66,19 @@ working server ごとに、カンバンのフォルダーの下の `~/.local/sha
 1. カンバンを新しい版にする（カタログから更新するか、checkout を新しくしてビルドし直す）。新しい版の daemon の部分が working server で動き始めると、置き場に型と見本が置かれる
 2. checkout の `kanban/plugins/<名前>/` を、フォルダーごと置き場に移す（`mv kanban/plugins/<名前> ~/.local/share/gasho/plugin-data/kanban/plugins/`）。`example/` は移さない
 3. 移したプラグインが `import type { … } from "../types.ts"` で型を読んでいれば、そのまま使える。値を読む import に拡張子 `.ts` が無いものは足す。ボードの上に読み込めない理由が出たら、それに従って直す
-4. 「見る repo」で選んでいたプラグインの名前はそのまま残るので、選び直さなくてよい
+4. 「表示するリポジトリ」で選んでいたプラグインの名前はそのまま残るので、選び直さなくてよい
 5. 手元でビルドするために `kanban/dist` を `plugin add --link` で入れていたなら、カタログから入れ直してよい
 
 ## daemon の部分のメソッド
 
 | メソッド | 種類 | すること |
 |---|---|---|
-| `options` | read | 見る repo に選べるもの（`RepoOption[]`）。`ctx.folders()` のフォルダーから作り、30秒は同じものを返す |
-| `board` | read | 見る repo の worktree と自分の Pull request、カンバン用のプラグインの `fetch` が返した値、Blocked に置いたカード（`Board`）。読み直す時期なら、読み始めてから返す（`checking: true`） |
+| `options` | read | 表示するリポジトリに選べるもの（`RepoOption[]`）。`ctx.folders()` のフォルダーから作り、30秒は同じものを返す |
+| `board` | read | 表示するリポジトリの worktree と自分の Pull request、カンバン用のプラグインの `fetch` が返した値、Blocked に置いたカード（`Board`）。読み直す時期なら、読み始めてから返す（`checking: true`） |
 | `refresh` | read | gasho-daemon が覚えている gh の結果を使わずにすぐに読み直し（`fetch` も呼ぶ）、`board` と同じものを返す |
 | `block` | write | カードを Blocked に置く。`{ primary, path, note }`（worktree のカード）か `{ primary, pr, note }`（worktree の無い Pull request のカード）。`primary` は repo の primary checkout（ボードの `repos[].primary.path`）。ボードにあり、Pull request がマージ・クローズされていないカードだけを置ける。`board` と同じものを返す |
 | `unblock` | write | カードを Blocked から外す。`{ primary, path }` か `{ primary, pr }`。Blocked でなければ何もしない。`board` と同じものを返す |
-| `watch` | write | 見る repo を `{ paths }` に、repo ごとのカンバン用のプラグインを `{ plugins }`（primary checkout からプラグインの名前）に変える。新しく足せるのは `options` にある GitHub の repo だけ。`plugins` が無ければ、前に選んだものを残す。`fetch` のあるプラグインを選んだ repo があれば、読み直す |
+| `watch` | write | 表示するリポジトリを `{ paths }` に、repo ごとのカンバン用のプラグインを `{ plugins }`（primary checkout からプラグインの名前）に変える。新しく足せるのは `options` にある GitHub の repo だけ。`plugins` が無ければ、前に選んだものを残す。`fetch` のあるプラグインを選んだ repo があれば、読み直す |
 | `plugins` | read | 置き場のカンバン用のプラグイン（`PluginSet`：置き場のパス、版、名前、型を取り除いたコードと import の位置、読み込めないものの理由）。版が変わると、イベント `plugins` で画面の部分に知らせる |
 | `createPlugin` | write | `{ name, sample }` の新しいカンバン用のプラグインのフォルダーを置き場に作る（`sample: true` なら見本を写す）。名前は英数字と `-`・`_`（64 文字まで）で、置き場に無いもの（空のフォルダーはよい）。読み込み直した `PluginSet` を返す |
 | `chats` | read | 「プラグインを作る」の欄で、プラグインごとに最後に使った会話（`{ プラグインの名前: sessionId }`、`chats.json`） |
