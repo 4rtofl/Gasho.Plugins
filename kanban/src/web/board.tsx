@@ -10,7 +10,7 @@
 // 「プラグインを作る」 opens a panel beside the board (in its place on a phone) to make and change the board plugins with
 // Claude (plugin-chat.tsx): the board keeps them as they were while Claude works, and reads them again once it is done,
 // framing the cards that moved.
-import { ArrowUpDown, Check, FileDown, LoaderCircle, RefreshCw, Settings2, Sparkles, SquareKanban, X } from "lucide-react";
+import { ArrowUpDown, Check, LoaderCircle, RefreshCw, Settings2, Sparkles, SquareKanban, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "framer-motion";
 import { Dialog, Popover } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -32,7 +32,6 @@ import {
   arrangeCards,
   BOARD_COLUMNS,
   boardHeadings,
-  boardStateCards,
   COLUMN_WIDTH,
   KANBAN_SORTS,
   kanbanCards,
@@ -61,8 +60,6 @@ const ASK_SECONDS = 60;
 const ASK_READING_SECONDS = 2;
 /** How long the refresh button waits for a working server to start reading. */
 const REFRESH_WAIT_MS = 3000;
-/** What one call of "カードを書き出す" may send (the Gasho server takes 64 KB of params). */
-const EXPORT_MAX_BYTES = 60_000;
 
 /** Each column's dot and count, in the colors Gasho gives the same states elsewhere (amber: needs me; green: working). */
 const COLUMN_LOOK: Record<BoardColumn, { dot: string; tone: BadgeTone; pulse?: boolean }> = {
@@ -404,51 +401,6 @@ export function KanbanPage(_: PageProps) {
     return () => clearTimeout(t);
   }, [asked]);
 
-  const call = useCall();
-  const [exporting, setExporting] = useState(false);
-  /** Writes each working server's cards, as `state` gets them, to its board plugins' folder (cards/), for check.ts. */
-  const exportCards = async () => {
-    setExporting(true);
-    setNotice({ text: "カードを書き出しています…", busy: true });
-    const failed: string[] = [];
-    const dirs: string[] = [];
-    let repos = 0;
-    for (const { machine, board } of boards) {
-      // In calls of at most EXPORT_MAX_BYTES.
-      const chunks: { path: string; cards: unknown[] }[][] = [];
-      let size = 0;
-      for (const r of boardStateCards(machine, board)) {
-        const row = { path: r.path, cards: r.cards };
-        const bytes = new Blob([JSON.stringify(row)]).size;
-        if (chunks.length === 0 || size + bytes > EXPORT_MAX_BYTES) {
-          chunks.push([]);
-          size = 0;
-        }
-        chunks[chunks.length - 1]?.push(row);
-        size += bytes;
-      }
-      for (const chunk of chunks) {
-        const res = await call<{ dir: string; files: string[] }>({
-          machine: machine.id,
-          method: "exportCards",
-          params: { repos: chunk },
-          summary: `${chunk.length} 個の repo のカードを、カンバン用のプラグインの置き場に書き出す`,
-        });
-        if (!res.ok) failed.push(`${ready.length > 1 ? `${machine.name}：` : ""}${res.error}`);
-        else {
-          repos += chunk.length;
-          if (!dirs.includes(res.data.dir)) dirs.push(res.data.dir);
-        }
-      }
-    }
-    setExporting(false);
-    setNotice(
-      failed.length > 0
-        ? { text: `カードを書き出せませんでした：${failed.join("、")}`, tone: "danger" }
-        : { text: `${repos} 個の repo のカードを ${dirs.join("、")} に書き出しました` },
-    );
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       <CardActionsContext.Provider value={cardActions}>
@@ -480,19 +432,6 @@ export function KanbanPage(_: PageProps) {
                 <Button size="sm" leftIcon={<Settings2 />} onClick={() => setChoosing(true)} disabled={ready.length === 0}>
                   見る repo
                 </Button>
-                {watched > 0 && (
-                  <Button
-                    size="sm"
-                    leftIcon={<FileDown />}
-                    isLoading={exporting}
-                    loadingText="書き出し中…"
-                    disabled={boards.length === 0}
-                    title="カードと fetch の結果を、working server のカンバン用のプラグインの置き場（cards/）に JSON で書き出す。置き場で node check.ts を流すと、state を当てた結果を一覧にできる"
-                    onClick={() => void exportCards()}
-                  >
-                    カードを書き出す
-                  </Button>
-                )}
                 {CHAT_RUNS && (
                   <Button
                     size="sm"

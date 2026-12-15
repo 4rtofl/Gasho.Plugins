@@ -18,8 +18,10 @@ import { linkPlugin, problemOf, type ModuleCode, type PluginCode, type PluginPro
 
 /** Files saved one after another (an editor, git checkout) are read once, this long after the last of them. */
 const SETTLE_MS = 300;
-/** Folders that are not plugins, and whose changes are not read: what npm installs, and the cards written out. */
-const SKIP = new Set(["node_modules", "cards"]);
+/** Folders that are not plugins, and whose changes are not read: what npm installs. */
+const SKIP = new Set(["node_modules"]);
+/** What an older kanban placed and this one does not: taken out whenever the kanban starts. */
+const RETIRED = ["check.ts"];
 
 export interface FolderDeps {
   dir: string;
@@ -172,7 +174,10 @@ export class BoardFolder {
     this.watcher?.close();
   }
 
-  /** Writes what the kanban writes again (when it changed), and the sample when its folder is not there. */
+  /**
+   * Writes what the kanban writes again (when it changed), and the sample when its folder is not there; takes out what
+   * an older kanban placed.
+   */
   async prepare(): Promise<void> {
     const write = async (file: string, text: string) => {
       const to = path.join(this.deps.dir, file);
@@ -186,6 +191,7 @@ export class BoardFolder {
       if (fs.existsSync(path.join(this.deps.dir, folder))) continue;
       for (const [file, text] of Object.entries(this.deps.sample)) if (file.startsWith(`${folder}/`)) await write(file, text);
     }
+    for (const file of RETIRED) await fsp.rm(path.join(this.deps.dir, file), { force: true });
   }
 
   /**
@@ -208,14 +214,6 @@ export class BoardFolder {
       }
     }
     return this.reload();
-  }
-
-  /** Writes `value` (the cards of a repository) to cards/<name>.json, for check.ts; the file's path. */
-  async writeCards(name: string, value: unknown): Promise<string> {
-    const file = path.join(this.deps.dir, "cards", `${name}.json`);
-    await fsp.mkdir(path.dirname(file), { recursive: true });
-    await fsp.writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
-    return file;
   }
 
   /** Reads the plugins again, after the reading going on. */

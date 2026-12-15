@@ -772,13 +772,14 @@ async function writeFiles(dir: string, files: Record<string, string>): Promise<v
   }
 }
 
-test("the board plugins' folder gets the kanban's files whenever it starts and the sample once, and keeps what each person wrote", async () => {
+test("the board plugins' folder gets the kanban's files whenever it starts and the sample once, loses what an older kanban placed, and keeps what each person wrote", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "kanban-plugins-"));
-  await writeFiles(dir, { "AGENTS.md": "old guide", "mine/index.ts": "mine" });
+  await writeFiles(dir, { "AGENTS.md": "old guide", "check.ts": "old check", "mine/index.ts": "mine", "mine/check.ts": "mine" });
   const folder = (guide: string) => new BoardFolder({ dir, placed: { "AGENTS.md": guide, "types.ts": "types" }, sample: { "example/index.ts": "sample", "example/stacks.ts": "stacks" }, log: () => undefined });
   await folder("guide").prepare();
   const read = (f: string) => fs.readFile(path.join(dir, f), "utf8");
-  assert.deepEqual(await Promise.all(["AGENTS.md", "types.ts", "example/index.ts", "example/stacks.ts", "mine/index.ts"].map(read)), ["guide", "types", "sample", "stacks", "mine"]);
+  assert.deepEqual(await Promise.all(["AGENTS.md", "types.ts", "example/index.ts", "example/stacks.ts", "mine/index.ts", "mine/check.ts"].map(read)), ["guide", "types", "sample", "stacks", "mine", "mine"]);
+  await assert.rejects(read("check.ts"));
   // The kanban updated: its files are new, the sample as each person changed it.
   await fs.writeFile(path.join(dir, "example/index.ts"), "changed sample");
   await fs.rm(path.join(dir, "example/stacks.ts"));
@@ -873,9 +874,6 @@ test("saving a file of the board plugins' folder reads them again, and says whic
       void save();
     };
     await until(() => changes.length > 0, save);
-    // The cards written out are not read.
-    await writeFiles(dir, { "cards/o__r.json": "{}" });
-    await new Promise((r) => setTimeout(r, 600));
     await folder.reload();
     assert.deepEqual(changes, [["a"]]);
   } finally {
@@ -951,7 +949,7 @@ test("a new board plugin gets a folder of its own: empty, or a copy of the sampl
 
     const names = (await folder.reload()).names;
     assert.equal(newPluginProblem("mine", names), "mine は、もう置き場にあります。");
-    assert.equal(newPluginProblem("cards", names), "cards は、カンバンが使う名前です。");
+    assert.equal(newPluginProblem("node_modules", names), "node_modules は、カンバンが使う名前です。");
     for (const bad of ["", "../x", "a/b", "-x", ".hidden", "x".repeat(65)]) assert.notEqual(newPluginProblem(bad, names), undefined, bad);
     assert.equal(newPluginProblem("ci_flow-2", names), undefined);
   } finally {

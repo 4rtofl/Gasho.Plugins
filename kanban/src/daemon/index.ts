@@ -10,7 +10,6 @@
 // plugin's folder here (createPlugin), and keeps the conversation last used for each plugin (chats.ts).
 import path from "node:path";
 import { defineDaemonPlugin, PluginError } from "@gasho/plugin-sdk/daemon";
-import type { StateCard } from "../../plugins/types.ts";
 import { newPluginProblem } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { PLACED, SAMPLE } from "./board-plugins.ts";
@@ -28,12 +27,6 @@ async function current(): Promise<{ reader: Reader; folder: BoardFolder; chats: 
 }
 
 const withPlugins = (board: Board, folder: BoardFolder): Board => ({ ...board, pluginsVersion: folder.current().version });
-
-/** The file name of a watched repository's cards: OWNER__REPO, and its folder's name when two clones of it are watched. */
-function cardsName(repo: string, p: string, board: Board): string {
-  const name = repo.replace("/", "__");
-  return board.repos.filter((r) => r.repo === repo).length > 1 ? `${name}__${path.basename(p)}` : name;
-}
 
 export default defineDaemonPlugin({
   start(ctx) {
@@ -133,27 +126,6 @@ export default defineDaemonPlugin({
     /** Keeps { plugin, sessionId } as the plugin's conversation (forgets it without sessionId); all of them. */
     async rememberChat(params) {
       return (await current()).chats.remember(params);
-    },
-    /**
-     * Writes the cards { repos: [{ path, cards }] } (StateCard[] of the watched repository whose primary checkout is
-     * `path`, as the web part made them)
-     * to the folder's cards/, each with the repository as `fetch` gets it and what its `fetch` gave, for check.ts.
-     */
-    async exportCards(params) {
-      const { repos } = (typeof params === "object" && params !== null ? params : {}) as { repos?: unknown };
-      if (!Array.isArray(repos)) throw new PluginError("書き出すカードの指定が正しくありません。");
-      const { reader, folder } = await current();
-      const board = reader.board();
-      const files: string[] = [];
-      for (const r of repos as { path?: unknown; cards?: unknown }[]) {
-        if (typeof r?.path !== "string" || !Array.isArray(r.cards)) throw new PluginError("書き出すカードの指定が正しくありません。");
-        const at = reader.repo(r.path);
-        if (!at) throw new PluginError(`見ていない repo です：${r.path}`);
-        const { material, plugin, fetched } = at;
-        const value = { exportedAt: new Date().toISOString(), plugin, repo: material, fetched, cards: r.cards as StateCard[] };
-        files.push(await folder.writeCards(cardsName(material.repo, r.path, board), value));
-      }
-      return { dir: path.join(folder.current().dir, "cards"), files };
     },
   },
 });

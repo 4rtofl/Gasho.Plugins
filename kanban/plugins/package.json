@@ -5,8 +5,7 @@
   "description": "カンバン用のプラグインの置き場。書き方は AGENTS.md",
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test",
-    "check": "node check.ts"
+    "test": "node --test"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
