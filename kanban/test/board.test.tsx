@@ -9,10 +9,11 @@ import type { LaunchResult } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, lastRequest, machine, NOW, respond, sdk, session, set } from "../../test/sdk.tsx";
 import type { PluginProblem, PluginSet } from "../src/board-code.ts";
 import { KanbanPage } from "../src/web/board.tsx";
+import type { StateCard } from "../plugins/types.ts";
 import type { Board } from "../src/types.ts";
 
 // happy-dom cannot import the board plugins' blob: modules: each plugin's `state` is the one STATES has for its hash.
-const STATES = vi.hoisted(() => new Map<string, () => unknown>());
+const STATES = vi.hoisted(() => new Map<string, (card: StateCard) => unknown>());
 vi.mock("../src/web/board-plugins.ts", () => {
   const loaded = new WeakMap<object, unknown>();
   return {
@@ -230,6 +231,77 @@ describe("KanbanPage", () => {
     expect(sdk.nav.openSession).not.toHaveBeenCalled();
   });
 
+  describe("the cards' places", () => {
+    const tokens = (n: number) => ({ input: n, output: n, cacheWrite: 0, cacheRead: n });
+    /** A board whose repository uses the board plugin "flow", run as `state`. */
+    const flowBoard = (state: (card: StateCard) => unknown) => {
+      STATES.set("flow", state);
+      const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
+      watched.repos[0]!.plugin = "flow";
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", { flow: "flow" }) } });
+    };
+
+    it("asks the board plugin nothing again while only a session's tokens change, and again once its status does, with the card's marks", () => {
+      const place = vi.fn((card: StateCard) => {
+        const busy = card.sessions.some((s) => s.status === "busy");
+        return busy ? { column: "agent", marks: [{ text: "実装中" }] } : { column: "mine", marks: [{ text: "返事を待つ" }] };
+      });
+      const at = (status: "busy" | "waiting", n: number) => [machine({ sessions: [session({ cwd: "/work/issue-1-x", status, tokens: tokens(n) })] })];
+      set({ machines: at("busy", 0) });
+      flowBoard(place);
+      render(<KanbanPage params={{}} />);
+      const agent = screen.getByRole("region", { name: "エージェント作業中：1 枚" });
+      expect(within(agent).getByText("実装中")).toBeTruthy();
+      expect(within(agent).getByText("Claude Code 作業中")).toBeTruthy();
+      const asked = place.mock.calls.length;
+      expect(asked).toBeGreaterThan(0);
+
+      for (let n = 1; n <= 100; n++) act(() => set({ machines: at("busy", n) }));
+      expect(place).toHaveBeenCalledTimes(asked);
+      expect(screen.getByRole("region", { name: "エージェント作業中：1 枚" })).toBeTruthy();
+
+      act(() => set({ machines: at("waiting", 100) }));
+      expect(place.mock.calls.length).toBeGreaterThan(asked);
+      expect(place.mock.lastCall?.[0].sessions).toEqual([{ sessionId: "s1", status: "waiting" }]);
+      const mine = screen.getByRole("region", { name: "自分の番：1 枚" });
+      expect(within(mine).getByText("返事を待つ")).toBeTruthy();
+      expect(within(mine).getByText("Claude Code 答え待ち")).toBeTruthy();
+      expect(screen.queryByText("Claude Code 作業中")).toBeNull();
+    });
+
+    it("shows a Gasho session's new name on its card, and the session used last first on the card's menu, without asking the board plugin again", async () => {
+      const place = vi.fn(() => ({ column: "mine" }));
+      const at = (names: [string, string], used: [number, number]) => [
+        machine({
+          sessions: [
+            session({ sessionId: "s1", cwd: "/work/issue-1-x", managed: true, name: names[0], lastActivityAt: used[0] }),
+            session({ sessionId: "s2", cwd: "/work/issue-1-x", managed: true, name: names[1], lastActivityAt: used[1] }),
+          ],
+        }),
+      ];
+      set({ machines: at(["実装", "レビュー"], [NOW - 60_000, NOW - 120_000]) });
+      flowBoard(place);
+      render(<KanbanPage params={{}} />);
+      expect(screen.getByRole("button", { name: "実装" })).toBeTruthy();
+      const asked = place.mock.calls.length;
+
+      act(() => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 120_000]) }));
+      expect(screen.getByRole("button", { name: "実装する" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "実装" })).toBeNull();
+      const opened = async () => {
+        await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+        const names = screen.getAllByRole("menuitem").flatMap((e) => (e.textContent?.endsWith(" を開く") ? [e.textContent] : []));
+        await userEvent.keyboard("{Escape}");
+        return names;
+      };
+      expect(await opened()).toEqual(["実装する を開く", "レビュー を開く"]);
+
+      act(() => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 1_000]) }));
+      expect(await opened()).toEqual(["レビュー を開く", "実装する を開く"]);
+      expect(place).toHaveBeenCalledTimes(asked);
+    });
+  });
+
   describe("プラグインを作る", () => {
     const open = () => userEvent.click(screen.getByRole("button", { name: "プラグインを作る" }));
     const statusText = (text: string) => screen.queryAllByRole("status").some((e) => e.textContent === text);
@@ -247,7 +319,9 @@ describe("KanbanPage", () => {
       watched.repos[0]!.plugin = "flow";
       // Saved again later, with the card where it was: that reading is no work of Claude's to tell.
       const again = pluginSet("v3", { flow: "h1" });
-      respond({ board: { data: watched }, plugins: (p: { seen: string }) => ({ data: p.seen.includes("v3") ? again : p.seen.includes("v2") ? after : before }), chats: { data: { flow: "chat" } } });
+      const answers = (data: Board) =>
+        respond({ board: { data }, plugins: (p: { seen: string }) => ({ data: p.seen.includes("v3") ? again : p.seen.includes("v2") ? after : before }), chats: { data: { flow: "chat" } } });
+      answers(watched);
       render(<KanbanPage params={{}} />);
       await open();
       expect(screen.getByRole("log", { name: "会話 m1/chat" })).toBeTruthy();
@@ -268,7 +342,7 @@ describe("KanbanPage", () => {
 
       // The board's own refresh later puts the card back where it was: it no longer shows as one that moved.
       back = true;
-      act(() => set({ machines: [chat("idle")] }));
+      act(() => answers({ ...watched, updatedAt: NOW - 10_000 }));
       await waitFor(() => expect(statusText("flow を読み込み直しました。列が変わったカードはありません。")).toBe(true));
       expect(screen.queryByText("自分の番から")).toBeNull();
 
