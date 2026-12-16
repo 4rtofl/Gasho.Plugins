@@ -1,7 +1,7 @@
 {
   "id": "kanban",
   "name": "カンバン",
-  "version": "1.3.4",
+  "version": "1.3.3",
   "description": "worktree と自分の Pull request を、列のボードに並べる",
   "genre": "workflow",
   "api": "1.21",

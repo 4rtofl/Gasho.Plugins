@@ -6,7 +6,7 @@
 import { useMachines, useSharedState } from "@gasho/plugin-sdk";
 import { useId, useState } from "react";
 import { meetingMachine, WORKING_SERVER } from "./models.ts";
-import { Select } from "./select.tsx";
+import { SELECT } from "./ui.ts";
 
 export function Settings() {
   const machines = useMachines();
@@ -35,13 +35,13 @@ export function Settings() {
       {machines.length === 0 ? (
         <p className="text-xs text-muted-foreground">つながっている working server がありません。</p>
       ) : (
-        <Select id={id} aria-describedby={`${id}-help`} value={current?.id ?? ""} onChange={(e) => void change(e.target.value)}>
+        <select id={id} aria-describedby={`${id}-help`} className={SELECT} value={current?.id ?? ""} onChange={(e) => void change(e.target.value)}>
           {machines.map((m) => (
             <option key={m.id} value={m.id} disabled={!m.connected}>
               {m.connected ? m.name : `${m.name}（オフライン）`}
             </option>
           ))}
-        </Select>
+        </select>
       )}
       {error && (
         <p role="alert" className="text-xs text-red-400">
