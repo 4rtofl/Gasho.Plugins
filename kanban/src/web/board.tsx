@@ -36,6 +36,8 @@ import {
   COLUMN_WIDTH,
   KANBAN_SORTS,
   kanbanCards,
+  placementKey,
+  withMachines,
   type BoardColumn,
   type BoardPlugins,
   type KanbanSort,
@@ -335,7 +337,13 @@ export function KanbanPage(_: PageProps) {
     const board = sources[machine.id]?.board;
     return board ? [{ machine, board, plugins: sources[machine.id]?.plugins?.plugins ?? NO_PLUGINS }] : [];
   });
-  const cards = useMemo(() => kanbanCards(boards), [machines, sources]);
+  // The cards' places, and the headings, are made again only when what they come from changes: the boards, the board
+  // plugins, and of the working servers whether they are connected and their sessions' folders and statuses
+  // (placementKey). Gasho gives the working servers anew whenever a session's tokens or last activity change, which
+  // moves no card; the cards then only take the working servers as they are now (withMachines).
+  const placementKeys = machines.map(placementKey).join("\n");
+  const placed = useMemo(() => kanbanCards(boards), [placementKeys, sources]);
+  const cards = useMemo(() => withMachines(placed, machines), [placed, machines]);
   cardsNow.current = cards;
   // The board plugins were read again after Claude's work, once the board stopped keeping them: the cards that moved.
   useEffect(() => {
@@ -356,7 +364,8 @@ export function KanbanPage(_: PageProps) {
     () => (reloaded ? new Map(movedRows.map((r) => [cardKey(r), reloaded.moved.get(cardKey(r))!])) : undefined),
     [reloaded, cards],
   );
-  const headings = useMemo(() => boardHeadings(boards), [machines, sources]);
+  const placedHeadings = useMemo(() => boardHeadings(boards), [placementKeys, sources]);
+  const headings = useMemo(() => withMachines(placedHeadings, machines), [placedHeadings, machines]);
   const problems = ready.flatMap((machine) => (sources[machine.id]?.plugins?.problems ?? []).map((p) => ({ machine, ...p })));
   // The plugins that cannot be loaded, each with its problems: 「Claude に直してもらう」 sends them to its conversation.
   const broken = [...new Set(problems.flatMap((p) => (p.plugin === undefined || !CHAT_RUNS ? [] : [`${p.machine.id}\n${p.plugin}`])))].map((k) => {
@@ -590,7 +599,7 @@ export function KanbanPage(_: PageProps) {
                 <motion.div layoutScroll className="-mx-4 min-h-0 flex-1 overflow-x-auto pb-2 pl-4 md:-mx-6 md:pl-6">
                   <div className="flex h-full w-max gap-3 pr-4 md:pr-6">
                     {BOARD_COLUMNS.map((col) => (
-                      <Column key={col.id} id={col.id} label={col.label} rows={byColumn(col.id)} loading={loading} now={now} where={where} prefs={prefs} moved={movedFrom} wide />
+                      <Column key={col.id} id={col.id} label={col.label} rows={byColumn(col.id)} placed={placed} loading={loading} now={now} where={where} prefs={prefs} moved={movedFrom} wide />
                     ))}
                   </div>
                 </motion.div>
@@ -604,6 +613,7 @@ export function KanbanPage(_: PageProps) {
                       id={tab}
                       label={BOARD_COLUMNS.find((c) => c.id === tab)?.label ?? ""}
                       rows={byColumn(tab)}
+                      placed={placed}
                       loading={loading}
                       now={now}
                       where={where}
@@ -729,6 +739,7 @@ function Column({
   id,
   label,
   rows,
+  placed,
   loading,
   now,
   where,
@@ -739,6 +750,8 @@ function Column({
   id: BoardColumn;
   label: string;
   rows: PlacedCard[];
+  /** The cards' places, as the board made them last: they change only when a card may have moved or changed its size. */
+  placed: readonly PlacedCard[];
   loading: boolean;
   now: number;
   where: Where;
@@ -753,6 +766,11 @@ function Column({
   const compact = columnCompact(prefs, id);
   const sort = prefs.sort[id];
   const shown = arrangeCards(rows, sort);
+  // The cards measure where they are, to glide there, only when that may have changed: the column's cards and their
+  // order, the places made again, its view or its width. A session's tokens or the time going on do not move them. A new
+  // object each time, so that a card going to another column always glides, whatever the two columns hold.
+  const order = shown.map(cardKey).join("\n");
+  const layoutDependency = useMemo(() => ({}), [id, order, placed, compact, width]);
   const column = (
     <section
       aria-label={`${label}：${rows.length} 枚`}
@@ -795,6 +813,7 @@ function Column({
                 key={`${row.machine.id}/${row.card.id}`}
                 // Only the position glides: a width or a view that changes shows at once, without the card stretching.
                 layout="position"
+                layoutDependency={layoutDependency}
                 layoutId={`kanban/${row.machine.id}/${row.card.id}`}
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
