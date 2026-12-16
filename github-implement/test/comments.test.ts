@@ -12,6 +12,7 @@ import { COMMENTS_MAX } from "../src/daemon/detail/comments.ts";
 import commentEdit, { commentBodyArgs } from "../src/daemon/ops/comment-edit.ts";
 import comment from "../src/daemon/ops/comment.ts";
 import { parseComments, readComments } from "../src/daemon/ops/comments.ts";
+import { diffTail, threadsOf } from "../src/daemon/threads.ts";
 
 const groups = (given: Record<string, [number, boolean, string[]?]>) =>
   ["THUMBS_UP", "THUMBS_DOWN", "LAUGH", "HOORAY", "CONFUSED", "HEART", "ROCKET", "EYES"].map((content) => ({
@@ -69,7 +70,9 @@ test("the comments' read tells bots, gh's own comments it may change, and the re
     { content: "EYES", count: 1, users: ["hubot"], mine: false },
   ]);
   // gh reads no comments on lines of the code; the conversation says how many a review has and links to them.
-  assert.deepEqual(read.meta.reviews, [{ id: "PRR_1", reactions: [{ content: "HEART", count: 1, users: ["4rna-y"], mine: false }], lineComments: 3, url: "https://github.com/o/r/pull/1#pullrequestreview-1" }]);
+  assert.deepEqual(read.meta.reviews, [
+    { id: "PRR_1", reactions: [{ content: "HEART", count: 1, users: ["4rna-y"], mine: false }], lineComments: 3, threads: [], replies: [], url: "https://github.com/o/r/pull/1#pullrequestreview-1" },
+  ]);
   assert.deepEqual(
     read.meta.comments.map((c) => [c.id, c.bot, c.editable, c.deletable, c.reactions.length]),
     [
@@ -98,7 +101,7 @@ test("the comments' read tells bots, gh's own comments it may change, and the re
 });
 
 test("older pages are read until there are as many comments as the item's read keeps, oldest first; a pull request's reviews only with the first", async () => {
-  const asked: [string | undefined, string | undefined][] = [];
+  const asked: [string | undefined, string | undefined, number | undefined][] = [];
   const pages = new Map<string | undefined, string>([
     [undefined, page([201, 202], "c2")],
     ["c2", page([101, 102], "c1")],
@@ -106,19 +109,20 @@ test("older pages are read until there are as many comments as the item's read k
   ]);
   const ctx = {
     github: {
-      read: async (args: string[]) => {
+      read: async (args: string[], options?: GitHubReadOptions) => {
         const before = args.find((a) => a.startsWith("before="))?.slice("before=".length);
-        asked.push([before, args.find((a) => a.startsWith("reviews="))]);
+        asked.push([before, args.find((a) => a.startsWith("reviews=")), options?.maxBuffer]);
         return { stdout: pages.get(before) ?? "", stderr: "" };
       },
     },
     log: () => undefined,
   } as unknown as Ctx;
   const meta = await readComments(ctx, "o/r", 1, {}, true);
+  // The first page holds the threads of comments on lines too, which may come to more than gh keeps by default.
   assert.deepEqual(asked, [
-    [undefined, "reviews=true"],
-    ["c2", "reviews=false"],
-    ["c1", "reviews=false"],
+    [undefined, "reviews=true", 32 * 1024 * 1024],
+    ["c2", "reviews=false", undefined],
+    ["c1", "reviews=false", undefined],
   ]);
   assert.deepEqual(
     meta.comments.map((c) => c.id),
@@ -144,6 +148,99 @@ test("older pages are read until there are as many comments as the item's read k
   } as unknown as Ctx;
   assert.equal((await readComments(many, "o/r", 1, {})).comments.length, COMMENTS_MAX);
   assert.equal(reads, COMMENTS_MAX / 100);
+});
+
+const HUNK = ["@@ -10,5 +10,6 @@ function f() {", " a", "-b", "+B", "+C", " d", " e", " f", "\\ No newline at end of file"].join("\n");
+
+test("a thread's diff is the end of its hunk, numbered from the hunk's head: its range of lines, or the last 4", () => {
+  const lines = (d: ReturnType<typeof diffTail>) => d.map((l) => `${l.kind} ${l.old ?? ""}/${l.new ?? ""} ${l.text}`);
+  assert.deepEqual(lines(diffTail(HUNK)), ["add /12 C", "same 12/13 d", "same 13/14 e", "same 14/15 f"]);
+  assert.deepEqual(lines(diffTail(HUNK, { line: 11, side: "RIGHT" })), ["add /11 B", "add /12 C", "same 12/13 d", "same 13/14 e", "same 14/15 f"]);
+  // A range that starts on a line taken away counts the lines of the old side.
+  assert.equal(diffTail(HUNK, { line: 11, side: "LEFT" })[0]?.text, "b");
+  // A long range shows its last 20 lines.
+  const added = ["@@ -0,0 +1,30 @@", ...Array.from({ length: 30 }, (_, i) => `+line ${i + 1}`)].join("\n");
+  assert.deepEqual(
+    diffTail(added, { line: 1, side: "RIGHT" }).map((l) => l.new),
+    Array.from({ length: 20 }, (_, i) => i + 11),
+  );
+  assert.deepEqual(diffTail(""), []);
+});
+
+const at = (m: number) => `2026-12-01T10:${String(m).padStart(2, "0")}:00Z`;
+const lineComment = (n: number, review: string, who: string, state = "COMMENTED") => ({
+  url: `https://github.com/o/r/pull/1#discussion_r${n}`,
+  body: `指摘 ${n}`,
+  isMinimized: false,
+  createdAt: at(n),
+  author: { login: who, avatarUrl: avatar(who) },
+  pullRequestReview: { id: review, state },
+});
+const thread = (over: Record<string, unknown>, comments: unknown[], totalCount = comments.length) => ({
+  isResolved: false,
+  isOutdated: false,
+  path: "src/a.ts",
+  line: 14,
+  startLine: null,
+  originalLine: 12,
+  originalStartLine: null,
+  startDiffSide: null,
+  hunk: { nodes: [{ diffHunk: HUNK }] },
+  comments: { totalCount, nodes: comments },
+  ...over,
+});
+const withThreads = (threads: unknown[]) =>
+  JSON.stringify({
+    data: {
+      repository: {
+        issueOrPullRequest: {
+          id: "PR_1",
+          reactionGroups: [],
+          comments: { pageInfo: { hasPreviousPage: false }, nodes: [] },
+          reviews: { nodes: ["PRR_A", "PRR_B", "PRR_C"].map((id) => ({ id, comments: { totalCount: 1 }, reactionGroups: [] })) },
+          reviewThreads: { nodes: threads },
+        },
+      },
+    },
+  });
+
+test("a thread shows under the review of its first comment, with its replies oldest first; a review of replies only names their threads", () => {
+  const meta = parseComments(
+    withThreads([
+      // Outdated and resolved: on no line now, so the lines it was written on.
+      thread({ path: "src/b.ts", isResolved: true, isOutdated: true, line: null, originalLine: 30, originalStartLine: 28, startDiffSide: "RIGHT" }, [lineComment(2, "PRR_A", "reviewer")]),
+      // A reply of gh's login's review not yet submitted is not shown; one more reply is on GitHub only.
+      thread({}, [lineComment(1, "PRR_A", "reviewer"), lineComment(5, "PRR_B", "totosuki"), lineComment(8, "PRR_P", "totosuki", "PENDING")], 4),
+      // Started by a review not read (older than the latest 100): under the oldest read review that is in it.
+      thread({ path: "src/c.ts" }, [lineComment(3, "PRR_OLD", "x"), lineComment(7, "PRR_C", "4rna-y")]),
+      thread({ path: "src/d.ts" }, [lineComment(4, "PRR_P", "totosuki", "PENDING")]),
+    ]),
+  )?.meta;
+  assert.ok(meta);
+  const [a, b, c] = meta.reviews;
+  assert.deepEqual(
+    a?.threads.map((t) => [t.path, t.startLine, t.line, t.resolved, t.outdated, t.more, t.comments.map((x) => `${x.author} ${x.body}`)]),
+    [
+      ["src/a.ts", undefined, 12, false, false, 1, ["reviewer 指摘 1", "totosuki 指摘 5"]],
+      ["src/b.ts", 28, 30, true, true, 0, ["reviewer 指摘 2"]],
+    ],
+  );
+  assert.equal(a?.threads[0]?.diff.length, 4);
+  assert.deepEqual(a?.replies, []);
+  assert.deepEqual([b?.threads, b?.replies], [[], ["src/a.ts"]]);
+  assert.deepEqual([c?.threads.map((t) => t.path), c?.replies], [["src/c.ts"], []]);
+  // The authors of the comments on lines have their pictures too.
+  assert.equal(meta.avatars["4rna-y"], avatar("4rna-y"));
+
+  // Past the size the threads may come to, the oldest are left out, with the replies in them.
+  const long = (n: number, review: string) => ({ ...lineComment(n, review, "reviewer"), body: "あ".repeat(500) });
+  const threads = [thread({ hunk: null }, [long(1, "PRR_A"), long(9, "PRR_B")]), thread({ path: "src/b.ts", hunk: null }, [long(2, "PRR_A")]), thread({ path: "src/c.ts", hunk: null }, [long(3, "PRR_A")])];
+  const fit = threadsOf({ nodes: threads }, new Set(["PRR_A", "PRR_B"]), () => undefined, 5000);
+  assert.deepEqual(
+    fit.get("PRR_A")?.threads.map((t) => t.path),
+    ["src/b.ts", "src/c.ts"],
+  );
+  assert.equal(fit.get("PRR_B"), undefined);
 });
 
 test("a long comment reaches gh in a file of its own, which goes after: Linux takes 128 KiB at most per argument", async () => {
