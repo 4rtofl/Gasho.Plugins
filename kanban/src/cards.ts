@@ -258,6 +258,30 @@ export function boardCards(machine: MachineInfo, board: Board, plugins: BoardPlu
   return board.repos.flatMap((m) => cardsOf(m, byPath, plugins, board.blocked));
 }
 
+/**
+ * What of a working server the cards' places come from (boardCards, boardHeadings): its id, whether it is connected,
+ * and its sessions the cards take, by their id, folder, status and whether Gasho started them. Its sessions' tokens,
+ * names or last activity change none of it: the board plugins are not asked again for those, and a card reads them
+ * from the working server as it is now (withMachines).
+ */
+export function placementKey(machine: MachineInfo): string {
+  const sessions = machine.sessions.filter((s) => s.status !== "unknown").map((s) => [s.sessionId, s.cwd, s.status, s.managed === true]);
+  return JSON.stringify([machine.id, machine.connected, sessions]);
+}
+
+/**
+ * `rows` (cards or headings placed from the working servers as they were) with each working server as it is now in
+ * `machines`, by its id: what a card shows of it (its sessions' names, the one used last, its name, whether it can
+ * start sessions) follows it. A row whose working server is gone, or is the same, stays as it was.
+ */
+export function withMachines<T extends { machine: MachineInfo }>(rows: readonly T[], machines: readonly MachineInfo[]): T[] {
+  const byId = new Map(machines.map((m) => [m.id, m]));
+  return rows.map((r) => {
+    const now = byId.get(r.machine.id);
+    return now === undefined || now === r.machine ? r : { ...r, machine: now };
+  });
+}
+
 const ORDER = new Map(BOARD_COLUMNS.map((c, i) => [c.id, i]));
 
 /** By column, and in a column the pull request that has not moved for the longest first; cards without one last. */

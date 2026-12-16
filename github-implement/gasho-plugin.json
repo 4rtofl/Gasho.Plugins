@@ -32,7 +32,7 @@
       "max": 3600,
       "step": 10,
       "label": "GitHub から読み直す間隔（秒）",
-      "description": "ここ 24 時間に開いた worktree の Issue と Pull request を、この間隔で読み直す。読み直すたびに worktree 1 つにつき GitHub の API を 1 点使い、Issue や Pull request が変わったときと、前に読んでから 10 分たったときは最大 4 点使う。上限は 1 時間 5000 点（ほかの gh と分け合う）。worktree が多いときは、下の表を見て間隔を延ばす。0 にすると、タブを開いたときと再読み込みを押したときだけ読む"
+      "description": "ここ 24 時間に開いた worktree の Issue と Pull request を、この間隔で読み直す。1 時間以上開いていない worktree は、間隔が短くても 10 分おきに読む。読み直すたびに worktree 1 つにつき GitHub の API を 1 点使い、Issue や Pull request が変わったときと、前に読んでから 10 分たったときは最大 4 点使う。上限は 1 時間 5000 点（ほかの gh と分け合う）。worktree が多いときは、下の表を見て間隔を延ばす。0 にすると、タブを開いたときと再読み込みを押したときだけ読む"
     },
     "removeMergedMinutes": {
       "type": "number",
