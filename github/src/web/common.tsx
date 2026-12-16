@@ -4,9 +4,9 @@
 
 // What the panels of the GitHub plugin share: the repository a panel is about (tabs in a folder of several), the
 // request with a reload that makes gh read again, the header's buttons, the notes for a missing scope or an offline
-// working server, the marks and durations of Actions, and a select with its arrow inside.
-import { Check, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleSlash, CircleX, Clock, Copy, ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
-import { useState, type ComponentProps, type ReactNode } from "react";
+// working server, and the marks and durations of Actions.
+import { Check, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleSlash, CircleX, Clock, Copy, ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import {
   cn,
   Panel,
@@ -229,19 +229,5 @@ export function PanelFrame({
     <Panel title={title} subtitle={github ? `${github.owner}/${github.name}` : cwd} actions={<HeaderActions href={href} onReload={() => void r.refresh()} loading={r.loading} disabled={disabled} />}>
       {children}
     </Panel>
-  );
-}
-
-/**
- * A select whose arrow is as far from the right edge as its text is from the left (the border and pl-2): the browser's
- * own arrow sits almost on the edge. ChevronDown leaves 3px blank right of its stroke, hence right-1.5 rather than
- * right-2. `className` styles the select (without its horizontal padding), `boxClassName` its place in the layout.
- */
-export function Select({ className, boxClassName, ...props }: ComponentProps<"select"> & { boxClassName?: string }) {
-  return (
-    <span className={cn("relative flex min-w-0", boxClassName)}>
-      <select {...props} className={cn("peer w-full min-w-0 appearance-none pr-6 pl-2", className)} />
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50" />
-    </span>
   );
 }

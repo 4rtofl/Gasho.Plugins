@@ -5,10 +5,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The parts the kanban takes from Gasho's screen (4rtofl/Gasho.Legacy#8), which the SDK does not provide: EasyUI's
-// Button, Alert, Badge, Skeleton and DrawCheckbox with their colors on Gasho's tokens, Gasho's status dot, a select
-// with its arrow inside, a media query hook, and the element that keeps the plugin's CSS on what Radix's portals draw.
+// Button, Alert, Badge, Skeleton and DrawCheckbox with their colors on Gasho's tokens, Gasho's status dot, a media
+// query hook, and the element that keeps the plugin's CSS on what Radix's portals draw.
 import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
-import { ChevronDown, CircleAlert, Info, Loader2, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleAlert, Info, Loader2, TriangleAlert, type LucideIcon } from "lucide-react";
 import { forwardRef, useId, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { cn, type SessionInfo } from "@gasho/plugin-sdk";
 import { motionTransitions } from "./styles";
@@ -274,20 +274,4 @@ export function useMediaQuery(query: string): boolean {
  */
 export function PortalScope({ style, ...props }: ComponentProps<"div">) {
   return <div data-gasho-plugin="kanban" style={{ display: "contents", ...style }} {...props} />;
-}
-
-// ---- a select with its arrow inside the box (components/ui/data-table.tsx) ----
-
-/**
- * A select whose arrow is as far from the right edge as its text is from the left (the border and pl-2): the browser's
- * own arrow sits almost on the edge. ChevronDown leaves 3px blank right of its stroke, hence right-1.5 rather than
- * right-2. `className` styles the select (without its horizontal padding), `boxClassName` its place in the layout.
- */
-export function Select({ className, boxClassName, ...props }: ComponentProps<"select"> & { boxClassName?: string }) {
-  return (
-    <span className={cn("relative flex min-w-0", boxClassName)}>
-      <select {...props} className={cn("peer w-full min-w-0 appearance-none pr-6 pl-2", className)} />
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50" />
-    </span>
-  );
 }
