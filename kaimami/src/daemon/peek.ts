@@ -10,13 +10,13 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { PluginError, type DaemonContext, type DaemonStartContext } from "@gasho/plugin-sdk/daemon";
+import { PluginError, type DaemonContext, type DaemonSession, type DaemonStartContext } from "@gasho/plugin-sdk/daemon";
 import { AGENTS, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
 import { cleanAgy, forkAgy } from "./agy.ts";
 import { forkClaude } from "./claude.ts";
 import { forkCodex } from "./codex.ts";
 import { ID, type Job, type Leftovers } from "./job.ts";
-import { spawnProc, type Spawn } from "./proc.ts";
+import { spawnProc, type Proc, type Spawn } from "./proc.ts";
 import { maxCharsOf, promptOf } from "./prompt.ts";
 
 /** What the tests change. */
@@ -135,13 +135,46 @@ function tellWaiting(): void {
   }
 }
 
+/**
+ * ctx.session.run and ctx.session.runnable of plugin API 1.31 (Gasho.Daemon#311): the agent run by gasho-daemon with
+ * the session's account and connection. The SDK this repository builds with has neither yet: they are read as the types
+ * would have them (README.md「プラグインの API の版」), and used only where they are there.
+ */
+type SessionRun = (args: string[], options: { cwd?: string; stdin?: boolean; signal?: AbortSignal; timeoutMs?: number }) => Proc;
+interface RunnableSession {
+  runnable?: { ok: true } | { ok: false; reason: string };
+  run?: SessionRun;
+}
+
+const NOT_HOME =
+  "この working server では、home 以外のアカウントや API 接続のセッションは覗けません。そのアカウントでフォークを動かすには、gasho-daemon と KAIMAMI が Plugin API 1.31 に対応し、Beta 機能「plugin-session-run」が有効なことが要ります。";
+
+/**
+ * How the forks of the session run: with ctx.session.run where gasho-daemon runs the session's agent for plugins, else
+ * as the home account (deps.spawn), which only a session of home may be forked with. Throws why it cannot be peeked.
+ */
+export function runnerOf(session: DaemonSession, account: string | undefined): SessionRun | undefined {
+  const s = session as DaemonSession & RunnableSession;
+  if (typeof s.run === "function" && s.runnable) {
+    if (!s.runnable.ok) throw new PluginError(s.runnable.reason || "このセッションのエージェントを動かせません。");
+    const run = s.run;
+    return (args, options) => run(args, options);
+  }
+  if (account !== undefined && account !== "home") throw new PluginError(NOT_HOME);
+  return undefined;
+}
+
+/** An account's id, as SessionInfo.account has it: "home", or a UUID. */
+const ACCOUNT = /^(home|[0-9a-f-]{36})$/;
+
 /** The params of `peek`, which come from the browser. */
-function paramsOf(params: unknown): { question: string; waiter: string; model?: string } {
-  const { question, waiter, model } = (params ?? {}) as Partial<Record<keyof PeekParams, unknown>>;
+function paramsOf(params: unknown): { question: string; waiter: string; model?: string; account?: string } {
+  const { question, waiter, model, account } = (params ?? {}) as Partial<Record<keyof PeekParams, unknown>>;
   if (typeof waiter !== "string" || !ID.test(waiter)) throw new PluginError("覗く手続きの ID が正しくありません。");
   if (question !== undefined && (typeof question !== "string" || question.length > MAX_QUESTION)) throw new PluginError(`質問は ${MAX_QUESTION} 字までです。`);
   if (model !== undefined && (typeof model !== "string" || !/^[\w.:[\]/-]{1,100}$/.test(model))) throw new PluginError("セッションのモデルが正しくありません。");
-  return { question: (question ?? "").trim(), waiter, ...(model !== undefined ? { model } : {}) };
+  if (account !== undefined && (typeof account !== "string" || !ACCOUNT.test(account))) throw new PluginError("セッションのアカウントが正しくありません。");
+  return { question: (question ?? "").trim(), waiter, ...(model !== undefined ? { model } : {}), ...(account !== undefined ? { account } : {}) };
 }
 
 const peeksDir = (dataDir: string) => path.join(dataDir, "peeks");
@@ -159,8 +192,12 @@ async function cleanUp(dir: string, left: Leftovers, log: (...args: unknown[]) =
   await fs.rm(dir, { recursive: true, force: true }).catch((e: unknown) => log("could not remove", dir, e));
 }
 
-/** One fork, asked once, in a folder of its own, cleaned up however it ends. */
-async function forkOnce(ctx: DaemonContext, agent: PeekAgent, job: Omit<Job, "dir" | "mark" | "spawn" | "claudeDir">): Promise<string> {
+/**
+ * One fork, asked once, in a folder of its own, cleaned up however it ends. `run`: ctx.session.run, which the fork's
+ * agent runs with (with its stdin open, for agy acp, and stopped by the fork's signal only: the call that started it may
+ * end while other peeks wait for its answer); else it runs as the home account.
+ */
+async function forkOnce(ctx: DaemonContext, agent: PeekAgent, run: SessionRun | undefined, job: Omit<Job, "dir" | "mark" | "spawn" | "claudeDir">): Promise<string> {
   const made = path.join(peeksDir(ctx.dataDir), randomUUID());
   await fs.mkdir(made, { recursive: true });
   // Claude Code names its folder in projects/ by the real path of the folder it runs in.
@@ -171,7 +208,8 @@ async function forkOnce(ctx: DaemonContext, agent: PeekAgent, job: Omit<Job, "di
     await fs.writeFile(leftoversFile(dir), JSON.stringify(left));
   };
   try {
-    return await FORKS[agent]({ ...job, dir, mark, spawn: deps.spawn, claudeDir: deps.claudeDir() });
+    const spawn: Spawn = run ? (_command, args, cwd) => run(args, { cwd, stdin: true, signal: job.signal }) : deps.spawn;
+    return await FORKS[agent]({ ...job, dir, mark, spawn, claudeDir: deps.claudeDir() });
   } finally {
     await cleanUp(dir, left, ctx.log);
   }
@@ -183,30 +221,39 @@ function why(signal: AbortSignal, timeoutSeconds: number): PluginError {
     : new PluginError("覗くのを止めました。");
 }
 
-function startRun(ctx: DaemonContext, key: string, agent: PeekAgent, sessionId: string, cwd: string, question: string, model: string | undefined): Run {
+function startRun(
+  ctx: DaemonContext,
+  key: string,
+  agent: PeekAgent,
+  run: SessionRun | undefined,
+  sessionId: string,
+  cwd: string,
+  question: string,
+  model: string | undefined,
+): Run {
   const stop = new AbortController();
   // ctx.settings changes when the setting does: read when the fork starts.
   const timeoutSeconds = timeoutSecondsOf(ctx.settings.timeoutSeconds);
   const maxChars = maxCharsOf(ctx.settings.maxChars);
-  const run: Run = { key, waiters: new Set(), waiting: false, stop, done: Promise.resolve({ answer: "", at: 0 }) };
-  run.done = (async () => {
+  const fork: Run = { key, waiters: new Set(), waiting: false, stop, done: Promise.resolve({ answer: "", at: 0 }) };
+  fork.done = (async () => {
     try {
       await slots.acquire(sessionId, stop.signal, () => {
-        run.waiting = true;
+        fork.waiting = true;
         tellWaiting();
       });
     } catch {
       throw why(stop.signal, timeoutSeconds);
     }
-    if (run.waiting) {
-      run.waiting = false;
+    if (fork.waiting) {
+      fork.waiting = false;
       tellWaiting();
     }
     try {
       const at = Date.now();
       const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(timeoutSeconds * deps.second)]);
       try {
-        const answer = await forkOnce(ctx, agent, { sessionId, cwd, prompt: promptOf(question, maxChars), model, signal });
+        const answer = await forkOnce(ctx, agent, run, { sessionId, cwd, prompt: promptOf(question, maxChars), model, signal });
         return { answer: cutAnswer(answer, maxChars), at };
       } catch (e) {
         if (signal.aborted) throw why(signal, timeoutSeconds);
@@ -216,13 +263,13 @@ function startRun(ctx: DaemonContext, key: string, agent: PeekAgent, sessionId: 
       slots.release(sessionId);
     }
   })();
-  run.done
+  fork.done
     .finally(() => {
-      if (runs.get(key) === run) runs.delete(key);
+      if (runs.get(key) === fork) runs.delete(key);
     })
     .catch(() => {});
-  runs.set(key, run);
-  return run;
+  runs.set(key, fork);
+  return fork;
 }
 
 /** Stops waiting for a peek; its fork is stopped once nobody waits for it. */
@@ -237,14 +284,15 @@ export async function peek(params: unknown, ctx: DaemonContext): Promise<Peek> {
   const agent = session.agent ?? "claude";
   if (!AGENTS.includes(agent)) throw new PluginError("このエージェントのセッションは覗けません。");
   if (!ID.test(session.sessionId)) throw new PluginError("セッションの ID が正しくありません。");
-  const { question, waiter, model } = paramsOf(params);
+  const { question, waiter, model, account } = paramsOf(params);
   if (waiters.has(waiter)) throw new PluginError("この覗きは、もう動いています。");
+  const runner = runnerOf(session, account);
   emit = ctx.emit;
   const setting = modelSettingOf(ctx.settings.model);
   // Claude Code's: the setting's model, or the transcript's. Codex's and agy's: the session's.
   const forkModel = agent === "claude" ? (setting === "session" ? undefined : setting) : model;
   const key = JSON.stringify([session.sessionId, question, agent === "claude" ? setting : model]);
-  const run = runs.get(key) ?? startRun(ctx, key, agent, session.sessionId, session.cwd, question, forkModel);
+  const run = runs.get(key) ?? startRun(ctx, key, agent, runner, session.sessionId, session.cwd, question, forkModel);
   return new Promise<Peek>((resolve, reject) => {
     const leaveRun = () => {
       ctx.signal.removeEventListener("abort", leaveRun);

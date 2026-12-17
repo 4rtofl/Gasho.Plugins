@@ -158,16 +158,36 @@ agy 1.5.32 で、親（シェルで `sleep 25` を実行中）を、別の `agy 
   - **agy**（`HOME`。自分のものは `.gemini/antigravity-cli/` の `antigravity-oauth-token` と `cache/` だけ、残りはリンク。`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` を付ける）: トークンが無いと、`agy login --status` は `not signed in` と答えた。リンクを足すと、別の `HOME` の `agy acp` から、親を `session/fork` できた。会話は、リンクした `conversations/` に保存されるので、`home` の `agy conversations clean` で消せる。agy が書き直したファイル（`jetbox_summaries_proto.pb`）は、リンクが外れて、アカウントのフォルダーの、普通のファイルになった。フォークには影響しないが、Gasho も同じ動きをする
   - **残ること**: 本物の別のアカウントでの切り替えは、Codex と agy のどちらも未確認。ログインの作業が要る
 - **プラグインから、セッションのアカウントを使えない**: 画面の `SessionInfo.account` は、アカウントの ID だけを持つ。daemon の部分の `DaemonSession` には、アカウントも環境も無い。`ok` と `word-meaning` は、`home` のアカウントで動かしている。アカウントのフォルダー（gasho-daemon の state の下）の場所は、プラグインに公開されていない。API 接続のキーは、環境の変数で渡され、プラグインに渡してはいけない
-- **したいこと**: gasho-daemon が、セッションの環境で、そのエージェントを動かす API（たとえば、`ctx.session.run(args)`）を、プラグインに出す。`CLAUDE_CONFIG_DIR`・`CODEX_HOME`・agy の `HOME`・API 接続の環境変数は、gasho-daemon の中に置き、プラグインには見せない。これは、Gasho.Daemon の別の sub-issue にする
+- **gasho-daemon の API**: gasho-daemon は、セッションの環境で、そのエージェントを動かす API `ctx.session.run(args, options)` と、使えるかの `ctx.session.runnable` を、プラグインに出す（Plugin API 1.31、4rtofl/Gasho.Daemon#311。Beta 機能 `plugin-session-run` が有効なときだけ）。`CLAUDE_CONFIG_DIR`・`CODEX_HOME`・agy の `HOME`・API 接続の環境変数は、gasho-daemon の中に置き、プラグインには見せない。プログラムも gasho-daemon が選ぶ。SDK の型は 4rtofl/Gasho.Web#355
 
-それができるまでの間は、`home` のアカウントのセッションだけ「覗く」を出し、そうでないセッションには出さない（`SessionInfo.account` が、無いか `home` のとき）。
+KAIMAMI は、次のように使い分ける（`src/daemon/peek.ts` の `runnerOf`、`src/web/index.tsx` の `showsWith`）。
+
+- **`ctx.session.run` と `ctx.session.runnable` があるとき**: フォークを `ctx.session.run` で動かす。標準入力は開けたままにし（agy acp と話すため。Claude Code と Codex は、フォークの側で閉じる）、止めるのはフォークの signal だけにする（答えを分け合うほかの覗きが待つあいだ、最初の呼び出しが終わっても止めない）。`runnable` が `ok: false` なら、その理由（ログアウト済みなど）を出して、何も動かさない
+- **無いとき**（SDK か gasho-daemon が 1.31 より古い、Beta 機能が Off）: 今までどおり、`home` のアカウントで `spawn` する。画面は、`home` 以外のアカウントのセッションを `peek` の `account` で送り、daemon の部分は、それを `home` で動かさずに断る
+- **画面**: 「覗く」は、`home` のアカウントのセッション（`SessionInfo.account` が、無いか `home`）に出す。それ以外のセッションには、ビルドに使った SDK（`@gasho/plugin-sdk/exports` の `PLUGIN_API`）と、gasho-daemon（`MachineInfo.pluginApi`）の両方が 1.31 以上のときだけ出す
+- **リンクの置き場所**: Claude Code の記録へのリンクと、agy の会話の片付け（`agy conversations clean` と `brain/<ID>/`）は、今までどおり `home` の場所を使う。どのアカウントのフォルダーも、記録と会話を `home` へのリンクにしているため（上の「記録は共有されている」と agy の項目）
 
 ## プラグインの API の版
 
 - **画面**: ヘッダーの項目（`sessionHeader`）とパネル（`sessionPanels`）は、API 1.3 の `github` プラグインがすでに使っている。「覗く」は、1.3 でよい
 - **daemon の部分**: セッションの `agent` を読むのは、API 1.16 から（`DaemonSession.agent`）。エージェントごとに起動を変えるので、1.16 が要る。`ctx.exec` は、標準入力を渡せず、途中で止められない。そこで、3 つのエージェントとも、`conversession` と同じく、`node:child_process` の `spawn` を使う
 - **アカウントの ID**: 画面の `SessionInfo.account` は、このリポジトリが使う SDK の型に無いので、`ok` が `agent` を読んでいたのと同じく、型を広げて読む
-- **アカウント**: 上の API は、いまの最新（1.30）より新しい版になる。それができるまでは、`gasho-plugin.json` の `api` は 1.16 にする
+- **アカウント**: 上の API は Plugin API 1.31 にある。このリポジトリが使う SDK（GitHub Packages の `@4rtofl/gasho-plugin-sdk` 1.39.0、Plugin API 1.28）には、まだ無い。SDK は、gasho-web のリリース（`release.yml` の sdk の job）で公開されるので、4rtofl/Gasho.Epic#1043 が main に入り、リリースされるまで使えない。それまでは、`gasho-plugin.json` の `api` は 1.16 のままにし、型を手元で広げて書く（下の「SDK 1.31 が公開されたあとにすること」）
+
+### SDK 1.31 が公開されたあとにすること
+
+4rtofl/Gasho.Epic#1043 のうち、この時点で終えていない分。SDK が公開されたら、別の作業にする。
+
+1. **SDK の版を上げる**: ルートの `package.json` の `@gasho/plugin-sdk` を、Plugin API 1.31 以上の SDK に上げ、`kaimami/dist/` をビルドし直す。`gasho-plugin.json` の `api` を 1.31 に上げる。ビルドし直すまで、`dist/daemon.js` には古い SDK の `host.js` が入り、`ctx.session.run` が無い（`home` のセッションだけを覗く）
+2. **型を手元で広げている所を外す**（SDK の型に入ったら、そちらを使う）
+   - `src/daemon/peek.ts` の `SessionRun` と `RunnableSession`（`ctx.session.run`・`ctx.session.runnable`）
+   - `src/types.ts` の `accountOf`（`SessionInfo.account`）
+   - `test/daemon.ts` の `fakeContext` に、`run` と `runnable` を足す（SDK の `DaemonSession` で `run` が要るようになるため。足りないと `npm run typecheck` が落ちる）
+3. **確かめていないこと**（実物の gasho-daemon・別のアカウントで。下の「まだ確かめていないこと」の 1・2 と同じ）
+   - `home` 以外のアカウントのセッションを覗くと、そのセッションの環境でフォークが動くこと
+   - API 接続のセッションの会話が、その接続先だけに届くこと
+   - Codex と agy の、本物の別のアカウントでの切り替え
+   - agy の同時のフォーク
 - agy の道具の禁止は、`conversession` の三重の守り（道具の無いカスタムエージェント、PreToolUse の拒否、権限の要求の拒否と中止）を手本にできる。この文書で確かめたのは、権限の要求の拒否だけである
 
 ## 同時に覗いたとき
@@ -207,15 +227,18 @@ agy 1.5.32 で、親（シェルで `sleep 25` を実行中）を、別の `agy 
 
 Beta 機能のフラグ（4rtofl/Gasho.Epic#262）では包んでいない。プラグインの SDK に、Beta 機能の On/Off を読む口が無いためである（`ok` と同じ）。プラグインは、利用者が Gasho のプラグインの画面で有効にしたときだけ動く。SDK に口ができたら、それで包む（口を足す作業は、別の sub-issue にする）。
 
+`home` 以外のアカウントと API 接続のセッションを覗くこと（4rtofl/Gasho.Plugins#375）は、gasho-daemon の Beta 機能 `plugin-session-run` で包まれる。Off のあいだ、gasho-daemon は `ctx.session.runnable` を渡さないので、KAIMAMI は `home` のセッションだけを覗く（上の「アカウントと環境」）。
+
 ## まだ確かめていないこと
 
 1. **agy の同時のフォーク**。同じ親を、別々の `agy acp` のプロセスから同時にフォークしても、会話の保存（`conversations/<ID>.db`）が壊れないか。まだ確かめていない
-2. **Codex と agy の、本物の別のアカウントでの切り替え**。Claude Code は、本物の別のアカウントで確かめた。Codex と agy は、フォルダーの構成の再現で、仕組みだけを確かめた（上の「アカウントと環境」）。別のアカウントでログインした環境で、確かめる（`home` 以外のアカウントは、2 段階めで対応する）
+2. **Codex と agy の、本物の別のアカウントでの切り替え**。Claude Code は、本物の別のアカウントで確かめた。Codex と agy は、フォルダーの構成の再現で、仕組みだけを確かめた（上の「アカウントと環境」）。別のアカウントでログインした環境で、確かめる。KAIMAMI のコードは対応した（4rtofl/Gasho.Plugins#375）が、SDK 1.31 でビルドし直すまで動かないので、そのあとに確かめる（上の「SDK 1.31 が公開されたあとにすること」）
 3. **このプラグインのコードでの、実物のエージェントでの覗き**。上の「確かめたこと」は、手で動かした試験である。プラグインのテストは、エージェントの CLI を呼ばない。次は、実物で確かめる
    - Claude Code: `--effort low` と、記録の `message.model` を `--model` に渡すことが、フォークで効くか
    - Codex: `exec fork` で、`-c 'model="<ID>"'` が効くか。答え（最後のメッセージ）だけが標準出力に出るか
    - agy: `session/fork` の引数（`cwd`・`mcpServers`）と、返る `configOptions` の形。`session/set_config_option` でフォークのモデルを変えられるか
-4. **パネルを閉じたときの `ctx.signal`**。Gasho が、パネルを閉じたときに、答えを待っているメソッドの `ctx.signal` を中止するかは分からない。そのため、パネルを閉じるときに、画面から `cancel` を送る
+4. **`home` 以外のアカウントと API 接続のセッションでのフォーク**。`ctx.session.run` で、そのセッションの環境でフォークが動くこと、API 接続のセッションの会話がその接続先だけに届くことは、テストのモックでだけ確かめた。gasho-daemon の側は、4rtofl/Gasho.Daemon#311 の試験で、環境の作り方を確かめている。SDK 1.31 でビルドし直したあとに、実物で確かめる
+5. **パネルを閉じたときの `ctx.signal`**。Gasho が、パネルを閉じたときに、答えを待っているメソッドの `ctx.signal` を中止するかは分からない。そのため、パネルを閉じるときに、画面から `cancel` を送る
 
 ## 範囲に入れないこと
 
