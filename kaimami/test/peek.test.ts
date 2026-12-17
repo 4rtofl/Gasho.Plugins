@@ -404,3 +404,79 @@ test("peeks only at the sessions of an agent that forks, with params from the br
   await assert.rejects(peek(ctx, { waiter: "w1", model: "a b" }), { message: "セッションのモデルが正しくありません。" });
   assert.equal(played.length, 0);
 });
+
+const ACCOUNT = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+/** ctx.session.run of plugin API 1.31, played by `spawn` as the session's agent; with what each run was given. */
+function withRun(ctx: ReturnType<typeof contextOf>["ctx"], runnable: unknown, spawn: ReturnType<typeof fakeSpawn>["spawn"]) {
+  const given: { args: string[]; options: { cwd?: string; stdin?: boolean; signal?: AbortSignal } }[] = [];
+  Object.assign(ctx.session!, {
+    runnable,
+    run: (args: string[], options: { cwd?: string; stdin?: boolean; signal?: AbortSignal }) => {
+      given.push({ args, options });
+      return spawn("the session's agent", args, options.cwd ?? "");
+    },
+  });
+  return given;
+}
+
+test("a session of another account forks with ctx.session.run, in the session's environment, and leaves nothing", async () => {
+  const home = fakeSpawn();
+  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  const agent = fakeSpawn((p) => {
+    p.say(claudeAnswer("いま: 別のアカウントで実行中"));
+    p.exit(0);
+  });
+  const { ctx } = contextOf();
+  const given = withRun(ctx, { ok: true }, agent.spawn);
+  const r = await peek(ctx, { waiter: "w1", account: ACCOUNT });
+  assert.equal(r.answer, "いま: 別のアカウントで実行中");
+  // Not as the home account: gasho-daemon picks the program and the environment.
+  assert.equal(home.played.length, 0);
+  const g = given[0]!;
+  assert.equal(after(agent.played[0]!, "--resume"), "s1");
+  assert.equal(path.dirname(g.options.cwd!), fs.realpathSync(peeksOf(ctx.dataDir)));
+  // stdin stays open for agy acp (Claude Code's is closed by the fork), and only the fork's signal stops it: the call
+  // that started it may end while other peeks wait for the answer.
+  assert.equal(g.options.stdin, true);
+  assert.notEqual(g.options.signal, ctx.signal);
+  assert.ok(agent.played[0]!.closed);
+  assert.deepEqual(listed(peeksOf(ctx.dataDir)), []);
+  assert.deepEqual(listed(path.join(claude, "projects")), ["-work-app"]);
+});
+
+test("a session whose agent gasho-daemon cannot run says why, and runs nothing", async () => {
+  const home = fakeSpawn();
+  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  const agent = fakeSpawn();
+  const { ctx } = contextOf();
+  withRun(ctx, { ok: false, reason: "このセッションのアカウントは、Claude Code にログインしていません。" }, agent.spawn);
+  await assert.rejects(peek(ctx, { waiter: "w1", account: ACCOUNT }), { message: "このセッションのアカウントは、Claude Code にログインしていません。" });
+  assert.equal(home.played.length + agent.played.length, 0);
+});
+
+test("without ctx.session.run (an older SDK or gasho-daemon, or the Beta feature off), only a session of home is forked, as before", async () => {
+  const home = fakeSpawn((p) => {
+    p.say(claudeAnswer("home で実行中"));
+    p.exit(0);
+  });
+  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  // The SDK this repository builds with: no run at all.
+  const { ctx } = contextOf();
+  assert.equal(typeof (ctx.session as { run?: unknown }).run, "undefined");
+  await assert.rejects(peek(ctx, { waiter: "w1", account: ACCOUNT }), /home 以外のアカウントや API 接続のセッションは覗けません/);
+  assert.equal(home.played.length, 0);
+  assert.equal((await peek(ctx, { waiter: "w2", account: "home" })).answer, "home で実行中");
+  assert.equal((await peek(ctx, { waiter: "w3" })).answer, "home で実行中");
+  assert.equal(home.played.length, 2);
+
+  // A newer SDK, with the Beta feature off or an older gasho-daemon: run is there, runnable is not.
+  const agent = fakeSpawn();
+  const off = contextOf().ctx;
+  withRun(off, undefined, agent.spawn);
+  await assert.rejects(peek(off, { waiter: "w4", account: ACCOUNT }), /home 以外のアカウントや API 接続のセッションは覗けません/);
+  assert.equal((await peek(off, { waiter: "w5", account: "home" })).answer, "home で実行中");
+  assert.equal(agent.played.length, 0);
+
+  await assert.rejects(peek(ctx, { waiter: "w6", account: "../x" }), { message: "セッションのアカウントが正しくありません。" });
+});

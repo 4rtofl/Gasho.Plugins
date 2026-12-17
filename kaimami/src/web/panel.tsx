@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Eye, X } from "lucide-react";
 import { Markdown, Panel, useCall, useEvent, type PanelProps } from "@gasho/plugin-sdk";
-import { MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { accountOf, MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
 
 interface Card {
   waiter: string;
@@ -63,11 +63,13 @@ export function PeekPanel({ machine, session }: PanelProps) {
     setCards((cs) => [{ waiter, question: asked }, ...cs]);
     setQuestion("");
     pending.current.add(waiter);
+    const account = accountOf(session);
     const params: PeekParams = {
       waiter,
       ...(asked ? { question: asked } : {}),
       // Codex's and Antigravity's SessionInfo.model is the model's id; Claude Code's is its name, read by the daemon part.
       ...((session.agent ?? "claude") !== "claude" && session.model ? { model: session.model } : {}),
+      ...(account !== undefined ? { account } : {}),
     };
     const r = await call<Peek>({ ...target, method: "peek", params });
     // Stopped, or the panel was closed.
