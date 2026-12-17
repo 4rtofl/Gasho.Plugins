@@ -102,10 +102,23 @@ describe("a wide screen", () => {
     await userEvent.click(right.getByRole("button", { name: "amane を担当から外す" }));
     await choose("担当を足す", "totosuki");
     await choose("マイルストーンを選ぶ", "v2");
+    await userEvent.click(right.getByRole("button", { name: "4rna-y へのレビューの依頼を取り消す" }));
+    await choose("レビューを頼む", "amane");
     expect(writes()).toEqual([
       expect.objectContaining({ op: "edit", removeAssignees: ["amane"] }),
       expect.objectContaining({ op: "edit", addAssignees: ["totosuki"] }),
       expect.objectContaining({ op: "milestone", milestone: 3 }),
+      expect.objectContaining({ op: "reviewers", remove: ["4rna-y"] }),
+      expect.objectContaining({ op: "reviewers", add: ["amane"] }),
+    ]);
+  });
+
+  it("offers in the reviewers only the × of a request and the + that asks one more, and no review to send", () => {
+    show(pull, { meta: { labels: [], assignable: ["amane"] } });
+    const reviewers = within(within(side()!).getByRole("region", { name: "レビュアー" }));
+    expect(reviewers.getAllByRole("button")).toEqual([
+      reviewers.getByRole("button", { name: "4rna-y へのレビューの依頼を取り消す" }),
+      reviewers.getByRole("button", { name: "レビューを頼む" }),
     ]);
   });
 
