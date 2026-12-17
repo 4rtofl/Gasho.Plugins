@@ -6,7 +6,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { respond, sdk } from "../../test/sdk.tsx";
-import type { PullMerge } from "../src/daemon/ops/mergeable.ts";
+import type { MergeBlocker, PullMerge } from "../src/daemon/ops/mergeable.ts";
 import type { GitHubItemDetail } from "../src/types.ts";
 import Merge from "../src/web/item/sections/merge.tsx";
 import Merged from "../src/web/item/sections/merged.tsx";
@@ -37,6 +37,13 @@ const mergeable = (m: PullMerge) => reads({ mergeable: { data: m } });
 describe("the merge of an open pull request", () => {
   /** The line under the state: why it cannot be merged, or what a merge will do. */
   const why = (title: string) => screen.getByText(title).nextElementSibling?.textContent;
+  /** Whether the mark left of the state `title` takes the accent color, or the gray one. */
+  const tone = (title: string) => {
+    const mark = screen.getByText(title).parentElement?.previousElementSibling;
+    const accent = mark?.classList.contains("text-emerald-600") ?? false;
+    expect(mark?.classList.contains("text-muted-foreground")).toBe(!accent);
+    return accent ? "accent" : "gray";
+  };
 
   it("merges only once it is asked again, with the method GitHub offers first and the head as read", async () => {
     mergeable(merge());
@@ -209,6 +216,59 @@ describe("the merge of an open pull request", () => {
     expect(screen.getByText("マージできるかを確かめています")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "読み直す" }));
     expect(sdk.reload).toHaveBeenCalledWith("read");
+  });
+
+  it("says GitHub is still working it out as one reason among the others, and offers GitHub rather than reading again", () => {
+    // Reading again is offered only while that is all it waits for: the other reasons need GitHub or a person anyway.
+    mergeable(merge({ blockers: [{ kind: "unknown" }, { kind: "checks", failing: [], pending: ["build"] }] }));
+    show();
+    expect(why("マージできません")).toBe("GitHub がマージできるかを確かめています・build が終わっていません");
+    expect(screen.queryByText("マージできるかを確かめています")).toBeNull();
+    expect(screen.queryByRole("button", { name: "読み直す" })).toBeNull();
+    // Auto-merge waits only for what GitHub merges once done, and a merge GitHub has not worked out is not one.
+    expect(screen.queryByRole("button", { name: "自動マージを入れる" })).toBeNull();
+    expect(screen.getByRole("link", { name: "GitHub で開く" })).toBeTruthy();
+    cleanup();
+    mergeable(merge({ queue: true, blockers: [{ kind: "conflict" }, { kind: "unknown" }] }));
+    show();
+    expect(why("マージできません")).toBe("main と衝突しています・GitHub がマージできるかを確かめています");
+    expect(screen.queryByRole("button", { name: "読み直す" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "マージキューに入れる…" })).toBeNull();
+    expect(screen.getByRole("link", { name: "GitHub で開く" })).toBeTruthy();
+  });
+
+  it("colors the mark of the state with the accent only when it can be merged or auto-merge is on, and grays it otherwise", async () => {
+    const toneOf = (m: PullMerge, title: string) => {
+      cleanup();
+      mergeable(m);
+      show();
+      return tone(title);
+    };
+    const pending: MergeBlocker = { kind: "checks", failing: [], pending: ["build"] };
+
+    expect(toneOf(merge(), "マージできます")).toBe("accent");
+    // The question that comes before the merge is still of one that can be merged.
+    await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
+    expect(tone("Squash でマージしますか？")).toBe("accent");
+    expect(toneOf(merge({ queue: true }), "マージできます")).toBe("accent");
+    expect(toneOf(merge({ blockers: [pending], auto: { allowed: true, canEnable: false, canDisable: true, on: { method: "squash" } } }), "自動マージが入っています")).toBe("accent");
+
+    expect(toneOf(merge({ blockers: [{ kind: "draft" }] }), "マージできません")).toBe("gray");
+    expect(toneOf(merge({ blockers: [pending] }), "チェックを待っています")).toBe("gray");
+    expect(toneOf(merge({ queue: true, blockers: [pending] }), "チェックを待っています")).toBe("gray");
+    expect(toneOf(merge({ queue: true, blockers: [{ kind: "review", decision: "review_required" }] }), "マージできません")).toBe("gray");
+    expect(toneOf(merge({ queue: true, queued: true }), "マージキューに入っています")).toBe("gray");
+    expect(toneOf(merge({ blockers: [{ kind: "unknown" }] }), "マージできるかを確かめています")).toBe("gray");
+    expect(toneOf(merge({ methods: [], preferred: undefined }), "マージできません")).toBe("gray");
+  });
+
+  it("grays the mark when the head moved after the question", async () => {
+    mergeable(merge());
+    const { rerender } = show();
+    await userEvent.click(screen.getByRole("button", { name: "マージする…" }));
+    mergeable(merge({ headOid: "def5678" }));
+    rerender(itemScreen(pull(), <Merge.View />));
+    expect(tone("確認のあとに、head のブランチに push がありました")).toBe("gray");
   });
 
   it("shows an error of the read with a button that reads again", async () => {
