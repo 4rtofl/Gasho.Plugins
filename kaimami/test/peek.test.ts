@@ -50,9 +50,14 @@ const contextOf = (o: { sessionId?: string; agent?: string; settings?: Record<st
 };
 const peek = (ctx: ReturnType<typeof contextOf>["ctx"], params: object) => daemon.call("peek", params, ctx) as Promise<Peek>;
 
-test("the built-in prompt says a tool call without its result still runs, fits maxChars, and ends with the question", () => {
+test("the built-in prompt says a tool call without its result still runs, leaves out the peek's folder and empty items, fits maxChars, and ends with the question", () => {
   const plain = promptOf("", 600);
-  assert.match(plain, /結果がまだ返っていないツール呼び出しは、中断されたのではなく、いま実行中である/);
+  assert.match(plain, /結果がまだ返っていないツール呼び出しは、例外なく、いま実行中である/);
+  assert.match(plain, /「中断された」「結果が不明」「推測」とは書かず、「いま」の項目に、その呼び出し（コマンド）を実行中と書く/);
+  // The fork runs in the peek's own folder, which is not the session's news.
+  assert.match(plain, /覗くための一時のフォルダーである。そのことは書かない/);
+  // No item that says there is nothing.
+  assert.match(plain, /あてはまることが無い項目は、項目ごと書かない（「特にありません」「なし」とも書かない）/);
   assert.match(plain, /ツールは使わない/);
   assert.match(plain, /全体で 600 字ほど/);
   assert.doesNotMatch(plain, /利用者の質問/);
