@@ -9,6 +9,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { machine, respond } from "../../test/sdk.tsx";
+import type { ItemLinks } from "../src/daemon/ops/links.ts";
+import type { ItemProjects } from "../src/daemon/ops/projects.ts";
 import type { GitHubItemDetail } from "../src/types.ts";
 import { ItemView } from "../src/web/item/view.tsx";
 import { detail, github, writes } from "./render.tsx";
@@ -68,6 +70,72 @@ const side = () => screen.queryByRole("complementary", { name: "担当・ラベ�
 
 const pull = detail({ kind: "pulls", assignees: ["amane"], reviewers: [{ name: "4rna-y", state: "requested" }], head: "feat/12-test", base: "main" });
 
+/** What the rows read to be changed: a label and people to add, a project the pull request is in and one it is not, an issue it closes and one it may. */
+const editable = {
+  meta: { labels: [{ name: "bug" }, { name: "docs" }], assignable: ["amane", "totosuki"] },
+  projects: {
+    contentId: "PR_12",
+    items: [
+      {
+        id: "PVTI_1",
+        project: { id: "PVT_1", number: 1, title: "Board", url: "https://github.com/orgs/4rtofl/projects/1", canUpdate: true },
+        fields: [
+          {
+            id: "F_status",
+            name: "Status",
+            type: "single_select",
+            options: [
+              { id: "o1", name: "Todo", color: "GRAY" },
+              { id: "o2", name: "Done", color: "GREEN" },
+            ],
+            value: { singleSelectOptionId: "o1" },
+            valueName: "Todo",
+          },
+        ],
+      },
+    ],
+    choices: [{ id: "PVT_2", number: 2, title: "Roadmap", url: "https://github.com/orgs/4rtofl/projects/2", canUpdate: true }],
+  } satisfies ItemProjects,
+  links: {
+    closes: [{ number: 7, title: "古い Issue", state: "open", url: `https://github.com/4rtofl/app/issues/7`, manual: true, keyword: false }],
+    open: [{ number: 8, title: "新しい Issue" }],
+  } satisfies ItemLinks,
+};
+
+/** Adds, removes and changes the reviewers, labels, projects and closed issues in `rows`, the right column or the one column. */
+const changeTheRest = async (rows: HTMLElement) => {
+  const there = within(rows);
+  const choose = async (picker: string, choice: string) => {
+    await userEvent.click(there.getByRole("button", { name: picker }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: picker })).getByRole("button", { name: choice }));
+  };
+  await userEvent.click(there.getByRole("button", { name: "4rna-y へのレビューの依頼を取り消す" }));
+  await choose("レビューを頼む", "totosuki");
+  await userEvent.click(there.getByRole("button", { name: "ラベル「bug」を外す" }));
+  await userEvent.click(there.getByRole("button", { name: "ラベルを付け外しする" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "ラベルを付け外しする" })).getByRole("button", { name: "docs" }));
+  await userEvent.click(there.getByRole("button", { name: "ラベルを付け外しする" }));
+  await userEvent.click(there.getByRole("button", { name: "Project「Board」から外す" }));
+  await choose("Project に足す", "Roadmap #2");
+  await userEvent.click(there.getByRole("button", { name: "Status：Todo。変える" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "「Status」を変える" })).getByRole("button", { name: "Done" }));
+  await userEvent.click(there.getByRole("button", { name: "#7 を外す" }));
+  await choose("閉じる Issue を足す", "#8 新しい Issue");
+};
+
+/** What changeTheRest sends, in one column and in the right one alike. */
+const theRestChanged = [
+  expect.objectContaining({ op: "reviewers", remove: ["4rna-y"] }),
+  expect.objectContaining({ op: "reviewers", add: ["totosuki"] }),
+  expect.objectContaining({ op: "edit", removeLabels: ["bug"] }),
+  expect.objectContaining({ op: "edit", addLabels: ["docs"], removeLabels: [] }),
+  expect.objectContaining({ op: "project", action: "remove", projectId: "PVT_1", contentId: "PR_12" }),
+  expect.objectContaining({ op: "project", action: "add", projectId: "PVT_2", contentId: "PR_12" }),
+  expect.objectContaining({ op: "project", action: "set", projectId: "PVT_1", itemId: "PVTI_1", fieldId: "F_status", value: { singleSelectOptionId: "o2" } }),
+  expect.objectContaining({ op: "link-issue", issue: 7, linked: false }),
+  expect.objectContaining({ op: "link-issue", issue: 8, linked: true }),
+];
+
 describe("a wide screen", () => {
   beforeEach(() => {
     width = 1280;
@@ -109,6 +177,12 @@ describe("a wide screen", () => {
     ]);
   });
 
+  it("adds, removes and changes the reviewers, labels, projects and closed issues there as in one column", async () => {
+    show({ ...pull, labels: [{ name: "bug" }] }, editable);
+    await changeTheRest(side()!);
+    expect(writes()).toEqual(theRestChanged);
+  });
+
   it("makes the right column no taller than what scrolls the screen, leaving 1rem above and below it, as that changes", () => {
     scroller = document.body.appendChild(document.createElement("div"));
     scroller.style.overflowY = "auto";
@@ -127,6 +201,14 @@ describe("a narrow screen", () => {
     show(pull);
     expect(side()).toBeNull();
     expect(labelsIn(document.body)).toEqual(["担当", "ラベル", "マイルストーン", "Project", "ブランチ", "閉じる Issue", "レビュアー"]);
+  });
+
+  it("adds, removes and changes the reviewers, labels, projects and closed issues in its one column", async () => {
+    width = 900;
+    show({ ...pull, labels: [{ name: "bug" }] }, editable);
+    expect(side()).toBeNull();
+    await changeTheRest(document.body);
+    expect(writes()).toEqual(theRestChanged);
   });
 
   it("takes two columns once it is made wide enough, and one again once narrow", () => {
