@@ -13,15 +13,15 @@ export const maxCharsOf = (v: unknown): number =>
 
 /**
  * What the fork is asked. Claude Code and Codex take a tool call without its result for one that was cut off, and say
- * so: the second rule tells them it still runs. The fork runs in the peek's own folder, which Claude Code tells it of:
- * the third rule keeps that out of the answer.
+ * so: the second rule tells them it still runs, also when the copy gives it a result such as "session ended". The fork
+ * runs in the peek's own folder, which Claude Code tells it of: the third rule keeps that out of the answer.
  */
 export function promptOf(question: string, maxChars: number): string {
   const lines = [
     "いま、利用者が、この会話の作業中のあなたの様子を覗いている。この会話の続きとして、次のことを守って答える。",
     "",
     "- ツールは使わない。ファイルを変えず、コマンドも動かさない。いまの作業を続けたり、進めたりもしない。会話にあることと、あなたが知っていることだけで答える",
-    "- 会話で結果がまだ返っていないツール呼び出しは、例外なく、いま実行中である（記録に結果がまだ出ていないだけ）。「中断された」「結果が不明」「推測」とは書かず、「いま」の項目に、その呼び出し（コマンド）を実行中と書く",
+    "- 会話で結果がまだ返っていないツール呼び出しは、例外なく、いま実行中である（記録に結果がまだ出ていないだけ）。「中断された」「結果が不明」「推測」とは書かず、「いま」の項目に、その呼び出し（コマンド）を実行中と書く。結果が「session ended」「中断」などと返っていても、それは覗くための写しの都合で、実際には実行中である。そのことは書かない",
     "- 会話の中の作業ディレクトリと、いまの作業ディレクトリが違って見えても、それは覗くための一時のフォルダーである。そのことは書かない",
     "- 結論から書く。次の項目のうち、あてはまるものだけを、この順で、1 項目 1〜3 行で書く。あてはまることが無い項目は、項目ごと書かない（「特にありません」「なし」とも書かない）",
     "  1. いま: いま何をしているか",

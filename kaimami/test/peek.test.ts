@@ -54,6 +54,8 @@ test("the built-in prompt says a tool call without its result still runs, leaves
   const plain = promptOf("", 600);
   assert.match(plain, /結果がまだ返っていないツール呼び出しは、例外なく、いま実行中である/);
   assert.match(plain, /「中断された」「結果が不明」「推測」とは書かず、「いま」の項目に、その呼び出し（コマンド）を実行中と書く/);
+  // Claude Code gives the copy's call a result of its own ("session ended"): the call still runs.
+  assert.match(plain, /結果が「session ended」「中断」などと返っていても、それは覗くための写しの都合で、実際には実行中である。そのことは書かない/);
   // The fork runs in the peek's own folder, which is not the session's news.
   assert.match(plain, /覗くための一時のフォルダーである。そのことは書かない/);
   // No item that says there is nothing.
