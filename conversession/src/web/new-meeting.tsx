@@ -40,7 +40,8 @@ import {
   type AvailableMinutesModel,
 } from "./models.ts";
 import type { Sources } from "./page.tsx";
-import { BUTTON, ICON_BUTTON, INPUT, PRIMARY, SELECT, TEXTAREA } from "./ui.ts";
+import { Select } from "./select.tsx";
+import { BUTTON, ICON_BUTTON, INPUT, PRIMARY, TEXTAREA } from "./ui.ts";
 
 export const SETTINGS_HREF = "#/settings/p/conversession";
 
@@ -82,10 +83,10 @@ function ModelEffortPicker<T extends MinutesModelConfig, M extends AvailableMinu
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
-      <select
+      <Select
         id={`${id}-model`}
         aria-label={`${label}のモデル`}
-        className={cn(SELECT, "min-w-0 flex-1")}
+        boxClassName="flex-1"
         value={selected?.key ?? ""}
         disabled={disabled || models.length === 0}
         onChange={(e) => pickModel(e.target.value)}
@@ -117,11 +118,11 @@ function ModelEffortPicker<T extends MinutesModelConfig, M extends AvailableMinu
             ))}
           </optgroup>
         )}
-      </select>
-      <select
+      </Select>
+      <Select
         id={`${id}-effort`}
         aria-label={`${label}のエフォート`}
-        className={cn(SELECT, "w-28 shrink-0")}
+        boxClassName="w-28 shrink-0"
         value={efforts.includes(value.effort) ? value.effort : (efforts[0] ?? "")}
         disabled={disabled || efforts.length === 0}
         onChange={(e) => onChange({ ...value, effort: e.target.value })}
@@ -135,7 +136,7 @@ function ModelEffortPicker<T extends MinutesModelConfig, M extends AvailableMinu
             </option>
           ))
         )}
-      </select>
+      </Select>
     </div>
   );
 }
