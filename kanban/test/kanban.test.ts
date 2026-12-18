@@ -10,7 +10,21 @@ import path from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import type { MachineInfo, SessionInfo } from "@gasho/plugin-sdk";
-import { arrangeCards, assignSessions, blockTarget, boardCards, boardHeadings, cardsOf, issueOf, kanbanCards, placeCard, type BoardPlugins, type SessionLike } from "../src/cards.ts";
+import {
+  arrangeCards,
+  assignSessions,
+  blockTarget,
+  boardCards,
+  boardHeadings,
+  cardsOf,
+  issueOf,
+  kanbanCards,
+  placeCard,
+  placementKey,
+  withMachines,
+  type BoardPlugins,
+  type SessionLike,
+} from "../src/cards.ts";
 import type { Fetch, FetchContext, FetchRepo, StateCard, Worktree } from "../plugins/types.ts";
 import { ghError, gitCommonDir, nameArgs, parseClosed, parseGitConfig, parseGitHubUrl, parseName, parsePrs, parseReviews, parseWorktrees, readRepo, repoOptions, reviewQuery, type Exec, type GitHubRead } from "../src/daemon/git.ts";
 import { cardKey, heldBoard, movedCards, newPluginProblem } from "../src/chat.ts";
@@ -99,6 +113,40 @@ test("sessions go to the deepest worktree that holds their folder, across the re
   );
   // An offline working server shows no cards.
   assert.equal(kanbanCards([{ machine: { ...machine, connected: false }, board, plugins: NONE }]).length, 0);
+});
+
+test("a working server's placement key changes with what the cards' places come from, and with nothing else", () => {
+  const s = (over: Partial<SessionInfo> = {}): SessionInfo => ({ sessionId: "a", cwd: "/r/wt-a", status: "busy", rcMode: "none", prLinks: [], managed: true, ...over });
+  const m = (sessions: SessionInfo[], over: Partial<MachineInfo> = {}): MachineInfo => ({ id: "m", name: "mac", connected: true, lastSeen: 0, sessions, ...over });
+  const key = placementKey(m([s(), s({ sessionId: "b", status: "unknown" })]));
+  // Tokens, names, last activity, the working server's name, a session whose status is not known: the cards take none of them.
+  assert.equal(
+    placementKey(m([s({ tokens: { input: 9, output: 9, cacheWrite: 0, cacheRead: 9 }, name: "実装", lastActivityAt: 5 }), s({ sessionId: "b", status: "unknown", cwd: "/x" })], { name: "mini", lastSeen: 9 })),
+    key,
+  );
+  for (const other of [
+    m([s({ status: "waiting" })]),
+    m([s({ cwd: "/r/wt-b" })]),
+    m([s({ managed: false })]),
+    m([s({ sessionId: "c" })]),
+    m([s(), s({ sessionId: "b" })]),
+    m([]),
+    m([s()], { connected: false }),
+    m([s()], { id: "n" }),
+  ])
+    assert.notEqual(placementKey(other), key);
+});
+
+test("rows placed before take each working server as it is now, by its id", () => {
+  const before: MachineInfo = { id: "m", name: "mac", connected: true, lastSeen: 0, sessions: [] };
+  const now: MachineInfo = { ...before, name: "mini" };
+  const gone: MachineInfo = { ...before, id: "gone" };
+  const rows = [{ machine: before, n: 1 }, { machine: gone, n: 2 }];
+  const after = withMachines(rows, [now]);
+  assert.deepEqual(after, [{ machine: now, n: 1 }, { machine: gone, n: 2 }]);
+  assert.equal(after[1], rows[1]);
+  // The same working server: the rows stay as they were.
+  assert.equal(withMachines(rows, [before])[0], rows[0]);
 });
 
 test("a card goes in the column its repository's board plugin gives, with its instructions, and in the first one when the plugin fails", () => {
