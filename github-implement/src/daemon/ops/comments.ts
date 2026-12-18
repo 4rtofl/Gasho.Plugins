@@ -5,14 +5,16 @@
 // What the conversation needs of the body, the comments and the reviews besides gh's read of the item, which does not
 // tell which comments bots wrote (its authors are logins only), which reactions gh's login gave or who gave them, or
 // the pictures of the people: the node ids the changes name them by, those, and whether gh's login may change each
-// comment: { repo, number, kind?, fresh? } → ConversationMeta. One GraphQL query per 100 comments, the latest ones as
-// many as the item's read keeps (1 point; 2 for the first of a pull request, which also reads its latest 100 reviews);
-// read when the item's screen shows (its assignees and reviewers show the pictures too), not in the background.
+// comment, and a pull request's threads of comments on lines of the code (threads.ts): { repo, number, kind?, fresh? } →
+// ConversationMeta. One GraphQL query per 100 comments, the latest ones as many as the item's read keeps (1 point; 4 for
+// the first of a pull request, which also reads its latest 100 reviews and 100 threads); read when the item's screen
+// shows (its assignees and reviewers show the pictures too), not in the background.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { gh, itemRead, type Ctx } from "../core.ts";
 import { COMMENTS_MAX } from "../detail/comments.ts";
 import { httpsUrl, kindArg, login, num, numberArg, repoArg, str } from "../gh.ts";
 import type { Op } from "../op.ts";
+import { threadsOf, threadsQuery, type ReviewThreads } from "../threads.ts";
 
 /** GitHub's reactions, in the order GitHub shows them. */
 export const REACTIONS = ["THUMBS_UP", "THUMBS_DOWN", "LAUGH", "HOORAY", "CONFUSED", "HEART", "ROCKET", "EYES"] as const;
@@ -42,11 +44,11 @@ export interface CommentMeta {
   reactions: Reaction[];
 }
 
-export interface ReviewMeta {
+export interface ReviewMeta extends ReviewThreads {
   /** As GitHubReview's id. */
   id: string;
   reactions: Reaction[];
-  /** Its comments on lines of the code, which the conversation does not show but links to. */
+  /** Its comments on lines of the code, also those of threads not read. */
   lineComments: number;
   url?: string;
 }
@@ -86,7 +88,10 @@ const SUBJECT = `id author { __typename login ${AVATAR} } assignees(first: ${PEO
 // GitHub counts the points of a query before it runs, so the reviews cost a point even of an issue unless left out.
 const REVIEWS =
   `reviews(last: ${PAGE}) @include(if: $reviews) { nodes { id url author { login ${AVATAR} } comments { totalCount } ${GROUPS} } } ` +
-  `reviewRequests(first: ${PEOPLE}) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login ${AVATAR} } ... on Team { combinedSlug ${AVATAR} } } } }`;
+  `reviewRequests(first: ${PEOPLE}) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login ${AVATAR} } ... on Team { combinedSlug ${AVATAR} } } } } ` +
+  threadsQuery(AVATAR);
+/** The first page of a pull request holds its threads too, which may come to more than gh's 8 MB by default. */
+const FIRST_PULL_BUFFER = 32 * 1024 * 1024;
 
 /** A page of the latest comments, before `before` (a cursor of the page after it), with the reviews when `reviews`. */
 export function commentsQueryArgs(repo: string, number: number, before?: string, reviews = false): string[] {
@@ -157,13 +162,15 @@ export function parseComments(json: string): { meta: ConversationMeta; before?: 
       },
     ];
   });
-  const reviews = nodesOf(subject.reviews).flatMap((raw): ReviewMeta[] => {
-    const r = (raw ?? {}) as Record<string, unknown>;
+  const reviewNodes = nodesOf(subject.reviews).map((raw) => (raw ?? {}) as Record<string, unknown>);
+  const threads = threadsOf(subject.reviewThreads, new Set(reviewNodes.flatMap((r) => str(r.id) ?? [])), see);
+  const reviews = reviewNodes.flatMap((r): ReviewMeta[] => {
     see(r.author);
     const rid = str(r.id);
     const url = str(r.url);
     const lineComments = num((r.comments as Record<string, unknown> | null)?.totalCount) ?? 0;
-    return rid ? [{ id: rid, reactions: reactionsOf(r.reactionGroups), lineComments, ...(url ? { url } : {}) }] : [];
+    const t = rid ? threads.get(rid) : undefined;
+    return rid ? [{ id: rid, reactions: reactionsOf(r.reactionGroups), lineComments, threads: t?.threads ?? [], replies: t?.replies ?? [], ...(url ? { url } : {}) }] : [];
   });
   const before = page.pageInfo?.hasPreviousPage === true ? str(page.pageInfo.startCursor) : undefined;
   return { meta: { id, reactions: reactionsOf(subject.reactionGroups), comments, reviews, avatars }, ...(before ? { before } : {}) };
@@ -175,7 +182,8 @@ export async function readComments(ctx: Ctx, repo: string, number: number, param
   let meta: ConversationMeta | undefined;
   let before: string | undefined;
   do {
-    const { stdout } = await read(commentsQueryArgs(repo, number, before, reviews && !meta));
+    const first = reviews && !meta;
+    const { stdout } = await read(commentsQueryArgs(repo, number, before, first), first ? { maxBuffer: FIRST_PULL_BUFFER } : {});
     const page = parseComments(stdout);
     if (!page) throw new PluginError("この番号の Issue や Pull request は見つかりません。");
     meta = meta ? { ...meta, comments: [...page.meta.comments, ...meta.comments], avatars: { ...page.meta.avatars, ...meta.avatars } } : page.meta;
