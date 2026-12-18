@@ -160,6 +160,15 @@ describe("a wide screen", () => {
     expect(labelsIn(document.body).filter((l) => !labelsIn(right).includes(l))).toEqual(["親", "sub-issue"]);
   });
 
+  it("offers in the reviewers only the × of a request and the + that asks one more, and no review to send", () => {
+    show(pull, { meta: { labels: [], assignable: ["amane"] } });
+    const reviewers = within(within(side()!).getByRole("region", { name: "レビュアー" }));
+    expect(reviewers.getAllByRole("button")).toEqual([
+      reviewers.getByRole("button", { name: "4rna-y へのレビューの依頼を取り消す" }),
+      reviewers.getByRole("button", { name: "レビューを頼む" }),
+    ]);
+  });
+
   it("adds, removes and changes them there as in one column", async () => {
     show(pull, { meta: { labels: [], assignable: ["amane", "totosuki"] }, milestones: [{ number: 3, title: "v2" }] });
     const right = within(side()!);
