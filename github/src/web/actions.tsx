@@ -9,7 +9,7 @@ import { ArrowLeft, ChevronRight, GitBranch } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn, relativeTime, useNavigation, useNow, type PanelProps, type Params } from "@gasho/plugin-sdk";
 import type { Job, Run, RunDetail, Runs } from "../types.ts";
-import { duration, Empty, isRunning, LoadedAt, PanelFrame, PanelRepoTabs, RUN_STATE, RunStateIcon, Status, usePanelRepo, useRead } from "./common";
+import { duration, Empty, isRunning, LoadedAt, PanelFrame, PanelRepoTabs, RUN_STATE, RunStateIcon, Select, Status, usePanelRepo, useRead } from "./common";
 
 /** How often a panel reads again while a run it shows is going (seconds). */
 const LIVE_SECONDS = 15;
@@ -70,11 +70,12 @@ export function RunsPanel({ machine, session, params }: PanelProps) {
       <PanelRepoTabs session={session} params={params} panel="actions" />
       <div ref={listRef} className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select
+          <Select
             aria-label="ワークフロー"
             value={workflow}
             onChange={(e) => setFilter({ workflow: e.target.value })}
-            className="h-7 max-w-full min-w-0 rounded-md border border-border bg-surface px-2 text-foreground"
+            boxClassName="max-w-full"
+            className="h-7 rounded-md border border-border bg-surface text-foreground"
           >
             <option value="">すべてのワークフロー</option>
             {data?.workflows.map((w) => (
@@ -83,12 +84,13 @@ export function RunsPanel({ machine, session, params }: PanelProps) {
                 {w.active ? "" : "（無効）"}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label="ブランチ"
             value={branch}
             onChange={(e) => setFilter({ branch: e.target.value })}
-            className="h-7 max-w-full min-w-0 rounded-md border border-border bg-surface px-2 font-mono text-foreground"
+            boxClassName="max-w-full"
+            className="h-7 rounded-md border border-border bg-surface font-mono text-foreground"
           >
             <option value="">すべてのブランチ</option>
             {branches.map((b) => (
@@ -96,7 +98,7 @@ export function RunsPanel({ machine, session, params }: PanelProps) {
                 {b}
               </option>
             ))}
-          </select>
+          </Select>
           {sessionBranch && (
             <button
               type="button"
@@ -227,20 +229,20 @@ export function RunPanel({ machine, session, params }: PanelProps) {
             {attempts > 1 && (
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 実行した回
-                <select
+                <Select
                   value={String(run.attempt ?? attempts)}
                   onChange={(e) => {
                     const n = Number(e.target.value);
                     nav.replacePanel("run", { ...where, id: id ?? "", ...(n < attempts ? { attempt: String(n) } : {}), ...filters });
                   }}
-                  className="h-7 rounded-md border border-border bg-surface px-2 text-foreground"
+                  className="h-7 rounded-md border border-border bg-surface text-foreground"
                 >
                   {Array.from({ length: attempts }, (_, i) => attempts - i).map((n) => (
                     <option key={n} value={String(n)}>
                       {n} 回目{n === attempts ? "（最新）" : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {run.jobs.length === 0 ? (
