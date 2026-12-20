@@ -91,7 +91,11 @@ describe("the comments on lines of the code under a review", () => {
       expect(within(t).queryByRole("table")).toBeNull();
       expect(t.textContent).not.toContain("ここは 2 にしますか？");
     }
-    fireEvent.click(within(resolved).getByRole("button", { name: "開く" }));
+    // Named after its thread whether open or not, which aria-expanded says.
+    const fold = within(resolved).getByRole("button", { name: "src/a.ts の12 行目" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold);
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
     expect(resolved.textContent).toContain("ここは 2 にしますか？");
     expect(outdated.textContent).not.toContain("ここは 2 にしますか？");
   });

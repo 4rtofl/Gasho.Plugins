@@ -66,8 +66,9 @@ export function ReviewThreadView({ thread }: { thread: ReviewThread }) {
   }
   const first = thread.comments[0];
   const where = threadLines(thread);
+  const name = `${thread.path} の${where}`;
   return (
-    <section aria-label={`${thread.path} の${where}`} className="overflow-hidden rounded-lg border border-border">
+    <section aria-label={name} className="overflow-hidden rounded-lg border border-border">
       <header onClick={() => setOpen((o) => !o)} className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 bg-surface/60 px-3 py-1.5 text-xs text-muted-foreground">
         <span className="min-w-0 font-mono break-all text-foreground/90">{thread.path}</span>
         <span className="whitespace-nowrap">{where}</span>
@@ -84,10 +85,10 @@ export function ReviewThreadView({ thread }: { thread: ReviewThread }) {
             </a>
           )}
         </span>
-        {/* Its click goes up to the header, which folds the thread. */}
-        <button type="button" aria-expanded={open} aria-controls={id} aria-label={open ? "畳む" : "開く"} className="flex cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        {/* Its click goes up to the header, which folds the thread. Whether it is open, aria-expanded says. */}
+        <button type="button" aria-expanded={open} aria-controls={id} aria-label={name} className={buttonClass("ghost", "icon")}>
           <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
-            <ChevronDown className="size-3.5" />
+            <ChevronDown />
           </motion.span>
         </button>
       </header>
