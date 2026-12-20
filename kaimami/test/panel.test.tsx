@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { CallResult, SessionInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, machine, NOW, sdk, session, set } from "../../test/sdk.tsx";
-import plugin, { shows } from "../src/web/index.tsx";
+import plugin, { shows, showsWith } from "../src/web/index.tsx";
 import { PeekPanel } from "../src/web/panel.tsx";
 
 const user = userEvent.setup({ delay: null });
@@ -22,8 +22,8 @@ function held() {
 }
 
 describe("the header's item", () => {
-  const ctx = (s: Partial<SessionInfo> & { account?: string } = {}, o: { connected?: boolean; ready?: boolean } = {}) => ({
-    machine: machine({ connected: o.connected ?? true }),
+  const ctx = (s: Partial<SessionInfo> & { account?: string } = {}, o: { connected?: boolean; ready?: boolean; pluginApi?: string } = {}) => ({
+    machine: machine({ connected: o.connected ?? true, ...(o.pluginApi ? { pluginApi: o.pluginApi } : {}) }),
     session: session(s),
     daemon: { ready: o.ready ?? true },
   });
@@ -44,6 +44,18 @@ describe("the header's item", () => {
     expect(shows(ctx({ account: "work" }))).toBe(false);
     expect(shows(ctx({}, { connected: false }))).toBe(false);
     expect(shows(ctx({}, { ready: false }))).toBe(false);
+  });
+
+  it("shows for another account's session only where gasho-daemon and the SDK it is built with run the fork in the session's environment (plugin API 1.31)", () => {
+    const other = { account: "0f8fad5b-d9cb-469f-a165-70867728950e" };
+    // The SDK this repository builds with is older: as before, home's only.
+    expect(shows(ctx(other, { pluginApi: "1.31" }))).toBe(false);
+    expect(showsWith("1.31")(ctx(other, { pluginApi: "1.31" }))).toBe(true);
+    expect(showsWith("1.32")(ctx(other, { pluginApi: "1.40" }))).toBe(true);
+    expect(showsWith("1.31")(ctx(other, { pluginApi: "1.30" }))).toBe(false);
+    expect(showsWith("1.31")(ctx(other))).toBe(false);
+    expect(showsWith("1.30")(ctx(other, { pluginApi: "1.31" }))).toBe(false);
+    expect(showsWith("1.30")(ctx({ account: "home" }))).toBe(true);
   });
 });
 
@@ -66,6 +78,13 @@ describe("PeekPanel", () => {
     expect(screen.getByText("いまの様子")).toBeTruthy();
     expect(screen.getByText("12:00:05 に覗いた")).toBeTruthy();
     expect(screen.queryByText("覗いています…")).toBeNull();
+  });
+
+  it("sends the session's account, which the daemon part forks with (or refuses where it cannot)", async () => {
+    held();
+    draw({ account: "0f8fad5b-d9cb-469f-a165-70867728950e" } as Partial<SessionInfo>);
+    await user.click(screen.getByRole("button", { name: "覗く" }));
+    expect(callsOf("peek")[0]).toMatchObject({ account: "0f8fad5b-d9cb-469f-a165-70867728950e" });
   });
 
   it("sends the question, and the session's model for Codex, and lists the newest answer first", async () => {
