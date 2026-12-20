@@ -37,7 +37,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { crateFeatures, crateVersion, inspectComponent, PARTS, workspaceMembers, type Inspected } from "./component.ts";
+import { crateFeatures, crateVersion, hasWasmTools, inspectComponent, PARTS, workspaceMembers, type Inspected } from "./component.ts";
 import { checkManifest, compareVersions, ID_RE, VERSION_RE } from "./manifest.ts";
 
 export interface Manifest {
@@ -382,6 +382,8 @@ function makeFile(
   work: string,
   out: string,
   tar: Tar,
+  /** Without wasm-tools, the components are not checked (pack, for Gasho.Epic's staging); a release needs it. */
+  check: "always" | "with-wasm-tools" = "always",
 ): { sha256: string; size: number; components: (Inspected & { file: string })[] } | { problems: string[] } {
   const dist = path.join(root, folder, "dist");
   let built: unknown;
@@ -400,9 +402,10 @@ function makeFile(
   // Each component is of its part's world, and of no newer plugin API than wasm.api.
   const components: (Inspected & { file: string })[] = [];
   const problems: string[] = [];
+  const inspect = check === "always" || hasWasmTools();
   for (const part of PARTS) {
     const file = m.wasm?.[part];
-    if (!m.wasm || !file) continue;
+    if (!m.wasm || !file || !inspect) continue;
     const inspected = inspectComponent(path.join(files, file), part, m.wasm.api, path.join(root, "wit"));
     if ("problem" in inspected) problems.push(`${folder}/dist/${file}: ${inspected.problem}`);
     else components.push({ ...inspected, file });
@@ -478,6 +481,11 @@ export interface ReleaseOptions {
   gitlink?: string;
   /** Says what it would release and how the catalog would be, and changes nothing. */
   dry: boolean;
+  /**
+   * A folder to copy the files it releases into, for release.yml to attest their build (actions/attest-build-provenance)
+   * once they are released.
+   */
+  keep?: string;
   /** Runs gh with these arguments and gives its stdout; throws when gh fails. */
   gh: (args: string[]) => string;
   log: (line: string) => void;
@@ -626,6 +634,10 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
           ...(gitlink ? ["--target", gitlink] : []),
         ]);
       }
+      if (o.keep) {
+        fs.mkdirSync(o.keep, { recursive: true });
+        fs.copyFileSync(out, path.join(o.keep, fileOf(m)));
+      }
       log(`${m.id} ${m.version}: released as ${releaseOf(m)}${componentsOf(components)}`);
     }
 
@@ -695,7 +707,7 @@ export function pack(o: PackOptions): Catalog {
     const problems: string[] = [];
     const entries: CatalogEntry[] = [];
     for (const { folder, manifest: m } of plugins) {
-      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar);
+      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar, "with-wasm-tools");
       if ("problems" in packed) problems.push(...packed.problems);
       else entries.push(entryOf(m, packed));
     }
@@ -736,6 +748,7 @@ if (import.meta.main) {
         // Read again just before releasing: a run that waited for another may be of a commit it has moved on from.
         gitlink: dry ? undefined : await gitlink(),
         dry,
+        keep: process.env.GASHO_RELEASED_DIR || undefined,
         // The list of releases grows by about 4 KB a release, past execFileSync's 1 MiB at about 270 releases.
         gh: (args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 256 * 1024 * 1024 }),
         log: (line) => console.log(line),

@@ -2,8 +2,9 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# Checks the plugins (their gasho-plugin.json and its genre, typecheck, tests, build) on every pull request and push to
-# main, and says what it would release (scripts/release.ts --dry-run), with a warning on each plugin changed since its
+# Checks the plugins (their gasho-plugin.json and its genre, typecheck, tests, build; the Rust of the SDK and of the
+# plugins' components of plugin API 2: fmt, clippy, tests, the build for wasm32-wasip3) on every pull request and push
+# to main, and says what it would release (scripts/release.ts --dry-run), with a warning on each plugin changed since its
 # release whose version did not go up. Nothing is released then.
 #
 # Started on main (workflow_dispatch: the Worker of Gasho.Epic's infra/release-trigger starts it every 15 minutes), it
@@ -12,7 +13,8 @@
 # merged. It checks out that commit, checks and builds it the same way, then releases each plugin whose version in
 # gasho-plugin.json has no release yet, tagged at that commit, and remakes catalog.json in the release "catalog", which
 # Gasho's plugins screen reads (scripts/release.ts; Gasho's docs/plugins.md, P10). It pushes nothing to main. When the
-# gitlink cannot be read, it fails and releases nothing.
+# gitlink cannot be read, it fails and releases nothing. The files it releases get an attestation of their build
+# (actions/attest-build-provenance: `gh attestation verify <file> -R 4rtofl/Gasho.Plugins`).
 name: Plugins
 
 on:
@@ -24,6 +26,8 @@ on:
 permissions:
   contents: write # the releases
   packages: read # the SDK, @4rtofl/gasho-plugin-sdk on GitHub Packages
+  id-token: write # the attestations of the released files' build
+  attestations: write
 
 concurrency:
   # One run at a time on main, so one release at a time; a run waiting there gives way to the next, which releases from
@@ -60,6 +64,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Every plugin's gasho-plugin.json is as a Gasho server takes it (scripts/check.ts); it needs nothing installed.
       - run: node scripts/check.ts
+      # The Rust of plugin API 2 (Cargo.toml: the SDK, sdk/, and the plugins' components), with the toolchain and target
+      # of rust-toolchain.toml. Not in a commit made before it, which a release may check out.
+      - if: hashFiles('Cargo.toml') != ''
+        run: rustup toolchain install
+      - if: hashFiles('Cargo.toml') != ''
+        uses: Swatinem/rust-cache@v2
+      # What checks the components (scripts/component.ts) and makes those of the tests.
+      - if: hashFiles('Cargo.toml') != ''
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools@1.264.0
+      - if: hashFiles('Cargo.toml') != ''
+        run: cargo fmt --all --check
+      # The SDK builds one world at a time (its features daemon, hub and app): each is checked, and built for
+      # wasm32-wasip3 from wit/. The workspace (word-meaning) has the SDK with daemon.
+      - if: hashFiles('Cargo.toml') != ''
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          for world in hub app; do cargo clippy -p gasho-plugin --features "$world" --all-targets -- -D warnings; done
+      - if: hashFiles('Cargo.toml') != ''
+        run: cargo test --workspace
+      - if: hashFiles('Cargo.toml') != ''
+        run: for world in daemon hub app; do cargo build -p gasho-plugin --features "$world" --target wasm32-wasip3; done
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,11 +96,20 @@ jobs:
       # happy-dom (vitest.config.ts).
       - run: npm run test:coverage
       - run: npm run test:web
+      # The plugins of plugin API 2 build their components too (scripts/wasm.ts), and check them.
       - run: npm run build
       - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        run: node "$RUNNER_TEMP/release-scripts/release.ts" --root "$GITHUB_WORKSPACE"
+        id: release
+        run: |
+          node "$RUNNER_TEMP/release-scripts/release.ts" --root "$GITHUB_WORKSPACE"
+          if compgen -G "$GASHO_RELEASED_DIR/*.tgz" > /dev/null; then echo "released=true" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GASHO_RELEASED_DIR: ${{ runner.temp }}/released
+      - if: steps.release.outputs.released == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ runner.temp }}/released/*.tgz
       - if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
         run: node scripts/release.ts --dry-run
         env:

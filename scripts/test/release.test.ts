@@ -342,14 +342,18 @@ test("a new version is released with the files of its dist/, tagged at the gitli
     { tag: "catalog", files: { "catalog.json": JSON.stringify(catalogOf([oldEntry])) } },
   ];
   const gh = github(released());
-  release(options(root, gh));
+  // The files released are kept there, for release.yml to attest their build.
+  const keep = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-kept-"));
+  release({ ...options(root, gh), keep });
 
+  assert.deepEqual(fs.readdirSync(keep), ["hello-1.2.0.tgz"]);
   assert.deepEqual(
     gh.commands().find((c) => c[1] === "create"),
     ["release", "create", "hello-v1.2.0", "<tmp>/hello-1.2.0.tgz", "--title", "Hello 1.2.0", "--notes", "あいさつする", "--latest=false", "--target", headOf(root)],
   );
   const archive = gh.file("hello-v1.2.0", "hello-1.2.0.tgz") ?? Buffer.alloc(0);
   assert.deepEqual(tgzFiles(archive), ["daemon.js", "gasho-plugin.json"]);
+  assert.deepEqual(fs.readFileSync(path.join(keep, "hello-1.2.0.tgz")), archive);
   const catalog = JSON.parse(gh.file("catalog", "catalog.json")?.toString() ?? "") as Catalog;
   assert.deepEqual(catalog.plugins, [entryOf(hello, { sha256: sha(archive), size: archive.length }), oldEntry]);
   assert.deepEqual(catalog.genres, catalogOf([]).genres);

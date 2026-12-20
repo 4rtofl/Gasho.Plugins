@@ -28,6 +28,16 @@ const GASHO_RE = /^\s*(?:import|export) gasho:plugin\/[\w-]+@(\d+)\.(\d+)\.(\d+)
 
 const wasmTools = () => process.env.WASM_TOOLS || "wasm-tools";
 
+/** Whether wasm-tools is there to run. */
+export function hasWasmTools(): boolean {
+  try {
+    execFileSync(wasmTools(), ["--version"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** What wasm-tools says, or the first line of why it failed. */
 function tool(args: string[]): { ok: true; out: string } | { ok: false; why: string } {
   try {
@@ -103,7 +113,8 @@ interface WasmManifest {
 /**
  * Builds the components of the plugin in `folder` (gasho-plugin.json `wasm`) into its dist/, each from the plugin's
  * crate with the feature of its part (cargo build --release --target wasm32-wasip3), and checks each
- * (inspectComponent). Its dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that
+ * (inspectComponent; without wasm-tools, it says so and checks none: a release checks them all the same). Its
+ * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that
  * a Gasho server that watches the folder takes the whole build. Throws when one cannot be built or is not right.
  */
 export function buildComponents(root: string, folder: string, log: (line: string) => void = () => {}): void {
@@ -125,6 +136,10 @@ export function buildComponents(root: string, folder: string, log: (line: string
     const to = path.join(dist, file);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(out, to);
+    if (!hasWasmTools()) {
+      log(`${m.id}: built ${file}, not checked: there is no ${wasmTools()} (cargo install --locked wasm-tools@1.264.0)`);
+      continue;
+    }
     const inspected = inspectComponent(to, part, m.wasm.api, path.join(root, "wit"));
     if ("problem" in inspected) throw new Error(`${folder}/dist/${file}: ${inspected.problem}`);
     log(`${m.id}: built ${file} (world ${inspected.world}, ${inspected.size} bytes)`);
