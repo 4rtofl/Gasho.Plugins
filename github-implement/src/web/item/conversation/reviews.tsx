@@ -6,6 +6,7 @@
 // to them on GitHub), the threads those start (review-thread.tsx) and their reactions (read with the comments',
 // conversation-meta.ts). A review of only replies in threads that other reviews show is one line that says where.
 import { CircleAlert, CircleCheck, CircleSlash, Clock, ExternalLink, History, MessageSquareReply, MessageSquareText, type LucideIcon } from "lucide-react";
+import { Fragment } from "react";
 import { RelativeTime } from "@gasho/plugin-sdk";
 import type { GitHubReview } from "../../../types.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
@@ -58,12 +59,12 @@ function useReviews(): ConversationEntry[] {
               <span className="font-medium text-foreground/90">{r.author ?? "不明"}</span> が行へのコメントに返信
             </span>
             {[...files].map(([path, url]) => (
-              <span key={path} className="inline-flex flex-wrap items-center gap-1.5">
+              <Fragment key={path}>
                 <span className="font-mono break-all">{path}</span>
-                <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-foreground/80 hover:underline">
+                <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-foreground/80 hover:underline">
                   GitHub で読む <ExternalLink className="size-3" />
                 </a>
-              </span>
+              </Fragment>
             ))}
           </span>
         ),
