@@ -6,6 +6,8 @@ path = [
   "**/*.json",
   ".nvmrc",
   "**/test/fixtures/**",
+  # WIT reads every comment before an item as its documentation, which the bindings and the hosts show.
+  "wit/*.wit",
 ]
 SPDX-FileCopyrightText = "2026 4rtofl"
 SPDX-License-Identifier = "MPL-2.0"
@@ -29,3 +31,11 @@ SPDX-FileCopyrightText = [
   "2015 - present Microsoft Corporation",
 ]
 SPDX-License-Identifier = "MPL-2.0 AND MIT"
+
+# WASI 0.3.0's WIT, as it is at the tag v0.3.0 of https://github.com/WebAssembly/WASI (proposals/*/wit), which the worlds
+# of wit/ include (wasi:cli/imports@0.3.0).
+[[annotations]]
+path = "wit/deps/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2019-2024 the Contributors to the WASI Specification"
+SPDX-License-Identifier = "LicenseRef-WASI"
