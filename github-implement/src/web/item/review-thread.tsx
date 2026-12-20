@@ -25,9 +25,11 @@ const LINE: Record<DiffLine["kind"], { mark: string; row: string }> = {
   same: { mark: "", row: "" },
 };
 
-function threadLines(t: Pick<ReviewThread, "line" | "startLine">): string {
+function threadLines(t: Pick<ReviewThread, "line" | "startLine" | "old">): string {
   if (t.line === undefined) return "ファイルへのコメント";
-  return t.startLine !== undefined ? `${t.startLine}〜${t.line} 行目` : `${t.line} 行目`;
+  const lines = t.startLine !== undefined ? `${t.startLine}〜${t.line} 行目` : `${t.line} 行目`;
+  // The numbers of the diff's left column.
+  return t.old ? `${lines}（変更前）` : lines;
 }
 
 function Diff({ lines }: { lines: DiffLine[] }) {

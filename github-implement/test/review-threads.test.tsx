@@ -47,7 +47,7 @@ const card = (who: string) => screen.getAllByRole("article").find((a) => a.textC
 
 describe("the comments on lines of the code under a review", () => {
   it("show each thread's file, lines and diff, and its first comment with the replies under it, oldest first", () => {
-    show([review("PRR_1")], [{ lineComments: 2, threads: [thread(), thread({ path: "src/b.ts", startLine: 3, line: 5, comments: [comment(2, "4rna-y", "名前を変えますか？")], more: 2 })], url: "https://github.com/4rtofl/app/pull/12#pullrequestreview-1" }]);
+    show([review("PRR_1")], [{ lineComments: 2, threads: [thread(), thread({ path: "src/b.ts", startLine: 3, line: 5, comments: [comment(2, "4rna-y", "名前を変えますか？")], more: 2 }), thread({ path: "src/c.ts", line: 7, old: true, comments: [comment(4, "4rna-y", "消してよいですか？")] })], url: "https://github.com/4rtofl/app/pull/12#pullrequestreview-1" }]);
     const first = screen.getByRole("region", { name: "src/a.ts の12 行目" });
     expect(within(first).getByRole("table", { name: "差分" }).textContent).toContain("const a = 2;");
     const texts = within(first)
@@ -57,6 +57,8 @@ describe("the comments on lines of the code under a review", () => {
     expect(texts[0]).toContain("ここは 2 にしますか？");
     expect(texts[1]).toContain("はい、2 にしました。");
     const range = screen.getByRole("region", { name: "src/b.ts の3〜5 行目" });
+    // One on lines the diff takes away has the old file's numbers.
+    expect(screen.getByRole("region", { name: "src/c.ts の7 行目（変更前）" })).toBeTruthy();
     // The replies past those read are on GitHub, from the thread's first comment.
     expect(range.textContent).toContain("ほかの返信 2 件は");
     expect(within(range).getByRole("link", { name: "GitHub" }).getAttribute("href")).toBe(comment(2, "4rna-y", "").url);

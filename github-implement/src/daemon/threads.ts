@@ -34,6 +34,8 @@ export interface ReviewThread {
   line?: number;
   /** The first line of a range of lines. */
   startLine?: number;
+  /** On the lines the diff takes away: the numbers are the old file's. */
+  old?: true;
   resolved: boolean;
   outdated: boolean;
   /** The end of the diff the first comment was written on, down to its line. */
@@ -44,8 +46,6 @@ export interface ReviewThread {
   more: number;
 }
 
-/** What a review of the conversation shows of the threads. */
-export interface ReviewThreads {
 /** A comment of a review in a thread that another review shows. */
 export interface ThreadReply {
   /** The thread's file. */
@@ -56,6 +56,8 @@ export interface ThreadReply {
   review: string;
 }
 
+/** What a review of the conversation shows of the threads. */
+export interface ReviewThreads {
   /** Those its comments start, oldest first. */
   threads: ReviewThread[];
   /** Its comments in threads under other reviews, one per comment. */
@@ -76,7 +78,7 @@ export const THREADS_MAX_BYTES = 4 * 1024 * 1024;
 export function threadsQuery(avatar: string): string {
   const comment = `url body isMinimized createdAt author { login ${avatar} } pullRequestReview { id state }`;
   // The hunk of the first comment only: every comment of a thread has the same one, which may be hundreds of lines.
-  return `reviewThreads(last: ${THREADS}) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: ${THREAD_COMMENTS}) { totalCount nodes { ${comment} } } } }`;
+  return `reviewThreads(last: ${THREADS}) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: ${THREAD_COMMENTS}) { totalCount nodes { ${comment} } } } }`;
 }
 
 const HUNK_HEAD = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -147,6 +149,7 @@ export function threadsOf(raw: unknown, reviews: ReadonlySet<string>, see: (who:
       path,
       ...(line !== undefined ? { line } : {}),
       ...(startLine !== undefined && startLine !== line ? { startLine } : {}),
+      ...(t.diffSide === "LEFT" ? { old: true as const } : {}),
       resolved: t.isResolved === true,
       outdated: t.isOutdated === true,
       diff: diffTail(hunk, startLine !== undefined ? { line: startLine, side } : undefined),

@@ -212,7 +212,8 @@ test("a thread shows under the review of its first comment, with its replies old
       // A reply of gh's login's review not yet submitted is not shown; one more reply is on GitHub only.
       thread({}, [lineComment(1, "PRR_A", "reviewer"), lineComment(5, "PRR_B", "totosuki"), lineComment(8, "PRR_P", "totosuki", "PENDING")], 4),
       // Started by a review not read (older than the latest 100): under the oldest read review that is in it.
-      thread({ path: "src/c.ts" }, [lineComment(3, "PRR_OLD", "x"), lineComment(7, "PRR_C", "4rna-y")]),
+      // On a line the diff takes away, so numbered as the old file is.
+      thread({ path: "src/c.ts", diffSide: "LEFT" }, [lineComment(3, "PRR_OLD", "x"), lineComment(7, "PRR_C", "4rna-y")]),
       thread({ path: "src/d.ts" }, [lineComment(4, "PRR_P", "totosuki", "PENDING")]),
     ]),
   )?.meta;
@@ -228,7 +229,8 @@ test("a thread shows under the review of its first comment, with its replies old
   assert.equal(a?.threads[0]?.diff.length, 4);
   assert.deepEqual(a?.replies, []);
   assert.deepEqual([b?.threads, b?.replies], [[], [{ path: "src/a.ts", url: "https://github.com/o/r/pull/1#discussion_r5", review: "PRR_A" }]]);
-  assert.deepEqual([c?.threads.map((t) => t.path), c?.replies], [["src/c.ts"], []]);
+  assert.deepEqual([c?.threads.map((t) => [t.path, t.old]), c?.replies], [[["src/c.ts", true]], []]);
+  assert.equal(a?.threads[0]?.old, undefined);
   // The authors of the comments on lines have their pictures too.
   assert.equal(meta.avatars["4rna-y"], avatar("4rna-y"));
 
