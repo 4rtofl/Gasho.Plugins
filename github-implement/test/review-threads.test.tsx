@@ -86,7 +86,7 @@ describe("the comments on lines of the code under a review", () => {
     const resolved = screen.getByRole("region", { name: "src/a.ts の12 行目" });
     const outdated = screen.getByRole("region", { name: "src/b.ts の12 行目" });
     expect(resolved.textContent).toContain("解決済み");
-    expect(outdated.textContent).toContain("Outdated");
+    expect(outdated.textContent).toContain("古いコード");
     for (const t of [resolved, outdated]) {
       expect(within(t).queryByRole("table")).toBeNull();
       expect(t.textContent).not.toContain("ここは 2 にしますか？");

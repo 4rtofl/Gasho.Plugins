@@ -72,7 +72,11 @@ export function ReviewThreadView({ thread }: { thread: ReviewThread }) {
         <span className="min-w-0 font-mono break-all text-foreground/90">{thread.path}</span>
         <span className="whitespace-nowrap">{where}</span>
         {thread.resolved && <Badge tone="success">解決済み</Badge>}
-        {thread.outdated && <Badge tone="warning">Outdated</Badge>}
+        {thread.outdated && (
+          <Badge tone="warning" title="コメントのあとで、この行のコードが変わりました（GitHub の Outdated）">
+            古いコード
+          </Badge>
+        )}
         <span className="ml-auto flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {first && (
             <a href={first.url} target="_blank" rel="noreferrer" aria-label="GitHub で開く" title="GitHub で開く" className={buttonClass("ghost", "icon")}>
