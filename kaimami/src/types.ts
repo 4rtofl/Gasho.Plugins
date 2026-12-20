@@ -49,6 +49,17 @@ export interface Peek {
   at: number;
 }
 
+/** A peek that answered, as the daemon part keeps it for its session. */
+export interface SavedPeek extends Peek {
+  /** The person's question; empty: only the built-in prompt. */
+  question: string;
+}
+
+/** What `history` answers: the saved peeks of the session of the call, the newest first. */
+export interface History {
+  peeks: SavedPeek[];
+}
+
 /** The params of `cancel`. */
 export interface CancelParams {
   waiter: string;

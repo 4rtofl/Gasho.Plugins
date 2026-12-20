@@ -5,16 +5,18 @@
 // A peek at a session (README.md「覗くたびにすること」): its agent's fork, asked once, in a folder of its own
 // (ctx.dataDir/peeks/<id>/), which is cleaned up whether the fork answered, failed or was stopped, and swept when the
 // daemon part starts after one that ended in the middle of a peek. Peeks of a session with the same question share one
-// fork while it runs, and at most 2 forks run for a session and 4 in all: the others wait for their turn.
+// fork while it runs, and at most 2 forks run for a session and 4 in all: the others wait for their turn. A fork that
+// answered is kept for its session (history.ts).
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PluginError, type DaemonContext, type DaemonSession, type DaemonStartContext } from "@gasho/plugin-sdk/daemon";
-import { isPeekAgent, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
+import { isPeekAgent, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type History, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
 import { cleanAgy, forkAgy } from "./agy.ts";
 import { forkClaude } from "./claude.ts";
 import { forkCodex } from "./codex.ts";
+import { keepPeek, savedPeeks } from "./history.ts";
 import { ID, type Job, type Leftovers } from "./job.ts";
 import { spawnProc, type Spawn } from "./proc.ts";
 import { maxCharsOf, promptOf } from "./prompt.ts";
@@ -245,7 +247,10 @@ function startRun(
       const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(timeoutSeconds * deps.second)]);
       try {
         const answer = await forkOnce(ctx, agent, run, { sessionId, cwd, prompt: promptOf(question, maxChars), model, signal });
-        return { answer: cutAnswer(answer, maxChars), at };
+        const peeked = { answer: cutAnswer(answer, maxChars), at };
+        // Kept once for the peeks that share the fork, unless all of them were stopped meanwhile.
+        if (!stop.signal.aborted) await keepPeek(ctx.dataDir, sessionId, { question, ...peeked }, ctx.log);
+        return peeked;
       } catch (e) {
         if (signal.aborted) throw why(signal, timeoutSeconds);
         throw e;
@@ -306,6 +311,14 @@ export async function peek(params: unknown, ctx: DaemonContext): Promise<Peek> {
       })
       .then(resolve, reject);
   });
+}
+
+/** `history`: the saved peeks of the session of the call, the newest first. */
+export async function history(ctx: DaemonContext): Promise<History> {
+  const session = ctx.session;
+  if (!session) throw new PluginError("セッションが見つかりません。");
+  if (!ID.test(session.sessionId)) throw new PluginError("セッションの ID が正しくありません。");
+  return { peeks: await savedPeeks(ctx.dataDir, session.sessionId) };
 }
 
 /** `cancel`: the panel was closed, or its peek stopped. */

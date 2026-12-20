@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The panel 「覗く」 of a session (README.md「出すとき」): a question (optional) and 「覗く」, and the answers of the
-// peeks as cards, the newest first, each with the time it was peeked at. The cards are this browser's and this panel's
-// only: closing the panel drops them, and stops the peeks that have not answered (`cancel`).
+// peeks as cards, the newest first, each with the time it was peeked at. When it opens, it reads the answers the daemon
+// part kept for the session (`history`), below the peeks made meanwhile. Closing the panel stops the peeks that have not
+// answered (`cancel`).
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Eye, X } from "lucide-react";
-import { Markdown, Panel, useCall, useEvent, type PanelProps } from "@gasho/plugin-sdk";
-import { MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { Markdown, Panel, useCall, useEvent, useNow, type PanelProps } from "@gasho/plugin-sdk";
+import { MAX_QUESTION, WAITING_TOPIC, type History, type Peek, type PeekParams, type Waiting } from "../types.ts";
 
 interface Card {
   waiter: string;
@@ -22,8 +23,15 @@ interface Card {
 /** An id of this peek for `cancel`: crypto.randomUUID is not there on a page served over http. */
 const newWaiter = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-/** The time a card was peeked at, "12:04:31". */
-export const timeOf = (at: number) => new Date(at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+/** The time a card was peeked at, "12:04:31", with the date when it is not of today: "11/17 12:04:31", "2025/12/31 12:04:31". */
+export function timeOf(at: number, now: number): string {
+  const d = new Date(at);
+  const today = new Date(now);
+  const time = d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  if (d.toDateString() === today.toDateString()) return time;
+  const date = d.toLocaleDateString("ja-JP", { ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}), month: "numeric", day: "numeric" });
+  return `${date} ${time}`;
+}
 
 /** A key that belongs to the composition of Japanese text (an input method). */
 const isComposing = (e: KeyboardEvent) => e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
@@ -36,6 +44,9 @@ export function PeekPanel({ machine, session }: PanelProps) {
   const call = useCall();
   const [question, setQuestion] = useState("");
   const [cards, setCards] = useState<Card[]>([]);
+  /** Why the answers kept for the session could not be read. */
+  const [unread, setUnread] = useState<string>();
+  const now = useNow();
   const waiting = useEvent<Waiting>(WAITING_TOPIC, { machine: machine.id });
   /** The peeks that have not answered, which closing the panel stops. */
   const pending = useRef(new Set<string>());
@@ -45,13 +56,20 @@ export function PeekPanel({ machine, session }: PanelProps) {
 
   const cancel = (waiter: string) => void latest.current.call({ ...latest.current.target, method: "cancel", params: { waiter } });
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    let open = true;
+    void latest.current.call<History>({ ...latest.current.target, method: "history" }).then((r) => {
+      if (!open) return;
+      if (!r.ok) return setUnread(r.error);
+      // Below the peeks made while they were read: those are newer.
+      setCards((cs) => [...cs, ...r.data.peeks.map((p, i) => ({ waiter: `saved-${i}`, question: p.question, answer: p.answer, at: p.at }))]);
+    });
+    return () => {
+      open = false;
       for (const waiter of pending.current) cancel(waiter);
       pending.current.clear();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const asked = question.trim();
   // The same question shares the fork that runs: a second press would add nothing.
@@ -116,12 +134,13 @@ export function PeekPanel({ machine, session }: PanelProps) {
             </button>
           </div>
         </form>
+        {unread !== undefined && <p className="text-xs text-red-600 dark:text-red-400">前に覗いた答えを読めませんでした（{unread}）</p>}
         <ul className="flex flex-col gap-2" aria-live="polite">
           {cards.map((c) => (
             <li key={c.waiter} className="flex flex-col gap-1.5 rounded-lg border border-border px-3 py-2 text-sm">
               <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
                 <span className="min-w-0 break-words">{c.question ? `質問: ${c.question}` : "いまの様子"}</span>
-                {c.at !== undefined && <time dateTime={new Date(c.at).toISOString()}>{timeOf(c.at)} に覗いた</time>}
+                {c.at !== undefined && <time dateTime={new Date(c.at).toISOString()}>{timeOf(c.at, now)} に覗いた</time>}
               </div>
               {c.answer !== undefined ? (
                 <div className="min-w-0 break-words leading-relaxed">

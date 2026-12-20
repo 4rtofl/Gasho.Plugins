@@ -61,7 +61,7 @@ test("keeps each peek that answered, by its session, and gives the session's bac
   assert.deepEqual(await history(s1), {
     peeks: [
       { question: "なぜ", answer: "s1: なぜ", at: second.at },
-      { question: "", answer: "s1: ", at: first.at },
+      { question: "", answer: "s1:", at: first.at },
     ],
   });
   // Another session's panel has that session's alone.
