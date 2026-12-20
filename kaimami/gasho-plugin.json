@@ -1,0 +1,67 @@
+{
+  "id": "kaimami",
+  "name": "KAIMAMI",
+  "version": "1.0.0",
+  "description": "作業中のセッションをフォークして、いまの様子を、会話に何も残さずに右のパネルに出す",
+  "genre": "monitoring",
+  "api": "1.16",
+  "web": {
+    "js": "web.js",
+    "css": "web.css"
+  },
+  "daemon": {
+    "js": "daemon.js"
+  },
+  "methods": {
+    "peek": {
+      "kind": "read",
+      "timeoutSeconds": 120
+    },
+    "cancel": {
+      "kind": "read"
+    }
+  },
+  "settings": {
+    "model": {
+      "type": "select",
+      "scope": "server",
+      "default": "session",
+      "options": [
+        {
+          "value": "session",
+          "label": "セッションと同じ"
+        },
+        {
+          "value": "haiku",
+          "label": "Haiku（Claude Code のセッションだけ）"
+        },
+        {
+          "value": "sonnet",
+          "label": "Sonnet（Claude Code のセッションだけ）"
+        }
+      ],
+      "label": "覗くモデル",
+      "description": "覗くたびに、セッションをフォークして、このモデルで 1 回聞く。セッションと違うモデルは、会話の全体を読み直す分の使用量がかかる。Codex と Antigravity は、いつもセッションと同じモデルで覗く"
+    },
+    "maxChars": {
+      "type": "number",
+      "scope": "server",
+      "default": 600,
+      "min": 100,
+      "max": 2000,
+      "step": 100,
+      "label": "答えの字数の目安",
+      "description": "答えを、この字数ほどにおさめるよう頼む。字数が足りないときは、項目を減らさず、言い回しを詰めさせる"
+    },
+    "timeoutSeconds": {
+      "type": "number",
+      "scope": "server",
+      "default": 90,
+      "min": 10,
+      "max": 110,
+      "step": 5,
+      "label": "答えを待つ秒数",
+      "description": "フォークの答えを、この秒数まで待つ。過ぎたら止めて、フォークを片付ける"
+    }
+  }
+}

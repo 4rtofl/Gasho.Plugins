@@ -1,0 +1,147 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The panel 「覗く」 of a session (README.md「出すとき」): a question (optional) and 「覗く」, and the answers of the
+// peeks as cards, the newest first, each with the time it was peeked at. The cards are this browser's and this panel's
+// only: closing the panel drops them, and stops the peeks that have not answered (`cancel`).
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Eye, X } from "lucide-react";
+import { Markdown, Panel, useCall, useEvent, type PanelProps } from "@gasho/plugin-sdk";
+import { MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
+
+interface Card {
+  waiter: string;
+  question: string;
+  answer?: string;
+  /** When the fork was made. */
+  at?: number;
+  error?: string;
+}
+
+/** An id of this peek for `cancel`: crypto.randomUUID is not there on a page served over http. */
+const newWaiter = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** The time a card was peeked at, "12:04:31". */
+export const timeOf = (at: number) => new Date(at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/** A key that belongs to the composition of Japanese text (an input method). */
+const isComposing = (e: KeyboardEvent) => e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
+
+const BUTTON =
+  "inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm outline-none transition-colors hover:bg-accent " +
+  "hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:hover:bg-transparent";
+
+export function PeekPanel({ machine, session }: PanelProps) {
+  const call = useCall();
+  const [question, setQuestion] = useState("");
+  const [cards, setCards] = useState<Card[]>([]);
+  const waiting = useEvent<Waiting>(WAITING_TOPIC, { machine: machine.id });
+  /** The peeks that have not answered, which closing the panel stops. */
+  const pending = useRef(new Set<string>());
+  const target = { machine: machine.id, sessionId: session.sessionId };
+  const latest = useRef({ call, target });
+  latest.current = { call, target };
+
+  const cancel = (waiter: string) => void latest.current.call({ ...latest.current.target, method: "cancel", params: { waiter } });
+
+  useEffect(
+    () => () => {
+      for (const waiter of pending.current) cancel(waiter);
+      pending.current.clear();
+    },
+    [],
+  );
+
+  const asked = question.trim();
+  // The same question shares the fork that runs: a second press would add nothing.
+  const asking = cards.some((c) => c.answer === undefined && c.error === undefined && c.question === asked);
+
+  const peek = async () => {
+    if (asking || asked.length > MAX_QUESTION) return;
+    const waiter = newWaiter();
+    setCards((cs) => [{ waiter, question: asked }, ...cs]);
+    setQuestion("");
+    pending.current.add(waiter);
+    const params: PeekParams = {
+      waiter,
+      ...(asked ? { question: asked } : {}),
+      // Codex's and Antigravity's SessionInfo.model is the model's id; Claude Code's is its name, read by the daemon part.
+      ...((session.agent ?? "claude") !== "claude" && session.model ? { model: session.model } : {}),
+    };
+    const r = await call<Peek>({ ...target, method: "peek", params });
+    // Stopped, or the panel was closed.
+    if (!pending.current.delete(waiter)) return;
+    setCards((cs) => cs.map((c) => (c.waiter !== waiter ? c : r.ok ? { ...c, answer: r.data.answer, at: r.data.at } : { ...c, error: r.error })));
+  };
+
+  const stop = (waiter: string) => {
+    if (!pending.current.delete(waiter)) return;
+    cancel(waiter);
+    setCards((cs) => cs.filter((c) => c.waiter !== waiter));
+  };
+
+  return (
+    <Panel title="覗く" subtitle={`${machine.name} · ${session.name ?? session.cwd}`}>
+      <div className="flex flex-col gap-3">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void peek();
+          }}
+        >
+          <textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !isComposing(e)) {
+                e.preventDefault();
+                void peek();
+              }
+            }}
+            maxLength={MAX_QUESTION}
+            rows={2}
+            aria-label="質問（任意）"
+            placeholder="質問（任意。空なら、いまの様子だけを聞く。⌘ + Enter で覗く）"
+            className="w-full resize-y rounded-lg border border-border bg-transparent px-3 py-2 text-sm outline-none focus:border-foreground/40"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">会話には何も残さず、セッションも止めない</p>
+            <button type="submit" className={BUTTON} disabled={asking}>
+              <Eye className="size-3.5" aria-hidden />
+              覗く
+            </button>
+          </div>
+        </form>
+        <ul className="flex flex-col gap-2" aria-live="polite">
+          {cards.map((c) => (
+            <li key={c.waiter} className="flex flex-col gap-1.5 rounded-lg border border-border px-3 py-2 text-sm">
+              <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
+                <span className="min-w-0 break-words">{c.question ? `質問: ${c.question}` : "いまの様子"}</span>
+                {c.at !== undefined && <time dateTime={new Date(c.at).toISOString()}>{timeOf(c.at)} に覗いた</time>}
+              </div>
+              {c.answer !== undefined ? (
+                <div className="min-w-0 break-words leading-relaxed">
+                  <Markdown text={c.answer} />
+                </div>
+              ) : c.error !== undefined ? (
+                <p className="text-red-600 dark:text-red-400">{c.error}</p>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Eye className="size-3.5 animate-pulse" aria-hidden />
+                    {waiting?.waiters.includes(c.waiter) ? "順番を待っています…" : "覗いています…"}
+                  </span>
+                  <button type="button" className="rounded p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="止める" title="止める" onClick={() => stop(c.waiter)}>
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
+  );
+}
