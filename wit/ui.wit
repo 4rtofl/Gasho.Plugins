@@ -44,6 +44,12 @@ interface ui-types {
     selected-text: func() -> option<string>;
     /// The reply it was selected in (answer-selection), or the reply a part follows (reply-card-end).
     reply-text: func() -> option<string>;
+    /// The text of the reply before the selected text (answer-selection only): reply-text is text-before, selected-text
+    /// and text-after, one after the other. It tells which of the places a word that is there more than once was
+    /// selected at.
+    text-before: func() -> option<string>;
+    /// The text of the reply after the selected text (answer-selection only).
+    text-after: func() -> option<string>;
     /// The file a file viewer shows: an absolute path on the working server.
     file-path: func() -> option<string>;
     /// The attachment an attachment viewer shows.
