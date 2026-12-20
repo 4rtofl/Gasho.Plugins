@@ -44,7 +44,7 @@ function answering(play?: (p: Played) => void) {
 const contextOf = (dataDir: string, sessionId = "s1", settings?: Record<string, unknown>) =>
   fakeContext({ session: { cwd: "/work/app", sessionId }, dataDir, settings }).ctx;
 const peek = (ctx: ReturnType<typeof contextOf>, params: object) => daemon.call("peek", params, ctx) as Promise<Peek>;
-const history = (ctx: ReturnType<typeof contextOf>) => daemon.call("history", {}, ctx) as Promise<History>;
+const history = (ctx: ReturnType<typeof contextOf>, params: object = {}) => daemon.call("history", params, ctx) as Promise<History>;
 const answersOf = (dataDir: string) => path.join(dataDir, "answers");
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -152,4 +152,42 @@ test("history gives the saved peeks of the session of the call only", async () =
   fs.mkdirSync(answersOf(dataDir), { recursive: true });
   fs.writeFileSync(path.join(answersOf(dataDir), "s1.json"), "{");
   assert.deepEqual(await history(contextOf(dataDir)), { peeks: [] });
+});
+
+test("gives the peeks kept under the session's earlier ids too (/clear, /resume), the newest first, and keeps new ones under its id", async () => {
+  answering();
+  const dataDir = tempDir("data");
+  const before = await peek(contextOf(dataDir, "s1"), { waiter: "w1", question: "前" });
+  // After /clear, the same session goes on as s2, with s1 in SessionInfo.previousSessionIds.
+  const now = contextOf(dataDir, "s2");
+  const after = await peek(now, { waiter: "w2", question: "後" });
+  assert.deepEqual(await history(now, { previousSessionIds: ["s1"] }), {
+    peeks: [
+      { question: "後", answer: "s2: 後", at: after.at },
+      { question: "前", answer: "s1: 前", at: before.at },
+    ],
+  });
+  assert.deepEqual(listed(answersOf(dataDir)).sort(), ["s1.json", "s2.json"]);
+  // Without the earlier ids, the session's own.
+  assert.equal((await history(now)).peeks.length, 1);
+});
+
+test("reads no earlier id that is not of the shape of an id, and keeps the newest of all the ids within the limit", async () => {
+  const dataDir = tempDir("data");
+  const write = (file: string, peeks: object[]) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ peeks }));
+  };
+  const saved = (q: string, at: number) => ({ question: q, answer: q, at });
+  write(path.join(dataDir, "x.json"), [saved("外", 5)]);
+  write(path.join(answersOf(dataDir), "s1.json"), Array.from({ length: HISTORY.max }, (_, i) => saved(`前${i}`, 2 * i)));
+  write(path.join(answersOf(dataDir), "s2.json"), [saved("今", 1)]);
+  const { peeks } = await history(contextOf(dataDir, "s2"), { previousSessionIds: ["../x", "s1", 7, "s1"] });
+  assert.equal(peeks.length, HISTORY.max);
+  assert.ok(!peeks.some((p) => p.question === "外"));
+  assert.deepEqual(peeks.slice(0, 2).map((p) => p.question), [`前${HISTORY.max - 1}`, `前${HISTORY.max - 2}`]);
+  // The oldest of all 51 goes: 前0 (at 0); 今 (at 1) stays.
+  assert.ok(!peeks.some((p) => p.question === "前0"));
+  assert.equal(peeks.at(-1)?.question, "今");
+  await assert.rejects(history(contextOf(dataDir, "s2"), { previousSessionIds: "s1" }), { message: "セッションの前の ID が正しくありません。" });
 });

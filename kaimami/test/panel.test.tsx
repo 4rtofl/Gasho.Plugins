@@ -201,6 +201,31 @@ describe("PeekPanel", () => {
     expect(items[1]).toContain("前の答え");
   });
 
+  it("reads the answers kept under the session's earlier ids too (/clear, /resume)", async () => {
+    held();
+    draw({ sessionId: "s3", previousSessionIds: ["s1", "s2"] });
+    await act(async () => {});
+    expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "s3", method: "history", params: { previousSessionIds: ["s1", "s2"] } }));
+  });
+
+  it("keeps its cards when /clear gives the session a new id, and starts again for another session", async () => {
+    held([{ question: "", answer: "s1 の答え", at: NOW }]);
+    const props = { machine: machine(), params: {}, docked: true };
+    const { rerender } = render(<PeekPanel {...props} session={session({ sessionId: "s1" })} />);
+    expect(await screen.findByText("s1 の答え")).toBeTruthy();
+
+    // /clear: the same session, under s2.
+    rerender(<PeekPanel {...props} session={session({ sessionId: "s2", previousSessionIds: ["s1"] })} />);
+    expect(screen.getByText("s1 の答え")).toBeTruthy();
+    expect(callsOf("history")).toHaveLength(1);
+
+    // The same panel drawn for another session: none of the cards of the one before.
+    held([{ question: "", answer: "s9 の答え", at: NOW }]);
+    rerender(<PeekPanel {...props} session={session({ sessionId: "s9" })} />);
+    expect(await screen.findByText("s9 の答え")).toBeTruthy();
+    expect(screen.queryByText("s1 の答え")).toBeNull();
+  });
+
   it("says when the kept answers cannot be read, and peeks all the same", async () => {
     answerCalls({ history: { ok: false, error: "処理に失敗しました。" } });
     draw();
