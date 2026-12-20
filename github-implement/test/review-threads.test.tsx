@@ -57,10 +57,21 @@ describe("the comments on lines of the code under a review", () => {
     expect(texts[0]).toContain("ここは 2 にしますか？");
     expect(texts[1]).toContain("はい、2 にしました。");
     const range = screen.getByRole("region", { name: "src/b.ts の3〜5 行目" });
+    // The replies past those read are on GitHub, from the thread's first comment.
     expect(range.textContent).toContain("ほかの返信 2 件は");
+    expect(within(range).getByRole("link", { name: "GitHub" }).getAttribute("href")).toBe(comment(2, "4rna-y", "").url);
     // The count and the link to GitHub stay.
     expect(card("4rna-y").textContent).toContain("コードの行に 2 件");
     expect(within(card("4rna-y")).getByRole("link", { name: /GitHub で読む/ }).getAttribute("href")).toBe("https://github.com/4rtofl/app/pull/12#pullrequestreview-1");
+  });
+
+  it("say so of a comment without text and of one hidden on GitHub", () => {
+    show([review("PRR_1")], [{ lineComments: 3, threads: [thread({ comments: [comment(1, "4rna-y", "ここは 2 にしますか？"), comment(3, "totosuki", "  "), { ...comment(5, "bot", ""), minimized: true }] })] }]);
+    const texts = within(screen.getByRole("region", { name: "src/a.ts の12 行目" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(texts[1]).toContain("（本文なし）");
+    expect(texts[2]).toContain("GitHub で非表示にされたコメントです。");
   });
 
   it("fold a resolved or outdated thread at first, marked so, and open it on a press of its header", () => {
@@ -89,6 +100,16 @@ describe("the comments on lines of the code under a review", () => {
     expect(screen.getAllByRole("article").map((a) => a.textContent)).not.toContainEqual(expect.stringContaining("totosuki がレビュー"));
     // Shown once, in its thread.
     expect(screen.getAllByText("はい、2 にしました。")).toHaveLength(1);
+  });
+
+  it("keep the card of a review of replies only when some of its comments are in no thread read", () => {
+    // Its 2 comments, of which the one in a thread past the latest 100 (or left out for their size) is not read.
+    show(
+      [review("PRR_1"), review("PRR_2", { author: "totosuki", submittedAt: "2026-11-18T13:00:00Z" })],
+      [{ lineComments: 1, threads: [thread()] }, { lineComments: 2, replies: [{ path: "src/a.ts", url: comment(3, "totosuki", "").url, review: "PRR_1" }] }],
+    );
+    expect(screen.queryByText(/が行へのコメントに返信/)).toBeNull();
+    expect(card("totosuki").textContent).toContain("コードの行に 2 件");
   });
 
   it("keep the card of a review of replies only when the review its thread is under is left out of the item", () => {
