@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+//! The SDK of Gasho's plugins of plugin API 2.x (WIT package gasho:plugin@2.0.0, in wit/): a plugin's part is a
+//! WebAssembly component (wasm32-wasip3), made from a crate that depends on this one with the feature of its world.
+//!
+//! - feature `daemon`: the daemon part (daemon.wasm), run by gasho-daemon on every working server. [`daemon`] has what
+//!   it gives, and [`daemon_plugin!`] exports a [`daemon::DaemonPlugin`]
+//! - features `hub` and `app`: the hub part (hub.wasm) and the app part (app.wasm). Only their bindings for now
+//!   ([`bindings`])
+//!
+//! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
+//! starts work that goes on after an event's handle returns. [`testing`] has a fake host, to test the parts on this
+//! machine's CPU with `cargo test`.
+
+pub mod bindings;
+#[cfg(feature = "daemon")]
+pub mod daemon;
+pub mod error;
+pub mod testing;
+pub mod tree;
+pub mod view;
+
+use std::future::Future;
+
+pub use error::{ExecError, PluginError};
+
+#[cfg(feature = "app")]
+use bindings::app::gasho::plugin::ui_host;
+#[cfg(feature = "daemon")]
+use bindings::daemon::gasho::plugin::ui_host;
+#[cfg(feature = "hub")]
+use bindings::hub::gasho::plugin::ui_host;
+
+/// Asks the apps to draw the view `instance` again (ui-host.invalidate): what it shows changed.
+pub fn invalidate(instance: &str) {
+    match testing::current() {
+        Some(f) => f.invalidate(instance),
+        #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
+        None => ui_host::invalidate(instance),
+        #[cfg(not(any(feature = "daemon", feature = "hub", feature = "app")))]
+        None => panic!("gasho-plugin: invalidate needs a world: one of the features daemon, hub and app"),
+    }
+}
+
+/// Asks every app to read the plugin's contributions again (ui-host.refresh).
+pub fn refresh() {
+    match testing::current() {
+        Some(f) => f.refresh(),
+        #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
+        None => ui_host::refresh(),
+        #[cfg(not(any(feature = "daemon", feature = "hub", feature = "app")))]
+        None => panic!("gasho-plugin: refresh needs a world: one of the features daemon, hub and app"),
+    }
+}
+
+/// Starts work that goes on by itself, in the component's own task: a view's handle starts what takes long and
+/// returns, and the work asks for render again ([`invalidate`]) once it is done. With the fake host, it runs when the
+/// test asks ([`testing::FakeHost::run_tasks`]).
+pub fn spawn(task: impl Future<Output = ()> + 'static) {
+    match testing::current() {
+        Some(f) => f.spawn(Box::pin(task)),
+        // Dropping the handle leaves the task running.
+        None => drop(wit_bindgen::spawn_local(task)),
+    }
+}

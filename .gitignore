@@ -4,6 +4,8 @@
 
 node_modules/
 dist/
+# What cargo builds: the components, the tests.
+target/
 # Board plugins left in a checkout stay out of git: the kanban reads them from the working server's folder
 # (kanban/README.md). Only the sample is in it.
 kanban/plugins/*/

@@ -5,6 +5,7 @@ version = 1
 path = [
   "**/*.json",
   ".nvmrc",
+  "Cargo.lock",
   "**/test/fixtures/**",
   # WIT reads every comment before an item as its documentation, which the bindings and the hosts show.
   "wit/*.wit",

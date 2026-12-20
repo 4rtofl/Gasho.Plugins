@@ -14,7 +14,10 @@ fn assert_well_formed(tree: &WitTree) {
     let mut held = vec![0; tree.nodes.len()];
     for (i, node) in tree.nodes.iter().enumerate() {
         for child in children(&node.part) {
-            assert!((child as usize) < i, "node {i} names node {child}, which is not before it");
+            assert!(
+                (child as usize) < i,
+                "node {i} names node {child}, which is not before it"
+            );
             held[child as usize] += 1;
         }
     }
@@ -28,7 +31,9 @@ fn assert_well_formed(tree: &WitTree) {
 #[test]
 fn nodes_name_only_nodes_before_them_and_the_last_is_the_root() {
     let t = Tree::new();
-    let text = t.text("何度行っても、1 回行ったときと結果が変わらないこと。").selectable();
+    let text = t
+        .text("何度行っても、1 回行ったときと結果が変わらないこと。")
+        .selectable();
     let retry = t.button("もう一度調べる", "retry").icon("refresh-cw");
     let copy = t.button("コピー", "copy").icon("copy").ghost();
     let buttons = t.row([retry, copy]);
@@ -64,9 +69,13 @@ fn nodes_the_root_does_not_hold_are_left_out_and_the_rest_keep_their_order() {
     assert_well_formed(&tree);
     assert_eq!(tree.nodes.len(), 4);
     assert_eq!(tree.nodes[0].key.as_deref(), Some("a"));
-    let Part::Section(s) = &tree.nodes[2].part else { panic!("node 2 is the section") };
+    let Part::Section(s) = &tree.nodes[2].part else {
+        panic!("node 2 is the section")
+    };
     assert_eq!(s.children, [0, 1]);
-    let Part::Disclosure(d) = &tree.nodes[3].part else { panic!("the root is the disclosure") };
+    let Part::Disclosure(d) = &tree.nodes[3].part else {
+        panic!("the root is the disclosure")
+    };
     assert_eq!(d.children, [2]);
     assert!(d.open);
 }

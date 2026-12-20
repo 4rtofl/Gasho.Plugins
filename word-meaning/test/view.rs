@@ -18,7 +18,10 @@ use serde_json::{Value, json};
 const INSTANCE: &str = "view-1";
 
 fn answer(result: &str) -> Result<Output, ExecError> {
-    Ok(Output { stdout: json!({ "type": "result", "is_error": false, "result": result }).to_string(), stderr: String::new() })
+    Ok(Output {
+        stdout: json!({ "type": "result", "is_error": false, "result": result }).to_string(),
+        stderr: String::new(),
+    })
 }
 
 fn selection(word: &str) -> ViewContext {
@@ -75,7 +78,8 @@ fn failed(message: &str) -> Value {
 #[test]
 fn render_gives_the_button_then_the_lookup_then_the_meaning_and_retry_looks_it_up_again() {
     let host = FakeHost::new();
-    host.settings(json!({ "contextChars": 1000 })).on_run(|_| answer("同じ操作を何度繰り返しても、結果が最初の 1 回と同じになる性質のこと。"));
+    host.settings(json!({ "contextChars": 1000 }))
+        .on_run(|_| answer("同じ操作を何度繰り返しても、結果が最初の 1 回と同じになる性質のこと。"));
     let view = Meaning::new(INSTANCE.into(), selection("冪等"));
 
     // Before it is pressed: nothing is asked of Claude Code.
@@ -96,11 +100,20 @@ fn render_gives_the_button_then_the_lookup_then_the_meaning_and_retry_looks_it_u
     assert_eq!(tree(&view), answered("冪等", meaning));
     // The word in the text around it, where it was selected.
     let args = &host.runs()[0].args;
-    assert!(args.iter().any(|a| a.contains("この処理は<selected>冪等</selected>なので、二度呼んでも同じです。")));
+    assert!(
+        args.iter()
+            .any(|a| a.contains("この処理は<selected>冪等</selected>なので、二度呼んでも同じです。"))
+    );
 
     // Copy: the meaning, and a toast that says so.
     handle(&view, &host, "copy").unwrap();
-    assert_eq!(host.screen_actions(), [ScreenAction::CopyText(meaning.into()), ScreenAction::Toast("意味をコピーしました".into())]);
+    assert_eq!(
+        host.screen_actions(),
+        [
+            ScreenAction::CopyText(meaning.into()),
+            ScreenAction::Toast("意味をコピーしました".into())
+        ]
+    );
 
     // Retry: Claude Code is asked again, not what was kept.
     host.on_run(|_| answer("別の答え。"));

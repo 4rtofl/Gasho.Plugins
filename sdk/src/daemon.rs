@@ -1,0 +1,355 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+//! A plugin's daemon part (world gasho:plugin/daemon-plugin, daemon.wasm): what gasho-daemon gives it, and the
+//! exports it has, made from a [`DaemonPlugin`] by [`crate::daemon_plugin!`].
+
+use std::marker::PhantomData;
+
+use crate::bindings::daemon::exports::gasho::plugin::{hooks, lifecycle, methods, ui};
+use crate::bindings::{parts, types, ui_types};
+use crate::error::PluginError;
+use crate::view::{Session, View, ViewContext, Worktree};
+
+pub use hooks::Notification;
+
+/// This plugin's daemon part, on this working server (WIT host).
+pub mod host {
+    use crate::bindings::daemon::gasho::plugin::host as wit;
+    use crate::testing::current;
+
+    pub use crate::bindings::types::{LogLevel, MachineInfo};
+
+    /// The plugin's id (gasho-plugin.json `id`).
+    pub fn id() -> String {
+        current().map_or_else(wit::id, |f| f.id())
+    }
+
+    /// The version that runs (gasho-plugin.json `version`).
+    pub fn version() -> String {
+        current().map_or_else(wit::version, |f| f.version())
+    }
+
+    /// The plugin API gasho-daemon serves ("2.3").
+    pub fn api() -> String {
+        current().map_or_else(wit::api, |f| f.api_version())
+    }
+
+    /// The working server.
+    pub fn machine() -> MachineInfo {
+        current().map_or_else(wit::machine, |f| f.machine_info())
+    }
+
+    /// The values of the settings with scope "server", defaults included: a JSON object (an empty one when gasho-daemon
+    /// gives what is not JSON). Read it at each use: it changes when the setting does.
+    pub fn settings() -> serde_json::Map<String, serde_json::Value> {
+        let text = current().map_or_else(wit::settings, |f| f.settings_json());
+        match serde_json::from_str(&text) {
+            Ok(serde_json::Value::Object(o)) => o,
+            _ => serde_json::Map::new(),
+        }
+    }
+
+    /// The folders Gasho offers to start sessions in on this working server.
+    pub fn folders() -> Vec<String> {
+        current().map_or_else(wit::folders, |f| f.folder_list())
+    }
+
+    /// The plugin's own folder on this working server (an absolute path), the only one it can open.
+    pub fn data_dir() -> String {
+        current().map_or_else(wit::data_dir, |f| f.data_dir())
+    }
+
+    /// Writes to gasho-daemon's log, with the plugin's id.
+    pub fn log(level: LogLevel, message: &str) {
+        match current() {
+            Some(f) => f.log(level, message),
+            None => wit::log(level, message),
+        }
+    }
+}
+
+/// Commands of the working server (WIT process; the permission "process", and only those of gasho-plugin.json
+/// `commands`).
+pub mod process {
+    use crate::bindings::daemon::gasho::plugin::process as wit;
+    use crate::error::ExecError;
+    use crate::testing::{RunCall, current};
+
+    pub use wit::{Output, RunOptions};
+
+    // The bindings derive no Default.
+    #[allow(clippy::derivable_impls)]
+    impl Default for RunOptions {
+        fn default() -> Self {
+            Self {
+                cwd: None,
+                env: Vec::new(),
+                stdin: None,
+                timeout_ms: None,
+                max_output: None,
+            }
+        }
+    }
+
+    /// Runs a command, without a shell, and waits for it to end.
+    pub async fn run<A: Into<String>>(
+        command: &str,
+        args: impl IntoIterator<Item = A>,
+        options: RunOptions,
+    ) -> Result<Output, ExecError> {
+        let args: Vec<String> = args.into_iter().map(Into::into).collect();
+        match current() {
+            Some(f) => f.run(RunCall {
+                command: command.to_owned(),
+                args,
+                options,
+            }),
+            None => wit::run(command.to_owned(), args, options).await,
+        }
+    }
+}
+
+/// gh of the working server, run by gasho-daemon (WIT github).
+pub mod github {
+    use crate::bindings::daemon::gasho::plugin::github as wit;
+    use crate::error::ExecError;
+    use crate::testing::{GithubCall, current};
+
+    pub use wit::{Output, ReadOptions, WriteOptions};
+
+    #[allow(clippy::derivable_impls)]
+    impl Default for ReadOptions {
+        fn default() -> Self {
+            Self {
+                max_age_seconds: None,
+                repo: None,
+                timeout_ms: None,
+                max_output: None,
+            }
+        }
+    }
+
+    impl WriteOptions {
+        /// The options of a write to `repo` (owner/name).
+        pub fn repo(repo: impl Into<String>) -> Self {
+            Self {
+                repo: repo.into(),
+                timeout_ms: None,
+                max_output: None,
+            }
+        }
+    }
+
+    /// Reads GitHub: answered from what gh said for the same arguments when that is new enough.
+    pub async fn read<A: Into<String>>(
+        args: impl IntoIterator<Item = A>,
+        options: ReadOptions,
+    ) -> Result<Output, ExecError> {
+        let args: Vec<String> = args.into_iter().map(Into::into).collect();
+        match current() {
+            Some(f) => f.gh(GithubCall {
+                args,
+                write: false,
+                repo: options.repo,
+            }),
+            None => wit::read(args, options).await,
+        }
+    }
+
+    /// Changes GitHub; the operations log records it.
+    pub async fn write<A: Into<String>>(
+        args: impl IntoIterator<Item = A>,
+        options: WriteOptions,
+    ) -> Result<Output, ExecError> {
+        let args: Vec<String> = args.into_iter().map(Into::into).collect();
+        match current() {
+            Some(f) => f.gh(GithubCall {
+                args,
+                write: true,
+                repo: Some(options.repo),
+            }),
+            None => wit::write(args, options).await,
+        }
+    }
+}
+
+/// A call of one of the plugin's methods (WIT types.call-context), as it stood when the call was made.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Call {
+    /// The method's kind in gasho-plugin.json: "read" or "write".
+    pub kind: String,
+    /// Who called: "app", "hub", "daemon" or "automation".
+    pub caller: String,
+    /// The working server whose daemon part made the call: for calls into the hub part.
+    pub machine: Option<String>,
+    /// The session the call is about, when it names one.
+    pub session: Option<Session>,
+}
+
+impl Default for Call {
+    fn default() -> Self {
+        Self {
+            kind: "read".into(),
+            caller: "app".into(),
+            machine: None,
+            session: None,
+        }
+    }
+}
+
+impl From<&types::CallContext> for Call {
+    fn from(c: &types::CallContext) -> Self {
+        Self {
+            kind: c.kind(),
+            caller: c.caller(),
+            machine: c.machine(),
+            session: c.session().as_ref().map(Session::from),
+        }
+    }
+}
+
+/// A plugin's daemon part. Every function has a default but [`DaemonPlugin::View`]: the part's views, made by
+/// gasho-daemon for each place an app shows one ([`crate::view::NoViews`] when it has none). Export it with
+/// [`crate::daemon_plugin!`].
+#[allow(async_fn_in_trait)]
+pub trait DaemonPlugin: 'static {
+    type View: View;
+
+    /// Once, when it starts: before any other call. Quick; work that goes on goes in `run`.
+    fn init() -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    /// Work that goes on without calls, for as long as the part runs.
+    async fn run() -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    /// Before it is stopped; after 5 s it is stopped anyway.
+    async fn stop() {}
+
+    /// Something it reads changed: "settings", "folders", or "shared" with its `key`.
+    fn changed(what: String, key: Option<String>) {
+        let _ = (what, key);
+    }
+
+    /// One of its methods (gasho-plugin.json `methods`): params and result are JSON.
+    async fn call(method: String, params: String, call: Call) -> Result<String, PluginError> {
+        let _ = (params, call);
+        Err(PluginError::internal(format!("there is no method {method}")))
+    }
+
+    /// A session started from Gasho ended a turn (the permission "session.notification"): the notification to send in
+    /// place of Gasho's own.
+    async fn session_stopped(session: Session) -> Option<Notification> {
+        let _ = session;
+        None
+    }
+
+    /// What it puts in one of Gasho's lists ("session-header", "worktree-tabs"): nothing by default.
+    fn contributions(place: String, session: Option<Session>, worktree: Option<Worktree>) -> parts::Tree {
+        let _ = (place, session, worktree);
+        parts::Tree { nodes: Vec::new() }
+    }
+
+    /// Something the person did to one of its contributions.
+    async fn contribution_event(
+        place: String,
+        event: parts::UiEvent,
+        screen: crate::view::Screen,
+    ) -> Result<(), PluginError> {
+        let _ = (place, event, screen);
+        Ok(())
+    }
+}
+
+/// The exports of the daemon part `P` (lifecycle, methods, hooks, ui), for wit-bindgen's export!: see
+/// [`crate::daemon_plugin!`].
+pub struct Export<P>(PhantomData<P>);
+
+/// A view of `P`, as the resource ui.view.
+pub struct ViewResource<V>(V);
+
+impl<P: DaemonPlugin> lifecycle::Guest for Export<P> {
+    fn init() -> Result<(), PluginError> {
+        P::init()
+    }
+
+    async fn run() -> Result<(), PluginError> {
+        P::run().await
+    }
+
+    async fn stop() {
+        P::stop().await
+    }
+
+    fn changed(what: String, key: Option<String>) {
+        P::changed(what, key)
+    }
+}
+
+impl<P: DaemonPlugin> methods::Guest for Export<P> {
+    async fn call(method: String, params: String, context: types::CallContext) -> Result<String, PluginError> {
+        let call = Call::from(&context);
+        P::call(method, params, call).await
+    }
+}
+
+impl<P: DaemonPlugin> hooks::Guest for Export<P> {
+    async fn session_stopped(session: types::Session) -> Option<Notification> {
+        P::session_stopped(Session::from(&session)).await
+    }
+}
+
+impl<P: DaemonPlugin> ui::Guest for Export<P> {
+    type View = ViewResource<P::View>;
+
+    fn contributions(place: String, session: Option<types::Session>, worktree: Option<types::Worktree>) -> parts::Tree {
+        P::contributions(
+            place,
+            session.as_ref().map(Session::from),
+            worktree.as_ref().map(Worktree::from),
+        )
+    }
+
+    async fn contribution_event(
+        place: String,
+        event: parts::UiEvent,
+        screen: ui_types::Screen,
+    ) -> Result<(), PluginError> {
+        P::contribution_event(place, event, screen.into()).await
+    }
+}
+
+impl<V: View> ui::GuestView for ViewResource<V> {
+    fn new(instance: String, context: ui_types::ViewContext) -> Self {
+        Self(V::new(instance, ViewContext::from(&context)))
+    }
+
+    fn render(&self) -> parts::Tree {
+        crate::view::render(&self.0)
+    }
+
+    async fn handle(&self, event: parts::UiEvent, screen: ui_types::Screen) -> Result<(), PluginError> {
+        self.0.handle(event, screen.into()).await
+    }
+}
+
+/// Exports a [`DaemonPlugin`] as the plugin's daemon part (daemon.wasm): once, in the crate built with the feature
+/// daemon.
+///
+/// ```ignore
+/// struct WordMeaning;
+/// impl gasho_plugin::daemon::DaemonPlugin for WordMeaning { type View = Meaning; /* … */ }
+/// gasho_plugin::daemon_plugin!(WordMeaning);
+/// ```
+#[macro_export]
+macro_rules! daemon_plugin {
+    ($plugin:ty) => {
+        #[doc(hidden)]
+        type __GashoDaemonExport = $crate::daemon::Export<$plugin>;
+        $crate::bindings::daemon::export!(__GashoDaemonExport with_types_in $crate::bindings::daemon);
+    };
+}

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The Rust of the plugins: the SDK (sdk/, the crate gasho-plugin) and the plugins' parts that run as WebAssembly
+# components (plugin API 2.x; wit/). Built for wasm32-wasip3 (rust-toolchain.toml), and tested on this machine's CPU
+# with the SDK's fake host.
+[workspace]
+resolver = "3"
+members = ["sdk", "word-meaning"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MPL-2.0"
+publish = false
+
+[workspace.dependencies]
+serde_json = "1"
+wit-bindgen = "0.64.1"
+
+[profile.release]
+# Smaller components: they are downloaded by every working server.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
