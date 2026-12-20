@@ -156,6 +156,11 @@ function sessionOf(s: FakeSession): DaemonSession {
       if (!r) throw userError("このリポジトリは見つかりません。");
       return { dir: r.dir, github: r.github, branch: r.branch };
     },
+    // Plugin API 1.31: without runnable, as from a gasho-daemon that does not run the session's agent for plugins. A
+    // test that needs it sets runnable and run on the session.
+    run() {
+      throw userError("この gasho-daemon は、プラグインのためにセッションのエージェントを動かせません。");
+    },
   };
 }
 

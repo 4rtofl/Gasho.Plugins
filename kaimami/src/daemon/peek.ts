@@ -11,12 +11,12 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PluginError, type DaemonContext, type DaemonSession, type DaemonStartContext } from "@gasho/plugin-sdk/daemon";
-import { AGENTS, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
+import { isPeekAgent, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
 import { cleanAgy, forkAgy } from "./agy.ts";
 import { forkClaude } from "./claude.ts";
 import { forkCodex } from "./codex.ts";
 import { ID, type Job, type Leftovers } from "./job.ts";
-import { spawnProc, type Proc, type Spawn } from "./proc.ts";
+import { spawnProc, type Spawn } from "./proc.ts";
 import { maxCharsOf, promptOf } from "./prompt.ts";
 
 /** What the tests change. */
@@ -135,30 +135,21 @@ function tellWaiting(): void {
   }
 }
 
-/**
- * ctx.session.run and ctx.session.runnable of plugin API 1.31 (Gasho.Daemon#311): the agent run by gasho-daemon with
- * the session's account and connection. The SDK this repository builds with has neither yet: they are read as the types
- * would have them (README.md「プラグインの API の版」), and used only where they are there.
- */
-type SessionRun = (args: string[], options: { cwd?: string; stdin?: boolean; signal?: AbortSignal; timeoutMs?: number }) => Proc;
-interface RunnableSession {
-  runnable?: { ok: true } | { ok: false; reason: string };
-  run?: SessionRun;
-}
+/** ctx.session.run (plugin API 1.31): the agent run by gasho-daemon with the session's account and connection. */
+type SessionRun = DaemonSession["run"];
 
 const NOT_HOME =
-  "この working server では、home 以外のアカウントや API 接続のセッションは覗けません。そのアカウントでフォークを動かすには、gasho-daemon と KAIMAMI が Plugin API 1.31 に対応し、Beta 機能「plugin-session-run」が有効なことが要ります。";
+  "この working server では、home 以外のアカウントや API 接続のセッションは覗けません。そのアカウントでフォークを動かすには、gasho-daemon が Plugin API 1.31 に対応し、Beta 機能「plugin-session-run」が有効なことが要ります。";
 
 /**
- * How the forks of the session run: with ctx.session.run where gasho-daemon runs the session's agent for plugins, else
+ * How the forks of the session run: with ctx.session.run where gasho-daemon runs the session's agent for plugins
+ * (ctx.session.runnable, absent from an older gasho-daemon and while the Beta feature plugin-session-run is off), else
  * as the home account (deps.spawn), which only a session of home may be forked with. Throws why it cannot be peeked.
  */
 export function runnerOf(session: DaemonSession, account: string | undefined): SessionRun | undefined {
-  const s = session as DaemonSession & RunnableSession;
-  if (typeof s.run === "function" && s.runnable) {
-    if (!s.runnable.ok) throw new PluginError(s.runnable.reason || "このセッションのエージェントを動かせません。");
-    const run = s.run;
-    return (args, options) => run(args, options);
+  if (session.runnable) {
+    if (!session.runnable.ok) throw new PluginError(session.runnable.reason || "このセッションのエージェントを動かせません。");
+    return (args, options) => session.run(args, options);
   }
   if (account !== undefined && account !== "home") throw new PluginError(NOT_HOME);
   return undefined;
@@ -282,7 +273,7 @@ export async function peek(params: unknown, ctx: DaemonContext): Promise<Peek> {
   const session = ctx.session;
   if (!session) throw new PluginError("セッションが見つかりません。");
   const agent = session.agent ?? "claude";
-  if (!AGENTS.includes(agent)) throw new PluginError("このエージェントのセッションは覗けません。");
+  if (!isPeekAgent(agent)) throw new PluginError("このエージェントのセッションは覗けません。");
   if (!ID.test(session.sessionId)) throw new PluginError("セッションの ID が正しくありません。");
   const { question, waiter, model, account } = paramsOf(params);
   if (waiters.has(waiter)) throw new PluginError("この覗きは、もう動いています。");
