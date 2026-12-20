@@ -455,28 +455,20 @@ test("a session whose agent gasho-daemon cannot run says why, and runs nothing",
   assert.equal(home.played.length + agent.played.length, 0);
 });
 
-test("without ctx.session.run (an older SDK or gasho-daemon, or the Beta feature off), only a session of home is forked, as before", async () => {
+test("without ctx.session.runnable (an older gasho-daemon, or the Beta feature off), only a session of home is forked, as the home account", async () => {
   const home = fakeSpawn((p) => {
     p.say(claudeAnswer("home で実行中"));
     p.exit(0);
   });
   configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
-  // The SDK this repository builds with: no run at all.
+  // run is there (the SDK's), runnable is not: gasho-daemon does not run the session's agent for plugins.
   const { ctx } = contextOf();
-  assert.equal(typeof (ctx.session as { run?: unknown }).run, "undefined");
+  assert.equal(ctx.session?.runnable, undefined);
   await assert.rejects(peek(ctx, { waiter: "w1", account: ACCOUNT }), /home 以外のアカウントや API 接続のセッションは覗けません/);
   assert.equal(home.played.length, 0);
   assert.equal((await peek(ctx, { waiter: "w2", account: "home" })).answer, "home で実行中");
   assert.equal((await peek(ctx, { waiter: "w3" })).answer, "home で実行中");
   assert.equal(home.played.length, 2);
-
-  // A newer SDK, with the Beta feature off or an older gasho-daemon: run is there, runnable is not.
-  const agent = fakeSpawn();
-  const off = contextOf().ctx;
-  withRun(off, undefined, agent.spawn);
-  await assert.rejects(peek(off, { waiter: "w4", account: ACCOUNT }), /home 以外のアカウントや API 接続のセッションは覗けません/);
-  assert.equal((await peek(off, { waiter: "w5", account: "home" })).answer, "home で実行中");
-  assert.equal(agent.played.length, 0);
 
   await assert.rejects(peek(ctx, { waiter: "w6", account: "../x" }), { message: "セッションのアカウントが正しくありません。" });
 });

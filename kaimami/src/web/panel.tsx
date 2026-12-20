@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Eye, X } from "lucide-react";
 import { Markdown, Panel, useCall, useEvent, type PanelProps } from "@gasho/plugin-sdk";
-import { accountOf, MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { MAX_QUESTION, WAITING_TOPIC, type Peek, type PeekParams, type Waiting } from "../types.ts";
 
 interface Card {
   waiter: string;
@@ -63,7 +63,7 @@ export function PeekPanel({ machine, session }: PanelProps) {
     setCards((cs) => [{ waiter, question: asked }, ...cs]);
     setQuestion("");
     pending.current.add(waiter);
-    const account = accountOf(session);
+    const account = session.account;
     const params: PeekParams = {
       waiter,
       ...(asked ? { question: asked } : {}),
