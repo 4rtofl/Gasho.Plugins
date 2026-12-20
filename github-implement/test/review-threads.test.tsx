@@ -91,6 +91,20 @@ describe("the comments on lines of the code under a review", () => {
     expect(screen.getAllByText("はい、2 にしました。")).toHaveLength(1);
   });
 
+  it("keep the card of a review of replies only when the review its thread is under is left out of the item", () => {
+    const url = "https://github.com/4rtofl/app/pull/12#pullrequestreview-2";
+    show(
+      [review("PRR_2", { author: "totosuki" })],
+      [
+        { lineComments: 1, replies: [{ path: "src/a.ts", url: comment(3, "totosuki", "").url, review: "PRR_1" }], url },
+        { id: "PRR_1", lineComments: 1, threads: [thread()] },
+      ],
+    );
+    expect(screen.queryByText(/が行へのコメントに返信/)).toBeNull();
+    expect(card("totosuki").textContent).toContain("コードの行に 1 件");
+    expect(within(card("totosuki")).getByRole("link", { name: /GitHub で読む/ }).getAttribute("href")).toBe(url);
+  });
+
   it("leave a review without them as it was", () => {
     show([review("PRR_1", { state: "approved", body: "よさそうです" }), review("PRR_2", { author: "totosuki", state: "changes_requested" })], [{}, {}]);
     expect(card("4rna-y").textContent).toContain("よさそうです");

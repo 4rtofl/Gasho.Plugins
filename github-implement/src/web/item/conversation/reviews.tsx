@@ -35,13 +35,15 @@ function useReviews(): ConversationEntry[] {
   const metaOf = (r: GitHubReview) => (r.id && r.state !== "pending" ? byId.get(r.id) : undefined);
   // One that held only comments on lines, deleted since, has nothing left to show.
   const shown = (item.reviews ?? []).filter((r) => r.body.trim() || r.state !== "commented" || metaOf(r)?.lineComments !== 0);
+  const shownIds = new Set(shown.flatMap((r) => r.id ?? []));
   const entries = shown.map((r, i): ConversationEntry => {
     const s = STATE[r.state];
     const m = metaOf(r);
     const empty = !r.body.trim();
     const key = r.id ?? `review${r.submittedAt}${i}`;
-    // GitHub adds a reply to a thread as a review of its own, and shows it in the thread only.
-    if (m && empty && r.state === "commented" && m.threads.length === 0 && m.lineComments > 0 && m.replies.length === m.lineComments) {
+    // GitHub adds a reply to a thread as a review of its own, and shows it in the thread only. A review the thread is
+    // under may be left out of the item here, as an old one of a large pull request is (fitDetail): the card stays then.
+    if (m && empty && r.state === "commented" && m.threads.length === 0 && m.lineComments > 0 && m.replies.length === m.lineComments && m.replies.every((reply) => shownIds.has(reply.review))) {
       // The first reply in each file, on GitHub.
       const files = new Map<string, string>();
       for (const reply of m.replies) if (!files.has(reply.path)) files.set(reply.path, reply.url);
