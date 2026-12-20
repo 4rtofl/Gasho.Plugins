@@ -78,12 +78,14 @@ describe("the comments on lines of the code under a review", () => {
     expect(outdated.textContent).not.toContain("ここは 2 にしますか？");
   });
 
-  it("show a review of replies only in threads that other reviews show as one line that names their files", () => {
+  it("show a review of replies only in threads that other reviews show as one line that names their files, with a link to each on GitHub", () => {
     show(
       [review("PRR_1"), review("PRR_2", { author: "totosuki", submittedAt: "2026-11-18T13:00:00Z" })],
-      [{ lineComments: 1, threads: [thread()] }, { lineComments: 1, replies: ["src/a.ts"] }],
+      [{ lineComments: 1, threads: [thread()] }, { lineComments: 1, replies: [{ path: "src/a.ts", url: comment(3, "totosuki", "").url, review: "PRR_1" }] }],
     );
-    expect(screen.getByText(/が行へのコメントに返信/).closest("li")?.textContent).toContain("src/a.ts");
+    const line = screen.getByText(/が行へのコメントに返信/).closest("li")!;
+    expect(line.textContent).toContain("src/a.ts");
+    expect(within(line).getByRole("link", { name: /GitHub で読む/ }).getAttribute("href")).toBe(comment(3, "totosuki", "").url);
     expect(screen.getAllByRole("article").map((a) => a.textContent)).not.toContainEqual(expect.stringContaining("totosuki がレビュー"));
     // Shown once, in its thread.
     expect(screen.getAllByText("はい、2 にしました。")).toHaveLength(1);

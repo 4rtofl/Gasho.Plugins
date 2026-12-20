@@ -42,6 +42,9 @@ function useReviews(): ConversationEntry[] {
     const key = r.id ?? `review${r.submittedAt}${i}`;
     // GitHub adds a reply to a thread as a review of its own, and shows it in the thread only.
     if (m && empty && r.state === "commented" && m.threads.length === 0 && m.lineComments > 0 && m.replies.length === m.lineComments) {
+      // The first reply in each file, on GitHub.
+      const files = new Map<string, string>();
+      for (const reply of m.replies) if (!files.has(reply.path)) files.set(reply.path, reply.url);
       return {
         key,
         at: r.submittedAt,
@@ -52,7 +55,14 @@ function useReviews(): ConversationEntry[] {
             <span>
               <span className="font-medium text-foreground/90">{r.author ?? "不明"}</span> が行へのコメントに返信
             </span>
-            <span className="font-mono break-all">{[...new Set(m.replies)].join("、")}</span>
+            {[...files].map(([path, url]) => (
+              <span key={path} className="inline-flex flex-wrap items-center gap-1.5">
+                <span className="font-mono break-all">{path}</span>
+                <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-foreground/80 hover:underline">
+                  GitHub で読む <ExternalLink className="size-3" />
+                </a>
+              </span>
+            ))}
           </span>
         ),
         time: <RelativeTime at={r.submittedAt} now={now} />,

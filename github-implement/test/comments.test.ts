@@ -227,7 +227,7 @@ test("a thread shows under the review of its first comment, with its replies old
   );
   assert.equal(a?.threads[0]?.diff.length, 4);
   assert.deepEqual(a?.replies, []);
-  assert.deepEqual([b?.threads, b?.replies], [[], ["src/a.ts"]]);
+  assert.deepEqual([b?.threads, b?.replies], [[], [{ path: "src/a.ts", url: "https://github.com/o/r/pull/1#discussion_r5", review: "PRR_A" }]]);
   assert.deepEqual([c?.threads.map((t) => t.path), c?.replies], [["src/c.ts"], []]);
   // The authors of the comments on lines have their pictures too.
   assert.equal(meta.avatars["4rna-y"], avatar("4rna-y"));

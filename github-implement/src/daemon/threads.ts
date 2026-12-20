@@ -46,10 +46,20 @@ export interface ReviewThread {
 
 /** What a review of the conversation shows of the threads. */
 export interface ReviewThreads {
+/** A comment of a review in a thread that another review shows. */
+export interface ThreadReply {
+  /** The thread's file. */
+  path: string;
+  /** The comment on GitHub. */
+  url: string;
+  /** The review the thread is under. */
+  review: string;
+}
+
   /** Those its comments start, oldest first. */
   threads: ReviewThread[];
-  /** The paths of the threads under other reviews that its comments reply in, one per comment. */
-  replies: string[];
+  /** Its comments in threads under other reviews, one per comment. */
+  replies: ThreadReply[];
 }
 
 const THREADS = 100;
@@ -143,7 +153,7 @@ export function threadsOf(raw: unknown, reviews: ReadonlySet<string>, see: (who:
       comments: comments.map((c) => c.comment),
       more: Math.max(0, (num(page.totalCount) ?? 0) - read.length),
     };
-    const replies = comments.flatMap((c) => (c.review !== undefined && c.review !== owner && reviews.has(c.review) ? [c.review] : []));
+    const replies = comments.flatMap((c) => (c.review !== undefined && c.review !== owner && reviews.has(c.review) ? [{ review: c.review, url: c.comment.url }] : []));
     return [{ owner, replies, thread }];
   });
   found.sort((a, b) => (a.thread.comments[0]?.createdAt ?? "").localeCompare(b.thread.comments[0]?.createdAt ?? ""));
@@ -154,7 +164,7 @@ export function threadsOf(raw: unknown, reviews: ReadonlySet<string>, see: (who:
   const of = (review: string) => byReview.get(review) ?? byReview.set(review, { threads: [], replies: [] }).get(review)!;
   for (const { owner, replies, thread } of found) {
     of(owner).threads.push(thread);
-    for (const r of replies) of(r).replies.push(thread.path);
+    for (const r of replies) of(r.review).replies.push({ path: thread.path, url: r.url, review: owner });
   }
   return byReview;
 }
