@@ -5,11 +5,11 @@
 // The panel 「覗く」 of a session (README.md「出すとき」): a question (optional) and 「覗く」, and the answers of the
 // peeks as cards, the newest first, each with the time it was peeked at. When it opens, it reads the answers the daemon
 // part kept for the session (`history`), below the peeks made meanwhile. Closing the panel stops the peeks that have not
-// answered (`cancel`).
+// answered (`cancel`). It is made again for another session, not when /clear or /resume gives the session a new id.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Eye, X } from "lucide-react";
 import { Markdown, Panel, useCall, useEvent, useNow, type PanelProps } from "@gasho/plugin-sdk";
-import { MAX_QUESTION, WAITING_TOPIC, type History, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { MAX_QUESTION, WAITING_TOPIC, type History, type HistoryParams, type Peek, type PeekParams, type Waiting } from "../types.ts";
 
 interface Card {
   waiter: string;
@@ -40,7 +40,15 @@ const BUTTON =
   "inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm outline-none transition-colors hover:bg-accent " +
   "hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:hover:bg-transparent";
 
-export function PeekPanel({ machine, session }: PanelProps) {
+/**
+ * Gasho draws a panel without a key of its session: the same panel may be drawn for another session, and after /clear
+ * or /resume for the session's new id. Keyed by the session's first id, its cards go with the session alone.
+ */
+export function PeekPanel(props: PanelProps) {
+  return <Peeks key={props.session.previousSessionIds?.[0] ?? props.session.sessionId} {...props} />;
+}
+
+function Peeks({ machine, session }: PanelProps) {
   const call = useCall();
   const [question, setQuestion] = useState("");
   const [cards, setCards] = useState<Card[]>([]);
@@ -58,7 +66,9 @@ export function PeekPanel({ machine, session }: PanelProps) {
 
   useEffect(() => {
     let open = true;
-    void latest.current.call<History>({ ...latest.current.target, method: "history" }).then((r) => {
+    const earlier = session.previousSessionIds;
+    const params: HistoryParams = earlier?.length ? { previousSessionIds: earlier } : {};
+    void latest.current.call<History>({ ...latest.current.target, method: "history", params }).then((r) => {
       if (!open) return;
       if (!r.ok) return setUnread(r.error);
       // Below the peeks made while they were read: those are newer.

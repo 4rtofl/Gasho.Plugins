@@ -51,9 +51,13 @@ function serially<T>(f: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** The session's saved peeks, the newest first. */
-export async function savedPeeks(dataDir: string, sessionId: string): Promise<SavedPeek[]> {
-  return (await serially(() => readSaved(dataDir, sessionId))).toReversed();
+/** The saved peeks of the session's ids (checked before), the newest HISTORY.max of them all, the newest first. */
+export async function savedPeeks(dataDir: string, sessionIds: string[]): Promise<SavedPeek[]> {
+  const all = await serially(() => Promise.all(sessionIds.map((id) => readSaved(dataDir, id))));
+  return all
+    .flat()
+    .sort((a, b) => b.at - a.at)
+    .slice(0, HISTORY.max);
 }
 
 /** Removes the files of the sessions whose last peek (the file's mtime) is older than HISTORY.days. */

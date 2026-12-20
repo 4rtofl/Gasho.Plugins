@@ -17,8 +17,8 @@ export default defineDaemonPlugin({
   methods: {
     /** What the session of the call is doing now (PeekParams), from a fork that leaves nothing behind. */
     peek: (params, ctx) => peek(params, ctx),
-    /** The session's peeks that answered, the newest first (History), which the panel shows when it opens. */
-    history: (_params, ctx) => history(ctx),
+    /** The session's peeks that answered, with those of its earlier ids (HistoryParams), the newest first (History). */
+    history: (params, ctx) => history(params, ctx),
     /** Stops waiting for a peek (CancelParams): its fork stops once nobody waits for it. */
     cancel: (params) => {
       cancel(params);

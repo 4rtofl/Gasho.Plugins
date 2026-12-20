@@ -55,7 +55,13 @@ export interface SavedPeek extends Peek {
   question: string;
 }
 
-/** What `history` answers: the saved peeks of the session of the call, the newest first. */
+/** The params of `history`. */
+export interface HistoryParams {
+  /** The ids the session had before /clear or /resume (SessionInfo.previousSessionIds): their peeks are its own. */
+  previousSessionIds?: string[];
+}
+
+/** What `history` answers: the saved peeks of the session of the call and of its earlier ids, the newest first. */
 export interface History {
   peeks: SavedPeek[];
 }

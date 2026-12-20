@@ -12,7 +12,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PluginError, type DaemonContext, type DaemonSession, type DaemonStartContext } from "@gasho/plugin-sdk/daemon";
-import { isPeekAgent, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type History, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
+import { isPeekAgent, MAX_QUESTION, WAITING_TOPIC, type CancelParams, type History, type HistoryParams, type Peek, type PeekAgent, type PeekParams, type Waiting } from "../types.ts";
 import { cleanAgy, forkAgy } from "./agy.ts";
 import { forkClaude } from "./claude.ts";
 import { forkCodex } from "./codex.ts";
@@ -313,12 +313,18 @@ export async function peek(params: unknown, ctx: DaemonContext): Promise<Peek> {
   });
 }
 
-/** `history`: the saved peeks of the session of the call, the newest first. */
-export async function history(ctx: DaemonContext): Promise<History> {
+/**
+ * `history`: the saved peeks of the session of the call, and of the ids it had before /clear or /resume (HistoryParams,
+ * from the browser: one that is not of the shape of an id is not read), the newest first.
+ */
+export async function history(params: unknown, ctx: DaemonContext): Promise<History> {
   const session = ctx.session;
   if (!session) throw new PluginError("セッションが見つかりません。");
   if (!ID.test(session.sessionId)) throw new PluginError("セッションの ID が正しくありません。");
-  return { peeks: await savedPeeks(ctx.dataDir, session.sessionId) };
+  const { previousSessionIds = [] } = (params ?? {}) as Partial<Record<keyof HistoryParams, unknown>>;
+  if (!Array.isArray(previousSessionIds)) throw new PluginError("セッションの前の ID が正しくありません。");
+  const earlier = previousSessionIds.filter((id): id is string => typeof id === "string" && ID.test(id));
+  return { peeks: await savedPeeks(ctx.dataDir, [...new Set([session.sessionId, ...earlier])]) };
 }
 
 /** `cancel`: the panel was closed, or its peek stopped. */
