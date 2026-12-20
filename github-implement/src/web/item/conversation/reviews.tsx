@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The reviews of a pull request, with what they decided, how many comments on lines of the code they hold (with a link
-// to them on GitHub, which shows them beside the code) and their reactions (read with the comments', conversation-meta.ts).
-import { CircleAlert, CircleCheck, CircleSlash, Clock, ExternalLink, History, MessageSquareText, type LucideIcon } from "lucide-react";
+// to them on GitHub), the threads those start (review-thread.tsx) and their reactions (read with the comments',
+// conversation-meta.ts). A review of only replies in threads that other reviews show is one line that says where.
+import { CircleAlert, CircleCheck, CircleSlash, Clock, ExternalLink, History, MessageSquareReply, MessageSquareText, type LucideIcon } from "lucide-react";
+import { Fragment } from "react";
 import { RelativeTime } from "@gasho/plugin-sdk";
 import type { GitHubReview } from "../../../types.ts";
 import { Badge, type BadgeTone } from "../../ui/badge.tsx";
@@ -15,6 +17,7 @@ import { useItem } from "../context.tsx";
 import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
 import { Reactions } from "../reactions.tsx";
+import { ReviewThreadView } from "../review-thread.tsx";
 
 const STATE: Record<GitHubReview["state"], { label: string; badge: BadgeTone; tone: TimelineTone; icon: LucideIcon }> = {
   approved: { label: "承認", badge: "success", tone: "success", icon: CircleCheck },
@@ -33,12 +36,43 @@ function useReviews(): ConversationEntry[] {
   const metaOf = (r: GitHubReview) => (r.id && r.state !== "pending" ? byId.get(r.id) : undefined);
   // One that held only comments on lines, deleted since, has nothing left to show.
   const shown = (item.reviews ?? []).filter((r) => r.body.trim() || r.state !== "commented" || metaOf(r)?.lineComments !== 0);
+  const shownIds = new Set(shown.flatMap((r) => r.id ?? []));
   const entries = shown.map((r, i): ConversationEntry => {
     const s = STATE[r.state];
     const m = metaOf(r);
     const empty = !r.body.trim();
+    const key = r.id ?? `review${r.submittedAt}${i}`;
+    // GitHub adds a reply to a thread as a review of its own, and shows it in the thread only. A review the thread is
+    // under may be left out of the item here, as an old one of a large pull request is (fitDetail): the card stays then.
+    if (m && empty && r.state === "commented" && m.threads.length === 0 && m.lineComments > 0 && m.replies.length === m.lineComments && m.replies.every((reply) => shownIds.has(reply.review))) {
+      // The first reply in each file, on GitHub.
+      const files = new Map<string, string>();
+      for (const reply of m.replies) if (!files.has(reply.path)) files.set(reply.path, reply.url);
+      return {
+        key,
+        at: r.submittedAt,
+        icon: MessageSquareReply,
+        title: (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <Avatar src={avatarOf(r.author)} />
+            <span>
+              <span className="font-medium text-foreground/90">{r.author ?? "不明"}</span> が行へのコメントに返信
+            </span>
+            {[...files].map(([path, url]) => (
+              <Fragment key={path}>
+                <span className="font-mono break-all">{path}</span>
+                <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-foreground/80 hover:underline">
+                  GitHub で読む <ExternalLink className="size-3" />
+                </a>
+              </Fragment>
+            ))}
+          </span>
+        ),
+        time: <RelativeTime at={r.submittedAt} now={now} />,
+      };
+    }
     return {
-      key: r.id ?? `review${r.submittedAt}${i}`,
+      key,
       at: r.submittedAt,
       icon: s.icon,
       tone: s.tone,
@@ -77,6 +111,13 @@ function useReviews(): ConversationEntry[] {
                 </a>
               )}
             </p>
+          )}
+          {m && m.threads.length > 0 && (
+            <div className="mt-2.5 space-y-2.5">
+              {m.threads.map((t) => (
+                <ReviewThreadView key={t.comments[0]?.url ?? t.path} thread={t} />
+              ))}
+            </div>
           )}
           {m && <Reactions subject={m.id} reactions={m.reactions} of={`レビュー（${r.author ?? "不明"}）`} />}
         </>
