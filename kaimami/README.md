@@ -156,7 +156,7 @@ agy 1.5.32 で、親（シェルで `sleep 25` を実行中）を、別の `agy 
 - **Codex と agy も、環境でアカウントが決まる**: このマシンには、Codex と agy の `home` 以外のアカウントが無い（`accounts: []`）ので、別のアカウントへの切り替えは、実物では試せていない。代わりに、Gasho がアカウントごとに作るフォルダーの構成（`accounts.rs`）を、一時フォルダーに再現して試した。ログイン情報は写さず、リンクだけを張った
   - **Codex**（`CODEX_HOME`。自分のものは `auth.json` と `app-server-control` だけ、残りは `~/.codex` へのリンク）: `auth.json` が無いと、`codex login status` は `Not logged in` と答えた。つまり、使うアカウントは、`CODEX_HOME` の `auth.json` で決まる。リンクを足すと、別の `CODEX_HOME` から、ID だけで、親をフォークできた。親の記録（`sessions/`、`state_5.sqlite`）は、リンクごしに見つかり、`--ephemeral` なので、記録は増えず、アカウントのフォルダーに、リンクでないファイルもできなかった
   - **agy**（`HOME`。自分のものは `.gemini/antigravity-cli/` の `antigravity-oauth-token` と `cache/` だけ、残りはリンク。`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` を付ける）: トークンが無いと、`agy login --status` は `not signed in` と答えた。リンクを足すと、別の `HOME` の `agy acp` から、親を `session/fork` できた。会話は、リンクした `conversations/` に保存されるので、`home` の `agy conversations clean` で消せる。agy が書き直したファイル（`jetbox_summaries_proto.pb`）は、リンクが外れて、アカウントのフォルダーの、普通のファイルになった。フォークには影響しないが、Gasho も同じ動きをする
-  - **残ること**: 本物の別のアカウントでの切り替えは、Codex と agy のどちらも未確認。ログインの作業が要る
+  - **残ること**: 本物の別のアカウントでの切り替えは、Codex と agy のどちらも未確認。ログインの作業が要る（4rtofl/Gasho.Epic#1102）
 - **プラグインには、アカウントの場所も環境も見せない**（Plugin API 1.30 までは、使う口も無かった）: 画面の `SessionInfo.account` は、アカウントの ID だけを持つ。daemon の部分の `DaemonSession` には、アカウントも環境も無い。`ok` と `word-meaning` は、`home` のアカウントで動かしている。アカウントのフォルダー（gasho-daemon の state の下）の場所は、プラグインに公開されていない。API 接続のキーは、環境の変数で渡され、プラグインに渡してはいけない
 - **gasho-daemon の API**: gasho-daemon は、セッションの環境で、そのエージェントを動かす API `ctx.session.run(args, options)` と、使えるかの `ctx.session.runnable` を、プラグインに出す（Plugin API 1.31、4rtofl/Gasho.Daemon#311。Beta 機能 `plugin-session-run` が有効なときだけ）。`CLAUDE_CONFIG_DIR`・`CODEX_HOME`・agy の `HOME`・API 接続の環境変数は、gasho-daemon の中に置き、プラグインには見せない。プログラムも gasho-daemon が選ぶ。SDK の型は 4rtofl/Gasho.Web#355（SDK 1.42.0 から）
 
@@ -166,6 +166,17 @@ KAIMAMI は、次のように使い分ける（`src/daemon/peek.ts` の `runnerO
 - **無いとき**（gasho-daemon が 1.31 より古い、Beta 機能 `plugin-session-run` が Off）: 今までどおり、`home` のアカウントで `spawn` する。画面は、セッションのアカウントを `peek` の `account` で送り、daemon の部分は、`home` 以外のアカウントのセッションを、`home` で動かさずに断る（理由をパネルに出す）
 - **画面**: 「覗く」は、`home` のアカウントのセッション（`SessionInfo.account` が、無いか `home`）に出す。それ以外のセッションには、gasho-daemon（`MachineInfo.pluginApi`）が 1.31 以上のときだけ出す（`src/web/index.tsx` の `shows`）。Beta 機能が Off のときは、押すと、断る理由をパネルに出す
 - **リンクの置き場所**: Claude Code の記録へのリンクと、agy の会話の片付け（`agy conversations clean` と `brain/<ID>/`）は、今までどおり `home` の場所を使う。どのアカウントのフォルダーも、記録と会話を `home` へのリンクにしているため（上の「記録は共有されている」と agy の項目）
+
+### 実物で確かめたこと（KAIMAMI 1.1.0、4rtofl/Gasho.Epic#1071）
+
+2026-12-20 に、手元の Gasho で確かめた。gasho-daemon 1.106.1（Plugin API 1.31、Beta 機能 `plugin-session-run` が On）と gasho-hub 1.106.0 に、KAIMAMI 1.1.0 を `gasho-hub plugin add` で一時的に入れた。どちらの確かめでも、使い捨てのセッションに合言葉を覚えさせ、パネルから「合言葉は何でしたか？」と聞いて覗いた。フォークのプロセスの環境と接続先は、外から読んだ。環境で読んだのは、変数の有無と、アカウントのフォルダーと、API 接続の送り先だけで、キーは読んでいない。終わったあと、セッション・会話・API 接続・KAIMAMI は片付けた。
+
+- **Claude Code の別のアカウント**（本物。利用者が Gasho に入れたアカウント）: 答えは「合言葉は「しろくま」です。」だった。フォークは gasho-daemon が起こし、`CLAUDE_CONFIG_DIR` は、そのアカウントのフォルダー（`~/.config/gasho/accounts/claude/<id>`）だった。`ANTHROPIC_API_KEY`・`CLAUDE_CODE_OAUTH_TOKEN`・`ANTHROPIC_BASE_URL` は、どれも無かった。ログインは、そのフォルダーの認証情報で決まるので、`home` の使用量は使わない。親の会話は、覗いたあとも増えず、`peeks/` の下にも何も残らなかった
+- **API 接続**（偽の送り先で確かめた。本物の API では確かめていない）: 127.0.0.1 で動く Anthropic 互換の偽の送り先と、偽のキーを、API 接続として一時的に足した
+  - 答えは、偽の送り先が返した「合言葉は「うみねこ」です（偽の API の送り先が答えました）。」だった。フォークの `POST /v1/messages` は、偽の送り先に届き、親の会話（合言葉を含む）と KAIMAMI の問いを運び、偽のキーで認証していた
+  - フォークの環境: `ANTHROPIC_BASE_URL` は偽の送り先、`ANTHROPIC_AUTH_TOKEN` は偽のキー、`CLAUDE_CONFIG_DIR` は API 接続のフォルダー（認証情報のファイルが無い）だった。`ANTHROPIC_API_KEY`・`CLAUDE_CODE_OAUTH_TOKEN` は無かった。`home` の認証情報を持たないので、`home` の使用量は使わない
+  - 分かったこと: フォークは、偽の送り先のほかに、Anthropic のアドレス（`[2607:6bc0::10]:443`。`api.anthropic.com` と `claude.ai` が同じアドレス）にも TLS でつないだ。API 接続で動くセッションそのもの（Gasho が起動した Claude Code）も、同じアドレスと、Google Cloud のアドレスにつないでいた。中身は読めないので、何を送ったかは確かめていない。会話を運ぶ `/v1/messages` は、どれも偽の送り先に届いたので、Claude Code が自分で送る通信（テレメトリーなど）とみられる。gasho-daemon は、API 接続のセッションにも、フォークにも、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を付けていない。KAIMAMI ではなく、gasho-daemon がエージェントを起こす仕方の話なので、KAIMAMI では変えない
+- **Codex と agy の別のアカウント、ログアウトしたアカウント**: 確かめていない（4rtofl/Gasho.Epic#1102）。利用者の Gasho には、Codex と agy の `home` 以外のアカウントが無い。偽のアカウントのフォルダーでは、ログインが無いので API に届かず、上の「Codex と agy も、環境でアカウントが決まる」の再現より先は確かめられない。ログアウトしたアカウントは、本物のアカウントをログアウトさせずには作れない
 
 ## プラグインの API の版
 
@@ -217,12 +228,12 @@ Beta 機能のフラグ（4rtofl/Gasho.Epic#262）では包んでいない。プ
 
 ## まだ確かめていないこと
 
-1. **Codex と agy の、本物の別のアカウントでの切り替え**。Claude Code は、本物の別のアカウントで確かめた。Codex と agy は、フォルダーの構成の再現で、仕組みだけを確かめた（上の「アカウントと環境」）。別のアカウントでログインした環境で、確かめる
-2. **このプラグインのコードでの、実物のエージェントでの覗き**。上の「確かめたこと」は、手で動かした試験である。プラグインのテストは、エージェントの CLI を呼ばない。次は、実物で確かめる
+1. **Codex と agy の、本物の別のアカウントでの切り替え**。Claude Code は、本物の別のアカウントで確かめた（上の「実物で確かめたこと」）。Codex と agy は、フォルダーの構成の再現で、仕組みだけを確かめた（上の「アカウントと環境」）。別のアカウントでログインした環境で、確かめる（4rtofl/Gasho.Epic#1102）
+2. **このプラグインのコードでの、実物のエージェントでの覗き**。上の「確かめたこと」は、手で動かした試験である。プラグインのテストは、エージェントの CLI を呼ばない。Claude Code は、上の「実物で確かめたこと」で、このプラグインのコードで覗けた。次は、実物で確かめる
    - Claude Code: `--effort low` と、記録の `message.model` を `--model` に渡すことが、フォークで効くか
    - Codex: `exec fork` で、`-c 'model="<ID>"'` が効くか。答え（最後のメッセージ）だけが標準出力に出るか
    - agy: `session/fork` の引数（`cwd`・`mcpServers`）と、返る `configOptions` の形。`session/set_config_option` でフォークのモデルを変えられるか
-3. **`home` 以外のアカウントと API 接続のセッションでのフォーク**。`ctx.session.run` で、そのセッションの環境でフォークが動くこと、API 接続のセッションの会話がその接続先だけに届くこと、ログアウトしたアカウントでは理由が出て何も動かないことは、テストのモックでだけ確かめた。gasho-daemon の側は、4rtofl/Gasho.Daemon#311 の試験で、環境の作り方を確かめている。Plugin API 1.31 の gasho-daemon（Beta 機能 `plugin-session-run` を On）と、別のアカウントで、実物で確かめる（4rtofl/Gasho.Epic#1071）
+3. **ログアウトしたアカウントと、キーの無い API 接続のセッション**。理由が出て何も動かないことは、テストのモックでだけ確かめた（gasho-daemon の側は、4rtofl/Gasho.Daemon#311 の試験）。本物のアカウントをログアウトさせるか、別の state フォルダーの gasho-daemon で、その状態を作って確かめる（4rtofl/Gasho.Epic#1102）。`home` 以外のアカウント（Claude Code）と API 接続のセッションのフォークは、上の「実物で確かめたこと」で確かめた。API 接続は、偽の送り先でだけ確かめ、本物の API では確かめていない
 4. **パネルを閉じたときの `ctx.signal`**。Gasho が、パネルを閉じたときに、答えを待っているメソッドの `ctx.signal` を中止するかは分からない。そのため、パネルを閉じるときに、画面から `cancel` を送る
 
 ## 範囲に入れないこと
