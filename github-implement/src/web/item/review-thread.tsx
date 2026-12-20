@@ -78,19 +78,20 @@ export function ReviewThreadView({ thread }: { thread: ReviewThread }) {
             古いコード
           </Badge>
         )}
-        <span className="ml-auto flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        {/* Together, so that a header that wraps keeps both on the right. */}
+        <span className="ml-auto flex items-center gap-1">
           {first && (
-            <a href={first.url} target="_blank" rel="noreferrer" aria-label="GitHub で開く" title="GitHub で開く" className={buttonClass("ghost", "icon")}>
+            <a href={first.url} target="_blank" rel="noreferrer" aria-label="GitHub で開く" title="GitHub で開く" onClick={(e) => e.stopPropagation()} className={buttonClass("ghost", "icon")}>
               <ExternalLink />
             </a>
           )}
+          {/* Its click goes up to the header, which folds the thread. Whether it is open, aria-expanded says. */}
+          <button type="button" aria-expanded={open} aria-controls={id} aria-label={name} className={buttonClass("ghost", "icon")}>
+            <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
+              <ChevronDown />
+            </motion.span>
+          </button>
         </span>
-        {/* Its click goes up to the header, which folds the thread. Whether it is open, aria-expanded says. */}
-        <button type="button" aria-expanded={open} aria-controls={id} aria-label={name} className={buttonClass("ghost", "icon")}>
-          <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
-            <ChevronDown />
-          </motion.span>
-        </button>
       </header>
       <AnimatePresence initial={false}>
         {open && (
