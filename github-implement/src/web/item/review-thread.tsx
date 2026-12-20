@@ -56,7 +56,14 @@ export function ReviewThreadView({ thread }: { thread: ReviewThread }) {
   const { now } = useItem();
   const avatarOf = useAvatars();
   const id = useId();
-  const [open, setOpen] = useState(!thread.resolved && !thread.outdated);
+  const folded = thread.resolved || thread.outdated;
+  const [open, setOpen] = useState(!folded);
+  // One resolved or outdated since, as a read again finds, folds as it would start.
+  const [wasFolded, setWasFolded] = useState(folded);
+  if (folded !== wasFolded) {
+    setWasFolded(folded);
+    setOpen(!folded);
+  }
   const first = thread.comments[0];
   const where = threadLines(thread);
   return (

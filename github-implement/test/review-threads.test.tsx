@@ -4,7 +4,7 @@
 
 // The threads of comments on lines of the code under the reviews of the conversation: the file and its lines, the diff,
 // the first comment and its replies; resolved and outdated ones folded and marked; a review of replies only, one line.
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ConversationMeta, ReviewMeta } from "../src/daemon/ops/comments.ts";
 import type { ReviewThread } from "../src/daemon/threads.ts";
@@ -31,7 +31,7 @@ const thread = (over: Partial<ReviewThread> = {}): ReviewThread => ({
 
 const review = (id: string, over: Partial<GitHubReview> = {}): GitHubReview => ({ id, author: "4rna-y", submittedAt: "2026-11-18T11:30:00Z", state: "commented", body: "", ...over });
 
-const show = (reviews: GitHubReview[], metas: Partial<ReviewMeta>[]) => {
+const read = (reviews: GitHubReview[], metas: Partial<ReviewMeta>[]) => {
   const conversation: ConversationMeta = {
     id: "PR_1",
     reactions: [],
@@ -40,6 +40,11 @@ const show = (reviews: GitHubReview[], metas: Partial<ReviewMeta>[]) => {
     avatars: {},
   };
   reads({ comments: { data: conversation } });
+  return conversation;
+};
+
+const show = (reviews: GitHubReview[], metas: Partial<ReviewMeta>[]) => {
+  read(reviews, metas);
   renderItem(detail({ kind: "pulls", reviews }), <Conversation.View />);
 };
 
@@ -89,6 +94,15 @@ describe("the comments on lines of the code under a review", () => {
     fireEvent.click(within(resolved).getByRole("button", { name: "開く" }));
     expect(resolved.textContent).toContain("ここは 2 にしますか？");
     expect(outdated.textContent).not.toContain("ここは 2 にしますか？");
+  });
+
+  it("fold an open thread that a read again finds resolved", () => {
+    show([review("PRR_1")], [{ lineComments: 2, threads: [thread()] }]);
+    const t = screen.getByRole("region", { name: "src/a.ts の12 行目" });
+    expect(within(t).getByRole("button").getAttribute("aria-expanded")).toBe("true");
+    act(() => void read([review("PRR_1")], [{ lineComments: 2, threads: [thread({ resolved: true })] }]));
+    expect(t.textContent).toContain("解決済み");
+    expect(within(t).getByRole("button").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("show a review of replies only in threads that other reviews show as one line that names their files, with a link to each on GitHub", () => {
