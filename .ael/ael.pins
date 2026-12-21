@@ -44,7 +44,7 @@
       "verifier_symbols": {
         "scripts::test::release.test::a_new_version_is_released_with_the_files_of_its_dist_tagged_at_the_gitlink_and_the_catalog_has_that_file_s_sha_256_without_the_gitlink_nothing_is_released": {
           "file": "scripts/test/release.test.ts",
-          "body_hash": "1dffe32c2f673ec16a4bc6a70af89267ecaca4d206fe9cc4c90ea728b9d70bd6"
+          "body_hash": "1f7f399cee9132b7c9692ff2cbe83fbcfdfd0bcaaae0fb98e632af7677b9b50d"
         },
         "scripts::test::release.test::a_run_of_a_commit_that_gasho_epic_s_main_has_moved_on_from_releases_nothing": {
           "file": "scripts/test/release.test.ts",
