@@ -20,6 +20,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = ["daemon"]
 daemon = ["gasho-plugin/daemon"]
+app = ["gasho-plugin/app"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
@@ -28,7 +29,14 @@ serde_json = { workspace = true }
 [[test]]
 name = "meaning"
 path = "test/meaning.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "view"
 path = "test/view.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "app"
+path = "test/app.rs"
+required-features = ["app"]

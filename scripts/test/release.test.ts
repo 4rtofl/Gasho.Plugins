@@ -761,24 +761,59 @@ test("check.ts fails a plugin whose wasm names no file there, an api not 2.N, or
   assert.deepEqual(problems(root), ["wm/Cargo.toml: wm is not in the members of the workspace of Cargo.toml, so it is neither built nor checked"]);
 });
 
-test("--dry-run says it would put word-meaning's daemon.wasm of the world daemon-plugin@2.0 in its file, and lists its wasm's api, permissions and commands in the catalog", () => {
+test("--dry-run says it would put word-meaning's daemon.wasm and app.wasm, of the worlds daemon-plugin@2.0 and app-plugin@2.0, in its file, and lists its wasm's api, permissions and commands in the catalog", () => {
+  // The selection's popup is drawn by the app part where an app runs it (Gasho.GPUI), and by the daemon part elsewhere.
+  assert.deepEqual(wordMeaning.wasm?.contributes?.answerSelection?.[0]?.parts, ["app", "daemon"]);
   const root = wasmRepo({ "word-meaning": { ...wordMeaning, genre: "devtools" } });
   commit(root);
   build(root, "word-meaning");
   fs.writeFileSync(path.join(root, "word-meaning", "dist", "daemon.wasm"), component("daemon-plugin"));
+  fs.writeFileSync(path.join(root, "word-meaning", "dist", "app.wasm"), component("app-plugin"));
   const log: string[] = [];
   release(options(root, github([]), log, true));
   const m = wordMeaning.version.replaceAll(".", "\\.");
-  assert.match(log[0] ?? "", new RegExp(`^word-meaning ${m}: would release word-meaning-${m}\\.tgz \\(\\d+ bytes\\) as word-meaning-v${m}, with daemon\\.wasm \\(world gasho:plugin/daemon-plugin@2\\.0, \\d+ bytes\\)$`));
+  assert.match(
+    log[0] ?? "",
+    new RegExp(`^word-meaning ${m}: would release word-meaning-${m}\\.tgz \\(\\d+ bytes\\) as word-meaning-v${m}, with daemon\\.wasm \\(world gasho:plugin/daemon-plugin@2\\.0, \\d+ bytes\\), app\\.wasm \\(world gasho:plugin/app-plugin@2\\.0, \\d+ bytes\\)$`),
+  );
   const catalog = JSON.parse(log[1]?.replace(/^catalog\.json: would be\n/, "") ?? "") as Catalog;
   assert.deepEqual(catalog.plugins[0]?.wasm, { api: "2.0", permissions: ["process"], commands: ["claude"] });
   assert.equal(catalog.plugins[0]?.api, wordMeaning.api);
+  // Without its app part, or with one of another world, nothing is released.
+  fs.writeFileSync(path.join(root, "word-meaning", "dist", "app.wasm"), component("daemon-plugin"));
+  assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/app\.wasm: it is not a component of the world gasho:plugin\/app-plugin/);
+  fs.rmSync(path.join(root, "word-meaning", "dist", "app.wasm"));
+  assert.throws(() => release(options(root, github([]), [], true)), /wasm\.app names app\.wasm, which is not there: run npm run build first/);
+});
+
+test("check.ts fails a plugin whose wasm.app names no file there: one not built from its crate's feature app, or not a .wasm", () => {
+  const appSpec = { ...wasmSpec, app: "app.wasm", contributes: { answerSelection: [{ id: "meaning", parts: ["app", "daemon"] }] } };
+  const plugin = { ...wordMeaning, id: "wm", genre: "devtools", wasm: appSpec };
+  const root = wasmRepo({ wm: plugin });
+  assert.deepEqual(problems(root), []);
+  // The crate has no feature app: app.wasm is never built.
+  write(root, { "wm/Cargo.toml": '[package]\nname = "gasho-plugin-wm"\n\n[features]\ndaemon = []\n' });
+  assert.deepEqual(problems(root), ["wm/Cargo.toml: it has no feature app, so wasm.app (app.wasm) is not built"]);
+  // Not a component's file.
+  const rewrite = (wasm: object) => fs.writeFileSync(path.join(root, "wm", "gasho-plugin.json"), JSON.stringify({ ...plugin, wasm: { ...appSpec, ...wasm } }));
+  rewrite({ app: "app.js" });
+  assert.deepEqual(problems(root), ["wm/gasho-plugin.json: wasm.app must name a .wasm file inside the plugin's folder"]);
+  rewrite({ app: "../app.wasm" });
+  assert.deepEqual(problems(root), ["wm/gasho-plugin.json: wasm.app must name a .wasm file inside the plugin's folder"]);
+  // No app part, while a view names it.
+  rewrite({ app: undefined });
+  assert.deepEqual(problems(root), ["wm/gasho-plugin.json: wasm.contributes.answerSelection.meaning names the part app, which wasm does not give"]);
+  // In dist/, app.wasm is there.
+  assert.deepEqual(checkManifest(plugin, { files: new Set(["gasho-plugin.json", "web.js", "web.css", "daemon.js", "daemon.wasm"]) }), [
+    "wasm.app names app.wasm, which is not there: run npm run build first",
+  ]);
 });
 
 test("a component that is not of its part's world, or not a component, stops the release", () => {
   const root = wasmRepo({ "word-meaning": { ...wordMeaning, genre: "devtools" } });
   commit(root);
   build(root, "word-meaning");
+  fs.writeFileSync(path.join(root, "word-meaning", "dist", "app.wasm"), component("app-plugin"));
   const dist = path.join(root, "word-meaning", "dist", "daemon.wasm");
   fs.writeFileSync(dist, component("hub-plugin"));
   assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/daemon\.wasm: it is not a component of the world gasho:plugin\/daemon-plugin/);

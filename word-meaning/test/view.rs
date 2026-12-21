@@ -15,6 +15,9 @@ use gasho_plugin::{ExecError, PluginError};
 use gasho_plugin_word_meaning::view::Meaning;
 use serde_json::{Value, json};
 
+mod trees;
+use trees::{answered, before_pressed, failed, looking_up};
+
 const INSTANCE: &str = "view-1";
 
 fn answer(result: &str) -> Result<Output, ExecError> {
@@ -42,37 +45,6 @@ fn tree(view: &Meaning) -> Value {
 
 fn handle(view: &Meaning, host: &FakeHost, a: &str) -> Result<(), PluginError> {
     block_on(view.handle(action(a), host.screen()))
-}
-
-fn button(label: &str, action: &str, icon: &str) -> Value {
-    json!({ "part": { "tag": "button", "val": { "label": label, "action": action, "style": "ghost", "icon": icon, "disabled": false } } })
-}
-
-fn before_pressed() -> Value {
-    json!({ "nodes": [button("意味を調べる", "ask", "book-open")] })
-}
-
-fn looking_up() -> Value {
-    json!({ "nodes": [{ "part": { "tag": "progress", "val": { "label": "意味を調べています…" } } }] })
-}
-
-fn answered(word: &str, meaning: &str) -> Value {
-    json!({ "nodes": [
-        { "part": { "tag": "text", "val": { "text": word, "style": "small", "tone": "neutral", "selectable": false } } },
-        { "part": { "tag": "text", "val": { "text": meaning, "style": "normal", "tone": "neutral", "selectable": true } } },
-        button("もう一度調べる", "retry", "refresh-cw"),
-        button("コピー", "copy", "copy"),
-        { "part": { "tag": "stack", "val": { "direction": "row", "gap": "small", "align": "start", "spread": false, "children": [2, 3] } } },
-        { "part": { "tag": "stack", "val": { "direction": "column", "gap": "small", "align": "start", "spread": false, "children": [0, 1, 4] } } },
-    ] })
-}
-
-fn failed(message: &str) -> Value {
-    json!({ "nodes": [
-        { "part": { "tag": "text", "val": { "text": message, "style": "normal", "tone": "danger", "selectable": false } } },
-        button("もう一度調べる", "retry", "refresh-cw"),
-        { "part": { "tag": "stack", "val": { "direction": "column", "gap": "small", "align": "start", "spread": false, "children": [0, 1] } } },
-    ] })
 }
 
 #[test]
