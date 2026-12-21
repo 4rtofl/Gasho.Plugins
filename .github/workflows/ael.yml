@@ -46,6 +46,7 @@ jobs:
           base="https://github.com/0xff-ai/ael/releases/download/$AEL_VERSION"
           curl -fsSL --retry 3 -o "$archive" "$base/$archive"
           curl -fsSL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+          printf x >> "$archive" # trial: a changed archive must fail the check
           grep -E "^[0-9a-f]{64}  $archive\$" SHA256SUMS > "$archive.sha256"
           sha256sum --check --strict "$archive.sha256"
           tar -xzf "$archive" ael
