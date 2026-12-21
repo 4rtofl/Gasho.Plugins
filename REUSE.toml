@@ -29,3 +29,19 @@ SPDX-FileCopyrightText = [
   "2015 - present Microsoft Corporation",
 ]
 SPDX-License-Identifier = "MPL-2.0 AND MIT"
+
+# AEL's pin file, written by `ael pin` (JSON, which cannot hold a comment).
+[[annotations]]
+path = ".ael/ael.pins"
+SPDX-FileCopyrightText = "2026 4rtofl"
+SPDX-License-Identifier = "MPL-2.0"
+
+# AEL's skills, put as they are in 0xff-ai/ael v0.3.0 (skills/*/SKILL.md), where `ael setup` puts them.
+[[annotations]]
+path = [
+  ".claude/skills/ael-*/SKILL.md",
+  ".agents/skills/ael-*/SKILL.md",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "The AEL authors (https://github.com/0xff-ai/ael)"
+SPDX-License-Identifier = "Apache-2.0"
