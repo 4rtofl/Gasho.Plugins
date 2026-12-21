@@ -90,7 +90,7 @@ Rust と道具は、`rust-toolchain.toml` の版（1.100.1、target `wasm32-wasi
 ```bash
 rustup toolchain install                       # rust-toolchain.toml の版と target
 cargo install --locked wasm-tools@1.264.0
-cargo test --workspace                         # SDK と、Rust で書いたプラグインの試験（手元の CPU で、偽の host の上で動かす）
+node scripts/wasm.ts cargo test                # SDK と、Rust で書いたプラグインの試験を world ごとに（手元の CPU で、偽の host の上で動かす）
 npm run build -w word-meaning                  # dist/ に 1.x の部分と daemon.wasm を書く
 npm run build -w session-list-rewind           # dist/ に web.js と hub.wasm を書く
 ```
@@ -145,7 +145,7 @@ gasho-plugin = { path = "../sdk" }
 
 ### SDK（`sdk/`、crate `gasho-plugin`）
 
-- `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）
+- `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
 - `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
 - `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
 - `daemon`：daemon の部分の host（`host`・`process`・`github`）と、`DaemonPlugin` を export する `daemon_plugin!`

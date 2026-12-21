@@ -49,6 +49,13 @@ fn basename(path: &str) -> &str {
     path.split('/').rfind(|s| !s.is_empty()).unwrap_or(path)
 }
 
+/// A repository's name off GitHub, as Gasho gives it to web.js: its folder's name, without the ".git" of a bare
+/// repository.
+fn repository_name(folder: &str) -> &str {
+    let name = basename(folder);
+    name.strip_suffix(".git").filter(|n| !n.is_empty()).unwrap_or(name)
+}
+
 /// A worktree's name under a session: its branch, or its folder's name (HEAD detached, or outside a repository).
 fn worktree_name(w: &Worktree) -> String {
     w.branch.clone().unwrap_or_else(|| basename(&w.path).to_owned())
@@ -189,7 +196,7 @@ pub fn categories<'a>(machines: &[MachineInfo], sessions: &'a [Session], worktre
                     title: w
                         .github
                         .as_ref()
-                        .map_or_else(|| basename(folder).to_owned(), |g| g.name.clone()),
+                        .map_or_else(|| repository_name(folder).to_owned(), |g| g.name.clone()),
                     worktrees: Vec::new(),
                     sessions: Vec::new(),
                 });
