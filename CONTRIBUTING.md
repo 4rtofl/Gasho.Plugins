@@ -41,6 +41,37 @@ npm test
 npm run build
 ```
 
+## AEL
+
+`.ael/` には、このリポジトリの設計を [AEL](https://ael.sh/docs/)（[0xff-ai/ael](https://github.com/0xff-ai/ael) の v0.3.0）の KCL で書いています（[4rtofl/Gasho.Epic#1200](https://github.com/4rtofl/Gasho.Epic/issues/1200)）。主なコンポーネントと、それぞれが持つファイル（`impl.Bind` の `owns`）、禁じる依存（`forbids`）とその理由の Decision、守っている不変条件と、それを確かめる試験（`verified_by`）です。CI の `ael` の job（`.github/workflows/ael.yml`）が、`ael check` で、LLM を呼ばずに構文木でコードと突き合わせます。禁じた依存を破る import を足すと、理由の Decision を添えて落ちます。
+
+- `ael` の job は、main のルールセットの必須のチェックに入れていません。2 週の様子見のあとに、別の Issue で決めます。落ちたときは、`gh run view <run> --log-failed` で読んで直します
+- PR では `ael check --allow-spec-edit --incremental --base origin/<base> --strict` と `ael diff --base origin/<base> --fail-on-breaking HEAD` を、main の push では `ael check --strict` を流します。`--allow-spec-edit` は、job が変えた `.ael/` でもコードと突き合わせるためのもので、変更を受け入れることではありません
+- `.ael/` を変える PR は、親の `bump:*` を問わず、人のレビューに回します。受け入れるかは、Gasho.Epic の Epic の PR で、CODEOWNERS の `*` の行の人が Approve して決めます（[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md)）
+- 今のコードが破っている境界は、仕様を曲げて合わせず、`impl.Gap` か Decision に書きます。仕様に合わせるためにコードを直すのは、別の Issue で行います
+- 画面の部分（`src/web`）のあるプラグインを足すときは、`.ael/system.k` の `web_side` の `owns` に、そのプラグインの glob を足します。足さないと、そのファイルは持ち主が無く（`bind/unowned-file`）、`ael` の job が落ちます。AEL は、ファイルに当たる glob の全てのコンポーネントの `forbids` を当てるので、`*/src/web/**` のようにまとめると、`github_implement_web` のファイルにまで `web_side` の `forbids` が当たります
+- `.ael/` の文面（title・statement・rationale・reason・Gap の reason など）は日本語で、ID・記号・glob・package の名前は英語で書きます
+
+### エージェントが触るとき
+
+- コードや `.ael/` を触る前に、AEL のスキルの ael-understand で、触るファイルの持ち主・禁じた依存・結んだ試験を読みます。スキルは、`ael setup` と同じ置き場の `.claude/skills/` と `.agents/skills/` に、v0.3.0 の `skills/` の 4 つ（ael-understand・ael-init・ael-edit・ael-code）をそのまま置いています（Apache-2.0。`REUSE.toml`）
+- 手元の機械では `ael` を入れず、動かしません（入れるかは利用者が決めます）。`ael check` は CI に任せ、試すときは Draft の PR で CI を回します
+- スキルが言う `ael map`・`ael contract` などは手元で流せないので、`.ael/*.k` を読んで代えます
+
+### pins を作り直す
+
+`code`・`verified_by` で記号に結ぶと、`ael check --strict` は、`.ael/ael.pins` が結び先と合わないと落ちます。pins のハッシュは `ael pin` でしか作れないので、`ael` の job の最後の手順が、check が落ちても `ael pin` で `.ael/ael.pins` を作り直し、Artifact `ael-pins`（中身は `ael.pins` だけ）に上げます。
+
+1. 結び先を変えたコミットを push して、`ael` の job を回します
+2. 届いた pins を受け取ります：`gh run download <run> -n ael-pins -D <一時のフォルダー>`（`<一時のフォルダー>/ael.pins` に届きます）
+3. 受け取った `ael.pins` と手元の `.ael/ael.pins` の差分を読み、増えた・変わった結び先が意図どおりか（結ぶつもりの記号と試験だけか）を確かめてから、`.ael/ael.pins` に置いてコミットします
+
+pins の変更も `.ael/` の変更で、人のレビューに回ります。
+
+### 版を上げる
+
+AEL の版は、`.github/workflows/ael.yml` の `AEL_VERSION` の 1 か所にあります。上げるときは、同じ版の `skills/*/SKILL.md` を `.claude/skills/` と `.agents/skills/` に置き直し、`.ael/kcl.mod` の `edition` をその版の `ael init` が書くものに合わせ、`REUSE.toml` の版の書き込みも直します。`ael diff` は、新しい版で main の `.ael/` を読めないと 70 で落ちます。版の上げ方の決まりは、[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md) に従います。
+
 ## 著作権とライセンスの表示
 
 全てのファイルに、[REUSE](https://reuse.software/) の形で著作権とライセンスを書きます。CI の `plugins` が `reuse lint` で確かめ、表示の無いファイルがあると落ちます。
