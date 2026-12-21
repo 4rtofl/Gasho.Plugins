@@ -6,7 +6,8 @@
 //!
 //! [`FakeHost::new`] puts it in place of the host's imports on the thread that makes it (each test runs on its own):
 //! the SDK's functions then answer from it ([`crate::daemon::host`], [`crate::daemon::process::run`],
-//! [`crate::daemon::github`], [`crate::invalidate`], [`crate::spawn`]), and it keeps what they were asked. The bindings
+//! [`crate::daemon::github`], `crate::app::host`, `crate::daemons`, [`crate::invalidate`], [`crate::spawn`]), and it
+//! keeps what they were asked. The bindings
 //! themselves ([`crate::bindings`]) are not faked: a part that calls them is tested in a host.
 //!
 //! ```
@@ -65,7 +66,7 @@ type OnRun = Box<dyn FnMut(&RunCall) -> Result<process::Output, ExecError>>;
 type OnGithub = Box<dyn FnMut(&GithubCall) -> Result<github::Output, ExecError>>;
 type Task = Pin<Box<dyn Future<Output = ()>>>;
 
-struct State {
+pub(crate) struct State {
     id: String,
     version: String,
     api: String,
@@ -86,6 +87,8 @@ struct State {
     github: Vec<GithubCall>,
     #[cfg(feature = "daemon")]
     on_github: Option<OnGithub>,
+    #[cfg(any(feature = "hub", feature = "app"))]
+    pub(crate) daemons: crate::daemons::Fake,
 }
 
 thread_local! {
@@ -99,7 +102,7 @@ pub(crate) fn current() -> Option<FakeHost> {
 
 /// A host for tests: what the plugin's imports answer, and what they were asked. Clones are the same host.
 #[derive(Clone)]
-pub struct FakeHost(Rc<RefCell<State>>);
+pub struct FakeHost(pub(crate) Rc<RefCell<State>>);
 
 impl Default for FakeHost {
     fn default() -> Self {
@@ -145,6 +148,8 @@ impl FakeHost {
             github: Vec::new(),
             #[cfg(feature = "daemon")]
             on_github: None,
+            #[cfg(any(feature = "hub", feature = "app"))]
+            daemons: Default::default(),
         })));
         CURRENT.with(|c| *c.borrow_mut() = Some(host.clone()));
         host
