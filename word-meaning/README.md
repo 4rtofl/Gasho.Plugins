@@ -39,7 +39,7 @@ Claude Code は 50 秒まで待つ。過ぎたとき、Claude Code が見つか�
 
 ## プラグインの API 2.0 の部分（`daemon.wasm`）
 
-1.x の部分（`web.js`・`daemon.js`）のほかに、daemon の部分を Rust で書いた component（`src/*.rs`、world `gasho:plugin/daemon-plugin@2.0`）を持つ（`gasho-plugin.json` の `wasm`）。wasm を動かせる gasho-daemon（Beta 機能 `wasm-plugins`）は、こちらを使う。
+1.x の部分（`web.js`・`daemon.js`）のほかに、daemon の部分を Rust で書いた component（`src/*.rs`、world `gasho:plugin/daemon-plugin@2.0`）を持つ（`gasho-plugin.json` の `wasm`）。gasho-daemon は、こちらを使う。
 
 - メソッド `meaning` は、上の 1.x の daemon の部分と同じに調べる（`src/explain.rs`。文字数は 1.x と同じに UTF-16 で数える）。Claude Code は、権限 `process` と `commands` の `claude` で動かす
 - 吹き出しは、場所 `answerSelection` の view `meaning`（`src/view.rs`）が、画面の木で描く。押す前は「意味を調べる」、調べているあいだは「意味を調べています…」、答えのあとは意味と「もう一度調べる」「コピー」、失敗したときは理由と「もう一度調べる」を出す。押すと、調べ始めてすぐ戻り、答えが出たら描き直しを頼む
