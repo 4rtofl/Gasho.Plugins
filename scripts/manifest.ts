@@ -78,6 +78,31 @@ const THEME_NAMES = {
   radius: true,
 } satisfies Record<ThemeName, true>;
 
+/** Plugin API 2 (gasho-plugin.json `wasm`): its permissions besides those of plugin API 1, its parts, and its places. */
+const WASM_API_RE = /^2\.(\d+)$/;
+const WASM_PERMISSIONS = ["process"];
+const WASM_PARTS = ["daemon", "hub", "app"] as const;
+const COMMAND_RE = /^[A-Za-z0-9][\w.+-]{0,63}$/;
+const CONTRIBUTION_ID_RE = /^[a-z0-9-]{1,64}$/;
+const EXTENSION_RE = /^[A-Za-z0-9]{1,16}$/;
+/** The places of `contributes`, and the part each belongs to: the one that draws a view whose `parts` are left out. */
+const PLACES: Record<string, (typeof WASM_PARTS)[number]> = {
+  answerSelection: "daemon",
+  sessionPanel: "daemon",
+  conversationEnd: "daemon",
+  replyCardEnd: "daemon",
+  composerFooter: "daemon",
+  sessionFooter: "daemon",
+  worktreeView: "daemon",
+  fileViewer: "daemon",
+  attachmentViewer: "daemon",
+  page: "hub",
+  pagePanel: "hub",
+  homeTile: "hub",
+  settings: "hub",
+};
+const VIEWERS = ["fileViewer", "attachmentViewer"];
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
 
@@ -144,6 +169,78 @@ function themeProblem(theme: unknown): string | undefined {
   return undefined;
 }
 
+/** What is wrong with gasho-plugin.json `wasm`: the parts of plugin API 2, beside those of plugin API 1. */
+function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: string) => void): string[] {
+  if (!isRecord(wasm)) return ["wasm must be an object"];
+  const problems: string[] = [];
+  const { api, permissions, commands, contributes } = wasm;
+  if (typeof api !== "string" || !WASM_API_RE.test(api)) problems.push(`wasm.api ${JSON.stringify(api)} is not like 2.0`);
+  const parts = WASM_PARTS.filter((p) => wasm[p] !== undefined);
+  for (const p of parts) file(wasm[p], `wasm.${p}`, ".wasm");
+  if (parts.length === 0) problems.push("wasm must give daemon, hub or app (or several)");
+  let process = false;
+  if (permissions !== undefined) {
+    if (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && WASM_PERMISSIONS.includes(p))) {
+      problems.push(`wasm.permissions can name only ${WASM_PERMISSIONS.join(", ")}`);
+    } else process = permissions.includes("process");
+  }
+  // Only the daemon part runs commands (the interface process of the world daemon-plugin).
+  if (process && wasm.daemon === undefined) problems.push("wasm.permissions' process needs a daemon part (wasm.daemon)");
+  if (commands !== undefined) {
+    if (!Array.isArray(commands)) problems.push("wasm.commands must list the names of commands");
+    else {
+      if (commands.length > 0 && !process) problems.push("wasm.commands needs the permission process (wasm.permissions)");
+      const seen = new Set<string>();
+      for (const c of commands) {
+        if (typeof c !== "string" || !COMMAND_RE.test(c)) problems.push(`wasm.commands has a name that is not a command's (${String(c).slice(0, 40)})`);
+        else if (seen.has(c)) problems.push(`wasm.commands names ${c} twice`);
+        else seen.add(c);
+      }
+    }
+  }
+  if (contributes !== undefined) {
+    if (!isRecord(contributes)) problems.push("wasm.contributes must be an object of places");
+    else {
+      for (const [place, views] of Object.entries(contributes)) {
+        const where = `wasm.contributes.${place}`;
+        if (!Object.hasOwn(PLACES, place)) {
+          problems.push(`wasm.contributes has a place Gasho does not have (${place.slice(0, 40)})`);
+          continue;
+        }
+        if (!Array.isArray(views)) {
+          problems.push(`${where} must list views`);
+          continue;
+        }
+        const ids = new Set<string>();
+        for (const v of views) {
+          if (!isRecord(v) || typeof v.id !== "string" || !CONTRIBUTION_ID_RE.test(v.id)) {
+            problems.push(`${where} has an id that is not 1-64 of a-z, 0-9 and - (${String(isRecord(v) ? v.id : v).slice(0, 40)})`);
+            continue;
+          }
+          if (ids.has(v.id)) problems.push(`${where} has the id ${v.id} twice`);
+          ids.add(v.id);
+          const at = `${where}.${v.id}`;
+          if (v.label !== undefined && !isText(v.label, 80)) problems.push(`${at}.label must be 1-80 characters`);
+          if (v.icon !== undefined && !isText(v.icon, 64)) problems.push(`${at}.icon must be the name of an icon`);
+          if (v.parts === undefined) {
+            if (wasm[PLACES[place]!] === undefined) problems.push(`${at} is drawn by the part ${PLACES[place]}, which wasm does not give`);
+          } else if (!Array.isArray(v.parts) || v.parts.length === 0 || new Set(v.parts).size !== v.parts.length || !v.parts.every((p) => (WASM_PARTS as readonly unknown[]).includes(p))) {
+            problems.push(`${at}.parts must list daemon, hub or app, each once`);
+          } else {
+            for (const p of v.parts as string[]) if (wasm[p] === undefined) problems.push(`${at} names the part ${p}, which wasm does not give`);
+          }
+          if (v.extensions !== undefined) {
+            if (!VIEWERS.includes(place)) problems.push(`${at}.extensions is only for ${VIEWERS.join(" and ")}`);
+            else if (!Array.isArray(v.extensions) || !v.extensions.every((e) => typeof e === "string" && EXTENSION_RE.test(e))) problems.push(`${at}.extensions must be extensions without .`);
+          }
+          if (v.machines !== undefined && v.machines !== "pick" && v.machines !== "each") problems.push(`${at}.machines must be "pick" or "each"`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 export interface ManifestOptions {
   /** The name of its folder, which must be its id. */
   folder?: string;
@@ -157,7 +254,7 @@ export interface ManifestOptions {
 export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   if (!isRecord(raw)) return ["it is not a JSON object"];
   const problems: string[] = [];
-  const { id, name, version, description, genre, api, web, daemon, methods, permissions, settings, theme } = raw;
+  const { id, name, version, description, genre, api, web, daemon, methods, permissions, settings, theme, wasm } = raw;
   if (typeof id !== "string" || !ID_RE.test(id)) problems.push("id must be 2-32 of a-z, 0-9 and -, starting with a letter");
   else if (o.folder !== undefined && id !== o.folder) problems.push(`its id (${id}) is not the folder's name`);
   if (!isText(name, 40)) problems.push("name must be 1-40 characters");
@@ -174,9 +271,9 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   if (!a) problems.push(`api ${JSON.stringify(api)} is not like 1.0`);
   else if (Number(a[1]) !== API_MAJOR) problems.push(`api ${String(api)} is not of the plugin API ${API_MAJOR}`);
 
-  const file = (v: unknown, what: string) => {
+  const file = (v: unknown, what: string, ext?: string) => {
     const rel = safeRelative(v);
-    if (!rel) problems.push(`${what} must name a file inside the plugin's folder`);
+    if (!rel || (ext !== undefined && !rel.endsWith(ext))) problems.push(`${what} must name a ${ext ? `${ext} ` : ""}file inside the plugin's folder`);
     else if (o.files && !o.files.has(rel)) problems.push(`${what} names ${rel}, which is not there: run npm run build first`);
   };
   for (const [part, value] of [["web", web], ["daemon", daemon]] as const) {
@@ -215,6 +312,8 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   } else if (permissions?.includes("terminal") && a && Number(a[2]) < TERMINAL_API_MINOR) {
     problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
+  // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the plugin's api stays 1.x meanwhile.
+  if (wasm !== undefined) problems.push(...wasmProblems(wasm, file));
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");
     else {

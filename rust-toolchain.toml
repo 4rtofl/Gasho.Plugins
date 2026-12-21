@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The Rust of Gasho.GPUI, with the target of the plugins' components (WASI 0.3).
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-wasip3"]

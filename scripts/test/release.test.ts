@@ -342,14 +342,18 @@ test("a new version is released with the files of its dist/, tagged at the gitli
     { tag: "catalog", files: { "catalog.json": JSON.stringify(catalogOf([oldEntry])) } },
   ];
   const gh = github(released());
-  release(options(root, gh));
+  // The files released are kept there, for release.yml to attest their build.
+  const keep = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-kept-"));
+  release({ ...options(root, gh), keep });
 
+  assert.deepEqual(fs.readdirSync(keep), ["hello-1.2.0.tgz"]);
   assert.deepEqual(
     gh.commands().find((c) => c[1] === "create"),
     ["release", "create", "hello-v1.2.0", "<tmp>/hello-1.2.0.tgz", "--title", "Hello 1.2.0", "--notes", "あいさつする", "--latest=false", "--target", headOf(root)],
   );
   const archive = gh.file("hello-v1.2.0", "hello-1.2.0.tgz") ?? Buffer.alloc(0);
   assert.deepEqual(tgzFiles(archive), ["daemon.js", "gasho-plugin.json"]);
+  assert.deepEqual(fs.readFileSync(path.join(keep, "hello-1.2.0.tgz")), archive);
   const catalog = JSON.parse(gh.file("catalog", "catalog.json")?.toString() ?? "") as Catalog;
   assert.deepEqual(catalog.plugins, [entryOf(hello, { sha256: sha(archive), size: archive.length }), oldEntry]);
   assert.deepEqual(catalog.genres, catalogOf([]).genres);
@@ -675,4 +679,117 @@ test("node scripts/release.ts pack <out> uses neither gh nor git, nor a token, a
   fs.rmSync(path.join(root, "hello", "dist"), { recursive: true });
   assert.throws(() => cli(path.join(out, "again")), /run npm run build first/);
   assert.throws(() => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack"], { encoding: "utf8", stdio: "pipe" }), /usage: node scripts\/release\.ts pack <out>/);
+});
+
+// Plugin API 2 (4rtofl/Gasho.Epic#1174): the parts of a plugin that are WebAssembly components, in gasho-plugin.json
+// `wasm`, beside those of plugin API 1 while plugins move.
+
+const WIT = path.resolve(import.meta.dirname, "..", "..", "wit");
+/** word-meaning's gasho-plugin.json, the first plugin with a component. */
+const wordMeaning = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "..", "..", "word-meaning", "gasho-plugin.json"), "utf8")) as CheckedManifest;
+const wasmSpec = { api: "2.0", daemon: "daemon.wasm", permissions: ["process"], commands: ["claude"], contributes: { answerSelection: [{ id: "meaning", label: "意味を調べる", parts: ["daemon"] }] } };
+
+/** A component of `world` of wit/ that does nothing (wasm-tools' dummy), or a core module when `world` is undefined. */
+function component(world: string | undefined): Buffer {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-wasm-"));
+  const core = path.join(dir, "core.wasm");
+  if (!world) {
+    fs.writeFileSync(path.join(dir, "core.wat"), "(module)");
+    run("wasm-tools", ["parse", path.join(dir, "core.wat"), "-o", core]);
+    return fs.readFileSync(core);
+  }
+  run("wasm-tools", ["component", "embed", "--dummy", WIT, "-w", world, "-o", core]);
+  const out = path.join(dir, "component.wasm");
+  run("wasm-tools", ["component", "new", core, "-o", out]);
+  return fs.readFileSync(out);
+}
+
+/** A repository of plugins with wit/ and the Cargo workspace of the plugins with components: each such folder a crate with a feature for each of its parts. */
+function wasmRepo(plugins: Record<string, CheckedManifest>): string {
+  const root = repo(plugins);
+  fs.cpSync(WIT, path.join(root, "wit"), { recursive: true });
+  const crates = Object.entries(plugins).filter(([, m]) => m.wasm);
+  write(root, { "Cargo.toml": `[workspace]\nmembers = [${["sdk", ...crates.map(([f]) => f)].map((f) => JSON.stringify(f)).join(", ")}]\n` });
+  for (const [folder, m] of crates) {
+    const features = (["daemon", "hub", "app"] as const).filter((p) => m.wasm?.[p]).map((p) => `${p} = []`);
+    write(root, { [`${folder}/Cargo.toml`]: `[package]\nname = "gasho-plugin-${folder}"\n\n[features]\n${features.join("\n")}\n` });
+  }
+  return root;
+}
+
+test("checkManifest checks wasm: its api is 2.N, its components are files in the folder, commands only with process, contributes' ids of the right form", () => {
+  const wm = (wasm: object) => checkManifest({ ...wordMeaning, wasm: { ...wasmSpec, ...wasm } });
+  assert.deepEqual(wm({}), []);
+  assert.deepEqual(wm({ api: "1.21" }), ['wasm.api "1.21" is not like 2.0']);
+  assert.deepEqual(wm({ api: "2" }), ['wasm.api "2" is not like 2.0']);
+  assert.deepEqual(wm({ daemon: "../daemon.wasm" }), ["wasm.daemon must name a .wasm file inside the plugin's folder"]);
+  assert.deepEqual(wm({ daemon: undefined, contributes: undefined }), ["wasm must give daemon, hub or app (or several)", "wasm.permissions' process needs a daemon part (wasm.daemon)"]);
+  assert.deepEqual(wm({ permissions: undefined }), ["wasm.commands needs the permission process (wasm.permissions)"]);
+  assert.deepEqual(wm({ permissions: ["session.input"] }), ["wasm.permissions can name only process", "wasm.commands needs the permission process (wasm.permissions)"]);
+  assert.deepEqual(wm({ commands: ["/usr/bin/claude", "claude", "claude"] }), ["wasm.commands has a name that is not a command's (/usr/bin/claude)", "wasm.commands names claude twice"]);
+  assert.deepEqual(wm({ contributes: { answerSelection: [{ id: "Meaning" }, { id: "x".repeat(65) }] } }), [
+    "wasm.contributes.answerSelection has an id that is not 1-64 of a-z, 0-9 and - (Meaning)",
+    `wasm.contributes.answerSelection has an id that is not 1-64 of a-z, 0-9 and - (${"x".repeat(40)})`,
+  ]);
+  assert.deepEqual(wm({ contributes: { answerSelection: [{ id: "a" }, { id: "a" }] } }), ["wasm.contributes.answerSelection has the id a twice"]);
+  assert.deepEqual(wm({ contributes: { popup: [{ id: "a" }] } }), ["wasm.contributes has a place Gasho does not have (popup)"]);
+  assert.deepEqual(wm({ contributes: { answerSelection: [{ id: "a", parts: ["app", "daemon"] }] } }), ["wasm.contributes.answerSelection.a names the part app, which wasm does not give"]);
+  assert.deepEqual(wm({ contributes: { page: [{ id: "a" }] } }), ["wasm.contributes.page.a is drawn by the part hub, which wasm does not give"]);
+  assert.deepEqual(wm({ contributes: { page: [{ id: "a", parts: ["daemon"], machines: "all" }] } }), ['wasm.contributes.page.a.machines must be "pick" or "each"']);
+  assert.deepEqual(wm({ contributes: { fileViewer: [{ id: "a", extensions: [".md"] }] } }), ["wasm.contributes.fileViewer.a.extensions must be extensions without ."]);
+  // In dist/, its components are there.
+  assert.deepEqual(checkManifest({ ...wordMeaning, wasm: wasmSpec }, { files: new Set(["gasho-plugin.json", "web.js", "web.css", "daemon.js"]) }), [
+    "wasm.daemon names daemon.wasm, which is not there: run npm run build first",
+  ]);
+});
+
+test("check.ts fails a plugin whose wasm names no file there, an api not 2.N, or commands without process", () => {
+  const root = wasmRepo({ wm: { ...wordMeaning, id: "wm", genre: "devtools", wasm: wasmSpec } });
+  assert.deepEqual(problems(root), []);
+  const rewrite = (wasm: object) => fs.writeFileSync(path.join(root, "wm", "gasho-plugin.json"), JSON.stringify({ ...wordMeaning, id: "wm", genre: "devtools", wasm: { ...wasmSpec, ...wasm } }));
+  rewrite({ api: "1.0" });
+  assert.deepEqual(problems(root), ['wm/gasho-plugin.json: wasm.api "1.0" is not like 2.0']);
+  rewrite({ permissions: [] });
+  assert.deepEqual(problems(root), ["wm/gasho-plugin.json: wasm.commands needs the permission process (wasm.permissions)"]);
+  // The component is built from the plugin's crate, with the feature of its part: without them, there is no file.
+  rewrite({ hub: "hub.wasm" });
+  assert.deepEqual(problems(root), ["wm/Cargo.toml: it has no feature hub, so wasm.hub (hub.wasm) is not built"]);
+  rewrite({});
+  fs.rmSync(path.join(root, "wm", "Cargo.toml"));
+  assert.deepEqual(problems(root), ["wm/gasho-plugin.json: wasm.daemon names daemon.wasm, but wm has no Cargo.toml to build it from"]);
+  write(root, { "wm/Cargo.toml": '[package]\nname = "gasho-plugin-wm"\n\n[features]\ndaemon = []\n', "Cargo.toml": '[workspace]\nmembers = ["sdk"]\n' });
+  assert.deepEqual(problems(root), ["wm/Cargo.toml: wm is not in the members of the workspace of Cargo.toml, so it is neither built nor checked"]);
+});
+
+test("--dry-run says it would put word-meaning's daemon.wasm of the world daemon-plugin@2.0 in its file, and lists its wasm's api, permissions and commands in the catalog", () => {
+  const root = wasmRepo({ "word-meaning": { ...wordMeaning, genre: "devtools" } });
+  commit(root);
+  build(root, "word-meaning");
+  fs.writeFileSync(path.join(root, "word-meaning", "dist", "daemon.wasm"), component("daemon-plugin"));
+  const log: string[] = [];
+  release(options(root, github([]), log, true));
+  const m = wordMeaning.version.replaceAll(".", "\\.");
+  assert.match(log[0] ?? "", new RegExp(`^word-meaning ${m}: would release word-meaning-${m}\\.tgz \\(\\d+ bytes\\) as word-meaning-v${m}, with daemon\\.wasm \\(world gasho:plugin/daemon-plugin@2\\.0, \\d+ bytes\\)$`));
+  const catalog = JSON.parse(log[1]?.replace(/^catalog\.json: would be\n/, "") ?? "") as Catalog;
+  assert.deepEqual(catalog.plugins[0]?.wasm, { api: "2.0", permissions: ["process"], commands: ["claude"] });
+  assert.equal(catalog.plugins[0]?.api, wordMeaning.api);
+});
+
+test("a component that is not of its part's world, or not a component, stops the release", () => {
+  const root = wasmRepo({ "word-meaning": { ...wordMeaning, genre: "devtools" } });
+  commit(root);
+  build(root, "word-meaning");
+  const dist = path.join(root, "word-meaning", "dist", "daemon.wasm");
+  fs.writeFileSync(dist, component("hub-plugin"));
+  assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/daemon\.wasm: it is not a component of the world gasho:plugin\/daemon-plugin/);
+  fs.writeFileSync(dist, component(undefined));
+  assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/daemon\.wasm: it is not a component/);
+  fs.writeFileSync(dist, "not wasm");
+  assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/daemon\.wasm: it is not a component/);
+});
+
+test("entryOf lists the api, permissions and commands of wasm, and nothing of it without wasm", () => {
+  const e = entryOf({ ...manifest, wasm: { ...wasmSpec, permissions: undefined, commands: undefined } } as CheckedManifest, { sha256: "", size: 1 });
+  assert.deepEqual(e.wasm, { api: "2.0" });
+  assert.equal("wasm" in entryOf(manifest, { sha256: "", size: 1 }), false);
 });

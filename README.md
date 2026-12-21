@@ -23,7 +23,7 @@ SPDX-License-Identifier: MPL-2.0
 | `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。プラグインの API 1.22 に対応した Gasho と、ターミナルの経路を持つ gasho-daemon が要る。仕様は [remote-control-shell/README.md](remote-control-shell/README.md) |
 | `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
 | `vscode-dark-2026/` | Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
-| `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。仕様は [word-meaning/README.md](word-meaning/README.md) |
+| `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。daemon の部分は、プラグインの API 2.0 の wasm（Rust で書いた `daemon.wasm`）も持ち、それを動かせる gasho-daemon（Beta 機能 `wasm-plugins`）では、吹き出しも daemon の部分の画面の木で出す。仕様は [word-meaning/README.md](word-meaning/README.md) |
 
 ## ジャンル
 
@@ -81,6 +81,87 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 - 画面の `.tsx` は数えない。Node は JSX を読み込めないので、`node --test` からは測れない。
 - `.d.ts` と、`test/` の中のファイルと `*.test.ts`、`vitest.config.ts` も数えない。
 
+## Rust で書く（プラグインの API 2.x）
+
+プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.0.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分だけを移した。
+
+Rust と道具は、`rust-toolchain.toml` の版（1.100.1、target `wasm32-wasip3`）を rustup が入れる。component を確かめる wasm-tools は、別に入れる。
+
+```bash
+rustup toolchain install                       # rust-toolchain.toml の版と target
+cargo install --locked wasm-tools@1.264.0
+cargo test --workspace                         # SDK と、Rust で書いたプラグインの試験（手元の CPU で、偽の host の上で動かす）
+npm run build -w word-meaning                  # dist/ に 1.x の部分と daemon.wasm を書く
+```
+
+### プラグインの crate
+
+プラグインのフォルダーに `Cargo.toml` を置き、ルートの `Cargo.toml` の `members` に足す。crate は `sdk/` の `gasho-plugin` に path で依存し、part ごとに feature（`daemon`・`hub`・`app`）を持つ。版は `gasho-plugin.json` の `version` と同じにする（`scripts/check.ts` が確かめる）。`crate-type` は `["cdylib", "rlib"]`（cdylib が component、rlib が試験のため）。
+
+```toml
+[package]
+name = "gasho-plugin-word-meaning"
+version = "1.1.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["daemon"]
+daemon = ["gasho-plugin/daemon"]
+
+[dependencies]
+gasho-plugin = { path = "../sdk" }
+```
+
+`package.json` の `build` は、`gasho-plugin build && node ../scripts/wasm.ts build` にする。`scripts/wasm.ts` は、`gasho-plugin.json` の `wasm` の part ごとに `cargo build --release --target wasm32-wasip3 --no-default-features --features <part>` で component を作って `dist/` に置き、world を確かめる（wasm-tools が無ければ、確かめずにそう言う）。
+
+### gasho-plugin.json の `wasm`
+
+2.x の部分は、`wasm` の欄にまとめる。`api` は 1.x のまま（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。
+
+```json
+"wasm": {
+  "api": "2.0",
+  "daemon": "daemon.wasm",
+  "permissions": ["process"],
+  "commands": ["claude"],
+  "contributes": {
+    "answerSelection": [{ "id": "meaning", "label": "意味を調べる", "icon": "book-open", "parts": ["daemon"] }]
+  }
+}
+```
+
+- `api`：component を作った API の版（`2.N`）。host は、自分より新しい版の component を動かさない
+- `daemon`・`hub`・`app`：component のファイル（`dist/` の中の `.wasm`）。どれも省ける
+- `permissions`：2.x だけの権限。いまは `process`（`commands` に書いたコマンドを動かす。daemon の部分だけ）。1.x の権限は上の `permissions` に書く
+- `commands`：`process` で動かせるコマンドの名前。`process` が無いときは書けない
+- `contributes`：場所（`answerSelection`・`sessionPanel`・`page` など）ごとの view。`id` は a-z・0-9・- の 1〜64 字。`parts` は描く part を使う順に並べる（省くと、その場所の part。Gasho.Web は `app` を飛ばす）
+
+規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
+
+### SDK（`sdk/`、crate `gasho-plugin`）
+
+- `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）
+- `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
+- `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
+- `daemon`：daemon の部分の host（`host`・`process`・`github`）と、`DaemonPlugin` を export する `daemon_plugin!`
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・画面への頼みを残す。`spawn` した仕事は `run_tasks` で動かす。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+
+```rust
+impl View for Meaning {
+    fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
+        let text = t.text(&self.answer).selectable();
+        let retry = t.button("もう一度調べる", "retry").icon("refresh-cw").ghost();
+        let copy = t.button("コピー", "copy").icon("copy").ghost();
+        let buttons = t.row([retry, copy]);
+        t.column([text, buttons])
+    }
+}
+```
+
+公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・大きさ（16 MiB まで）を wasm-tools で確かめる。
+
 ## 公開する
 
 プラグインを直したら、`gasho-plugin.json` の `version` を上げて main にマージする。main にマージしただけでは公開しない。そのマージを取り込んだ Gasho.Epic の PR がマージされ、Gasho.Epic の main の submodule `Gasho.Plugins` が指すコミット（gitlink）が進むと、公開する。
@@ -90,7 +171,7 @@ GitHub Actions（`.github/workflows/release.yml`）は、main で起動された
 - gitlink は `node scripts/release.ts gitlink` で読む。読み先は環境変数 `GASHO_GITLINK_URL` で変えられる。既定は `https://api.github.com/repos/4rtofl/Gasho.Epic/contents/Gasho.Plugins`（返る JSON の `.sha`）。`file:` の URL なら、中身が 40 桁の sha か、`{"sha": "..."}` の JSON のファイルを読む。http(s) では、`GH_TOKEN` か `GITHUB_TOKEN` があれば、それを Authorization に付ける
 - 公開は、main の `scripts/release.ts` を、checkout した gitlink のコミットに対して `--root` で走らせる
 
-- `dist/` の中身（プラグインのフォルダーに `LICENSE` があれば、それも）を `<ID>-<版>.tgz` にまとめて、リリース `<ID>-v<版>` に置く。前の版のリリースは残す
+- `dist/` の中身（プラグインのフォルダーに `LICENSE` があれば、それも）を `<ID>-<版>.tgz` にまとめて、リリース `<ID>-v<版>` に置く。前の版のリリースは残す。tgz には、ビルドの証明（`actions/attest-build-provenance`）を付ける。`gh attestation verify <ID>-<版>.tgz -R 4rtofl/Gasho.Plugins` で確かめられる
 - リリース `catalog` の `catalog.json`（プラグインごとの最新の版とジャンル、ファイルの SHA-256、ジャンルの一覧）を作り直す。新しい `catalog.json` を上げ終えてから、古いものを消す
 
 公開済みの版のカタログの項目（api・権限など）は、その版の tgz の中の `gasho-plugin.json` から作る。ジャンルだけは、今の `gasho-plugin.json` から取る。

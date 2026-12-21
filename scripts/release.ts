@@ -37,6 +37,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { crateFeatures, crateVersion, hasWasmTools, inspectComponent, PARTS, workspaceMembers, type Inspected } from "./component.ts";
 import { checkManifest, compareVersions, ID_RE, VERSION_RE } from "./manifest.ts";
 
 export interface Manifest {
@@ -50,6 +51,23 @@ export interface Manifest {
   permissions?: string[];
   web?: { js: string; css?: string };
   daemon?: { js: string };
+  /** Its parts of plugin API 2 (WebAssembly components), beside those of plugin API 1 while plugins move to it. */
+  wasm?: WasmSpec;
+}
+
+/** gasho-plugin.json `wasm` (Gasho.Daemon's PluginWasmSpec). */
+export interface WasmSpec {
+  /** The plugin API 2 its components are built for ("2.0"). */
+  api: string;
+  /** Its components, relative to its dist/. */
+  daemon?: string;
+  hub?: string;
+  app?: string;
+  /** The permissions of plugin API 2 only ("process"). */
+  permissions?: string[];
+  /** The commands "process" may run. */
+  commands?: string[];
+  contributes?: Record<string, { id: string; label?: string; icon?: string; parts?: string[]; extensions?: string[]; machines?: "pick" | "each" }[]>;
 }
 
 /** A manifest that passed checkPlugins: it names a genre of genres.json. */
@@ -79,6 +97,8 @@ export interface CatalogEntry {
   file: string;
   sha256: string;
   size: number;
+  /** Its parts of plugin API 2, for the screen to show before it is installed (what "process" may run). */
+  wasm?: { api: string; permissions?: string[]; commands?: string[] };
 }
 
 export interface Catalog {
@@ -159,6 +179,15 @@ export function entryOf(m: CheckedManifest, file: { sha256: string; size: number
     file: fileOf(m),
     sha256: file.sha256,
     size: file.size,
+    ...(m.wasm
+      ? {
+          wasm: {
+            api: m.wasm.api,
+            ...(m.wasm.permissions ? { permissions: m.wasm.permissions } : {}),
+            ...(m.wasm.commands ? { commands: m.wasm.commands } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -260,6 +289,7 @@ export function checkPlugins(root: string): { plugins: { folder: string; manifes
     }
     const found = checkManifest(manifest, { folder, genres: ids });
     problems.push(...found.map((message) => ({ file, message })));
+    if (found.length === 0) problems.push(...crateProblems(root, folder, manifest));
     if ((manifest.web !== undefined || manifest.daemon !== undefined) && !hasTypecheck(root, folder)) {
       problems.push({ file: `${folder}/package.json`, message: `it has no "typecheck" script, so npm run typecheck does not check the types of ${folder}` });
     }
@@ -272,6 +302,40 @@ export function checkPlugins(root: string): { plugins: { folder: string; manifes
     }
   }
   return { plugins, problems };
+}
+
+/**
+ * What keeps the components of a plugin (gasho-plugin.json `wasm`) from being built: each is built from the crate of
+ * its folder, a member of the root's Cargo workspace, with the feature of its part (scripts/component.ts), and the
+ * crate's version is the plugin's.
+ */
+function crateProblems(root: string, folder: string, m: Manifest): Problem[] {
+  const parts = PARTS.filter((p) => m.wasm?.[p]);
+  if (parts.length === 0) return [];
+  const cargo = path.join(root, folder, "Cargo.toml");
+  if (!fs.existsSync(cargo)) {
+    return parts.map((p) => ({ file: `${folder}/gasho-plugin.json`, message: `wasm.${p} names ${m.wasm?.[p]}, but ${folder} has no Cargo.toml to build it from` }));
+  }
+  const text = fs.readFileSync(cargo, "utf8");
+  const problems: Problem[] = [];
+  let workspace = "";
+  try {
+    workspace = fs.readFileSync(path.join(root, "Cargo.toml"), "utf8");
+  } catch {
+    // No workspace: the problem below.
+  }
+  if (!workspaceMembers(workspace).includes(folder)) {
+    problems.push({ file: `${folder}/Cargo.toml`, message: `${folder} is not in the members of the workspace of Cargo.toml, so it is neither built nor checked` });
+  }
+  const features = crateFeatures(text);
+  for (const p of parts) {
+    if (!features.includes(p)) problems.push({ file: `${folder}/Cargo.toml`, message: `it has no feature ${p}, so wasm.${p} (${m.wasm?.[p]}) is not built` });
+  }
+  const version = crateVersion(text);
+  if (version !== undefined && version !== m.version) {
+    problems.push({ file: `${folder}/Cargo.toml`, message: `its version ${version} is not that of gasho-plugin.json (${m.version}): give both the same` });
+  }
+  return problems;
 }
 
 /** The plugins of the workspace (checkPlugins); throws when any of them is not right. */
@@ -311,7 +375,16 @@ interface Tar {
  * temporary folder to gather the files in. Gives the SHA-256 and size of the file, or the problems that keep it from being
  * made: dist/ not the build of its gasho-plugin.json, or a file it names not there.
  */
-function makeFile(root: string, folder: string, m: CheckedManifest, work: string, out: string, tar: Tar): { sha256: string; size: number } | { problems: string[] } {
+function makeFile(
+  root: string,
+  folder: string,
+  m: CheckedManifest,
+  work: string,
+  out: string,
+  tar: Tar,
+  /** Without wasm-tools, the components are not checked (pack, for Gasho.Epic's staging); a release needs it. */
+  check: "always" | "with-wasm-tools" = "always",
+): { sha256: string; size: number; components: (Inspected & { file: string })[] } | { problems: string[] } {
   const dist = path.join(root, folder, "dist");
   let built: unknown;
   try {
@@ -326,11 +399,27 @@ function makeFile(root: string, folder: string, m: CheckedManifest, work: string
   if (fs.existsSync(path.join(root, folder, "LICENSE"))) fs.copyFileSync(path.join(root, folder, "LICENSE"), path.join(files, "LICENSE"));
   const wrong = checkManifest(built, { folder, files: new Set(filesOf(files)) });
   if (wrong.length > 0) return { problems: wrong.map((w) => `${folder}/dist/gasho-plugin.json: ${w}`) };
+  // Each component is of its part's world, and of no newer plugin API than wasm.api.
+  const components: (Inspected & { file: string })[] = [];
+  const problems: string[] = [];
+  const inspect = check === "always" || hasWasmTools();
+  for (const part of PARTS) {
+    const file = m.wasm?.[part];
+    if (!m.wasm || !file || !inspect) continue;
+    const inspected = inspectComponent(path.join(files, file), part, m.wasm.api, path.join(root, "wit"));
+    if ("problem" in inspected) problems.push(`${folder}/dist/${file}: ${inspected.problem}`);
+    else components.push({ ...inspected, file });
+  }
+  if (problems.length > 0) return { problems };
   tar.gnu ??= execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
   execFileSync("tar", tarArgs(tar.gnu, out, files));
   const data = fs.readFileSync(out);
-  return { sha256: sha256(data), size: data.length };
+  return { sha256: sha256(data), size: data.length, components };
 }
+
+/** The components of a file, as the log says them. */
+const componentsOf = (components: (Inspected & { file: string })[]) =>
+  components.length === 0 ? "" : `, with ${components.map((c) => `${c.file} (world ${c.world}, ${c.size} bytes)`).join(", ")}`;
 
 /**
  * The files of `folder` that changed from its release `tag` (the commit it was made at) to HEAD, but for its README.md,
@@ -392,6 +481,11 @@ export interface ReleaseOptions {
   gitlink?: string;
   /** Says what it would release and how the catalog would be, and changes nothing. */
   dry: boolean;
+  /**
+   * A folder to copy the files it releases into, for release.yml to attest their build (actions/attest-build-provenance)
+   * once they are released.
+   */
+  keep?: string;
   /** Runs gh with these arguments and gives its stdout; throws when gh fails. */
   gh: (args: string[]) => string;
   log: (line: string) => void;
@@ -459,7 +553,7 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
     const unreleased: Unreleased[] = [];
     const warnings: Problem[] = [];
     const entries: CatalogEntry[] = [];
-    const made: { m: CheckedManifest; out: string; size: number }[] = [];
+    const made: { m: CheckedManifest; out: string; size: number; components: (Inspected & { file: string })[] }[] = [];
     /** The manifest in the released file of `m`'s version, and its catalog entry with `m`'s genre; undefined on a problem. */
     const releasedFile = (m: CheckedManifest) => {
       const dir = path.join(tmp, "released", m.id, m.version);
@@ -518,13 +612,13 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
         continue;
       }
       entries.push(entryOf(m, packed));
-      made.push({ m, out, size: packed.size });
+      made.push({ m, out, size: packed.size, components: packed.components });
     }
     if (problems.length > 0) throw new Error(problems.join("\n"));
 
-    for (const { m, out, size } of made) {
+    for (const { m, out, size, components } of made) {
       if (dry) {
-        log(`${m.id} ${m.version}: would release ${fileOf(m)} (${size} bytes) as ${releaseOf(m)}`);
+        log(`${m.id} ${m.version}: would release ${fileOf(m)} (${size} bytes) as ${releaseOf(m)}${componentsOf(components)}`);
         continue;
       }
       for (const draft of releases.filter((r) => r.draft && r.tag_name === releaseOf(m))) {
@@ -540,7 +634,11 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
           ...(gitlink ? ["--target", gitlink] : []),
         ]);
       }
-      log(`${m.id} ${m.version}: released as ${releaseOf(m)}`);
+      if (o.keep) {
+        fs.mkdirSync(o.keep, { recursive: true });
+        fs.copyFileSync(out, path.join(o.keep, fileOf(m)));
+      }
+      log(`${m.id} ${m.version}: released as ${releaseOf(m)}${componentsOf(components)}`);
     }
 
     const catalog: Catalog = { repo, updatedAt: new Date().toISOString(), genres, plugins: entries.sort((a, b) => (a.id < b.id ? -1 : 1)) };
@@ -609,7 +707,7 @@ export function pack(o: PackOptions): Catalog {
     const problems: string[] = [];
     const entries: CatalogEntry[] = [];
     for (const { folder, manifest: m } of plugins) {
-      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar);
+      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar, "with-wasm-tools");
       if ("problems" in packed) problems.push(...packed.problems);
       else entries.push(entryOf(m, packed));
     }
@@ -650,6 +748,7 @@ if (import.meta.main) {
         // Read again just before releasing: a run that waited for another may be of a commit it has moved on from.
         gitlink: dry ? undefined : await gitlink(),
         dry,
+        keep: process.env.GASHO_RELEASED_DIR || undefined,
         // The list of releases grows by about 4 KB a release, past execFileSync's 1 MiB at about 270 releases.
         gh: (args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 256 * 1024 * 1024 }),
         log: (line) => console.log(line),
