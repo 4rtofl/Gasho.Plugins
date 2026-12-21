@@ -9,15 +9,19 @@ import type { CallResult, SessionInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, machine, NOW, sdk, session, set } from "../../test/sdk.tsx";
 import plugin, { shows } from "../src/web/index.tsx";
 import { PeekPanel } from "../src/web/panel.tsx";
+import type { History, SavedPeek } from "../src/types.ts";
 
 const user = userEvent.setup({ delay: null });
 
 const draw = (s: Partial<SessionInfo> = {}) => render(<PeekPanel machine={machine()} session={session({ name: "123-markdown-perf", ...s })} params={{}} docked />);
 
-/** A peek the test answers when it wants: `answer` resolves the latest call to peek. */
-function held() {
+/** The answers the daemon part kept for the session, the newest first (`history`). */
+const kept = (peeks: SavedPeek[] = []): CallResult<History> => ({ ok: true, data: { peeks } });
+
+/** A peek the test answers when it wants: `answer` resolves the latest call to peek. `history` gives `saved`. */
+function held(saved: SavedPeek[] = []) {
   const waiting: ((r: CallResult<unknown>) => void)[] = [];
-  answerCalls({ peek: () => new Promise<CallResult<unknown>>((resolve) => waiting.push(resolve)) });
+  answerCalls({ history: kept(saved), peek: () => new Promise<CallResult<unknown>>((resolve) => waiting.push(resolve)) });
   return { answer: (r: CallResult<unknown>) => act(async () => waiting.shift()?.(r)) };
 }
 
@@ -148,7 +152,7 @@ describe("PeekPanel", () => {
     expect(screen.queryByText("覗くのを止めました。")).toBeNull();
   });
 
-  it("stops the peeks that have not answered when the panel is closed, and keeps no answer", async () => {
+  it("stops the peeks that have not answered when the panel is closed", async () => {
     const { answer } = held();
     const { unmount } = draw();
     await user.click(screen.getByRole("button", { name: "覗く" }));
@@ -157,7 +161,75 @@ describe("PeekPanel", () => {
     const waiters = (callsOf("peek") as { waiter: string }[]).map((p) => p.waiter);
     unmount();
     expect(callsOf("cancel")).toEqual([{ waiter: waiters[1] }]);
+  });
+
+  it("shows, when it opens, the answers the daemon part kept for the session, the newest first, with the date of those not of today", async () => {
+    held([
+      { question: "なぜ sleep？", answer: "今日の答え", at: NOW - 60_000 },
+      { question: "", answer: "昨日の答え", at: NOW - 24 * 60 * 60_000 },
+      { question: "", answer: "去年の答え", at: Date.UTC(2025, 11, 31, 23, 59, 58) },
+    ]);
     draw();
-    expect(screen.queryByText("済み")).toBeNull();
+    expect(await screen.findByText("今日の答え")).toBeTruthy();
+    expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ machine: "m1", sessionId: "s1", method: "history" }));
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain("質問: なぜ sleep？");
+    expect(items[0]).toContain("11:59:00 に覗いた");
+    expect(items[1]).toContain("昨日の答え");
+    expect(items[1]).toContain("11/17 12:00:00 に覗いた");
+    expect(items[2]).toContain("去年の答え");
+    expect(items[2]).toContain("2025/12/31 23:59:58 に覗いた");
+  });
+
+  it("opened again, shows the answer of a peek made before, which the daemon part kept, under the new ones", async () => {
+    const { answer } = held();
+    const { unmount } = draw();
+    await user.click(screen.getByRole("button", { name: "覗く" }));
+    await answer({ ok: true, data: { answer: "前の答え", at: NOW - 5000 } });
+    unmount();
+
+    // Reloaded, or in another browser: what the daemon part kept is all there is.
+    const again = held([{ question: "", answer: "前の答え", at: NOW - 5000 }]);
+    draw();
+    expect(await screen.findByText("前の答え")).toBeTruthy();
+    await user.type(screen.getByRole("textbox", { name: "質問（任意）" }), "次は？");
+    await user.click(screen.getByRole("button", { name: "覗く" }));
+    await again.answer({ ok: true, data: { answer: "新しい答え", at: NOW } });
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toContain("新しい答え");
+    expect(items[1]).toContain("前の答え");
+  });
+
+  it("reads the answers kept under the session's earlier ids too (/clear, /resume)", async () => {
+    held();
+    draw({ sessionId: "s3", previousSessionIds: ["s1", "s2"] });
+    await act(async () => {});
+    expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "s3", method: "history", params: { previousSessionIds: ["s1", "s2"] } }));
+  });
+
+  it("keeps its cards when /clear gives the session a new id, and starts again for another session", async () => {
+    held([{ question: "", answer: "s1 の答え", at: NOW }]);
+    const props = { machine: machine(), params: {}, docked: true };
+    const { rerender } = render(<PeekPanel {...props} session={session({ sessionId: "s1" })} />);
+    expect(await screen.findByText("s1 の答え")).toBeTruthy();
+
+    // /clear: the same session, under s2.
+    rerender(<PeekPanel {...props} session={session({ sessionId: "s2", previousSessionIds: ["s1"] })} />);
+    expect(screen.getByText("s1 の答え")).toBeTruthy();
+    expect(callsOf("history")).toHaveLength(1);
+
+    // The same panel drawn for another session: none of the cards of the one before.
+    held([{ question: "", answer: "s9 の答え", at: NOW }]);
+    rerender(<PeekPanel {...props} session={session({ sessionId: "s9" })} />);
+    expect(await screen.findByText("s9 の答え")).toBeTruthy();
+    expect(screen.queryByText("s1 の答え")).toBeNull();
+  });
+
+  it("says when the kept answers cannot be read, and peeks all the same", async () => {
+    answerCalls({ history: { ok: false, error: "処理に失敗しました。" } });
+    draw();
+    expect(await screen.findByText("前に覗いた答えを読めませんでした（処理に失敗しました。）")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "覗く" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
