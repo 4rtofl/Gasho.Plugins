@@ -17,6 +17,8 @@
 pub mod bindings;
 #[cfg(feature = "daemon")]
 pub mod daemon;
+#[cfg(any(feature = "hub", feature = "app"))]
+pub mod daemons;
 pub mod error;
 pub mod testing;
 pub mod tree;
