@@ -290,6 +290,41 @@ impl Tree {
         }))
     }
 
+    /// A group of the sidebar's lists (the contributions "session-categories" and "worktree-groupings"): a heading,
+    /// which the person can fold, over its [`Tree::session_item`]s or [`Tree::worktree_item`]s. `id` is the same
+    /// whenever it is drawn: Gasho keeps the folding and the order the person dragged the groups into by it.
+    pub fn group<I: Into<NodeId>>(
+        &self,
+        id: impl Into<String>,
+        title: impl Into<String>,
+        children: impl IntoIterator<Item = I>,
+    ) -> NodeRef<'_> {
+        self.part(Part::Group(Group {
+            id: id.into(),
+            title: title.into(),
+            icon: None,
+            collapsed: false,
+            children: ids(children),
+            on_drop: None,
+        }))
+    }
+
+    /// A session in the sidebar's lists, as Gasho draws its row.
+    pub fn session_item(&self, machine: impl Into<String>, session_id: impl Into<String>) -> NodeRef<'_> {
+        self.part(Part::SessionItem(SessionRef {
+            machine: machine.into(),
+            session_id: session_id.into(),
+        }))
+    }
+
+    /// A worktree in the sidebar's lists, as Gasho draws its row.
+    pub fn worktree_item(&self, machine: impl Into<String>, path: impl Into<String>) -> NodeRef<'_> {
+        self.part(Part::WorktreeItem(WorktreeRef {
+            machine: machine.into(),
+            path: path.into(),
+        }))
+    }
+
     /// The WIT tree of the nodes `root` holds, and of `root`, last: in the order they were made, so that each node
     /// names only nodes before it. Nodes `root` does not hold are left out.
     ///

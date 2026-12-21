@@ -6,7 +6,7 @@
 //!
 //! [`FakeHost::new`] puts it in place of the host's imports on the thread that makes it (each test runs on its own):
 //! the SDK's functions then answer from it ([`crate::daemon::host`], [`crate::daemon::process::run`],
-//! [`crate::daemon::github`], `crate::app::host`, `crate::daemons`, [`crate::invalidate`], [`crate::spawn`]), and it
+//! [`crate::daemon::github`], `crate::app::host`, `crate::hub::host`, `crate::daemons`, [`crate::invalidate`], [`crate::spawn`]), and it
 //! keeps what they were asked. The bindings
 //! themselves ([`crate::bindings`]) are not faked: a part that calls them is tested in a host.
 //!
