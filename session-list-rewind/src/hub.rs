@@ -44,7 +44,13 @@ impl HubPlugin for SessionListRewind {
                     .iter()
                     .map(|s| t.session_item(&s.machine, &s.session_id).id())
                     .collect();
-                t.group(c.id, c.title, items).id()
+                // The group has no dimmer text after its title (WIT parts rev 1): what web.js shows there goes in the
+                // title, so that two headings of the same name still tell apart.
+                let title = match c.description {
+                    Some(d) => format!("{} · {d}", c.title),
+                    None => c.title,
+                };
+                t.group(c.id, title, items).id()
             })
             .collect();
         let root = t.rows(groups);
