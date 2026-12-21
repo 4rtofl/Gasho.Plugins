@@ -84,20 +84,59 @@ fn group(id: &str, title: &str, children: &[u32]) -> Value {
 
 #[test]
 fn the_session_categories_of_several_working_servers_are_groups_of_their_session_items_in_the_order_web_js_gives() {
+    // With two working servers, a heading tells its server's name after it, as web.js's dimmer text does.
     let _host = host();
     let tree = SessionListRewind::contributions("session-categories".into(), None, None);
     assert_eq!(
         to_json(&tree),
         json!({ "nodes": [
             session_item("ubuntu", "u1"),
-            group("ubuntu\u{1f}/repos/Gasho", "Gasho", &[0]),
+            group("ubuntu\u{1f}/repos/Gasho", "Gasho · ubuntu", &[0]),
             session_item("mac", "m1"),
-            group("mac\u{1f}/repos/GashoPlugins", "GashoPlugins", &[2]),
+            group("mac\u{1f}/repos/GashoPlugins", "GashoPlugins · mac", &[2]),
             session_item("mac", "m2"),
             session_item("mac", "m3"),
-            group("mac\u{1f}/repos/Gasho", "Gasho", &[4, 5]),
+            group("mac\u{1f}/repos/Gasho", "Gasho · mac", &[4, 5]),
             { "part": { "tag": "rows", "val": [1, 3, 6] } },
         ] })
+    );
+}
+
+#[test]
+fn a_heading_tells_its_folder_only_when_another_on_its_working_server_has_its_name_and_its_server_only_when_there_are_two()
+ {
+    let host = FakeHost::new();
+    host.working_servers(&[server("mac")]);
+    host.sessions(&[
+        session("mac", "a", "/home/me/work/Gasho"),
+        session("mac", "b", "/home/me/fork/Gasho"),
+        session("mac", "c", "/repos/GashoPlugins"),
+    ]);
+    host.worktrees(&[
+        worktree("mac", "/home/me/work/Gasho", "/home/me/work/Gasho", "main", &["a"]),
+        worktree("mac", "/home/me/fork/Gasho", "/home/me/fork/Gasho", "main", &["b"]),
+        worktree("mac", "/repos/GashoPlugins", "/repos/GashoPlugins", "main", &["c"]),
+    ]);
+    let titles = || {
+        let tree = to_json(&SessionListRewind::contributions(
+            "session-categories".into(),
+            None,
+            None,
+        ));
+        tree["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["part"]["tag"] == "group")
+            .map(|n| n["part"]["val"]["title"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(titles(), ["Gasho · …/work", "Gasho · …/fork", "GashoPlugins"]);
+    // The folder goes before the server's name, as in web.js: on a phone, only the start shows.
+    host.working_servers(&[server("mac"), server("ubuntu")]);
+    assert_eq!(
+        titles(),
+        ["Gasho · …/work · mac", "Gasho · …/fork · mac", "GashoPlugins · mac"]
     );
 }
 
@@ -155,9 +194,9 @@ fn when_the_sessions_the_worktrees_or_the_working_servers_change_it_asks_the_app
         json!({ "nodes": [
             session_item("mac", "m4"),
             session_item("mac", "m1"),
-            group("mac\u{1f}/repos/GashoPlugins", "GashoPlugins", &[0, 1]),
+            group("mac\u{1f}/repos/GashoPlugins", "GashoPlugins · mac", &[0, 1]),
             session_item("ubuntu", "u1"),
-            group("ubuntu\u{1f}/repos/Gasho", "Gasho", &[3]),
+            group("ubuntu\u{1f}/repos/Gasho", "Gasho · ubuntu", &[3]),
             { "part": { "tag": "rows", "val": [2, 4] } },
         ] })
     );
