@@ -10,7 +10,7 @@ import ael.ref
 ael.Component("daemon_side") {
     title = "プラグインの daemon の部分"
     statement = "各プラグインの src/daemon で、gasho-daemon の Node.js の中で動き、gh・git・Claude Code などを動かして、画面の部分のメソッドに答える。"
-    description = "プラグインごとに daemon.js に束ねられ、gasho-plugin.json の daemon と methods で gasho-daemon に読み込まれる。kanban の daemon の部分は、カンバン用のプラグインの置き場を読み、その型（kanban/plugins/types.ts）を使う。"
+    description = "プラグインごとに daemon.js に束ねられ、gasho-plugin.json の daemon と methods で gasho-daemon に読み込まれる。kanban の daemon の部分は、カンバン用のプラグインの置き場を読み、その型（kanban/plugins/types.ts）を使う。プラグインの API 2.0 の daemon の部分は、src 直下の Rust（word-meaning/src/*.rs）を plugin_sdk で daemon.wasm の WebAssembly の component にしたもので、gasho-plugin.json の wasm で gasho-daemon に読み込まれる。"
     runtime = "gasho-daemon の Node.js の中"
     satisfies = [ref.requirement("plugin_parts")]
     preserves = [ref.invariant("peek_leaves_nothing")]
@@ -19,6 +19,7 @@ ael.Component("daemon_side") {
         ael.Use(ref.component("board_plugins")) {purpose = "kanban が、カンバン用のプラグインの fetch とその型を読む。"}
         ael.Use(ref.component("node_builtins")) {purpose = "ファイル、子のプロセス、パスなどを扱う。"}
         ael.Use(ref.component("sdk_daemon")) {purpose = "プラグインの daemon の部分の API（ctx、メソッドの定義）を使う。"}
+        ael.Use(ref.component("plugin_sdk_crate")) {purpose = "API 2.0 の daemon の部分を、Rust の SDK（gasho_plugin の DaemonPlugin・view・tree）で書く。"}
     ]
     forbids = [
         ael.Forbid(ref.component("screen")) {per = [ref.decision("split_daemon_and_screen")]}
@@ -27,7 +28,12 @@ ael.Component("daemon_side") {
 }
 
 impl.Bind(ref.component("daemon_side")) {
-    owns = [impl.glob("*/src/daemon/**", purpose = "各プラグインの daemon.js になるファイル。")]
+    # The Rust of each plugin of API 2.0 is named one by one: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk
+    # owns. A new plugin's Rust is unowned until it is named here.
+    owns = [
+        impl.glob("*/src/daemon/**", purpose = "各プラグインの daemon.js になるファイル。")
+        impl.glob("word-meaning/src/*.rs", purpose = "word-meaning の daemon.wasm になる Rust のファイル。")
+    ]
 }
 
 ael.Component("screen") {
@@ -151,6 +157,34 @@ ael.Component("release_tooling") {
 
 impl.Bind(ref.component("release_tooling")) {
     owns = [impl.glob("scripts/*.ts", purpose = "check.ts・release.ts・manifest.ts・coverage.ts。")]
+}
+
+ael.Component("plugin_sdk") {
+    title = "プラグインの API 2.0 の Rust の SDK"
+    statement = "sdk で、プラグインの部分を WebAssembly の component（wasm32-wasip3）にする crate gasho-plugin を持ち、wit/ の WIT の bindings、daemon の部分の API、画面の木の組み立て、試験用の偽の host を渡す。"
+    description = "Cargo の package は gasho-plugin（crate の名前は gasho_plugin）。プラグインの crate は、自分の world の feature（daemon・hub・app）を付けてこの crate に依る。"
+    satisfies = [ref.requirement("plugin_parts")]
+    forbids = [
+        ael.Forbid(ref.component("daemon_side")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
+        ael.Forbid(ref.component("screen")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
+        ael.Forbid(ref.component("shared_model")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
+        ael.Forbid(ref.component("board_plugins")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
+    ]
+}
+
+impl.Bind(ref.component("plugin_sdk")) {
+    owns = [impl.glob("sdk/src/**", purpose = "crate gasho-plugin のファイル。")]
+}
+
+ael.Component("plugin_sdk_crate") {
+    title = "Rust の SDK の crate の名前"
+    statement = "プラグインの crate が SDK を `gasho_plugin::…` で名指しする import を、plugin_sdk に結ぶための外の component。"
+    parent = ref.component("plugin_sdk")
+    external = True
+}
+
+impl.Bind(ref.component("plugin_sdk_crate")) {
+    packages = ["gasho_plugin"]
 }
 
 ael.Component("test_harness") {

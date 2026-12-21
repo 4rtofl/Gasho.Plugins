@@ -71,3 +71,31 @@ ael.Decision("release_reads_plugins_as_files") {
         import_plugin_code = "プラグインのコードを import して中身を確かめる。npm ci の前に動かせず、検査が依存の入れ方に左右される。"
     }
 }
+
+ael.Decision("plugin_sdk_independent_of_plugins") {
+    title = "Rust の SDK はプラグインに依らない"
+    statement = "sdk の crate gasho-plugin は、どのプラグインのコードも読まず、プラグインの crate だけが SDK に依る。"
+    rationale = "SDK は、すべてのプラグインの部分が同じ WIT の world に合うための土台で、プラグインごとの都合を持ち込むと、ほかのプラグインの component にもそれが入る。依る向きを 1 つにしておけば、SDK を直したときに確かめる範囲が SDK の試験とプラグインの試験に分かれる。"
+    description = "SDK と wit/ を足し、word-meaning の daemon の部分を wasm にしたのは Gasho.Plugins#394（4rtofl/Gasho.Epic#1175）。"
+    motivated_by = [ref.requirement("plugin_parts")]
+    governs = [ref.component("plugin_sdk")]
+    rejected_alternatives = {
+        sdk_per_plugin = "プラグインごとに WIT の bindings を作る。world が変わるたびに、すべてのプラグインを同じように直すことになる。"
+    }
+}
+
+ael.Decision("crate_names_by_package") {
+    title = "crate の名前の回り道"
+    statement = "package 名がディレクトリ名と違う crate には、package 名を packages に持つ外の子の component を置き、forbids は親を指す。"
+    description = "AEL v0.3.0 は、ワークスペースの crate の名前を Cargo.toml の package 名でなくディレクトリ名から引く。gasho_plugin（sdk）への use は外の crate の import になり、plugin_sdk に結ばれない。0xff-ai/ael#138。4rtofl/Gasho.Epic#1200 で Rust のリポジトリに揃えた。"
+    rationale = "子の外の component への依存も、親の子孫への依存として arch/forbidden-dep で落ちる。forbids を親に向けたままにしておけば、AEL が直ったときに子を消すだけで済む。"
+    governs = [ref.component("plugin_sdk_crate")]
+    assumes = [ref.assumption("ael_reads_directory_names")]
+}
+
+ael.Assumption("ael_reads_directory_names") {
+    title = "AEL がディレクトリ名を引く"
+    statement = "AEL v0.3.0 は、Rust のワークスペースの crate の名前を Cargo.toml でなくディレクトリ名から引く。"
+    description = "AEL が Cargo の package 名を読むようになったら（0xff-ai/ael#138。main では #149 で直り、まだリリースに入っていない）、plugin_sdk_crate を外し、daemon_side の uses を plugin_sdk に向ける。"
+    if_broken = "AEL が package 名を読むようになると、外の子の component と中の component の両方に同じ import が結ばれ、回り道が要らなくなる。"
+}
