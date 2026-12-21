@@ -114,7 +114,11 @@ fn with_no_session_it_gives_an_empty_list() {
     let host = FakeHost::new();
     host.working_servers(&[server("mac")]);
     assert_eq!(
-        to_json(&SessionListRewind::contributions("session-categories".into(), None, None)),
+        to_json(&SessionListRewind::contributions(
+            "session-categories".into(),
+            None,
+            None
+        )),
         json!({ "nodes": [{ "part": { "tag": "rows", "val": [] } }] })
     );
 }
@@ -131,13 +135,23 @@ fn when_the_sessions_the_worktrees_or_the_working_servers_change_it_asks_the_app
         session("mac", "m1", "/repos/GashoPlugins"),
     ]);
     host.worktrees(&[
-        worktree("mac", "/repos/GashoPlugins", "/repos/GashoPlugins", "main", &["m1", "m4"]),
+        worktree(
+            "mac",
+            "/repos/GashoPlugins",
+            "/repos/GashoPlugins",
+            "main",
+            &["m1", "m4"],
+        ),
         worktree("ubuntu", "/repos/Gasho", "/repos/Gasho", "main", &["u1"]),
     ]);
     SessionListRewind::changed("sessions".into(), None);
     assert_eq!(host.refreshes(), 2);
     assert_eq!(
-        to_json(&SessionListRewind::contributions("session-categories".into(), None, None)),
+        to_json(&SessionListRewind::contributions(
+            "session-categories".into(),
+            None,
+            None
+        )),
         json!({ "nodes": [
             session_item("mac", "m4"),
             session_item("mac", "m1"),

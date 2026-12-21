@@ -806,7 +806,7 @@ test("session-list-rewind has a hub part only, which draws the sidebar's session
 });
 
 test("check.ts fails a plugin whose wasm.hub names no file there, or whose hub contributions have no wasm.hub", () => {
-  const slr = { ...sessionListRewind, id: "slr" };
+  const slr = { ...sessionListRewind, id: "slr", genre: "devtools" };
   const root = wasmRepo({ slr });
   assert.deepEqual(problems(root), []);
   const rewrite = (wasm: object) => fs.writeFileSync(path.join(root, "slr", "gasho-plugin.json"), JSON.stringify({ ...slr, wasm: { ...slr.wasm, ...wasm } }));
@@ -816,10 +816,7 @@ test("check.ts fails a plugin whose wasm.hub names no file there, or whose hub c
   assert.deepEqual(problems(root), ["slr/gasho-plugin.json: wasm.hub must name a .wasm file inside the plugin's folder"]);
   // The sidebar's lists belong to the hub part: without it, nothing draws them.
   rewrite({ hub: undefined, daemon: "daemon.wasm" });
-  assert.deepEqual(problems(root), [
-    "slr/gasho-plugin.json: wasm.contributes.sessionCategories.session-categories is drawn by the part hub, which wasm does not give",
-    "slr/Cargo.toml: it has no feature daemon, so wasm.daemon (daemon.wasm) is not built",
-  ]);
+  assert.deepEqual(problems(root), ["slr/gasho-plugin.json: wasm.contributes.sessionCategories.session-categories is drawn by the part hub, which wasm does not give"]);
   // The component is built from the plugin's crate, with the feature hub: without it, there is no file.
   rewrite({});
   write(root, { "slr/Cargo.toml": '[package]\nname = "gasho-plugin-slr"\n\n[features]\ndaemon = []\n' });
@@ -828,8 +825,27 @@ test("check.ts fails a plugin whose wasm.hub names no file there, or whose hub c
   assert.deepEqual(checkManifest(sessionListRewind, { files: new Set(["gasho-plugin.json", "web.js"]) }), ["wasm.hub names hub.wasm, which is not there: run npm run build first"]);
 });
 
+test("checkManifest checks the hub part's lists, one item each of the place's id, and its settings of scope hub only", () => {
+  const slr = (wasm: object) => checkManifest({ ...sessionListRewind, wasm: { ...sessionListRewind.wasm, ...wasm } });
+  assert.deepEqual(slr({ contributes: { sessionCategories: [{ id: "sessions" }] } }), ["wasm.contributes.sessionCategories must have one item, of the id session-categories"]);
+  assert.deepEqual(slr({ contributes: { worktreeGroupings: [{ id: "worktree-groupings" }, { id: "b" }] } }), ["wasm.contributes.worktreeGroupings must have one item, of the id worktree-groupings"]);
+  assert.deepEqual(slr({ contributes: { sidebarBadges: [{ id: "sidebar-badges" }] } }), []);
+  assert.deepEqual(slr({ contributes: { sessionCategories: [{ id: "session-categories", hideSessionTabs: "yes" }] } }), [
+    "wasm.contributes.sessionCategories.session-categories.hideSessionTabs is true or false, only for sessionCategories",
+  ]);
+  assert.deepEqual(slr({ contributes: { sidebarBadges: [{ id: "sidebar-badges", hideSessionTabs: true }] } }), [
+    "wasm.contributes.sidebarBadges.sidebar-badges.hideSessionTabs is true or false, only for sessionCategories",
+  ]);
+  const setting = (scope: string) => ({ type: "boolean", scope, label: "x" });
+  assert.deepEqual(slr({ settings: { flat: setting("hub") } }), []);
+  assert.deepEqual(slr({ settings: { flat: setting("server") } }), ["wasm.settings.flat.scope must be hub"]);
+  assert.deepEqual(slr({ hub: undefined, daemon: "daemon.wasm", contributes: undefined, settings: { flat: setting("hub") } }), ["wasm.settings is read by the hub part, which wasm does not give (wasm.hub)"]);
+  // A Gasho server of plugin API 1 refuses a scope it does not know in the settings it reads.
+  assert.deepEqual(checkManifest({ ...sessionListRewind, settings: { flat: setting("hub") } }), ["settings.flat.scope must be browser or server"]);
+});
+
 test("--dry-run says it would put session-list-rewind's hub.wasm of the world hub-plugin@2.0 in its file, with its web.js", () => {
-  const root = wasmRepo({ "session-list-rewind": sessionListRewind });
+  const root = wasmRepo({ "session-list-rewind": { ...sessionListRewind, genre: "devtools" } });
   commit(root);
   build(root, "session-list-rewind");
   const dist = path.join(root, "session-list-rewind", "dist", "hub.wasm");

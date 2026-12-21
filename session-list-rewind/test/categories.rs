@@ -42,7 +42,7 @@ fn repo(m: &MachineInfo, path: &str) -> Worktree {
 /// first), and the worktrees with the ids of their sessions.
 fn context(machines: &[MachineInfo], worktrees: &[&Worktree], sessions: &[(&str, &Worktree, u64)]) -> Vec<Category> {
     let mut sorted = sessions.to_vec();
-    sorted.sort_by(|a, b| b.2.cmp(&a.2));
+    sorted.sort_by_key(|s| std::cmp::Reverse(s.2));
     let worktrees: Vec<Worktree> = worktrees
         .iter()
         .map(|w| {
@@ -91,7 +91,12 @@ fn one_category_per_repository_the_one_used_last_first_and_its_sessions_too() {
     let got = context(
         std::slice::from_ref(&mac),
         &[&gasho, &plugins],
-        &[("a", &gasho, 100), ("b", &plugins, 300), ("c", &gasho, 200), ("d", &plugins, 50)],
+        &[
+            ("a", &gasho, 100),
+            ("b", &plugins, 300),
+            ("c", &gasho, 200),
+            ("d", &plugins, 50),
+        ],
     );
     assert_eq!(ids(&got), ["GashoPlugins: b,d", "Gasho: c,a"]);
     // The id stays whatever the order: the working server and the repository's folder.
@@ -110,7 +115,13 @@ fn one_category_per_repository_the_one_used_last_first_and_its_sessions_too() {
 fn the_worktrees_of_a_repository_are_one_category_and_then_each_session_tells_its_worktrees_branch() {
     let mac = machine("mac");
     let gasho = repo(&mac, "/repos/Gasho");
-    let feat = worktree(&mac, "/tmp/wt/feat", Some("/repos/Gasho"), Some("feat/x"), Some("Gasho"));
+    let feat = worktree(
+        &mac,
+        "/tmp/wt/feat",
+        Some("/repos/Gasho"),
+        Some("feat/x"),
+        Some("Gasho"),
+    );
     let detached = worktree(&mac, "/tmp/wt/detached", Some("/repos/Gasho"), None, Some("Gasho"));
     let got = context(
         std::slice::from_ref(&mac),
@@ -120,7 +131,11 @@ fn the_worktrees_of_a_repository_are_one_category_and_then_each_session_tells_it
     assert_eq!(ids(&got), ["Gasho: a,b,c"]);
     // HEAD detached: the folder's name.
     assert_eq!(
-        got[0].sessions.iter().map(|s| s.description.as_deref()).collect::<Vec<_>>(),
+        got[0]
+            .sessions
+            .iter()
+            .map(|s| s.description.as_deref())
+            .collect::<Vec<_>>(),
         [Some("feat/x"), Some("main"), Some("detached")]
     );
     // "＋" starts in the main worktree (the repository's folder), even though another was used last.
@@ -184,8 +199,18 @@ fn a_registered_repository_without_a_session_has_its_category_after_the_others_f
     let gasho = repo(&mac, "/repos/Gasho");
     // The worktrees daemons gives without sessions are those of the repositories registered with a working server.
     let daichoo = repo(&mac, "/repos/Daichoo");
-    let daichoo_x = worktree(&mac, "/repos/Daichoo-x", Some("/repos/Daichoo"), Some("x"), Some("Daichoo"));
-    let got = context(std::slice::from_ref(&mac), &[&gasho, &daichoo, &daichoo_x], &[("a", &gasho, 1)]);
+    let daichoo_x = worktree(
+        &mac,
+        "/repos/Daichoo-x",
+        Some("/repos/Daichoo"),
+        Some("x"),
+        Some("Daichoo"),
+    );
+    let got = context(
+        std::slice::from_ref(&mac),
+        &[&gasho, &daichoo, &daichoo_x],
+        &[("a", &gasho, 1)],
+    );
     assert_eq!(ids(&got), ["Gasho: a", "Daichoo: "]);
     assert_eq!(got[1].launch, Some(key(&daichoo)));
 }
@@ -212,7 +237,10 @@ fn headings_of_the_same_name_on_a_working_server_tell_the_folder_they_are_in() {
     // Clones side by side in one folder, both named after the repository on GitHub: their own folders' names, without
     // the start they share: Gasho cuts the description at its end, and on a phone only its start shows.
     let descriptions = |folders: &[&str], name: &str| -> Vec<Option<String>> {
-        let ws: Vec<Worktree> = folders.iter().map(|f| worktree(&mac, f, Some(f), None, Some(name))).collect();
+        let ws: Vec<Worktree> = folders
+            .iter()
+            .map(|f| worktree(&mac, f, Some(f), None, Some(name)))
+            .collect();
         let ids: Vec<String> = (0..ws.len()).map(|i| format!("s{i}")).collect();
         let sessions: Vec<(&str, &Worktree, u64)> = ws
             .iter()
@@ -230,12 +258,18 @@ fn headings_of_the_same_name_on_a_working_server_tell_the_folder_they_are_in() {
         some(&["…/Gasho", "…-fork"])
     );
     assert_eq!(
-        descriptions(&["/home/u/repos/GashoPlugins", "/home/u/repos/GashoPlugins-fork"], "GashoPlugins"),
+        descriptions(
+            &["/home/u/repos/GashoPlugins", "/home/u/repos/GashoPlugins-fork"],
+            "GashoPlugins"
+        ),
         some(&["…/GashoPlugins", "…-fork"])
     );
     assert_eq!(
         descriptions(
-            &["/home/u/repos/better-worktree-list", "/home/u/repos/better-worktree-list-fork"],
+            &[
+                "/home/u/repos/better-worktree-list",
+                "/home/u/repos/better-worktree-list-fork"
+            ],
             "better-worktree-list"
         ),
         some(&["…/better-worktree-list", "…-fork"])

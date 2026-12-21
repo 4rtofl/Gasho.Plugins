@@ -76,18 +76,35 @@ Gasho の変更（API 1.7）の worktree から試しの Gasho サーバーを�
 - ページを3回読み込み直し、ページの最初から見張っても、worktree の一覧とセッションのタブは一度も出なかった
 - working server を2台にすると、同じパスの Gasho が、working server の名前の付いた2つのカテゴリに分かれた
 
+## プラグインの API 2.0 の hub の部分（hub.wasm）
+
+1.x の `web.js` のほかに、プラグインの API 2.0 の hub の部分（`hub.wasm`、world `gasho:plugin/hub-plugin`。Rust の `src/lib.rs`・`src/hub.rs`・`src/categories.rs`）を持つ。Beta 機能 `wasm-plugins` が On の Gasho サーバーでは、gasho-hub が gasho-plugin-host で `hub.wasm` を動かし、画面は `web.js` の代わりに、hub の部分が返す木でサイドバーの一覧を出す。Off のときと、`wasm` の欄を知らない Gasho サーバーでは、今と同じに `web.js` で動く。
+
+- `gasho-plugin.json` の `wasm.contributes.sessionCategories`（`{ "id": "session-categories", "hideSessionTabs": true }`）で、画面が hub の部分にサイドバーのセッションの一覧（`ui.contributions("session-categories")`）を求める。`hideSessionTabs` は 1.x と同じく、セッション画面の上のセッションのタブを隠す
+- 一覧は、`daemons` の working server・セッション・worktree から作る。分け方と並べ方は `web.js`（`src/web/categories.ts`）と同じで、`src/categories.rs` に写した。セッションは gasho-hub が最後に使った順で渡し、worktree はセッションのものと、登録したリポジトリのほかの worktree が来る（セッションの無い worktree が、登録したリポジトリのもの）。セッションの worktree は、worktree の `sessions` がその ID を持つもの
+- 木は、カテゴリごとの `group`（ID は 1.x と同じ「working server の ID ＋ U+001F ＋リポジトリのフォルダー」、title は見出し）に、セッションごとの `session-item` を入れ、`rows` に並べる。セッションの 2 行目のブランチ名は、1 つの group のセッションが 2 つ以上の worktree にまたがるときに、Gasho.Web が worktree から出す（1.x と同じ決まり）。1.x の見出しに添える薄い字・ポインターを乗せたときの説明・見出しの「＋」は、`group` に欄が無く、まだ木に入れていない（4rtofl/Gasho.Epic#1176 で決めている）
+- セッション・worktree・working server が変わったと `lifecycle.changed`（`sessions`・`worktrees`・`machines`）を受けると、`ui-host.refresh` で一覧を読み直してもらう
+- daemon の部分も view も、scope `hub` の設定も持たない
+
 ## ファイルの構成とテスト
 
 ```
 session-list-rewind/
-├─ gasho-plugin.json       api 1.7、web だけ（daemon の部分も CSS も無い）
-├─ package.json            build は gasho-plugin build、dev は gasho-plugin build --watch
+├─ gasho-plugin.json       api 1.7、web（daemon の部分も CSS も無い）。wasm に hub.wasm と sessionCategories
+├─ package.json            build は gasho-plugin build と node ../scripts/wasm.ts build、dev は gasho-plugin build --watch
+├─ Cargo.toml              crate gasho-plugin-session-list-rewind（feature hub）。版は gasho-plugin.json と同じ
 ├─ tsconfig.json
 ├─ src/web/
 │  ├─ index.tsx            サイドバーのセッションの一覧（sessionList）。hideSessionTabs: true
 │  └─ categories.ts        セッションをカテゴリに分け、既定の順に並べる
+├─ src/
+│  ├─ lib.rs               hub の部分（hub.wasm）
+│  ├─ hub.rs               ui.contributions("session-categories") の木と、lifecycle.changed での refresh
+│  └─ categories.rs        categories.ts を Rust に写したもの
 └─ test/
-   └─ categories.test.ts
+   ├─ categories.test.ts
+   ├─ categories.rs        categories.test.ts と同じ場合を、daemons の形で確かめる
+   └─ hub.rs               偽の host の上で、いくつかのマシンのセッションから一覧の木を返すこと、変わったときの refresh
 ```
 
 - `categories.test.ts`：同じリポジトリの worktree が1つのカテゴリにまとまること、カテゴリとセッションが最後に使った順になること、2行目のブランチ名の出し方、「＋」で起動する worktree の選び方（main の worktree、無ければ最後に使ったもの）、リポジトリの外はフォルダーごとになること、working server ごとに分かれて名前が付くこと、同じ名前の見出しに添えるフォルダー、セッションの無い登録したリポジトリ、カテゴリの ID

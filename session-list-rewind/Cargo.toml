@@ -34,3 +34,4 @@ path = "test/categories.rs"
 [[test]]
 name = "hub"
 path = "test/hub.rs"
+required-features = ["hub"]
