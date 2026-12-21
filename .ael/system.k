@@ -36,6 +36,24 @@ impl.Bind(ref.component("daemon_side")) {
     ]
 }
 
+ael.Component("hub_side") {
+    title = "プラグインの hub の部分"
+    statement = "プラグインの API 2.0 の hub の部分で、gasho-hub の gasho-plugin-host の中で動き、全部の working server のセッションと worktree から、画面に出す木を返す。"
+    description = "src 直下の Rust（session-list-rewind/src/*.rs）を plugin_sdk で hub.wasm（world gasho:plugin/hub-plugin@2.0）の WebAssembly の component にしたもので、gasho-plugin.json の wasm.hub で gasho-hub に読み込まれる。"
+    runtime = "gasho-hub の gasho-plugin-host の中"
+    satisfies = [ref.requirement("plugin_parts")]
+    uses = [
+        ael.Use(ref.component("plugin_sdk_crate")) {purpose = "hub の部分を、Rust の SDK（gasho_plugin の HubPlugin・daemons・tree）で書く。"}
+    ]
+}
+
+impl.Bind(ref.component("hub_side")) {
+    # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
+    owns = [
+        impl.glob("session-list-rewind/src/*.rs", purpose = "session-list-rewind の hub.wasm になる Rust のファイル。")
+    ]
+}
+
 ael.Component("screen") {
     title = "プラグインの画面の部分"
     statement = "各プラグインの src/web で、Gasho の画面（ブラウザー）の中で動き、パネルやページを描いて、daemon の部分のメソッドを呼ぶ。"
