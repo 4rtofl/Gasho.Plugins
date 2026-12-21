@@ -1,7 +1,7 @@
 {
   "id": "word-meaning",
   "name": "Word Meaning",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "回答で選んだ語の意味を、前後の文に合わせて一言で出す",
   "genre": "other",
   "api": "1.21",
@@ -45,6 +45,28 @@
       "step": 100,
       "label": "Claude Code に渡す文字数",
       "description": "選んだ語と、同じ回答の中で語の前後を合わせて、この文字数まで渡す。前と後に半分ずつ渡し、片方が足りなければ、もう片方を多く渡す。語より少ないときは語だけを渡す"
+    }
+  },
+  "wasm": {
+    "api": "2.0",
+    "daemon": "daemon.wasm",
+    "permissions": [
+      "process"
+    ],
+    "commands": [
+      "claude"
+    ],
+    "contributes": {
+      "answerSelection": [
+        {
+          "id": "meaning",
+          "label": "意味を調べる",
+          "icon": "book-open",
+          "parts": [
+            "daemon"
+          ]
+        }
+      ]
     }
   }
 }
