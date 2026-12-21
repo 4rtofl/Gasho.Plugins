@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "invariant.board_plugin_failure_contained": {
+      "verifier_symbols": {
+        "kanban::test::kanban.test::a_board_plugin_loads_with_the_files_it_imports_runs_its_fetch_here_and_its_state_from_the_same_code_and_a_broken_one_says_which_file_and_why": {
+          "file": "kanban/test/kanban.test.ts",
+          "body_hash": "c32abf7d694ea4794f2eb34553cce3f14e92dd29a803f4a9b210f856d5508292"
+        },
+        "kanban::test::kanban.test::a_card_goes_in_the_column_its_repository_s_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_the_plugin_fails": {
+          "file": "kanban/test/kanban.test.ts",
+          "body_hash": "fd219647a425a56520675bde49098ae0b6d1416d0fdc1a4bb47250213449c326"
+        }
+      }
+    },
+    "invariant.manifest_as_server_takes_it": {
+      "verifier_symbols": {
+        "scripts::test::release.test::checkmanifest_refuses_what_a_gasho_server_refuses": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "d739fa859a4572d81a1fef53b57dbbce0f4fe80d8c26b59a15c5d5b256347e65"
+        },
+        "scripts::test::release.test::every_plugin_of_this_repository_names_a_genre_of_genres_json": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "85ecdbcea959881f56cab85bb4107f7bda9ae5c3ccea3c259f7efebf891cd2cb"
+        }
+      }
+    },
+    "invariant.peek_leaves_nothing": {
+      "verifier_symbols": {
+        "kaimami::test::peek.test::claude_code_forks_the_parent_from_a_link_to_its_transcript_without_tools_or_a_saved_session_and_leaves_nothing": {
+          "file": "kaimami/test/peek.test.ts",
+          "body_hash": "6ea628ff16782f06e9d4be7cf48bd43ff942561ac6c6c5d4c7ab554d55bc849d"
+        },
+        "kaimami::test::peek.test::claude_code_says_why_it_could_not_peek_and_cleans_up_all_the_same": {
+          "file": "kaimami/test/peek.test.ts",
+          "body_hash": "955cc9bc27705fdcb068f58207d3cc953dfe22dab8d425cb1667aa053f6efdfe"
+        },
+        "kaimami::test::peek.test::cleans_up_when_it_starts_what_a_daemon_part_that_ended_in_the_middle_of_peeks_left": {
+          "file": "kaimami/test/peek.test.ts",
+          "body_hash": "045049f660cf944027a2eb81cbc930bc9de4401f5467bd9ad8c6e20047bbf835"
+        }
+      }
+    },
+    "invariant.release_only_from_gitlink": {
+      "verifier_symbols": {
+        "scripts::test::release.test::a_new_version_is_released_with_the_files_of_its_dist_tagged_at_the_gitlink_and_the_catalog_has_that_file_s_sha_256_without_the_gitlink_nothing_is_released": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "1f7f399cee9132b7c9692ff2cbe83fbcfdfd0bcaaae0fb98e632af7677b9b50d"
+        },
+        "scripts::test::release.test::a_run_of_a_commit_that_gasho_epic_s_main_has_moved_on_from_releases_nothing": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "d25eca78ab91f106fb5fee1757d5cbb836ff2d4da847b4d3ef97ff1490fa5440"
+        }
+      }
+    },
+    "invariant.released_version_never_changes": {
+      "verifier_symbols": {
+        "scripts::test::release.test::a_plugin_changed_since_its_version_was_released_is_named_and_not_released_its_readme_md_tests_and_genre_do_not_count_but_other_md_and_tests_which_a_build_can_take_in_do": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "b41699645b50fcb24d13a4e7698a50b6c1e664c3b14de5dd9ca1876a847ef937"
+        },
+        "scripts::test::release.test::a_version_older_than_one_released_already_stops_it_before_anything_is_released_a_dry_run_only_when_the_commit_lowers_it": {
+          "file": "scripts/test/release.test.ts",
+          "body_hash": "61e615dc3f6d90a033e74e4fb235da7223a160742562a22def46b25a3a1c746d"
+        }
+      }
+    }
+  }
+}

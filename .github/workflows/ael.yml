@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Checks the design written in .ael/ (AEL: https://ael.sh/docs/) against the code, on every pull request and push to
+# main (4rtofl/Gasho.Epic#1200). `ael check` reads the code's syntax trees and calls no LLM: a forbidden import fails it,
+# with the Decision behind the boundary. Not a required check of main's ruleset: that is decided after two weeks of it
+# (4rtofl/Gasho.Epic#1200).
+#
+# On a pull request, `--allow-spec-edit` lets the job check a changed .ael/ with the code. Whether the change is taken is
+# decided by a person's review of Gasho.Epic's Epic pull request, not by this job (CONTRIBUTING.md, "AEL").
+#
+# The last step remakes .ael/ael.pins with `ael pin` and uploads it as the artifact ael-pins, also when the check
+# fails: `ael pin` is the only way to make the pins' hashes, and AEL is not run on our machines
+# (CONTRIBUTING.md, "AEL").
+name: AEL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ael:
+    runs-on: ubuntu-latest
+    env:
+      # The one place of AEL's version. To raise it, see CONTRIBUTING.md, "AEL".
+      AEL_VERSION: v0.3.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `--base origin/<base>` and `ael diff` read the base's history.
+          fetch-depth: 0
+      # The release's archive, checked against the release's SHA256SUMS before it is used: a mismatch, or an archive
+      # missing from SHA256SUMS, fails here.
+      - name: Install ael
+        run: |
+          set -euo pipefail
+          archive=ael-x86_64-unknown-linux-gnu.tar.gz
+          dir="$RUNNER_TEMP/ael"
+          mkdir -p "$dir"
+          cd "$dir"
+          base="https://github.com/0xff-ai/ael/releases/download/$AEL_VERSION"
+          curl -fsSL --retry 3 -o "$archive" "$base/$archive"
+          curl -fsSL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+          grep -E "^[0-9a-f]{64}  $archive\$" SHA256SUMS > "$archive.sha256"
+          sha256sum --check --strict "$archive.sha256"
+          tar -xzf "$archive" ael
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/ael" --version
+      - name: ael check (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git merge-base --is-ancestor "origin/$BASE" HEAD
+          ael check --allow-spec-edit --incremental --base "origin/$BASE" --strict </dev/null
+      # Fails on breaking changes only when the base has a spec. A pull request that first adds .ael/ has no base spec to
+      # compare with, and `ael diff` counts what any first spec sets up (as `[ael] ignore`) as breaking: there it only
+      # shows the changes, and a person's review of Gasho.Epic's Epic pull request decides whether the first spec is
+      # taken (4rtofl/Gasho.Epic#1200).
+      - name: ael diff (pull request)
+        if: github.event_name == 'pull_request' && !cancelled()
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "origin/$BASE:.ael/kcl.mod" 2>/dev/null; then
+            ael diff --base "origin/$BASE" --fail-on-breaking HEAD </dev/null
+          else
+            echo "origin/$BASE has no .ael/: ael diff only shows the changes"
+            ael diff --base "origin/$BASE" HEAD </dev/null
+          fi
+      - name: ael check (main)
+        if: github.event_name == 'push'
+        run: ael check --strict </dev/null
+      # Received with `gh run download <run> -n ael-pins` (CONTRIBUTING.md, "AEL").
+      - name: ael pin
+        if: always()
+        run: ael pin </dev/null
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ael-pins
+          path: .ael/ael.pins
+          if-no-files-found: warn
