@@ -6,8 +6,6 @@
 // setting holdSeconds (HOLD_MS by default) sends it. The keys are read on the whole page, except while the focus is
 // where text is typed, such as the chat box: there the digits are typed as usual.
 import { useEffect, useRef, useState } from "react";
-import { HISTORY_MAX } from "../daemon/history.ts";
-export const TRIAL_FORBIDDEN = HISTORY_MAX;
 
 export const HOLD_MS = 2500;
 /** The range of the setting holdSeconds (gasho-plugin.json). */
