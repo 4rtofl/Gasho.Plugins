@@ -840,6 +840,9 @@ test("checkManifest checks the hub part's lists, one item each of the place's id
   assert.deepEqual(slr({ settings: { flat: setting("hub") } }), []);
   assert.deepEqual(slr({ settings: { flat: setting("server") } }), ["wasm.settings.flat.scope must be hub"]);
   assert.deepEqual(slr({ hub: undefined, daemon: "daemon.wasm", contributes: undefined, settings: { flat: setting("hub") } }), ["wasm.settings is read by the hub part, which wasm does not give (wasm.hub)"]);
+  assert.deepEqual(checkManifest({ ...sessionListRewind, settings: { flat: setting("server") }, wasm: { ...sessionListRewind.wasm, settings: { flat: setting("hub") } } }), [
+    "wasm.settings.flat is in settings too: give the settings names of their own",
+  ]);
   // A Gasho server of plugin API 1 refuses a scope it does not know in the settings it reads.
   assert.deepEqual(checkManifest({ ...sessionListRewind, settings: { flat: setting("hub") } }), ["settings.flat.scope must be browser or server"]);
 });

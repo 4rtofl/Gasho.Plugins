@@ -175,7 +175,7 @@ function themeProblem(theme: unknown): string | undefined {
 }
 
 /** What is wrong with gasho-plugin.json `wasm`: the parts of plugin API 2, beside those of plugin API 1. */
-function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: string) => void): string[] {
+function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: string) => void, topSettings?: unknown): string[] {
   if (!isRecord(wasm)) return ["wasm must be an object"];
   const problems: string[] = [];
   const { api, permissions, commands, contributes, settings } = wasm;
@@ -253,6 +253,8 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
       for (const [key, spec] of Object.entries(settings)) {
         const wrong = KEY_RE.test(key) ? settingProblem(key, spec, ["hub"], "wasm.settings") : `wasm.settings has a name that is not right (${key.slice(0, 40)})`;
         if (wrong) problems.push(wrong);
+        // One name, one setting: the Gasho server keeps the values of both by name.
+        else if (isRecord(topSettings) && Object.hasOwn(topSettings, key)) problems.push(`wasm.settings.${key} is in settings too: give the settings names of their own`);
       }
       if (Object.keys(settings).length > 0 && wasm.hub === undefined) problems.push("wasm.settings is read by the hub part, which wasm does not give (wasm.hub)");
     }
@@ -332,7 +334,7 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
   // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the plugin's api stays 1.x meanwhile.
-  if (wasm !== undefined) problems.push(...wasmProblems(wasm, file));
+  if (wasm !== undefined) problems.push(...wasmProblems(wasm, file, settings));
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");
     else {
