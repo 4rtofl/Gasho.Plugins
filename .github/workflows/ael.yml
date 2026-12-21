@@ -60,11 +60,22 @@ jobs:
           git fetch --no-tags origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           git merge-base --is-ancestor "origin/$BASE" HEAD
           ael check --allow-spec-edit --incremental --base "origin/$BASE" --strict </dev/null
+      # Fails on breaking changes only when the base has a spec. A pull request that first adds .ael/ has no base spec to
+      # compare with, and `ael diff` counts what any first spec sets up (as `[ael] ignore`) as breaking: there it only
+      # shows the changes, and a person's review of Gasho.Epic's Epic pull request decides whether the first spec is
+      # taken (4rtofl/Gasho.Epic#1200).
       - name: ael diff (pull request)
         if: github.event_name == 'pull_request' && !cancelled()
         env:
           BASE: ${{ github.base_ref }}
-        run: ael diff --base "origin/$BASE" --fail-on-breaking HEAD </dev/null
+        run: |
+          set -euo pipefail
+          if git cat-file -e "origin/$BASE:.ael/kcl.mod" 2>/dev/null; then
+            ael diff --base "origin/$BASE" --fail-on-breaking HEAD </dev/null
+          else
+            echo "origin/$BASE has no .ael/: ael diff only shows the changes"
+            ael diff --base "origin/$BASE" HEAD </dev/null
+          fi
       - name: ael check (main)
         if: github.event_name == 'push'
         run: ael check --strict </dev/null
