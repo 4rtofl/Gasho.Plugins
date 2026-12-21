@@ -39,12 +39,12 @@ Claude Code は 50 秒まで待つ。過ぎたとき、Claude Code が見つか�
 
 ## プラグインの API 2.0 の部分（`daemon.wasm`・`app.wasm`）
 
-1.x の部分（`web.js`・`daemon.js`）のほかに、Rust で書いた component を 2 つ持つ（`src/*.rs`、`gasho-plugin.json` の `wasm`）。wasm を動かせるアプリ（Beta 機能 `wasm-plugins`）は、こちらを使う。crate は part ごとに feature を 1 つだけ選んでビルドする。
+1.x の部分（`web.js`・`daemon.js`）のほかに、Rust で書いた component を 2 つ持つ（`src/*.rs`、`gasho-plugin.json` の `wasm`）。wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は、こちらを使う。crate は part ごとに feature を 1 つだけ選んでビルドする。
 
 - daemon の部分（`daemon.wasm`、feature `daemon`、world `gasho:plugin/daemon-plugin@2.0`）：gasho-daemon が動かす
   - メソッド `meaning` は、上の 1.x の daemon の部分と同じに調べる（`src/explain.rs`。文字数は 1.x と同じに UTF-16 で数える。`src/text.rs`）。Claude Code は、権限 `process` と `commands` の `claude` で動かす
 - app の部分（`app.wasm`、feature `app`、world `gasho:plugin/app-plugin@2.0`）：Gasho.GPUI が利用者のマシンで動かす。コマンドを動かさず、意味は、回答のセッションの working server の daemon の部分の `meaning` を `daemons.call` で呼んで得る。セッションの分からない回答では調べない
-- 吹き出しは、場所 `answerSelection` の view `meaning`（`src/view.rs`）が、画面の木で描く。2 つの部分は同じコードで描き、調べ方だけが違う。`parts` は `["app", "daemon"]` で、app の部分を動かせるアプリ（Gasho.GPUI）は app の部分で、ほかのアプリ（Gasho.Web）は daemon の部分の木で描く。押す前は「意味を調べる」、調べているあいだは「意味を調べています…」、答えのあとは意味と「もう一度調べる」「コピー」、失敗したときは理由と「もう一度調べる」を出す。押すと、調べ始めてすぐ戻り（app の部分では、往復なしにすぐ「調べています」を出す）、答えが出たら描き直しを頼む
+- 吹き出しは、場所 `answerSelection` の view `meaning`（`src/view.rs`）が、画面の木で描く。2 つの部分は同じコードで描き、調べ方だけが違う。`parts` は `["app", "daemon"]` で、app の部分を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は app の部分で、ほかのアプリ（Gasho.Web）は daemon の部分の木で描く。押す前は「意味を調べる」、調べているあいだは「意味を調べています…」、答えのあとは意味と「もう一度調べる」「コピー」、失敗したときは理由と「もう一度調べる」を出す。押すと、調べ始めてすぐ戻り（app の部分では、往復なしにすぐ「調べています」を出す）、答えが出たら描き直しを頼む
 - 語の前後は、Gasho が渡す `text-before`・`text-after`（無ければ回答の本文で語を探した前後）から、それぞれ 4000 字まで取る
 
 試験は、daemon の部分が `test/meaning.rs`・`test/view.rs`、app の部分が `test/app.rs` で、SDK の偽の host の上で動かす（`node scripts/wasm.ts cargo test` が、part ごとに `cargo test -p gasho-plugin-word-meaning --no-default-features --features <part>` を流す）。`npm run build` が `dist/daemon.wasm` と `dist/app.wasm` も作る。
