@@ -161,6 +161,14 @@ fn a_repository_not_on_github_is_named_after_its_folder() {
 }
 
 #[test]
+fn a_bare_repository_not_on_github_is_named_after_its_folder_without_the_git() {
+    let mac = machine("mac");
+    let a = worktree(&mac, "/srv/app/a", Some("/srv/app.git"), Some("a"), None);
+    let got = context(std::slice::from_ref(&mac), &[&a], &[("x", &a, 1)]);
+    assert_eq!(got[0].title, "app");
+}
+
+#[test]
 fn outside_a_repository_one_category_per_folder_named_after_it() {
     let mac = machine("mac");
     let scratch = worktree(&mac, "/home/me/scratch", None, None, None);
