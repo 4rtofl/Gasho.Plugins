@@ -6,7 +6,7 @@
 
 // EasyUI's Badge (easyui.site/components/badge): a pill whose number or short text rolls when it changes, with a status
 // dot and an × for a chip. Changed for Gasho: a violet tone for what GitHub shows in purple (merged, closed as done), a
-// dot of any color (a label's), a leading icon, and Japanese labels.
+// dot of any color (a label's), a leading icon, another button in the ×'s place, and Japanese labels.
 import { AnimatePresence, motion, type HTMLMotionProps } from "framer-motion";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -44,17 +44,20 @@ export type BadgeProps = Omit<HTMLMotionProps<"span">, "children"> & {
   onRemove?: () => void;
   removeLabel?: string;
   removeDisabled?: boolean;
+  /** Shows, where the × would be, a button of `icon` that calls `onPress` (not with onRemove). */
+  action?: { icon: ReactNode; label: string; onPress: () => void; disabled?: boolean };
   children?: ReactNode;
 };
 
-export function Badge({ variant = "soft", tone = "neutral", dot, icon, onRemove, removeLabel = "外す", removeDisabled, className, children, ...props }: BadgeProps) {
+export function Badge({ variant = "soft", tone = "neutral", dot, icon, onRemove, removeLabel = "外す", removeDisabled, action, className, children, ...props }: BadgeProps) {
   const roll = typeof children === "string" || typeof children === "number";
+  const end = onRemove ? { icon: <X className="size-3" />, label: removeLabel, onPress: onRemove, disabled: removeDisabled } : action;
   return (
     <motion.span
       className={cn(
         "relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border border-transparent px-2.5 font-sans text-xs font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0",
         STYLES[variant][tone],
-        onRemove && "pr-1",
+        end && "pr-1",
         className,
       )}
       {...props}
@@ -85,16 +88,16 @@ export function Badge({ variant = "soft", tone = "neutral", dot, icon, onRemove,
       ) : (
         children
       )}
-      {onRemove && (
+      {end && (
         <button
           type="button"
-          aria-label={removeLabel}
-          title={removeLabel}
-          disabled={removeDisabled}
-          onClick={onRemove}
+          aria-label={end.label}
+          title={end.label}
+          disabled={end.disabled}
+          onClick={end.onPress}
           className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full opacity-60 outline-none transition hover:bg-black/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current disabled:pointer-events-none disabled:opacity-30 dark:hover:bg-white/15"
         >
-          <X className="size-3" />
+          {end.icon}
         </button>
       )}
     </motion.span>

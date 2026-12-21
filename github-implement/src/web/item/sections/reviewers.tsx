@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // A pull request's reviewers with their pictures and where each stands (waiting, approved, changes requested,
-// commented), a picker that asks one more and an × that takes a request back (an Undo Toast can put either back).
-import { CircleAlert, CircleCheck, CircleSlash, Clock, MessageSquareText, type LucideIcon } from "lucide-react";
+// commented), a picker that asks one more, an × that takes a request back, and on the badge of one who reviewed a button
+// that asks them again, as GitHub's does (an Undo Toast can put each back).
+import { CircleAlert, CircleCheck, CircleSlash, Clock, MessageSquareText, RefreshCw, type LucideIcon } from "lucide-react";
 import { cn, useRequest } from "@gasho/plugin-sdk";
 import type { GitHubReviewer } from "../../../daemon/detail/reviewers.ts";
 import type { RepoMeta } from "../../../types.ts";
@@ -64,11 +65,9 @@ function Reviewers() {
               tone={s.tone}
               icon={<Icon />}
               {...(open &&
-                r.state === "requested" && {
-                  onRemove: () => change(r.name, false),
-                  removeLabel: `${r.name} へのレビューの依頼を取り消す`,
-                  removeDisabled: busy !== undefined,
-                })}
+                (r.state === "requested"
+                  ? { onRemove: () => change(r.name, false), removeLabel: `${r.name} へのレビューの依頼を取り消す`, removeDisabled: busy !== undefined }
+                  : { action: { icon: <RefreshCw className="size-3" />, label: `${r.name} にレビューを頼み直す`, onPress: () => change(r.name, true), disabled: busy !== undefined } }))}
             >
               <Avatar src={avatarOf(r.name)} />
               {r.name}
