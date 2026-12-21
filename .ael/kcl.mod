@@ -12,6 +12,3 @@ version = "0.1.0"
 ael = { path = ".gen/ael" }
 packs = { path = ".gen/packs" }
 
-[ael]
-# Repository-relative globs excluded from source indexing: the tests' fixtures, kept as they are read.
-ignore = ["**/test/fixtures/**"]

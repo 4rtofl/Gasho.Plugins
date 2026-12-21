@@ -43,7 +43,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほか）"
+    title = "画面の部分（github-implement のほかの 11）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -56,7 +56,21 @@ ael.Component("web_side") {
 }
 
 impl.Bind(ref.component("web_side")) {
-    owns = [impl.glob("*/src/web/**", purpose = "各プラグインの web.js になるファイル。")]
+    # One glob per plugin: AEL applies the forbids of every component whose glob matches a file, so a */src/web/**
+    # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
+    owns = [
+        impl.glob("conversession/src/web/**")
+        impl.glob("git/src/web/**")
+        impl.glob("github/src/web/**")
+        impl.glob("github-review/src/web/**")
+        impl.glob("just-chat/src/web/**")
+        impl.glob("kaimami/src/web/**")
+        impl.glob("kanban/src/web/**")
+        impl.glob("ok/src/web/**")
+        impl.glob("remote-control-shell/src/web/**")
+        impl.glob("session-list-rewind/src/web/**")
+        impl.glob("word-meaning/src/web/**")
+    ]
 }
 
 ael.Component("github_implement_web") {

@@ -44,6 +44,7 @@ npm run build
 - PR では `ael check --allow-spec-edit --incremental --base origin/<base> --strict` と `ael diff --base origin/<base> --fail-on-breaking HEAD` を、main の push では `ael check --strict` を流します。`--allow-spec-edit` は、job が変えた `.ael/` でもコードと突き合わせるためのもので、変更を受け入れることではありません
 - `.ael/` を変える PR は、親の `bump:*` を問わず、人のレビューに回します。受け入れるかは、Gasho.Epic の Epic の PR で、CODEOWNERS の `*` の行の人が Approve して決めます（[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md)）
 - 今のコードが破っている境界は、仕様を曲げて合わせず、`impl.Gap` か Decision に書きます。仕様に合わせるためにコードを直すのは、別の Issue で行います
+- 画面の部分（`src/web`）のあるプラグインを足すときは、`.ael/system.k` の `web_side` の `owns` に、そのプラグインの glob を足します。足さないと、そのファイルは持ち主が無く（`bind/unowned-file`）、`ael` の job が落ちます。AEL は、ファイルに当たる glob の全てのコンポーネントの `forbids` を当てるので、`*/src/web/**` のようにまとめると、`github_implement_web` のファイルにまで `web_side` の `forbids` が当たります
 - `.ael/` の文面（title・statement・rationale・reason・Gap の reason など）は日本語で、ID・記号・glob・package の名前は英語で書きます
 
 ### エージェントが触るとき
