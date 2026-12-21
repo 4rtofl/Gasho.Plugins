@@ -788,6 +788,63 @@ test("a component that is not of its part's world, or not a component, stops the
   assert.throws(() => release(options(root, github([]), [], true)), /word-meaning\/dist\/daemon\.wasm: it is not a component/);
 });
 
+// The hub part (4rtofl/Gasho.Epic#1176): session-list-rewind, the first plugin with a hub.wasm.
+
+/** session-list-rewind's gasho-plugin.json, the first plugin with a hub part. */
+const sessionListRewind = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "..", "..", "session-list-rewind", "gasho-plugin.json"), "utf8")) as CheckedManifest;
+
+test("session-list-rewind has a hub part only, which draws the sidebar's session list, beside its web.js", () => {
+  assert.equal(sessionListRewind.web?.js, "web.js");
+  assert.deepEqual(sessionListRewind.wasm && { api: sessionListRewind.wasm.api, daemon: sessionListRewind.wasm.daemon, hub: sessionListRewind.wasm.hub, app: sessionListRewind.wasm.app }, {
+    api: "2.0",
+    daemon: undefined,
+    hub: "hub.wasm",
+    app: undefined,
+  });
+  assert.deepEqual(Object.keys(sessionListRewind.wasm?.contributes ?? {}), ["sessionCategories"]);
+  assert.deepEqual(checkManifest(sessionListRewind), []);
+});
+
+test("check.ts fails a plugin whose wasm.hub names no file there, or whose hub contributions have no wasm.hub", () => {
+  const slr = { ...sessionListRewind, id: "slr" };
+  const root = wasmRepo({ slr });
+  assert.deepEqual(problems(root), []);
+  const rewrite = (wasm: object) => fs.writeFileSync(path.join(root, "slr", "gasho-plugin.json"), JSON.stringify({ ...slr, wasm: { ...slr.wasm, ...wasm } }));
+  rewrite({ hub: "hub.js" });
+  assert.deepEqual(problems(root), ["slr/gasho-plugin.json: wasm.hub must name a .wasm file inside the plugin's folder"]);
+  rewrite({ hub: "../hub.wasm" });
+  assert.deepEqual(problems(root), ["slr/gasho-plugin.json: wasm.hub must name a .wasm file inside the plugin's folder"]);
+  // The sidebar's lists belong to the hub part: without it, nothing draws them.
+  rewrite({ hub: undefined, daemon: "daemon.wasm" });
+  assert.deepEqual(problems(root), [
+    "slr/gasho-plugin.json: wasm.contributes.sessionCategories.session-categories is drawn by the part hub, which wasm does not give",
+    "slr/Cargo.toml: it has no feature daemon, so wasm.daemon (daemon.wasm) is not built",
+  ]);
+  // The component is built from the plugin's crate, with the feature hub: without it, there is no file.
+  rewrite({});
+  write(root, { "slr/Cargo.toml": '[package]\nname = "gasho-plugin-slr"\n\n[features]\ndaemon = []\n' });
+  assert.deepEqual(problems(root), ["slr/Cargo.toml: it has no feature hub, so wasm.hub (hub.wasm) is not built"]);
+  // In dist/, hub.wasm is there.
+  assert.deepEqual(checkManifest(sessionListRewind, { files: new Set(["gasho-plugin.json", "web.js"]) }), ["wasm.hub names hub.wasm, which is not there: run npm run build first"]);
+});
+
+test("--dry-run says it would put session-list-rewind's hub.wasm of the world hub-plugin@2.0 in its file, with its web.js", () => {
+  const root = wasmRepo({ "session-list-rewind": sessionListRewind });
+  commit(root);
+  build(root, "session-list-rewind");
+  const dist = path.join(root, "session-list-rewind", "dist", "hub.wasm");
+  fs.writeFileSync(dist, component("hub-plugin"));
+  const log: string[] = [];
+  release(options(root, github([]), log, true));
+  const v = sessionListRewind.version.replaceAll(".", "\\.");
+  assert.match(log[0] ?? "", new RegExp(`^session-list-rewind ${v}: would release session-list-rewind-${v}\\.tgz \\(\\d+ bytes\\) as session-list-rewind-v${v}, with hub\\.wasm \\(world gasho:plugin/hub-plugin@2\\.0, \\d+ bytes\\)$`));
+  const catalog = JSON.parse(log[1]?.replace(/^catalog\.json: would be\n/, "") ?? "") as Catalog;
+  assert.deepEqual(catalog.plugins[0]?.wasm, { api: "2.0" });
+  // A hub.wasm of another world stops it.
+  fs.writeFileSync(dist, component("daemon-plugin"));
+  assert.throws(() => release(options(root, github([]), [], true)), /session-list-rewind\/dist\/hub\.wasm: it is not a component of the world gasho:plugin\/hub-plugin/);
+});
+
 test("entryOf lists the api, permissions and commands of wasm, and nothing of it without wasm", () => {
   const e = entryOf({ ...manifest, wasm: { ...wasmSpec, permissions: undefined, commands: undefined } } as CheckedManifest, { sha256: "", size: 1 });
   assert.deepEqual(e.wasm, { api: "2.0" });

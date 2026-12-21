@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The hub part of Session List Rewind of plugin API 2 (hub.wasm, world gasho:plugin/hub-plugin): node scripts/wasm.ts
+# builds it with the feature hub for wasm32-wasip3 (npm run build). Its version is gasho-plugin.json's.
+[package]
+name = "gasho-plugin-session-list-rewind"
+version = "1.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+# cdylib: the component; rlib: for the tests.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["hub"]
+hub = ["gasho-plugin/hub"]
+
+[dependencies]
+gasho-plugin = { path = "../sdk" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[[test]]
+name = "categories"
+path = "test/categories.rs"
+
+[[test]]
+name = "hub"
+path = "test/hub.rs"
