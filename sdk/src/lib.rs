@@ -7,13 +7,16 @@
 //!
 //! - feature `daemon`: the daemon part (daemon.wasm), run by gasho-daemon on every working server. [`daemon`] has what
 //!   it gives, and [`daemon_plugin!`] exports a [`daemon::DaemonPlugin`]
-//! - features `hub` and `app`: the hub part (hub.wasm) and the app part (app.wasm). Only their bindings for now
-//!   ([`bindings`])
+//! - feature `app`: the app part (app.wasm), run by Gasho.GPUI on the person's machine. [`app`] has what it gives,
+//!   [`app_plugin!`] exports an [`app::AppPlugin`], and [`daemons`] calls its daemon part
+//! - feature `hub`: the hub part (hub.wasm). Only its bindings for now ([`bindings`])
 //!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
 //! starts work that goes on after an event's handle returns. [`testing`] has a fake host, to test the parts on this
 //! machine's CPU with `cargo test`.
 
+#[cfg(feature = "app")]
+pub mod app;
 pub mod bindings;
 #[cfg(feature = "daemon")]
 pub mod daemon;

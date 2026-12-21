@@ -83,25 +83,25 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 ## Rust で書く（プラグインの API 2.x）
 
-プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.0.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分だけを移した。
+プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.0.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分と app の部分を移した。
 
 Rust と道具は、`rust-toolchain.toml` の版（1.100.1、target `wasm32-wasip3`）を rustup が入れる。component を確かめる wasm-tools は、別に入れる。
 
 ```bash
 rustup toolchain install                       # rust-toolchain.toml の版と target
 cargo install --locked wasm-tools@1.264.0
-cargo test --workspace                         # SDK と、Rust で書いたプラグインの試験（手元の CPU で、偽の host の上で動かす）
-npm run build -w word-meaning                  # dist/ に 1.x の部分と daemon.wasm を書く
+node scripts/wasm.ts cargo test                # SDK と、Rust で書いたプラグインの試験（手元の CPU で、偽の host の上で動かす）
+npm run build -w word-meaning                  # dist/ に 1.x の部分と daemon.wasm・app.wasm を書く
 ```
 
 ### プラグインの crate
 
-プラグインのフォルダーに `Cargo.toml` を置き、ルートの `Cargo.toml` の `members` に足す。crate は `sdk/` の `gasho-plugin` に path で依存し、part ごとに feature（`daemon`・`hub`・`app`）を持つ。版は `gasho-plugin.json` の `version` と同じにする（`scripts/check.ts` が確かめる）。`crate-type` は `["cdylib", "rlib"]`（cdylib が component、rlib が試験のため）。
+プラグインのフォルダーに `Cargo.toml` を置き、ルートの `Cargo.toml` の `members` に足す。crate は `sdk/` の `gasho-plugin` に path で依存し、part ごとに feature（`daemon`・`hub`・`app`）を持つ。SDK の feature は 1 度に 1 つの world なので、crate は part ごとに feature を 1 つだけ選んでビルドし、試す（`cargo test --workspace` は使わず、`node scripts/wasm.ts cargo test`）。版は `gasho-plugin.json` の `version` と同じにする（`scripts/check.ts` が確かめる）。`crate-type` は `["cdylib", "rlib"]`（cdylib が component、rlib が試験のため）。
 
 ```toml
 [package]
 name = "gasho-plugin-word-meaning"
-version = "1.1.0"
+version = "1.2.0"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -109,6 +109,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = ["daemon"]
 daemon = ["gasho-plugin/daemon"]
+app = ["gasho-plugin/app"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
@@ -124,10 +125,11 @@ gasho-plugin = { path = "../sdk" }
 "wasm": {
   "api": "2.0",
   "daemon": "daemon.wasm",
+  "app": "app.wasm",
   "permissions": ["process"],
   "commands": ["claude"],
   "contributes": {
-    "answerSelection": [{ "id": "meaning", "label": "意味を調べる", "icon": "book-open", "parts": ["daemon"] }]
+    "answerSelection": [{ "id": "meaning", "label": "意味を調べる", "icon": "book-open", "parts": ["app", "daemon"] }]
   }
 }
 ```
@@ -146,7 +148,9 @@ gasho-plugin = { path = "../sdk" }
 - `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
 - `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
 - `daemon`：daemon の部分の host（`host`・`process`・`github`）と、`DaemonPlugin` を export する `daemon_plugin!`
-- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・画面への頼みを残す。`spawn` した仕事は `run_tasks` で動かす。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+- `app`：app の部分の host（`host`）と、`AppPlugin` を export する `app_plugin!`。app の部分はコマンドを動かさず、仕事は daemon の部分のメソッドを `daemons::call` で呼ぶ
+- `daemons`：hub と app の部分から見た working server（`all`・`sessions`・`worktrees`）と、その daemon の部分のメソッドを呼ぶ `call`。async の import は `.await` で待つ（`block_on` で待たない。host は、host の中にいるあいだを「待っている」と見る）
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・画面への頼みを残す。`spawn` した仕事は `run_tasks` で動かす。`daemons::call` には `on_daemon_call` で答え、呼ばれたものを `daemon_calls` で読む。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
 
 ```rust
 impl View for Meaning {
