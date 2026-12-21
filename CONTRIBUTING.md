@@ -12,7 +12,7 @@ SPDX-License-Identifier: MPL-2.0
 
 main のルールセットは、PR に次のチェックを求めます。すべて通らないと、マージできません。
 
-- `plugins`（`reuse lint` も流す。下の「著作権とライセンスの表示」。Rust の `cargo fmt --check`・`cargo clippy -- -D warnings`・`cargo test`、SDK の feature `daemon`・`hub`・`app` ごとの `wasm32-wasip3` のビルド、`npm run build` の component のビルドと確かめも流す）
+- `plugins`（`reuse lint` も流す。下の「著作権とライセンスの表示」。Rust の `cargo fmt --check`、world ごと（SDK の feature `daemon`・`hub`・`app` ごと、プラグインの crate の part ごと。`node scripts/wasm.ts cargo`）の `cargo clippy -- -D warnings`・`cargo test`・`wasm32-wasip3` のビルド、`npm run build` の component のビルドと確かめも流す）
 - `UI/UX review`（プラグインの画面を変えた PR を Claude が見る。[4rtofl/uiux-auto-reviewer](https://github.com/4rtofl/uiux-auto-reviewer)）
 - `epic-approved`（承認の要る Epic の sub PR を、その Epic の PR が承認されるまで main に入れない。[4rtofl/Gasho.Epic#894](https://github.com/4rtofl/Gasho.Epic/issues/894)）
   - 承認の要る Epic（Epic の bot が、その Epic の PR に承認を求めるもの）の sub PR では、Epic の PR が承認されるまで pending のままです。承認されると、Epic の bot が success にします
@@ -32,10 +32,9 @@ Node.js 24.2 以上（`.nvmrc`）で、先に `npm ci` で依存パッケージ�
 pipx run reuse==6.3.0 lint
 node scripts/check.ts
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-for world in hub app; do cargo clippy -p gasho-plugin --features "$world" --all-targets -- -D warnings; done
-cargo test --workspace
-for world in daemon hub app; do cargo build -p gasho-plugin --features "$world" --target wasm32-wasip3; done
+node scripts/wasm.ts cargo clippy --all-targets -- -D warnings
+node scripts/wasm.ts cargo test
+node scripts/wasm.ts cargo build --target wasm32-wasip3
 npm run typecheck
 npm test
 npm run build

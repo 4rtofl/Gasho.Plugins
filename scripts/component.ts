@@ -105,6 +105,29 @@ export function workspaceMembers(cargoToml: string): string[] {
   return [...members.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
 }
 
+/**
+ * The runs of `cargo <command> <args>` that check the workspace of `root`, one world at a time: the SDK's features are
+ * worlds (a build has one), so no run takes the whole workspace, which would join every crate's features. A crate
+ * with a gasho-plugin.json `wasm` (a plugin's) is run once for each of its parts, with that part's feature alone; any
+ * other crate once for each part of PARTS that is one of its features (the SDK), or once as it is. Each run is the
+ * arguments of cargo.
+ */
+export function cargoRuns(root: string, command: string, args: string[]): string[][] {
+  const members = workspaceMembers(fs.readFileSync(path.join(root, "Cargo.toml"), "utf8"));
+  return members.flatMap((folder) => {
+    const toml = fs.readFileSync(path.join(root, folder, "Cargo.toml"), "utf8");
+    const name = crateName(toml);
+    if (!name) throw new Error(`${folder}/Cargo.toml: it has no [package] name`);
+    const manifest = path.join(root, folder, "gasho-plugin.json");
+    const wasm = fs.existsSync(manifest) ? (JSON.parse(fs.readFileSync(manifest, "utf8")) as WasmManifest).wasm : undefined;
+    if (wasm) return PARTS.filter((p) => wasm[p]).map((p) => [command, "-p", name, "--no-default-features", "--features", p, ...args]);
+    const features = crateFeatures(toml);
+    const worlds = PARTS.filter((p) => features.includes(p));
+    if (worlds.length === 0) return [[command, "-p", name, ...args]];
+    return worlds.map((p) => [command, "-p", name, "--features", p, ...args]);
+  });
+}
+
 interface WasmManifest {
   id: string;
   wasm?: { api: string } & Partial<Record<PartKind, string>>;
