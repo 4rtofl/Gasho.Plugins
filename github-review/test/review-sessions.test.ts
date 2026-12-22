@@ -49,6 +49,17 @@ test("the sessions under review outlast a restart, until forgotten", async () =>
   assert.deepEqual(await new ReviewSessions({ file: f, log: () => undefined, now: () => ASKED }).get("s2"), { sessionId: "s2", repo: "o/r", number: 6, at: ASKED });
 });
 
+test("a write that failed fails its own call only: the next one is kept, with the session tracked meanwhile", async () => {
+  const f = file();
+  const a = new ReviewSessions({ file: f, log: () => undefined, now: () => ASKED });
+  fs.chmodSync(path.dirname(f), 0o500);
+  await assert.rejects(a.track("s1", "o/r", 5), { code: "EACCES" });
+  fs.chmodSync(path.dirname(f), 0o700);
+  await a.track("s2", "o/r", 6);
+  const b = new ReviewSessions({ file: f, log: () => undefined, now: () => ASKED });
+  assert.deepEqual([(await b.get("s1"))?.number, (await b.get("s2"))?.number], [5, 6]);
+});
+
 test("a review too old is not waited for, and only the latest sessions are kept", async () => {
   let now = ASKED;
   const s = new ReviewSessions({ file: file(), log: () => undefined, now: () => now });

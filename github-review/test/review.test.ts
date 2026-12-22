@@ -1109,6 +1109,70 @@ test("watch: what the dialog was offered in the last 5 minutes is watched withou
   assert.equal(listings, 3);
 });
 
+/** git in the folders named in `repos`, each the primary checkout of o/<name>; listing the folders waits on `hold`. */
+const gitIn = (repos: Set<string>, hold?: () => Promise<void> | undefined): Exec => async (_command, args) => {
+  const [, cwd = "", ...rest] = args;
+  const name = path.basename(cwd);
+  if (!repos.has(name)) throw notARepo();
+  const step = rest.join(" ");
+  if (step === "rev-parse --git-common-dir") {
+    await hold?.();
+    return { stdout: ".git\n", stderr: "" };
+  }
+  if (step === "worktree list --porcelain") return { stdout: `worktree ${cwd}\nHEAD 0\nbranch refs/heads/main\n`, stderr: "" };
+  if (step === "remote get-url origin") return { stdout: `https://github.com/o/${name}.git\n`, stderr: "" };
+  throw new Error(`unexpected git ${step}`);
+};
+
+test("watch: two choices saved at the same time are both saved, and the file holds the one asked last, though the first took longer to check", async () => {
+  const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "github-review-")));
+  roots.push(root);
+  const dir = (name: string) => path.join(root, name);
+  const file = dir("watched.json");
+  const repos = new Set(["a", "b"]);
+  let hold: Promise<void> | undefined;
+  let at = 0;
+  const reviewer = new Reviewer({ exec: gitIn(repos, () => hold), folders: () => ["a", "b", "c"].map(dir), file, log: () => {}, now: () => at });
+  await reviewer.repoOptions();
+  const kept = async () => (JSON.parse(await fs.readFile(file, "utf8")) as { paths: string[] }).paths;
+
+  assert.deepEqual(await Promise.all([reviewer.watch([dir("a")]), reviewer.watch([dir("b")])]), [[dir("a")], [dir("b")]]);
+  assert.deepEqual([await kept(), await reviewer.watching()], [[dir("b")], [dir("b")]]);
+
+  // The first adds one the dialog was not offered, so the folders are listed again before it is saved.
+  at = 60_000;
+  repos.add("c");
+  let release = () => {};
+  hold = new Promise((r) => (release = r));
+  const both = Promise.all([reviewer.watch([dir("a"), dir("c")]), reviewer.watch([dir("a")])]);
+  setTimeout(release, 50);
+  await both;
+  assert.deepEqual([await kept(), await reviewer.watching()], [[dir("a")], [dir("a")]]);
+});
+
+test("watch: while the file cannot be read, nothing is saved over it and why is said; it is read again once it can be", async () => {
+  const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "github-review-")));
+  roots.push(root);
+  const dir = (name: string) => path.join(root, name);
+  const file = dir("watched.json");
+  const before = JSON.stringify({ paths: [dir("a")] });
+  await fs.writeFile(file, before);
+  await fs.chmod(file, 0o000);
+  const reviewer = new Reviewer({ exec: gitIn(new Set(["a", "b"])), folders: () => ["a", "b"].map(dir), file, log: () => {} });
+  await reviewer.load();
+  await assert.rejects(reviewer.watch([dir("b")]), (e: unknown) => e instanceof ReviewError && /watched\.json）を読めません.*EACCES/.test(e.message));
+  // The dialog would save over it from an empty choice, were it told that none is watched.
+  await assert.rejects(reviewer.watching(), ReviewError);
+  // The page still lists the rest.
+  assert.deepEqual((await reviewer.list(async () => ({ stdout: JSON.stringify({ data: {} }) }), "", false)).watched, []);
+
+  await fs.chmod(file, 0o600);
+  assert.equal(await fs.readFile(file, "utf8"), before);
+  assert.deepEqual(await reviewer.watching(), [dir("a")]);
+  assert.deepEqual(await reviewer.watch([dir("a"), dir("b")]), [dir("a"), dir("b")]);
+  assert.deepEqual(JSON.parse(await fs.readFile(file, "utf8")), { paths: [dir("a"), dir("b")] });
+});
+
 test("repoOptions: git runs at most 8 at a time, and each repository comes once, by its primary checkout, in the order of one at a time", async () => {
   const dir = (name: string) => path.join("/nonexistent/github-review", name);
   let running = 0;

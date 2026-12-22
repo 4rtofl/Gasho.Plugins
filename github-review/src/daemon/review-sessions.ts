@@ -5,9 +5,9 @@
 // The sessions that were sent a review, until the end of the review is notified: kept in the plugin's own folder on the
 // working server (ctx.dataDir), as a review outlasts the page, and gasho-daemon may restart meanwhile.
 import fs from "node:fs/promises";
-import path from "node:path";
 import type { ReviewMark } from "../verdict.ts";
 import { sameHead } from "../verdict.ts";
+import { inTurn, writeKept } from "./kept.ts";
 
 export interface ReviewSession {
   sessionId: string;
@@ -53,7 +53,7 @@ export class ReviewSessions {
   private entries = new Map<string, ReviewSession>();
   private loaded: Promise<void> | undefined;
   /** Writes one after another, so that the file holds the last. */
-  private writing: Promise<void> = Promise.resolve();
+  private writing = inTurn();
 
   constructor(deps: { file: string; log: (...args: unknown[]) => void; now?: () => number }) {
     this.file = deps.file;
@@ -82,14 +82,7 @@ export class ReviewSessions {
   }
 
   private save(): Promise<void> {
-    const body = `${JSON.stringify({ sessions: [...this.entries.values()] }, null, 2)}\n`;
-    this.writing = this.writing.then(async () => {
-      await fs.mkdir(path.dirname(this.file), { recursive: true });
-      const tmp = `${this.file}.${process.pid}.tmp`;
-      await fs.writeFile(tmp, body);
-      await fs.rename(tmp, this.file);
-    });
-    return this.writing;
+    return this.writing(() => writeKept(this.file, { sessions: [...this.entries.values()] }));
   }
 
   /** The review `sessionId` was sent, unless it is too old. */

@@ -9,13 +9,13 @@
 // Listing the folders can take a minute on a busy working server: the answers use the list made last while it is made
 // again.
 import fs from "node:fs/promises";
-import path from "node:path";
 import { cleanable, cleanupDone } from "../cleanup.ts";
 import { reviewPosted } from "../review-session.ts";
 import { inOrder, openWords } from "../search.ts";
 import { MAX_QUERY, MAX_REPOS, SEARCH_LIMIT, type Listing, type Place, type PrDetail, type PrRow, type RepoOption, type RepoPrs } from "../types.ts";
 import { countQuery, detailArgs, ghError, inScope, listArgs, namesArgs, parseDetail, parseList, parseNames, scopeWords, upperSearches, watchedQueries, type ListAsk, type Lookup, type ParsedPr } from "./gh.ts";
 import type { Cleanups } from "./cleanups.ts";
+import { inTurn, writeKept } from "./kept.ts";
 import type { SessionRemovals } from "./session-removals.ts";
 import { inParallel, PARALLEL_GIT, prWorktree, readClone, repoOptions, ReviewError, reviewNumbers, worktreesStamp, type Clone, type Exec, type ReposRead } from "./git.ts";
 
@@ -55,7 +55,11 @@ export class Reviewer {
   private watched: string[] = [];
   /** The file of the watched repositories could not be read as JSON: they start from none, and the page says so. */
   private broken = false;
+  /** Why the file of the watched repositories could not be read: what it holds is not known, so nothing is saved over it. */
+  private unreadable: string | undefined;
   private loaded: Promise<void> | undefined;
+  /** One choice of the watched repositories after another, so that the file holds the last. */
+  private choosing = inTurn();
   /** `unread`: the folders git failed in, with nothing read there before. */
   private options: { at: number; folders: string; list: RepoOption[]; unread: string[] } | undefined;
   /** What the folders held when they were listed last, for those git fails in the next time. */
@@ -71,10 +75,11 @@ export class Reviewer {
     this.now = deps.now ?? Date.now;
   }
 
-  /** Reads the watched repositories from the file, once. */
+  /** Reads the watched repositories from the file, once; while it cannot be read, again at the next use. */
   load(): Promise<void> {
     this.loaded ??= fs.readFile(this.deps.file, "utf8").then(
       (raw) => {
+        this.unreadable = undefined;
         let v: { paths?: unknown } | null;
         try {
           v = JSON.parse(raw) as { paths?: unknown } | null;
@@ -88,7 +93,11 @@ export class Reviewer {
         this.watched = [...new Set(paths)].slice(0, MAX_REPOS);
       },
       (e: unknown) => {
-        if ((e as { code?: unknown }).code !== "ENOENT") this.deps.log("github-review: could not read the watched repositories", e);
+        const none = (e as { code?: unknown }).code === "ENOENT";
+        this.unreadable = none ? undefined : e instanceof Error ? e.message : String(e);
+        if (none) return;
+        this.loaded = undefined;
+        this.deps.log("github-review: could not read the watched repositories", e);
       },
     );
     return this.loaded;
@@ -135,15 +144,25 @@ export class Reviewer {
     return this.repoOptions({ maxAgeMs: 30_000, stale: this.options?.folders === JSON.stringify(this.deps.folders()) });
   }
 
-  /** The repositories watched, as chosen. */
-  async watching(): Promise<string[]> {
+  /** Reads the watched repositories; fails while the file cannot be read. */
+  private async known(): Promise<void> {
     await this.load();
+    if (this.unreadable !== undefined) throw new ReviewError(`対象リポジトリを覚えたファイル（watched.json）を読めません：${this.unreadable}`);
+  }
+
+  /** The repositories watched, as chosen. Fails while they cannot be read: a choice made from none would be saved over them. */
+  async watching(): Promise<string[]> {
+    await this.known();
     return [...this.watched];
   }
 
   /** Watches `paths` from now on: each a repository on GitHub that can be watched now, or one watched already. */
-  async watch(paths: unknown): Promise<string[]> {
-    await this.load();
+  watch(paths: unknown): Promise<string[]> {
+    return this.choosing(() => this.setWatched(paths));
+  }
+
+  private async setWatched(paths: unknown): Promise<string[]> {
+    await this.known();
     if (!Array.isArray(paths) || !paths.every((p) => typeof p === "string")) throw new ReviewError("対象リポジトリの指定が正しくありません。");
     const next = [...new Set(paths as string[])];
     if (next.length > MAX_REPOS) throw new ReviewError(`対象リポジトリは、1 台の working server に ${MAX_REPOS} 個までです。`);
@@ -157,10 +176,7 @@ export class Reviewer {
       if (bad.length > 0) throw new ReviewError(`選べない repo です：${bad.join("、")}`);
     }
     if (this.broken || JSON.stringify(next) !== JSON.stringify(this.watched)) {
-      await fs.mkdir(path.dirname(this.deps.file), { recursive: true });
-      const tmp = `${this.deps.file}.${process.pid}.tmp`;
-      await fs.writeFile(tmp, `${JSON.stringify({ paths: next }, null, 2)}\n`);
-      await fs.rename(tmp, this.deps.file);
+      await writeKept(this.deps.file, { paths: next });
       this.watched = next;
       this.broken = false;
     }
