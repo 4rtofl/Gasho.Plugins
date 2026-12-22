@@ -4,10 +4,10 @@
 
 // The kanban's page (moved here from views/kanban.tsx of 4rtofl/Gasho.Legacy#8, after 4rtofl/Dashboard): the worktrees
 // and my pull requests of the watched repositories, read by each working server's daemon part, in the columns the board
-// plugin of each repository gives (in the first one without a plugin), run from the working server's folder. The look
-// follows easyui.site: dark tiles with hairline borders, color only where it tells a state, and springs. On a computer
-// the board fills the page and each column scrolls by itself; on a phone one column shows at a time, picked with a
-// sliding pill.
+// plugin of each repository gives (in the first one without a plugin), which the daemon part runs from the working
+// server's folder (board-plugins.ts). The look follows easyui.site: dark tiles with hairline borders, color only where
+// it tells a state, and springs. On a computer the board fills the page and each column scrolls by itself; on a phone
+// one column shows at a time, picked with a sliding pill.
 // 「プラグインを作る」 opens a panel beside the board (in its place on a phone) to make and change the board plugins with
 // Claude (plugin-chat.tsx): the board keeps them as they were while Claude works, and reads them again once it is done,
 // framing the cards that moved.
@@ -36,6 +36,7 @@ import {
   COLUMN_WIDTH,
   KANBAN_SORTS,
   kanbanCards,
+  notAnswered,
   placementKey,
   withMachines,
   type BoardColumn,
@@ -45,10 +46,10 @@ import {
   type PlacedCard,
   type RepoHeadings,
 } from "../cards.ts";
-import type { PluginProblem, PluginSet } from "../board-code.ts";
+import type { PluginSet } from "../board-code.ts";
 import { cardKey, columnsOf, heldBoard, movedCards } from "../chat.ts";
 import type { Board } from "../types.ts";
-import { useBoardPlugins } from "./board-plugins";
+import { outdated, useBoardPlugins, type ShownPlugins } from "./board-plugins";
 import { Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
 import { clampWidth, columnCompact, columnWidth, setColumnCompact, setColumnSort, setColumnWidth, useKanbanPrefs, type KanbanPrefs } from "./prefs";
 import { CHAT_RUNS, PluginChat, type ChatHold, type ChatRequest } from "./plugin-chat";
@@ -90,13 +91,15 @@ interface Source {
   reload: () => void;
   /** Its board plugins' folder, as last read. */
   pluginSet?: PluginSet;
-  /** Its board plugins as this browser runs them, and those that cannot be used; undefined before they first load. */
-  plugins?: { version: string; plugins: BoardPlugins; problems: PluginProblem[] };
+  /** What its board plugins gave for the cards, and those that cannot be used; undefined before its first answer. */
+  plugins?: ShownPlugins;
+  /** Its daemon part is too old to run its board plugins, which are not used then. */
+  outdated: boolean;
   /** The board keeps its board plugins as they were, while Claude works on them or till they are read again after. */
   held: boolean;
 }
 
-/** How long the board waits for its board plugins to load again after Claude's work, before it shows what it has. */
+/** How long the board waits for its board plugins' answer after Claude's work, before it shows what it has. */
 const RELEASE_WAIT_MS = 10_000;
 
 /**
@@ -141,7 +144,9 @@ function BoardSource({
   }, [held, r.data]);
   const seen = hold && held ? held.seen : seenNow;
   const set = useRequest<PluginSet>(on && seen ? { machine: machine.id, method: "plugins", params: { seen } } : undefined);
-  const plugins = useBoardPlugins(set.data);
+  const board = useMemo(() => (held?.board && r.data ? heldBoard(r.data, held.board) : r.data), [held?.board, r.data]);
+  // Once the work ends, the board plugins are asked for the board as it is now; it shows when they have answered.
+  const { shown: plugins, error: placeError } = useBoardPlugins(machine, on, set.data, hold ? board : r.data);
   const latest = told?.version ?? r.data?.pluginsVersion;
   useEffect(() => {
     if (hold || !held) return;
@@ -152,7 +157,6 @@ function BoardSource({
     const t = setTimeout(() => setHeld(undefined), RELEASE_WAIT_MS);
     return () => clearTimeout(t);
   }, [hold, held, set.error, latest, plugins?.version]);
-  const board = useMemo(() => (held?.board && r.data ? heldBoard(r.data, held.board) : r.data), [held?.board, r.data]);
   // The daemon part runs the `fetch` of a plugin that changed before it tells: the board is asked for now, and every 2
   // seconds while that reading goes on, rather than in a minute.
   const toldBefore = useRef(told?.version);
@@ -189,7 +193,7 @@ function BoardSource({
 
   // A failed "今すぐ見直す" shows until the board is read after it.
   const refreshFailed = refreshError && !((r.at ?? 0) > refreshError.at) ? refreshError.error : undefined;
-  const error = refreshFailed ?? r.error ?? set.error;
+  const error = refreshFailed ?? r.error ?? set.error ?? placeError;
   useEffect(() => {
     onChange(machine.id, {
       ready: on,
@@ -200,6 +204,7 @@ function BoardSource({
       reload,
       ...(set.data ? { pluginSet: set.data } : {}),
       ...(plugins ? { plugins } : {}),
+      outdated: outdated(set.data),
       held: held !== undefined,
     });
   }, [machine.id, on, daemon.reason, board, error, refreshing, reload, onChange, set.data, plugins, held !== undefined]);
@@ -334,8 +339,11 @@ export function KanbanPage(_: PageProps) {
   const prefs = useKanbanPrefs();
   const ready = machines.filter((m) => m.connected && sources[m.id]?.ready);
   const boards = ready.flatMap((machine) => {
-    const board = sources[machine.id]?.board;
-    return board ? [{ machine, board, plugins: sources[machine.id]?.plugins?.plugins ?? NO_PLUGINS }] : [];
+    const { board, plugins, error } = sources[machine.id] ?? {};
+    if (!board) return [];
+    // The repositories as the board plugins were asked for them: a worktree just read comes with its place.
+    if (plugins) return [{ machine, board: { ...board, repos: plugins.repos }, plugins: plugins.plugins }];
+    return [{ machine, board, plugins: error ? NO_PLUGINS : notAnswered(board) }];
   });
   // The cards' places, and the headings, are made again only when what they come from changes: the boards, the board
   // plugins, and of the working servers whether they are connected and their sessions' folders and statuses
@@ -385,6 +393,7 @@ export function KanbanPage(_: PageProps) {
     const error = sources[m.id]?.error;
     return error ? [{ machine: m, error }] : [];
   });
+  const old = ready.filter((m) => sources[m.id]?.outdated);
   const unavailable = machines.filter((m) => m.connected && sources[m.id] && !sources[m.id]?.ready);
   const offline = machines.filter((m) => !m.connected && (lastWatched[m.id] ?? 0) > 0);
   // A working server's first board is on its way: what it watches is not known yet.
@@ -574,6 +583,27 @@ export function KanbanPage(_: PageProps) {
                     ))}
                   </ul>
                   <p className="mt-1">
+                    <a href="#/plugins" className="underline underline-offset-2 hover:text-foreground">
+                      プラグインの画面
+                    </a>
+                    で、カンバンの状態を見られます。
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
+            {old.length > 0 && (
+              <Alert tone="warning">
+                <AlertTitle>カンバン用のプラグインを使えない working server があります</AlertTitle>
+                <AlertDescription>
+                  <ul className="space-y-0.5">
+                    {old.map((m) => (
+                      <li key={m.id} className="break-words">
+                        {m.name}：カンバンの daemon の部分が古い版です。カンバンを更新してください。
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1">
+                    それまで、カードは「自分の番」に置きます。
                     <a href="#/plugins" className="underline underline-offset-2 hover:text-foreground">
                       プラグインの画面
                     </a>

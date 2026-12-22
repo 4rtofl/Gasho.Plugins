@@ -5,16 +5,19 @@
 // The daemon part of the kanban plugin: on each working server, the repositories that can be watched (from the folders
 // Gasho can start sessions in), and the worktrees and my pull requests of the watched ones, read with git and gh, with
 // what their board plugins' `fetch` gives. The board plugins live in the kanban's folder of the working server
-// (folder.ts), read again whenever a file there is saved: the web parts hear of it ("plugins") and ask for their code.
+// (folder.ts), and run here only: the web part sends the cards and gets where they go (place.ts), never the plugins'
+// code. They are read again whenever a file there is saved: the web parts hear of it ("plugins") and ask again.
 // The web part asks for the board every minute while it shows. The board's 「プラグインを作る」 panel makes a board
 // plugin's folder here (createPlugin), and keeps the conversation last used for each plugin (chats.ts).
 import path from "node:path";
 import { defineDaemonPlugin, PluginError } from "@gasho/plugin-sdk/daemon";
+import { withoutCode } from "../board-code.ts";
 import { newPluginProblem } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { PLACED, SAMPLE } from "./board-plugins.ts";
 import { ChatMemory } from "./chats.ts";
 import { BoardFolder } from "./folder.ts";
+import { place } from "./place.ts";
 import { Reader } from "./reader.ts";
 
 let running: { reader: Reader; folder: BoardFolder; chats: ChatMemory; ready: Promise<unknown> } | undefined;
@@ -99,9 +102,17 @@ export default defineDaemonPlugin({
       const { reader, folder } = await current();
       return withPlugins(await reader.unblock(params), folder);
     },
-    /** The board plugins in the folder, with their code for the web part (PluginSet). */
+    /** The board plugins in the folder: their names, and why those that cannot be used cannot (PluginSet). */
     async plugins() {
-      return (await current()).folder.current();
+      return withoutCode((await current()).folder.current());
+    },
+    /**
+     * Runs the board plugins' `state` and `headings` for the cards of { version, repos } (PlaceAsk): the column, the
+     * reason, the marks and the instructions of each card, and the headings of each repository (PlaceAnswer).
+     */
+    async place(params) {
+      const { reader, folder } = await current();
+      return place(params, { plugins: (version) => folder.at(version), repo: (primary, name, fetch) => reader.placing(primary, name, fetch) });
     },
     /**
      * Makes the folder of a new board plugin { name } in the board plugins' folder, a copy of the sample with
@@ -114,7 +125,7 @@ export default defineDaemonPlugin({
       const problem = newPluginProblem(name, folder.current().names);
       if (problem) throw new PluginError(problem);
       try {
-        return await folder.create(name, sample === true);
+        return withoutCode(await folder.create(name, sample === true));
       } catch (e) {
         throw new PluginError(`${name} を作れませんでした：${e instanceof Error ? e.message : String(e)}`);
       }

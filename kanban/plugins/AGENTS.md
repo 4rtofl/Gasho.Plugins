@@ -34,17 +34,17 @@ export const state: State = (card) => {
 - `state` はカードを1枚受け取り、列と、カードに出す理由と、メニューに出す指示（`actions`）を返す。列は `mine`（自分の番）、`agent`（エージェント作業中）、`github`（GitHub 待ち）、`review`（レビュー待ち）、`done`（完了）
 - 指示は、メニューに出すラベル（`label`）と、Claude に送る文（`text`）の組を、出す順に並べる。スキルを送るなら `text` を `/<スキル> <引数>` にする。メニューで押すと、その worktree で最後に使った Gasho のセッションに `text` を送る。Gasho のセッションが無ければ、その worktree で起動してから送る（Orca や端末で起動した会話には送れない）。worktree の無いカードでは押せない
 - 受け取るカード（`StateCard`）には、repo（GitHub の今の名前）、worktree のフォルダーとブランチ（HEAD が detached なら `detached`、rebase が止まっていれば `rebasing` と、rebase しているブランチ）、ブランチ名の Issue 番号、Pull request（番号、状態、Draft か）、Pull request の最終更新、その worktree の Claude Code の会話の状態が入る。Pull request は、そのブランチの自分のもの（fork のブランチから出したものは入れない。閉じたものは、worktree がその最後の commit にあるときだけ）。github-review が作った review の worktree では `review` が `true` になり、Pull request はレビューするもの（ほかの人のもの）になる
-- ブラウザーで、ボードを描くたびにカードごとに呼ぶ。カードと、`fetch` が返した値（下の「カードに無い情報を読む」）だけを見て返し、通信やタイマーは使わない
+- working server で、ボードを読んだときと会話の状態が変わったときに、カードごとに呼ぶ。カードと、`fetch` が返した値（下の「カードに無い情報を読む」）だけを見て返し、通信やタイマーは使わない
 - 例外を投げたとき、知らない列を返したとき、`label` か `text` が空の指示を返したときは、カードを「自分の番」に置き、「列を決められませんでした（<名前>）」と出し、指示を出さない。何が起きたかは、カードを押すと開くメニューに出る
 
 ### 書き方の決まり
 
-カンバンは、各ファイルから型を取り除いただけのものを動かす（Node.js の型の除去と同じ）。`fetch` は working server の Node.js で、`state` と `headings` はブラウザーで、同じコードを動かす。
+カンバンは、各ファイルから型を取り除いただけのものを動かす（Node.js の型の除去と同じ）。`fetch`・`state`・`headings` は、どれも working server の Node.js で動かし、ブラウザーには、返した値だけを送る。
 
 - 型だけを読む import は `import type` にする（`import { type X }` でもよい）。値を読む import には、拡張子 `.ts` を付ける（`./stacks.ts`）
 - import できるのは、この置き場の `.ts` のファイルだけ。`node:` のモジュールや npm のパッケージ、`import()` は使えない。ファイルどうしが互いに import する（輪になる）書き方もできない
 - `enum`、`namespace`、コンストラクターの引数に付けた `private` などの、型を取り除くだけでは動かない書き方は使えない（`tsconfig.json` の `erasableSyntaxOnly` で、`tsc` が見つける）
-- ファイルのいちばん外側で、ブラウザーや Node.js にしか無いもの（`document`、`process` など）を使わない
+- ブラウザーにしか無いもの（`document`、`window`、`localStorage` など）は使えない
 
 ## カードに無い情報を読む
 
@@ -71,7 +71,7 @@ export const state: State<Info> = (card, info) => {
   - `github.read`：gh を動かす（Gasho のプラグインの SDK の `ctx.github.read`）。gh の引数を `gh` を付けずに渡し、repo は `--repo` で指す。`gh api graphql` では `{ repo }` を指定に足す
   - `exec`：working server でコマンドを動かす（SDK の `ctx.exec`。シェルを通さない。既定で30秒で止める）。gh には使わず、`github.read` を使う
   - `store`：次に呼ぶときまで残しておく値の置き場。`store.get()` で前に `store.set(値)` で入れたものを読む（JSON にして 256KB まで）。repo ごと・プラグインごとに、working server のカンバンのフォルダー（`~/.local/share/gasho/plugin-data/kanban/stores/<名前>/`）のファイルに書くので、gasho-daemon を起動し直しても残る
-- 返す値は JSON にできるもので、JSON にして 256KB まで。そのままブラウザーに送られ、`state` に入る。`fetch` が値を返すまでと、`fetch` が無いときは、`state` には `undefined` が入る
+- 返す値は JSON にできるもので、JSON にして 256KB まで。`state` と `headings` に、そのまま入る。`fetch` が値を返すまでと、`fetch` が無いときは、`state` には `undefined` が入る
 - 呼ぶのは、カンバンが repo を読み直す2回に1回（2分に1回）と、「今すぐ見直す」を押したとき、プラグインを選んだとき、`fetch` を書き換えて保存したとき。カンバンが読み直すのは、どこかのブラウザーでカンバンを開いているあいだだけなので、閉じているあいだに始まって終わったこと（デプロイなど）は `fetch` から見えない。GitHub の GraphQL は1時間に5000点までで、カンバン自体も repo 1つで1時間に120点使うので、1回に使う点（gh の1回でたいてい1〜2点）を少なくする。GraphQL の残りが1000点を切ると、残りが戻る時刻まで呼ばない
 - 例外を投げたときと、60秒で終わらないときは、前に返した値を `state` に渡したまま、カンバンの上に「カンバン用のプラグイン（<名前>）の fetch が失敗しました」と出す
 - gh は gasho-daemon がまとめて動かし、同じ引数の結果を30秒覚えて、ほかのプラグインの読み込みにも返す
@@ -82,7 +82,7 @@ export const state: State<Info> = (card, info) => {
 
 ## ボードの上に見出しを出す
 
-`index.ts` で `headings` も export すると、その返した見出しをボードの上に並べる。`headings(repo, fetched)` は、プラグインを選んだ repo ごとに、ブラウザーでボードを描くたびに呼び、`state` と同じく通信やタイマーは使わない。見出しは `label`（太字で出す名前）、`text`、`at`（起きた時刻。ミリ秒。「〜前」で出す）、`active`（今起きていること。黄色で出す）、`detail`（ポインターを重ねたときに出す説明）。repo や working server が複数あるときは、見出しの前にその名前を出す。例外を投げたときと、`label` が空の見出しを返したときは、「見出しを出せませんでした（<名前>）」と出す。
+`index.ts` で `headings` も export すると、その返した見出しをボードの上に並べる。`headings(repo, fetched)` は、プラグインを選んだ repo ごとに、`state` と同じときに working server で呼び、`state` と同じく通信やタイマーは使わない。見出しは `label`（太字で出す名前）、`text`、`at`（起きた時刻。ミリ秒。「〜前」で出す）、`active`（今起きていること。黄色で出す）、`detail`（ポインターを重ねたときに出す説明）。repo や working server が複数あるときは、見出しの前にその名前を出す。例外を投げたときと、`label` が空の見出しを返したときは、「見出しを出せませんでした（<名前>）」と出す。
 
 ## デプロイした Stack を出す
 
