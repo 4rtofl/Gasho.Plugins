@@ -9,7 +9,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { execError, fakeContext, loadDaemon, type Ran } from "../../test/daemon.ts";
 import { MeetingEngine } from "../src/daemon/engine.ts";
-import type { MeetingListResponse, MeetingSnapshot, ModelConfig } from "../src/types.ts";
+import type { Meeting, MeetingListResponse, MeetingSnapshot, ModelConfig } from "../src/types.ts";
 
 const CLAUDE_OPUS: ModelConfig = { agent: "claude", model: "opus", modelLabel: "Opus", effort: "medium" };
 const CLAUDE_SONNET: ModelConfig = { agent: "claude", model: "sonnet", modelLabel: "Sonnet", effort: "medium" };
@@ -35,6 +35,65 @@ async function waitUntil(pred: () => boolean | Promise<boolean>, timeoutMs = 400
   }
   throw new Error("timed out waiting for condition");
 }
+
+/** A failed CLI run, rejected as gasho-daemon's ctx.exec does: the message holds the whole command, prompt included. */
+const cliFailed = (ran: Ran, out: { stdout?: string; stderr?: string }): Error =>
+  Object.assign(new Error(`Command failed: ${ran.command} ${ran.args.join(" ")} (exit code 1)\n${out.stderr ?? ""}`), {
+    code: 1,
+    killed: false,
+    stdout: out.stdout ?? "",
+    stderr: out.stderr ?? "",
+  });
+
+const codexQuota = JSON.stringify({ type: "error", message: "You've hit your usage limit." });
+
+type Call = "rewrite" | "router" | "minutes" | "research" | "opening" | "closing" | "discussing";
+
+function callOf(prompt: string): Call {
+  if (prompt.includes("既定の問い（賛否を問う議題向け）")) return "rewrite";
+  if (prompt.includes("ルーター（司会進行役）")) return "router";
+  if (prompt.includes("あなたは会議の議事録担当です")) return "minutes";
+  if (prompt.includes("公開 Web を調べています")) return "research";
+  if (prompt.includes("今は「最初の一巡」です")) return "opening";
+  if (prompt.includes("現在の段階：ラスト1周")) return "closing";
+  return "discussing";
+}
+
+/** A meeting where every call succeeds, except those `over` answers. The router always picks p1. */
+function meetingRun(over: (call: Call, ran: Ran) => string | Error | undefined | Promise<string | Error | undefined>) {
+  return async (ran: Ran): Promise<string | Error> => {
+    const call = callOf(promptArg(ran));
+    const given = await over(call, ran);
+    if (given !== undefined) return given;
+    if (call === "rewrite") return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
+    if (call === "router") return claudeJson(JSON.stringify({ next: "p1", prompt: null }));
+    if (call === "minutes") return claudeJson("## 合意点\n- 議事録まで進んだ");
+    const body = JSON.stringify({ speech: `${call} の発言`, monologue: null, research: null });
+    return ran.command === "claude" ? claudeJson(body) : codexJson(body);
+  };
+}
+
+const params = (over: Record<string, unknown> = {}) => ({
+  topic: "社内ツールを書き直すべきか",
+  maxTurns: 4,
+  participants: [CLAUDE_OPUS, CODEX_GPT],
+  router: ROUTER,
+  minutesWriter: MINUTES_WRITER,
+  ...over,
+});
+
+/** Makes the saves that `fails` picks fail, as on a full disk. */
+function failSaves(engine: MeetingEngine, fails: (m: Meeting) => boolean): void {
+  const save = engine.store.save.bind(engine.store);
+  engine.store.save = (m) =>
+    fails(m) ? Promise.reject(Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" })) : save(m);
+}
+
+const savedMeeting = (dataDir: string, id: string): Meeting =>
+  JSON.parse(fs.readFileSync(path.join(dataDir, "meetings", `${id}.json`), "utf8")) as Meeting;
+
+const systemTexts = (m: Pick<Meeting, "entries">, re: RegExp): string[] =>
+  m.entries.flatMap((e) => (e.kind === "system" && re.test(e.text) ? [e.text] : []));
 
 describe("conversession daemon", () => {
   it("runs a mixed Claude Code + Codex meeting end-to-end from opening round to minutes without human intervention", async () => {
@@ -618,6 +677,200 @@ process.stdin.on("data", (c) => {
     } finally {
       engine.stop();
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("goes on to the minutes when an AI hits its usage limit in the last round and only one is left", async () => {
+    let fakeNow = 1_000_000;
+    const { ctx } = fakeContext({
+      run: meetingRun((call, ran) => {
+        if (call === "discussing") fakeNow += 2 * 60_000; // past the time limit: the last round is next
+        return call === "closing" && ran.command === "codex" ? cliFailed(ran, { stdout: codexQuota }) : undefined;
+      }),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    try {
+      const { id } = await engine.startMeeting(params({ durationMinutes: 1, maxTurns: 80 }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      const done = await engine.get({ id }, ctx);
+      assert.equal(done.participants[1]?.departedReason, "使用量の上限");
+      assert.ok(done.entries.some((e) => e.kind === "ai" && e.stage === "closing" && e.participantId === "p1"));
+      assert.match(done.minutes ?? "", /議事録まで進んだ/);
+      assert.deepEqual(systemTexts(done, /一時停止/), []);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("goes on to the minutes when the time runs out in the opening round with only one AI left", async () => {
+    let fakeNow = 1_000_000;
+    const { ctx } = fakeContext({
+      run: meetingRun((call, ran) => {
+        if (call !== "opening" || ran.command !== "codex") return undefined;
+        fakeNow += 61_000;
+        return cliFailed(ran, { stdout: codexQuota });
+      }),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    try {
+      const { id } = await engine.startMeeting(params({ durationMinutes: 1 }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("keeps the meeting going when one save fails, says so once in the log, and saves everything the next time", async () => {
+    let failNext = false;
+    let turns = 0;
+    const { ctx } = fakeContext({
+      run: meetingRun((call) => {
+        if (call === "discussing" && ++turns === 1) failNext = true; // the save of this very utterance
+        return undefined;
+      }),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    failSaves(engine, () => {
+      const fails = failNext;
+      failNext = false;
+      return fails;
+    });
+    try {
+      const { id } = await engine.startMeeting(params(), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      const done = await engine.get({ id }, ctx);
+      assert.equal(turns, 2);
+      assert.equal(systemTexts(done, /保存できませんでした/).length, 1);
+      assert.deepEqual(savedMeeting(ctx.dataDir, id).entries, done.entries);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("saves the finished meeting by itself once writing works again, with one line in the log for the whole failure", async () => {
+    let failures = 3;
+    const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, saveRetryMs: 10 });
+    failSaves(engine, (m) => m.status === "finished" && failures-- > 0);
+    try {
+      const { id } = await engine.startMeeting(params(), ctx);
+      await waitUntil(() => fs.existsSync(engine.store.fileOf(id)) && savedMeeting(ctx.dataDir, id).status === "finished");
+      const saved = savedMeeting(ctx.dataDir, id);
+      assert.match(saved.minutes ?? "", /議事録まで進んだ/);
+      assert.equal(systemTexts(saved, /保存できませんでした/).length, 1);
+      assert.equal((await engine.get({ id }, ctx)).status, "finished");
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("resumes on a message even when saving that message fails", async () => {
+    let releaseTurn!: () => void;
+    const gate = new Promise<void>((r) => {
+      releaseTurn = r;
+    });
+    let inTurn = false;
+    let failNext = false;
+    const { ctx } = fakeContext({
+      run: meetingRun(async (call) => {
+        if (call === "discussing" && !inTurn) {
+          inTurn = true;
+          await gate;
+        }
+        return undefined;
+      }),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    failSaves(engine, () => {
+      const fails = failNext;
+      failNext = false;
+      return fails;
+    });
+    try {
+      const { id } = await engine.startMeeting(params(), ctx);
+      await waitUntil(() => inTurn);
+      await engine.pause({ id }, ctx);
+      releaseTurn();
+      await waitUntil(async () => (await engine.get({ id }, ctx)).paused);
+      failNext = true;
+      await engine.sendMessage({ id, text: "続けてください" }, ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      assert.ok(savedMeeting(ctx.dataDir, id).entries.some((e) => e.kind === "human" && e.text === "続けてください"));
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("skips one turn on a passing failure, with Claude Code's own words in the log, even when the topic is about logins and limits", async () => {
+    const overloaded = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+    const { ctx } = fakeContext({
+      run: meetingRun((call, ran) =>
+        call === "opening" && ran.command === "claude"
+          ? cliFailed(ran, { stdout: JSON.stringify({ type: "result", is_error: true, duration_ms: 401, result: overloaded }) })
+          : undefined,
+      ),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    try {
+      const { id } = await engine.startMeeting(params({ topic: "認証の方式と、使用量の上限をどう決めるか" }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      const done = await engine.get({ id }, ctx);
+      assert.deepEqual(systemTexts(done, /^Opus /), [`Opus の発言を飛ばしました（${overloaded}）。`]);
+      assert.ok(done.participants.every((p) => p.status === "active"));
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("keeps the time used up to the last save when gasho-daemon restarts in the middle of the discussion", async () => {
+    let fakeNow = 1_000_000;
+    let turns = 0;
+    const { ctx } = fakeContext({
+      run: meetingRun(async (call) => {
+        if (call !== "discussing") return undefined;
+        if (++turns === 2) await new Promise<void>(() => {}); // still generating when gasho-daemon stops
+        fakeNow += 60_000;
+        return undefined;
+      }),
+    });
+    const engine1 = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    const { id } = await engine1.startMeeting(params({ maxTurns: 80 }), ctx);
+    await waitUntil(() => turns === 2);
+    engine1.stop();
+    fakeNow += 10 * 60_000;
+
+    const engine2 = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    try {
+      await engine2.ensureReady(ctx);
+      const recovered = await engine2.get({ id }, ctx);
+      assert.equal(recovered.elapsedMs, 60_000);
+      assert.equal(recovered.runningSince, null);
+    } finally {
+      engine2.stop();
+    }
+  });
+
+  it("tells the AI that its Web search failed, not that nothing was found", async () => {
+    let afterSearch = "";
+    const { ctx } = fakeContext({
+      run: meetingRun((call, ran) => {
+        const prompt = promptArg(ran);
+        if (call === "research") return execError({ killed: true });
+        if (call === "opening" && ran.command === "claude") {
+          return claudeJson(JSON.stringify({ speech: "ちょっと調べてみます。", monologue: null, research: "採用事例" }));
+        }
+        if (prompt.includes("あなたが先ほど行った Web 検索の結果")) afterSearch = prompt;
+        return undefined;
+      }),
+    });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    try {
+      const { id } = await engine.startMeeting(params({ maxTurns: 6 }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      assert.match(afterSearch, /検索できませんでした（時間切れ（60秒））/);
+      assert.doesNotMatch(afterSearch, /見つかりませんでした/);
+    } finally {
+      engine.stop();
     }
   });
 });
