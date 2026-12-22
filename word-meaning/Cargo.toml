@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# The daemon part of Word Meaning of plugin API 2 (daemon.wasm, world gasho:plugin/daemon-plugin): node scripts/wasm.ts
-# builds it with the feature daemon for wasm32-wasip3 (npm run build). Its version is gasho-plugin.json's.
+# The parts of Word Meaning of plugin API 2: the daemon part (daemon.wasm, world gasho:plugin/daemon-plugin) and the app
+# part (app.wasm, world gasho:plugin/app-plugin). node scripts/wasm.ts builds each with its feature alone for
+# wasm32-wasip3 (npm run build). Its version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-word-meaning"
-version = "1.1.0"
+version = "1.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -20,6 +21,7 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = ["daemon"]
 daemon = ["gasho-plugin/daemon"]
+app = ["gasho-plugin/app"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
@@ -28,7 +30,14 @@ serde_json = { workspace = true }
 [[test]]
 name = "meaning"
 path = "test/meaning.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "view"
 path = "test/view.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "app"
+path = "test/app.rs"
+required-features = ["app"]
