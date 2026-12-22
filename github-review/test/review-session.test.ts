@@ -62,6 +62,16 @@ test("the sessions outlast a restart, until forgotten", async () => {
   assert.deepEqual((await new SessionRemovals({ file: f, log: () => undefined, now: () => SENT }).all()).map((e) => e.sessionId), ["s2"]);
 });
 
+test("a write that failed fails its own call only: the next one is kept, with the session tracked meanwhile", async () => {
+  const f = file();
+  const a = new SessionRemovals({ file: f, log: () => undefined, now: () => SENT });
+  fs.chmodSync(path.dirname(f), 0o500);
+  await assert.rejects(a.track("s1", "o/r", 5, undefined), { code: "EACCES" });
+  fs.chmodSync(path.dirname(f), 0o700);
+  await a.track("s2", "o/r", 6, undefined);
+  assert.deepEqual((await new SessionRemovals({ file: f, log: () => undefined, now: () => SENT }).all()).map((e) => e.sessionId), ["s1", "s2"]);
+});
+
 test("one page at a time claims a session, until the claim runs out; one not kept cannot be claimed", async () => {
   let now = SENT;
   const s = new SessionRemovals({ file: file(), log: () => undefined, now: () => now });

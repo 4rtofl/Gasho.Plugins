@@ -156,6 +156,18 @@ test("cleanups: kept in the file; one page claims at a time; a failure stays wit
   assert.deepEqual(await new Cleanups({ file, log: () => {} }).all(), []);
 });
 
+test("cleanups: a write that failed fails its own call only: the next one is kept, with what was asked meanwhile", async () => {
+  const dir = path.join(await tmp(), "data");
+  await fs.mkdir(dir);
+  const file = path.join(dir, "cleanups.json");
+  const a = new Cleanups({ file, log: () => {} });
+  await fs.chmod(dir, 0o500);
+  await assert.rejects(a.follow("o/r", 5, "merge"), { code: "EACCES" });
+  await fs.chmod(dir, 0o700);
+  await a.follow("o/r", 6, "merge");
+  assert.deepEqual((await new Cleanups({ file, log: () => {} }).all()).map((e) => e.number), [5, 6]);
+});
+
 test("list: a review worktree asked to be cleaned up says so, and whether it is done; one removed by hand is forgotten", async () => {
   const root = await tmp();
   const origin = path.join(root, "origin.git");
