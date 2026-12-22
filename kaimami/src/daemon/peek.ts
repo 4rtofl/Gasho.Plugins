@@ -334,7 +334,11 @@ export function cancel(params: unknown): void {
   leave(waiter);
 }
 
-/** Cleans up the peeks a daemon part that ended in the middle of them left (at start, when none runs). */
+/**
+ * Cleans up the peeks a daemon part that ended in the middle of them left. Resolves once it knows which they are, before
+ * any peek of this one: the clean-up goes on by itself, as gasho-daemon gives up on a plugin that does not start in 10
+ * seconds, and agy may take longer.
+ */
 export async function sweep(ctx: DaemonStartContext): Promise<void> {
   let names: string[];
   try {
@@ -342,6 +346,10 @@ export async function sweep(ctx: DaemonStartContext): Promise<void> {
   } catch {
     return;
   }
+  void cleanUpLeft(ctx, names).catch((e: unknown) => ctx.log("could not clean up the peeks left", e));
+}
+
+async function cleanUpLeft(ctx: DaemonStartContext, names: string[]): Promise<void> {
   for (const name of names) {
     const dir = path.join(peeksDir(ctx.dataDir), name);
     let left: Leftovers = {};

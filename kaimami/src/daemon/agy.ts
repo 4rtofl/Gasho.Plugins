@@ -41,6 +41,8 @@ class Acp {
   private next = 1;
   private readonly pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
   private buffer = "";
+  /** Why nothing more can be asked, once the process ended. */
+  private over: { why: unknown } | undefined;
   /** The session whose answer is kept, once it is asked. */
   answering: string | undefined;
   readonly chunks: string[] = [];
@@ -66,6 +68,7 @@ class Acp {
   }
 
   request(method: string, params: Message): Promise<unknown> {
+    if (this.over) return Promise.reject(this.over.why);
     const id = this.next++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
@@ -73,9 +76,10 @@ class Acp {
     });
   }
 
-  /** Fails the requests not answered: the process ended. */
-  failAll(e: unknown): void {
-    for (const p of this.pending.values()) p.reject(e);
+  /** The process ended: fails the requests not answered, and those made from now on. */
+  end(why: unknown): void {
+    this.over = { why };
+    for (const p of this.pending.values()) p.reject(why);
     this.pending.clear();
   }
 
@@ -149,31 +153,50 @@ function failure(e: unknown): unknown {
 
 /** Forks the parent with an `agy acp` in the peek's folder and gives what the fork answered. */
 export async function forkAgy(job: Job): Promise<string> {
+  // Stopped while its folder was made: the listener below would not hear of it.
+  job.signal.throwIfAborted();
   const proc = job.spawn(agyBin(), ["acp"], job.dir);
   const acp = new Acp(proc);
   const ended = proc.exited.then(
-    (code) => acp.failAll(new PluginError(`Antigravity が答える前に終わりました（${firstLine(acp.stderr) ?? `終了コード ${code}`}）。`)),
+    (code) => acp.end(new PluginError(`Antigravity が答える前に終わりました（${firstLine(acp.stderr) ?? `終了コード ${code}`}）。`)),
     (e: NodeJS.ErrnoException) =>
-      acp.failAll(e.code === "ENOENT" ? new PluginError("Antigravity (agy) が見つかりません（gasho-daemon の GASHO_AGY_BIN）。") : e),
+      acp.end(e.code === "ENOENT" ? new PluginError("Antigravity (agy) が見つかりません（gasho-daemon の GASHO_AGY_BIN）。") : e),
   );
-  const stop = () => proc.stop();
+  let stop = () => {};
+  const stopped = new Promise<never>((_, reject) => {
+    stop = () => {
+      proc.stop();
+      reject(job.signal.reason);
+    };
+  });
+  stopped.catch(() => {});
   job.signal.addEventListener("abort", stop, { once: true });
-  try {
-    await acp.request("initialize", {
-      protocolVersion: 1,
-      clientInfo: { name: "gasho-kaimami", title: "KAIMAMI", version: "1.0.0" },
-      clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-    });
+  /** What `ask` gives, unless the peek is stopped: agy, which may go on after SIGTERM, is not waited for then. */
+  const unlessStopped = <T>(ask: () => Promise<T>): Promise<T> => (job.signal.aborted ? stopped : Promise.race([ask(), stopped]));
+  /** The fork, once its conversation is noted: also when the peek is stopped before agy's reply is read. */
+  const fork = async () => {
     const forked = await acp.request("session/fork", { sessionId: job.sessionId, cwd: job.dir, mcpServers: [] });
-    const fork = strAt(forked, "sessionId");
-    if (!fork || !ID.test(fork)) throw new PluginError("Antigravity がフォークの ID を返しませんでした。");
-    await job.mark({ agyConversation: fork });
-    const model = job.model && modelOption(isRecord(forked) ? forked.configOptions : undefined);
-    if (model && job.model && model.current !== job.model && model.values.includes(job.model)) {
-      await acp.request("session/set_config_option", { sessionId: fork, configId: model.configId, value: job.model });
+    const id = strAt(forked, "sessionId");
+    if (!id || !ID.test(id)) throw new PluginError("Antigravity がフォークの ID を返しませんでした。");
+    await job.mark({ agyConversation: id });
+    return { id, model: modelOption(isRecord(forked) ? forked.configOptions : undefined) };
+  };
+  let forking: ReturnType<typeof fork> | undefined;
+  try {
+    await unlessStopped(() =>
+      acp.request("initialize", {
+        protocolVersion: 1,
+        clientInfo: { name: "gasho-kaimami", title: "KAIMAMI", version: "1.0.0" },
+        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+      }),
+    );
+    const { id, model } = await unlessStopped(() => (forking = fork()));
+    const value = job.model;
+    if (model && value && model.current !== value && model.values.includes(value)) {
+      await unlessStopped(() => acp.request("session/set_config_option", { sessionId: id, configId: model.configId, value }));
     }
-    acp.answering = fork;
-    const answered = await acp.request("session/prompt", { sessionId: fork, prompt: [{ type: "text", text: job.prompt }] });
+    acp.answering = id;
+    const answered = await unlessStopped(() => acp.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: job.prompt }] }));
     if (strAt(answered, "stopReason") === "cancelled") throw new PluginError("Antigravity が答えるのを止めました。");
     const text = acp.chunks.join("").trim();
     if (!text) throw new PluginError("Antigravity が何も答えませんでした。");
@@ -185,8 +208,8 @@ export async function forkAgy(job: Job): Promise<string> {
     job.signal.removeEventListener("abort", stop);
     proc.stop();
     proc.stdin.end();
-    // The conversation is removed after the process ends, so that it does not write it again.
-    await Promise.race([ended, new Promise((r) => setTimeout(r, END_MS).unref())]);
+    // The conversation is removed once it is noted, and after the process ends, so that it does not write it again.
+    await Promise.race([Promise.allSettled([ended, forking]), new Promise((r) => setTimeout(r, END_MS).unref())]);
   }
 }
 

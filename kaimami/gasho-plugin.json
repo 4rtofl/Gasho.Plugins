@@ -1,7 +1,7 @@
 {
   "id": "kaimami",
   "name": "KAIMAMI",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "作業中のセッションをフォークして、いまの様子を、会話に何も残さずに右のパネルに出す",
   "genre": "monitoring",
   "api": "1.16",

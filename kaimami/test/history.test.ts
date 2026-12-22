@@ -37,7 +37,7 @@ function answering(play?: (p: Played) => void) {
         p.exit(0);
       }),
   );
-  configure({ spawn: fake.spawn, claudeDir: () => claude, second: 1 });
+  configure({ spawn: fake.spawn, claudeDir: () => claude });
   return fake;
 }
 
@@ -93,11 +93,12 @@ test("keeps no peek that could not peek, nor one that was stopped", async () => 
     p.exit(1);
   };
   await assert.rejects(peek(ctx, { waiter: "w1" }));
-  // Longer than timeoutSeconds.
+  // Longer than timeoutSeconds, with seconds of 1 ms.
   play = () => {};
+  configure({ spawn, claudeDir: () => claude, second: 1 });
   await assert.rejects(peek(ctx, { waiter: "w2" }), /答えが返らなかった/);
-  // Stopped with 止める, or by closing the panel (with seconds of 1 s, not to run out of time first).
-  configure({ spawn, claudeDir: () => claude, second: 1000 });
+  // Stopped with 止める, or by closing the panel.
+  configure({ spawn, claudeDir: () => claude });
   const stopped = peek(contextOf(dataDir), { waiter: "w3" });
   await until(() => played.length === 3, "the third fork");
   await daemon.call("cancel", { waiter: "w3" }, ctx);

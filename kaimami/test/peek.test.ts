@@ -40,8 +40,11 @@ beforeEach(() => {
   agents();
 });
 
-/** Plays the agents with `spawn`, with seconds of `second` ms in the setting timeoutSeconds. */
-const agents = (spawn?: Spawn, second = 1) => configure({ ...(spawn ? { spawn } : {}), claudeDir: () => claude, second });
+/**
+ * Plays the agents with `spawn`. `second`: the ms of a second of the setting timeoutSeconds, shorter only to run out of
+ * time, which a slow machine would otherwise do in the other tests.
+ */
+const agents = (spawn?: Spawn, second = 1000) => configure({ ...(spawn ? { spawn } : {}), claudeDir: () => claude, second });
 
 const promptIn = (p: Played) => p.args[p.args.indexOf("-p") + 1]!;
 const after = (p: Played, flag: string) => p.args[p.args.indexOf(flag) + 1];

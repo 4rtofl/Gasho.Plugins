@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The daemon part of KAIMAMI: a peek at a session, by its agent's fork asked once (peek.ts), and the session's peeks that
-// answered (history.ts). When it starts, it cleans up the peeks a daemon part that ended in the middle of them left, and
-// forgets the sessions not peeked at for long.
+// answered (history.ts). When it starts, it begins to clean up the peeks a daemon part that ended in the middle of them
+// left, without waiting for it, and forgets the sessions not peeked at for long.
 import { defineDaemonPlugin } from "@gasho/plugin-sdk/daemon";
 import { forgetStaleSessions } from "./history.ts";
 import { cancel, history, peek, sweep } from "./peek.ts";

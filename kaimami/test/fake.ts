@@ -94,19 +94,22 @@ export function fakeSpawn(play: (p: Played) => void = () => {}) {
   return { spawn, played };
 }
 
-/** Waits until `ok` holds, for at most 3 seconds. */
+/** How long, in ms, a test waits for what is to happen: longer than a slow machine takes, so that only what never does fails. */
+const LONGEST = 20_000;
+
+/** Waits until `ok` holds, for at most LONGEST. */
 export async function until(ok: () => boolean, what = "the condition"): Promise<void> {
-  const end = Date.now() + 3000;
+  const end = Date.now() + LONGEST;
   while (!ok()) {
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
     await new Promise((r) => setTimeout(r, 5));
   }
 }
 
-/** What `p` gives, for which it is waited 3 seconds at most: a peek that never ends fails the test rather than hold it. */
+/** What `p` gives, waited for at most LONGEST: a peek that never ends fails the test rather than hold it. */
 export async function soon<T>(p: Promise<T>, what: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), 3000)));
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), LONGEST)));
   try {
     return await Promise.race([p, late]);
   } finally {
