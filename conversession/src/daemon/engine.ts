@@ -1342,6 +1342,9 @@ export class MeetingEngine {
     delete next.minutesError;
     // Persist the finished state to disk before flipping in-memory status so any reader seeing
     // status === "finished" finds the finished record on disk (unless that save failed; it is tried again).
+    // The retry of an earlier save would write `m`, not finished yet, over it.
+    clearTimeout(this.saveRetryTimers.get(m.id));
+    this.saveRetryTimers.delete(m.id);
     await this.persist(next);
     if (this.isGone(m.id)) return;
     m.minutes = minutesText;
