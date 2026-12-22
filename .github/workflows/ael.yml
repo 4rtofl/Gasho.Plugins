@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # `--base origin/<base>` and `ael diff` read the base's history.
+          # `ael check --base` and `ael diff` read the base commit, HEAD^1 on a pull request.
           fetch-depth: 0
       # The release's archive, checked against the release's SHA256SUMS before it is used: a mismatch, or an archive
       # missing from SHA256SUMS, fails here.
@@ -51,30 +51,30 @@ jobs:
           tar -xzf "$archive" ael
           echo "$dir" >> "$GITHUB_PATH"
           "$dir/ael" --version
+      # HEAD is the pull request's merge commit, and its first parent is the base that the merge was made with. The base
+      # branch's tip is not used: it can move on while the job waits, and is then not in HEAD (4rtofl/Gasho.Epic#1456).
       - name: ael check (pull request)
         if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
-          git merge-base --is-ancestor "origin/$BASE" HEAD
-          ael check --allow-spec-edit --incremental --base "origin/$BASE" --strict </dev/null
+          base="$(git rev-parse --verify 'HEAD^1')"
+          echo "HEAD $(git rev-parse HEAD), base (HEAD^1) $base"
+          ael check --allow-spec-edit --incremental --base "$base" --strict </dev/null
       # Fails on breaking changes only when the base has a spec. A pull request that first adds .ael/ has no base spec to
       # compare with, and `ael diff` counts what any first spec sets up (as `[ael] ignore`) as breaking: there it only
       # shows the changes, and a person's review of Gasho.Epic's Epic pull request decides whether the first spec is
       # taken (4rtofl/Gasho.Epic#1200).
       - name: ael diff (pull request)
         if: github.event_name == 'pull_request' && !cancelled()
-        env:
-          BASE: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          if git cat-file -e "origin/$BASE:.ael/kcl.mod" 2>/dev/null; then
-            ael diff --base "origin/$BASE" --fail-on-breaking HEAD </dev/null
+          base="$(git rev-parse --verify 'HEAD^1')"
+          echo "HEAD $(git rev-parse HEAD), base (HEAD^1) $base"
+          if git cat-file -e "$base:.ael/kcl.mod" 2>/dev/null; then
+            ael diff --base "$base" --fail-on-breaking HEAD </dev/null
           else
-            echo "origin/$BASE has no .ael/: ael diff only shows the changes"
-            ael diff --base "origin/$BASE" HEAD </dev/null
+            echo "The base has no .ael/: ael diff only shows the changes"
+            ael diff --base "$base" HEAD </dev/null
           fi
       - name: ael check (main)
         if: github.event_name == 'push'
