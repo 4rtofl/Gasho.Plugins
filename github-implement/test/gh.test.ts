@@ -8,7 +8,7 @@ import comments from "../src/daemon/detail/comments.ts";
 import commits from "../src/daemon/detail/commits.ts";
 import pinned from "../src/daemon/detail/pinned.ts";
 import type { DaemonContext, GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
-import { addDetailParts, askFresh, itemRead, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
+import { addDetailParts, askFresh, itemRead, KEEP_MAX_SECONDS, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
 import { branchArg, detailArgs, fitDetail, ghError, itemsQueryArgs, itemVersions, parseDetail, parseItems, repoArg } from "../src/daemon/gh.ts";
 import { parseWorktreeList } from "../src/daemon/head.ts";
 import { parseLocked } from "../src/daemon/ops/locked.ts";
@@ -264,6 +264,49 @@ test("the reads of an item use what gasho-daemon kept since its version was read
   await maxAgeOfRead();
   tick(10);
   assert.equal(await maxAgeOfRead(), 10);
+});
+
+test("an item opened while the merged worktrees are looked for with answers of up to 10 minutes ago is read as it is now", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 9_000_000 });
+  const tick = (seconds: number) => t.mock.timers.tick(seconds * 1000);
+  let title = "before";
+  let versionReads = 0;
+  // As gasho-daemon does: an answer is given again while it is not older than maxAgeSeconds.
+  const kept = new Map<string, { at: number; stdout: string }>();
+  const ctx = {
+    github: {
+      read: async (args: string[], o: GitHubReadOptions = {}) => {
+        const items = args[0] === "api";
+        if (items) versionReads++;
+        const key = args.join(" ");
+        const old = kept.get(key);
+        if (old && Date.now() - old.at <= (o.maxAgeSeconds ?? 0) * 1000) return { stdout: old.stdout, stderr: "" };
+        const issue = { number: 7, title, state: "OPEN", url: "https://github.com/o/stale/issues/7", updatedAt: title };
+        const stdout = JSON.stringify(items ? { data: { repository: { n7: { __typename: "Issue", ...issue } } } } : issue);
+        kept.set(key, { at: Date.now(), stdout });
+        return { stdout, stderr: "" };
+      },
+    },
+    log: () => undefined,
+  } as unknown as Ctx;
+  const lookForMerged = () => readItems(ctx, "o/stale", "feat/7-x", KEEP_MAX_SECONDS);
+  const open = async () => (await readDetail(ctx, "o/stale", "issues", 7)).title;
+
+  await readItems(ctx, "o/stale", "feat/7-x", 55);
+  assert.equal(await open(), "before");
+  title = "after";
+  for (let m = 1; m <= 9; m++) {
+    tick(60);
+    await lookForMerged();
+  }
+  assert.equal(await open(), "after");
+
+  // The version is of now: looking for the merged ones does not make the next open read it again.
+  tick(10);
+  await lookForMerged();
+  versionReads = 0;
+  assert.equal(await open(), "after");
+  assert.equal(versionReads, 0);
 });
 
 test("an item asked for as the wrong kind is read as the kind it is", async () => {

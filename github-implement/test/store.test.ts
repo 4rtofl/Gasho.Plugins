@@ -7,8 +7,13 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import type { DaemonContext } from "@gasho/plugin-sdk/daemon";
+import { begin, current, end } from "../src/daemon/core.ts";
+import itemsOp from "../src/daemon/ops/items.ts";
+import newsOp from "../src/daemon/ops/news.ts";
 import { SeenStore } from "../src/daemon/seen.ts";
 import { Store } from "../src/daemon/store.ts";
+import type { WorktreeItems } from "../src/types.ts";
 
 test("a file of what is kept that is broken starts empty, says so in the log, and is written over", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-store-"));
@@ -66,6 +71,56 @@ test("why a worktree was not removed stays while it has the same branch, and goe
     await store.forget("/w");
     assert.equal(store.get("/w"), undefined);
   } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("when a page last showed a worktree is written down every 10 minutes, so that a restart does not take it back further", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-store-"));
+  const minute = 60_000;
+  try {
+    const file = path.join(dir, "worktrees.json");
+    const store = new Store(file, () => undefined);
+    const start = 1_800_000_000_000;
+    await store.seen("/w", "o/r", "feat/7", start);
+    for (let m = 1; m <= 25; m++) await store.touch("/w", start + m * minute);
+    const reread = new Store(file, () => undefined);
+    await reread.load();
+    // Not on every look: at 10 and 20 minutes.
+    assert.equal(reread.get("/w")?.seenAt, start + 20 * minute);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("what GitHub gave is shown also when nothing can be written, which the log says", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-store-"));
+  try {
+    // A file where the plugin's folder should be: every write in it fails.
+    const dataDir = path.join(dir, "data");
+    await fs.writeFile(dataDir, "");
+    const logged: string[] = [];
+    const log = (...args: unknown[]) => void logged.push(String(args[0]));
+    const failures = () => logged.splice(0).filter((l) => l.startsWith("could not write")).length;
+    const issue = { number: 7, title: "t", state: "OPEN", url: "https://github.com/o/full/issues/7" };
+    const ctx = {
+      dataDir,
+      folders: () => [],
+      github: {
+        read: async (args: string[]) => ({ stdout: JSON.stringify(args[0] === "api" ? { data: { repository: { n7: { __typename: "Issue", ...issue } } } } : issue), stderr: "" }),
+      },
+      log,
+    } as unknown as DaemonContext;
+    begin(dataDir, {}, log);
+    const items = (await itemsOp.run({ repo: "o/full", branch: "feat/7-x", worktree: "/w" }, ctx)) as WorktreeItems;
+    assert.equal(items.named?.number, 7);
+    assert.equal(failures(), 1);
+    assert.deepEqual(await newsOp.run({ repo: "o/full", items: [{ kind: "issues", number: 7 }] }, ctx), {});
+    assert.equal(failures(), 1);
+    await current().touch("/w", Date.now() + 60_000);
+    assert.equal(failures(), 1);
+  } finally {
+    end();
     await fs.rm(dir, { recursive: true, force: true });
   }
 });

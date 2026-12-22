@@ -55,7 +55,7 @@ export class SeenStore {
     await this.save();
   }
 
-  /** Writes the file whole (to a new file, then renamed over it), one write at a time. */
+  /** Writes the file whole, one write at a time; one that fails is said in the log and fails no call (as store.ts). */
   private save(): Promise<void> {
     const next = this.writing.then(async () => {
       const kept = [...this.items].sort((a, b) => b[1].at - a[1].at).slice(0, KEPT_MAX);
@@ -65,8 +65,8 @@ export class SeenStore {
       await fs.writeFile(tmp, `${JSON.stringify({ items: Object.fromEntries(kept) }, null, 2)}\n`);
       await fs.rename(tmp, this.file);
     });
-    this.writing = next.catch(() => undefined);
-    return next;
+    this.writing = next.catch((e: unknown) => this.log(`could not write ${this.file}`, e));
+    return this.writing;
   }
 }
 

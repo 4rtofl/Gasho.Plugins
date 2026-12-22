@@ -88,9 +88,12 @@ export class Store {
   }
 
   /** A page shows the worktree now, without reading its items: only one kept already. */
-  touch(worktree: string, now: number): void {
+  async touch(worktree: string, now: number): Promise<void> {
     const w = this.worktrees.get(worktree);
-    if (w && w.seenAt < now) w.seenAt = now;
+    if (!w || w.seenAt >= now) return;
+    // A new object: a write under way takes the time it wrote from the old one.
+    this.worktrees.set(worktree, { ...w, seenAt: now });
+    if (now - (this.written.get(worktree) ?? 0) >= SEEN_WRITE_MS) await this.save();
   }
 
   /** It was not removed without asking, for this reason: it is not tried again until it is used after `at`. */
@@ -108,7 +111,10 @@ export class Store {
     if (this.worktrees.delete(worktree)) await this.save();
   }
 
-  /** Writes the file whole (to a new file, then renamed over it), one write at a time. */
+  /**
+   * Writes the file whole (to a new file, then renamed over it), one write at a time. A write that fails (a full disk)
+   * is said in the log and fails no call: what is kept stays in memory, and the next write has it.
+   */
   private save(): Promise<void> {
     const next = this.writing.then(async () => {
       const kept = [...this.worktrees].sort((a, b) => b[1].seenAt - a[1].seenAt).slice(0, KEPT_MAX);
@@ -119,8 +125,8 @@ export class Store {
       await fs.rename(tmp, this.file);
       for (const [key, w] of kept) this.written.set(key, w.seenAt);
     });
-    this.writing = next.catch(() => undefined);
-    return next;
+    this.writing = next.catch((e: unknown) => this.log(`could not write ${this.file}`, e));
+    return this.writing;
   }
 }
 
