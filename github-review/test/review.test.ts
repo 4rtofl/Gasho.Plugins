@@ -502,6 +502,31 @@ test("submodule: what is not committed in the submodules of a review worktree is
   await assert.rejects(fs.lstat(dest));
 });
 
+test("submodule: files in the folder of one that is not checked out, which git status does not tell, are listed too, and go only as the person saw them", async () => {
+  const s = await withSubmodules();
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  const sub = path.join(dest, "libs", "sub");
+  await fs.mkdir(path.join(sub, "empty"));
+  assert.deepEqual((await removeWorktree(exec, await s.clone(), pr, { check: true })).files, []);
+  await fs.writeFile(path.join(sub, "mine.txt"), "mine\n");
+  assert.deepEqual((await removeWorktree(exec, await s.clone(), pr)).files, ["libs/sub/"]);
+  await fs.rm(path.join(sub, "mine.txt"));
+  await fs.rmdir(path.join(sub, "empty"));
+
+  // The one inside it is not checked out.
+  await git(dest, "submodule", "update", "--init");
+  await fs.mkdir(path.join(sub, "deep", "out"), { recursive: true });
+  await fs.writeFile(path.join(sub, "deep", "out", "a.txt"), "mine\n");
+  const one = await removeWorktree(exec, await s.clone(), pr);
+  assert.deepEqual([one.removed, one.files, one.fileCount], [false, ["libs/sub/deep/"], 1]);
+  await fs.writeFile(path.join(sub, "deep", "out", "b.txt"), "mine\n");
+  const two = await removeWorktree(exec, await s.clone(), pr, { ...(one.token ? { agreed: one.token } : {}) });
+  assert.deepEqual([two.removed, two.files], [false, ["libs/sub/deep/"]]);
+  assert.equal((await removeWorktree(exec, await s.clone(), pr, { ...(two.token ? { agreed: two.token } : {}) })).removed, true);
+  await assert.rejects(fs.lstat(dest));
+});
+
 test("submodule: a review worktree does not go with a commit never pushed in its submodules, on a branch, in a stash, or once its folder is gone", async () => {
   const s = await withSubmodules();
   // Another worktree of that folder name: git gives the review worktree's records another name than its folder's.
