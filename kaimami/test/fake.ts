@@ -21,6 +21,8 @@ export interface Played {
   closed: boolean;
   /** Whether it was stopped (SIGTERM to its group). */
   stopped: boolean;
+  /** Set for one that goes on after SIGTERM, until the test ends it. */
+  stubborn?: boolean;
   /** Writes a line (JSON when not a string) to its stdout. */
   say(m: unknown): void;
   /** Writes to its stderr. */
@@ -29,7 +31,7 @@ export interface Played {
   exit(code: number | null): void;
   /** Makes it fail to start, as a command that is not there. */
   missing(): void;
-  /** Called with each line written to its stdin. */
+  /** Called with each line written to its stdin while it runs. */
   onLine?: (line: string) => void;
 }
 
@@ -71,7 +73,7 @@ export function fakeSpawn(play: (p: Played) => void = () => {}) {
         const line = buffer.slice(0, nl);
         buffer = buffer.slice(nl + 1);
         p.lines.push(line);
-        p.onLine?.(line);
+        if (!ended) p.onLine?.(line);
       }
     });
     stdin.on("end", () => (p.closed = true));
@@ -82,7 +84,7 @@ export function fakeSpawn(play: (p: Played) => void = () => {}) {
       exited,
       stop() {
         p.stopped = true;
-        p.exit(null);
+        if (!p.stubborn) p.exit(null);
       },
     };
     played.push(p);
@@ -98,6 +100,17 @@ export async function until(ok: () => boolean, what = "the condition"): Promise<
   while (!ok()) {
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
     await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
+/** What `p` gives, for which it is waited 3 seconds at most: a peek that never ends fails the test rather than hold it. */
+export async function soon<T>(p: Promise<T>, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), 3000)));
+  try {
+    return await Promise.race([p, late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

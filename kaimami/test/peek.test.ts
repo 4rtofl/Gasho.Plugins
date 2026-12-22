@@ -5,13 +5,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { fakeContext, loadDaemon } from "../../test/daemon.ts";
 import { projectFolder } from "../src/daemon/claude.ts";
 import { configure, LIMITS } from "../src/daemon/peek.ts";
+import type { Spawn } from "../src/daemon/proc.ts";
 import { CHARS, promptOf } from "../src/daemon/prompt.ts";
 import type { Peek } from "../src/types.ts";
-import { claudeAnswer, fakeSpawn, listed, tempDir, until, type Played } from "./fake.ts";
+import { claudeAnswer, fakeSpawn, listed, soon, tempDir, until, type Played } from "./fake.ts";
 
 // The agents' commands by their names, and agy's folder in a home of the test's.
 delete process.env.GASHO_CLAUDE_BIN;
@@ -36,8 +37,11 @@ beforeEach(() => {
     fs.mkdirSync(path.join(claude, "projects", "-work-app"), { recursive: true });
     fs.writeFileSync(path.join(claude, "projects", "-work-app", `${id}.jsonl`), `${PARENT_LINES}\n`);
   }
-  configure({ claudeDir: () => claude, second: 1 });
+  agents();
 });
+
+/** Plays the agents with `spawn`, with seconds of `second` ms in the setting timeoutSeconds. */
+const agents = (spawn?: Spawn, second = 1) => configure({ ...(spawn ? { spawn } : {}), claudeDir: () => claude, second });
 
 const promptIn = (p: Played) => p.args[p.args.indexOf("-p") + 1]!;
 const after = (p: Played, flag: string) => p.args[p.args.indexOf(flag) + 1];
@@ -76,7 +80,7 @@ test("Claude Code: forks the parent from a link to its transcript, without tools
     p.say(claudeAnswer("いま: `sleep 25` を実行中"));
     p.exit(0);
   });
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf();
   const before = Date.now();
   const r = await peek(ctx, { waiter: "w1" });
@@ -109,7 +113,7 @@ test("Claude Code: the model and maxChars of the settings, and the question afte
     p.say(claudeAnswer("答え"));
     p.exit(0);
   });
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf({ settings: { model: "haiku", maxChars: 250.4 } });
   await peek(ctx, { waiter: "w1", question: "  なぜ sleep？ " });
   assert.equal(after(played[0]!, "--model"), "haiku");
@@ -119,7 +123,7 @@ test("Claude Code: the model and maxChars of the settings, and the question afte
 test("Claude Code: says why it could not peek, and cleans up all the same", async () => {
   let out: (p: Played) => void = () => {};
   const { spawn } = fakeSpawn((p) => out(p));
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf();
 
   out = (p) => {
@@ -145,7 +149,7 @@ test("Claude Code: says why it could not peek, and cleans up all the same", asyn
 
 test("stops a fork that takes longer than timeoutSeconds, with SIGTERM, and cleans up", async () => {
   const { spawn, played } = fakeSpawn();
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn, 1);
   const { ctx } = contextOf({ settings: { timeoutSeconds: 10 } });
   // 10 "seconds" of 1 ms each.
   await assert.rejects(peek(ctx, { waiter: "w1" }), { message: "10 秒のうちに答えが返らなかったので、止めました。" });
@@ -154,12 +158,23 @@ test("stops a fork that takes longer than timeoutSeconds, with SIGTERM, and clea
   assert.deepEqual(listed(path.join(claude, "projects")), ["-work-app"]);
 });
 
+test("an agent that takes a second to answer does not run out of time, but in the test of the time limit", async () => {
+  const { spawn } = fakeSpawn((p) => {
+    setTimeout(() => {
+      p.say(claudeAnswer("1 秒あとの答え"));
+      p.exit(0);
+    }, 1000);
+  });
+  agents(spawn);
+  assert.equal((await peek(contextOf().ctx, { waiter: "w1" })).answer, "1 秒あとの答え");
+});
+
 test("Codex: forks the parent by its id, ephemeral and in a read-only sandbox, with the session's model", async () => {
   const { spawn, played } = fakeSpawn((p) => {
     p.say("いま: テストを実行中\n");
     p.exit(0);
   });
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf({ agent: "codex" });
   const r = await peek(ctx, { waiter: "w1", model: "gpt-6.2" });
   assert.equal(r.answer, "いま: テストを実行中");
@@ -191,15 +206,18 @@ test("Codex: says why it could not peek", async () => {
     p.complain("Reading prompt\nERROR: unexpected status 401 Unauthorized\n");
     p.exit(code);
   });
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf({ agent: "codex" });
   await assert.rejects(peek(ctx, { waiter: "w1" }), { message: "このマシンの Codex にログインしてから、もう一度覗いてください（codex login）。" });
   code = 0;
   await assert.rejects(peek(ctx, { waiter: "w2" }), { message: "Codex が何も答えませんでした。" });
 });
 
-/** An `agy acp` that forks s1 into f1 and answers the prompt as `answer` says; `agy conversations clean` succeeds. */
-function fakeAgy(answer: (p: Played, id: unknown) => void = () => {}) {
+/**
+ * An `agy acp` that forks s1 into f1 and answers the prompt as `answer` says; `agy conversations clean` succeeds.
+ * `then` is called once it replied to a request, before its reply is read.
+ */
+function fakeAgy(answer: (p: Played, id: unknown) => void = () => {}, then: (p: Played, method: string | undefined) => void = () => {}) {
   return fakeSpawn((p) => {
     if (p.args[0] !== "acp") return p.exit(0);
     p.onLine = (line) => {
@@ -212,9 +230,16 @@ function fakeAgy(answer: (p: Played, id: unknown) => void = () => {}) {
       }
       if (m.method === "session/set_config_option") p.say({ jsonrpc: "2.0", id: m.id, result: {} });
       if (m.method === "session/prompt") answer(p, m.id);
+      then(p, m.method);
     };
   });
 }
+
+/** An answer of the fork f1 to its prompt. */
+const answered = (p: Played, id: unknown) => {
+  p.say(chunk("f1", "答え"));
+  p.say({ jsonrpc: "2.0", id, result: { stopReason: "end_turn" } });
+};
 
 const chunk = (sessionId: string, text: string) => ({
   jsonrpc: "2.0",
@@ -235,7 +260,7 @@ test("Antigravity: forks the parent over ACP, refuses every permission, and remo
     p.say(chunk("f1", "sleep 25 の完了待ち"));
     p.say({ jsonrpc: "2.0", id, result: { stopReason: "end_turn" } });
   });
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf({ agent: "antigravity" });
   const r = await peek(ctx, { waiter: "w1", model: "gemini-b" });
   assert.equal(r.answer, "いま: sleep 25 の完了待ち");
@@ -259,7 +284,7 @@ test("Antigravity: forks the parent over ACP, refuses every permission, and remo
 
 test("Antigravity: closing the panel stops the fork and removes its conversation", async () => {
   const { spawn, played } = fakeAgy();
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf({ agent: "antigravity" });
   const asked = peek(ctx, { waiter: "w1" });
   await until(() => played[0]?.lines.some((l) => l.includes("session/prompt")) === true, "the prompt");
@@ -271,10 +296,85 @@ test("Antigravity: closing the panel stops the fork and removes its conversation
   assert.ok(!fs.existsSync(path.join(agyBrain, "f1")));
 });
 
+test("Antigravity: a peek whose agy ends right after it forked fails, and the next ones run", async () => {
+  let ends = true;
+  const { spawn, played } = fakeAgy(answered, (p, method) => {
+    if (!ends || method !== "session/fork") return;
+    p.complain("panic: out of memory\n");
+    p.exit(1);
+  });
+  agents(spawn);
+  const { ctx } = contextOf({ agent: "antigravity" });
+  // As many as run at a time for a session: one that did not end would hold its place.
+  for (let i = 1; i <= LIMITS.session; i++) {
+    await assert.rejects(soon(peek(ctx, { waiter: `w${i}` }), "the peek to fail"), { message: "Antigravity が答える前に終わりました（panic: out of memory）。" });
+    assert.deepEqual(played.at(-1)?.args, ["conversations", "clean", "--yes", "f1"]);
+  }
+  assert.deepEqual(listed(peeksOf(ctx.dataDir)), []);
+  assert.ok(!played.some((p) => p.lines.some((l) => l.includes("session/prompt"))));
+  ends = false;
+  assert.equal((await soon(peek(ctx, { waiter: "w9" }), "the next peek")).answer, "答え");
+});
+
+for (const [when, at] of [["while its folder is made", undefined], ["once agy replied to initialize", "initialize"], ["once agy forked", "session/fork"]] as const) {
+  test(`Antigravity: a peek stopped ${when} asks nothing more, leaves nothing, and gives its place back`, async () => {
+    let stopping: string | undefined;
+    const { ctx } = contextOf({ agent: "antigravity" });
+    const cancel = () => void daemon.call("cancel", { waiter: stopping }, ctx);
+    const { spawn, played } = fakeAgy(answered, (_p, method) => {
+      if (stopping && method === at) cancel();
+    });
+    agents(spawn);
+    // As many as run at a time for a session, each a fork of its own: one that did not end would hold its place.
+    for (let i = 1; i <= LIMITS.session; i++) {
+      stopping = `w${i}`;
+      const asked = peek(ctx, { waiter: stopping, question: `q${i}` });
+      if (!at) cancel();
+      await assert.rejects(soon(asked, "the peek to stop"), { message: "覗くのを止めました。" });
+    }
+    stopping = undefined;
+    assert.equal((await soon(peek(ctx, { waiter: "w9" }), "the next peek")).answer, "答え");
+    await until(() => listed(peeksOf(ctx.dataDir)).length === 0, "the clean-up");
+
+    const acps = played.filter((p) => p.args[0] === "acp");
+    const stopped = acps.slice(0, -1);
+    assert.equal(stopped.length, at ? LIMITS.session : 0);
+    for (const p of stopped) {
+      assert.ok(p.stopped);
+      assert.equal((JSON.parse(p.lines.at(-1)!) as { method: string }).method, at);
+    }
+    // The conversations agy had made are removed, though those peeks were stopped before its reply was read.
+    assert.equal(played.length - acps.length, at === "session/fork" ? acps.length : 1);
+    assert.ok(!fs.existsSync(path.join(agyBrain, "f1")));
+  });
+}
+
+test("Antigravity: a stopped peek ends though agy goes on after SIGTERM", async () => {
+  const { spawn, played } = fakeAgy();
+  agents(spawn);
+  const { ctx } = contextOf({ agent: "antigravity" });
+  const asked = peek(ctx, { waiter: "w1" });
+  await until(() => played[0]?.lines.some((l) => l.includes("session/prompt")) === true, "the prompt");
+  played[0]!.stubborn = true;
+  // The 5 seconds agy is given to end.
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    await daemon.call("cancel", { waiter: "w1" }, ctx);
+    await assert.rejects(asked, { message: "覗くのを止めました。" });
+    await new Promise((r) => setImmediate(r));
+    mock.timers.tick(5000);
+  } finally {
+    mock.timers.reset();
+  }
+  await until(() => listed(peeksOf(ctx.dataDir)).length === 0, "the clean-up");
+  assert.ok(played[0]!.stopped);
+  assert.deepEqual(played[1]?.args, ["conversations", "clean", "--yes", "f1"]);
+});
+
 /** A Claude Code whose forks answer when the test says, with the question they were asked. */
 function heldClaude() {
   const { spawn, played } = fakeSpawn();
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const questionOf = (p: Played) => /利用者の質問: (.*)/.exec(promptIn(p))?.[1] ?? "";
   const answer = (p: Played) => {
     p.say(claudeAnswer(`答え: ${questionOf(p)}`));
@@ -374,7 +474,7 @@ test("a peek waiting for its turn leaves the queue when it is cancelled", async 
 
 test("cleans up, when it starts, what a daemon part that ended in the middle of peeks left", async () => {
   const { spawn, played } = fakeSpawn((p) => p.exit(0));
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   const { ctx } = contextOf();
   const left = path.join(peeksOf(ctx.dataDir), "a");
   const project = path.join(claude, "projects", projectFolder(left));
@@ -388,15 +488,58 @@ test("cleans up, when it starts, what a daemon part that ended in the middle of 
   fs.writeFileSync(path.join(peeksOf(ctx.dataDir), "b", "peek.json"), JSON.stringify({ claudeProject: notOurs }));
 
   await daemon.start(ctx);
-  assert.deepEqual(listed(peeksOf(ctx.dataDir)), []);
+  await until(() => listed(peeksOf(ctx.dataDir)).length === 0, "the clean-up");
   assert.deepEqual(listed(path.join(claude, "projects")), ["-work-app"]);
   assert.deepEqual(played.map((p) => p.args), [["conversations", "clean", "--yes", "f9"]]);
   assert.ok(!fs.existsSync(path.join(agyBrain, "f9")));
 });
 
+/** A daemon part that ended in the middle of a peek at Antigravity for each of `ids`, and an agy that cleans up when the test says. */
+function leftByAgy(ids: string[]) {
+  const fake = fakeSpawn();
+  agents(fake.spawn);
+  const { ctx } = contextOf({ agent: "codex" });
+  for (const id of ids) {
+    fs.mkdirSync(path.join(peeksOf(ctx.dataDir), id), { recursive: true });
+    fs.writeFileSync(path.join(peeksOf(ctx.dataDir), id, "peek.json"), JSON.stringify({ agyConversation: id }));
+  }
+  return { ...fake, ctx };
+}
+
+test("starts without waiting for agy to clean up what was left, which goes on meanwhile", async () => {
+  const { played, ctx } = leftByAgy(["f8", "f9"]);
+  await soon(daemon.start(ctx), "start");
+  assert.deepEqual(listed(peeksOf(ctx.dataDir)).sort(), ["f8", "f9"]);
+  for (const n of [1, 2]) {
+    await until(() => played.length === n, `clean-up ${n}`);
+    played[n - 1]!.exit(0);
+  }
+  await until(() => listed(peeksOf(ctx.dataDir)).length === 0, "the clean-up");
+  assert.deepEqual(played.map((p) => p.args.at(-1)).sort(), ["f8", "f9"]);
+});
+
+test("a peek started while what was left is cleaned up keeps its folder", async () => {
+  const { played, ctx } = leftByAgy(["f8", "f9"]);
+  await soon(daemon.start(ctx), "start");
+  await until(() => played.length === 1, "the first clean-up");
+  const asked = peek(ctx, { waiter: "w1" });
+  await until(() => played.length === 2, "the fork");
+  const fork = played[1]!;
+  assert.equal(fork.command, "codex");
+  played[0]!.exit(0);
+  await until(() => played.length === 3, "the second clean-up");
+  played[2]!.exit(0);
+  await until(() => listed(peeksOf(ctx.dataDir)).length === 1, "the clean-up");
+  assert.deepEqual(listed(peeksOf(ctx.dataDir)), [path.basename(fork.cwd)]);
+  fork.say("いま: テストを実行中");
+  fork.exit(0);
+  assert.equal((await asked).answer, "いま: テストを実行中");
+  assert.deepEqual(listed(peeksOf(ctx.dataDir)), []);
+});
+
 test("peeks only at the sessions of an agent that forks, with params from the browser that are right", async () => {
   const { spawn, played } = fakeSpawn();
-  configure({ spawn, claudeDir: () => claude, second: 1 });
+  agents(spawn);
   await assert.rejects(peek(contextOf({ agent: "qwen" }).ctx, { waiter: "w1" }), { message: "このエージェントのセッションは覗けません。" });
   const { ctx } = contextOf();
   await assert.rejects(peek(ctx, { waiter: "../x" }), { message: "覗く手続きの ID が正しくありません。" });
@@ -422,7 +565,7 @@ function withRun(ctx: ReturnType<typeof contextOf>["ctx"], runnable: unknown, sp
 
 test("a session of another account forks with ctx.session.run, in the session's environment, and leaves nothing", async () => {
   const home = fakeSpawn();
-  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  agents(home.spawn);
   const agent = fakeSpawn((p) => {
     p.say(claudeAnswer("いま: 別のアカウントで実行中"));
     p.exit(0);
@@ -447,7 +590,7 @@ test("a session of another account forks with ctx.session.run, in the session's 
 
 test("a session whose agent gasho-daemon cannot run says why, and runs nothing", async () => {
   const home = fakeSpawn();
-  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  agents(home.spawn);
   const agent = fakeSpawn();
   const { ctx } = contextOf();
   withRun(ctx, { ok: false, reason: "このセッションのアカウントは、Claude Code にログインしていません。" }, agent.spawn);
@@ -460,7 +603,7 @@ test("without ctx.session.runnable (an older gasho-daemon, or the Beta feature o
     p.say(claudeAnswer("home で実行中"));
     p.exit(0);
   });
-  configure({ spawn: home.spawn, claudeDir: () => claude, second: 1 });
+  agents(home.spawn);
   // run is there (the SDK's), runnable is not: gasho-daemon does not run the session's agent for plugins.
   const { ctx } = contextOf();
   assert.equal(ctx.session?.runnable, undefined);
