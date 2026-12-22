@@ -443,15 +443,36 @@ async function adminDir(exec: Exec, clone: Clone, wt: PrWorktree): Promise<strin
   throw new ReviewError(`git に残っている ${wt.path} の記録が読めないので、片付けません。`);
 }
 
-/** The submodules checked out in the worktree `dir`, and those inside them, by their path from it. */
-async function submodulesIn(exec: Exec, dir: string, under = ""): Promise<string[]> {
+/** The submodules of a worktree and those inside them, by their path from it. */
+interface Submodules {
+  checkedOut: string[];
+  /** The folders of the others that hold files, which `git status` does not tell: their path and "/", and the files in them. */
+  strays: { folder: string; files: string[] }[];
+}
+
+async function submodulesIn(exec: Exec, dir: string, under = ""): Promise<Submodules> {
   // The whole index, a line for each file: more than git's other answers here.
   const index = await git(exec, dir, ["ls-files", "--stage", "-z"], { maxBuffer: 64 * 1024 * 1024 });
   const paths = new Set(index.split("\0").flatMap((l) => /^160000 \S+ \d\t(.+)$/s.exec(l)?.[1] ?? []));
-  const found = await inParallel([...paths], PARALLEL_GIT, async (p) =>
-    (await succeeds(fs.lstat(path.join(dir, p, ".git")))) ? [under + p, ...(await submodulesIn(exec, path.join(dir, p), `${under}${p}/`))] : [],
-  );
-  return found.flat();
+  const found = await inParallel([...paths], PARALLEL_GIT, async (p): Promise<Submodules> => {
+    const [at, folder] = [path.join(dir, p), `${under}${p}/`];
+    if (await succeeds(fs.lstat(path.join(at, ".git")))) {
+      const inside = await submodulesIn(exec, at, folder);
+      return { checkedOut: [under + p, ...inside.checkedOut], strays: inside.strays };
+    }
+    const files = await filesIn(at);
+    return { checkedOut: [], strays: files.length > 0 ? [{ folder, files }] : [] };
+  });
+  return { checkedOut: found.flatMap((f) => f.checkedOut), strays: found.flatMap((f) => f.strays) };
+}
+
+/** The files in the folder `dir` and those inside it, by their path from it; none when there is no such folder. */
+async function filesIn(dir: string): Promise<string[]> {
+  const entries = await fs.readdir(dir, { recursive: true, withFileTypes: true }).catch((e: unknown) => {
+    if (["ENOENT", "ENOTDIR"].includes(String((e as { code?: unknown }).code))) return [];
+    throw e;
+  });
+  return entries.filter((e) => !e.isDirectory()).map((e) => path.relative(dir, path.join(e.parentPath, e.name)));
 }
 
 /** A submodule's git folder, which holds its commits. */
@@ -564,7 +585,7 @@ export async function removeWorktree(exec: Exec, clone: Clone, pr: PrHead, o: { 
   }
   if (ahead > 0 && unread) throw new ReviewError(`GitHub を読めなかったので、${wt.path} の ${ahead} 個の commit が push 済みかを確かめられません。片付けません：${unread}`);
   if (ahead > 0) throw new ReviewError(`${wt.path} に、push していない commit が ${ahead} 個あるので、片付けません。`);
-  const submodules = wt.missing ? [] : await submodulesIn(exec, wt.path);
+  const { checkedOut: submodules, strays } = wt.missing ? { checkedOut: [], strays: [] } : await submodulesIn(exec, wt.path);
   const modules = await moduleDirs(path.join(admin, "modules"));
   // One cloned by hand keeps its git folder in itself.
   const own = await inParallel(submodules, PARALLEL_GIT, async (name) => ({ name, dir: (await git(exec, path.join(wt.path, name), ["rev-parse", "--absolute-git-dir"])).trim() }));
@@ -588,14 +609,19 @@ export async function removeWorktree(exec: Exec, clone: Clone, pr: PrHead, o: { 
     });
     return of.flat();
   };
-  // A folder that holds only such files is one line (node_modules/).
-  const loose = (await status("--untracked-files=normal", "--ignored=traditional")).map((f) => (f.state === "??" || f.state === "!!" ? f.path : `${f.path}（コミットしていない変更）`)).sort();
+  // A folder that holds only such files is one line (node_modules/), as is that of a submodule not checked out.
+  const loose = [
+    ...(await status("--untracked-files=normal", "--ignored=traditional")).map((f) => (f.state === "??" || f.state === "!!" ? f.path : `${f.path}（コミットしていない変更）`)),
+    ...strays.map((s) => s.folder),
+  ].sort();
   // The agreement holds while the files are the same, inside the folders listed as one line too (a folder git ignores,
   // such as node_modules/, stays one line: git does not look inside it).
   const token =
     loose.length > 0
       ? createHash("sha256")
-          .update((await status("--untracked-files=all", "--ignored=matching")).map((f) => `${f.state} ${f.path}`).sort().join("\0"))
+          .update(
+            [...(await status("--untracked-files=all", "--ignored=matching")).map((f) => `${f.state} ${f.path}`), ...strays.flatMap((s) => s.files.map((f) => `?? ${s.folder}${f}`))].sort().join("\0"),
+          )
           .digest("hex")
           .slice(0, 32)
       : undefined;
