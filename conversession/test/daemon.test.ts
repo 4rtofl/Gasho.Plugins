@@ -764,6 +764,32 @@ process.stdin.on("data", (c) => {
     }
   });
 
+  it("keeps the finished meeting on disk when the retry of an earlier save comes due while it is being saved", async () => {
+    let failed = false;
+    const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, saveRetryMs: 20 });
+    failSaves(engine, (m) => {
+      const fails = m.generatingMinutes && !failed;
+      failed ||= fails;
+      return fails;
+    });
+    const save = engine.store.save.bind(engine.store);
+    engine.store.save = async (m) => {
+      await save(m);
+      if (m.status === "finished") await new Promise((r) => setTimeout(r, 100)); // a slow disk
+    };
+    try {
+      const { id } = await engine.startMeeting(params(), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      assert.equal(failed, true);
+      const saved = savedMeeting(ctx.dataDir, id);
+      assert.equal(saved.status, "finished");
+      assert.match(saved.minutes ?? "", /議事録まで進んだ/);
+    } finally {
+      engine.stop();
+    }
+  });
+
   it("resumes on a message even when saving that message fails", async () => {
     let releaseTurn!: () => void;
     const gate = new Promise<void>((r) => {
