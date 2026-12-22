@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The board plugins as the daemon part reads them from the working server's folder (src/daemon/folder.ts) and gives
-// them to the web part: each file as JavaScript (Node.js took its types out), with where it imports the folder's other
-// files. Both parts run a plugin by linking its files into modules of URLs of their own (data: in Node.js, blob: in
-// the browser), each import pointing at the URL of the file it names. No React and no Node.js here, for both parts.
+// The board plugins as the daemon part reads them from the working server's folder (src/daemon/folder.ts): each file as
+// JavaScript (Node.js took its types out), with where it imports the folder's other files. The daemon part runs a plugin
+// by linking its files into modules of data: URLs, each import pointing at the URL of the file it names. The web part
+// gets the plugins' names, versions and problems (PluginSet), without their code. No React and no Node.js here.
 
 /** A file of a board plugin, as JavaScript. */
 export interface ModuleCode {
@@ -14,11 +14,16 @@ export interface ModuleCode {
   imports: { start: number; end: number; path: string }[];
 }
 
-export interface PluginCode {
+/** A board plugin as the web part gets it. */
+export interface PluginRef {
   /** Its folder's name. */
   name: string;
   /** Of its files: the same for the same code. */
   hash: string;
+}
+
+/** A board plugin with its code, which stays in the daemon part. */
+export interface PluginCode extends PluginRef {
   /** Its index.ts and the files it imports, by their path in the folder ("example/index.ts", "types.ts"). */
   modules: Record<string, ModuleCode>;
 }
@@ -33,7 +38,7 @@ export interface PluginProblem {
   error: string;
 }
 
-/** The board plugins in a working server's folder. */
+/** The board plugins in a working server's folder, as the web part gets them (the methods `plugins` and `createPlugin`). */
 export interface PluginSet {
   /** The folder. */
   dir: string;
@@ -42,8 +47,20 @@ export interface PluginSet {
   /** Every folder with an index.ts, those that cannot be used too. */
   names: string[];
   /** The ones that can be used. */
-  plugins: PluginCode[];
+  plugins: PluginRef[];
   problems: PluginProblem[];
+  /** The daemon part runs their `state` and `headings` (its method `place`). One from before that leaves it out. */
+  places?: true;
+}
+
+/** The board plugins as the daemon part has them, with their code. */
+export interface CodeSet extends PluginSet {
+  plugins: PluginCode[];
+}
+
+/** `set` as the web part gets it. */
+export function withoutCode(set: CodeSet): PluginSet {
+  return { ...set, plugins: set.plugins.map(({ name, hash }) => ({ name, hash })), places: true };
 }
 
 /**

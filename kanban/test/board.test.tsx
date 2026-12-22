@@ -8,30 +8,30 @@ import { describe, expect, it, vi } from "vitest";
 import type { LaunchResult } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, lastRequest, machine, NOW, respond, sdk, session, set } from "../../test/sdk.tsx";
 import type { PluginProblem, PluginSet } from "../src/board-code.ts";
+import type { BoardPlugin, BoardPlugins } from "../src/cards.ts";
+import { place } from "../src/daemon/place.ts";
+import type { PlaceAsk } from "../src/places.ts";
 import { KanbanPage } from "../src/web/board.tsx";
+import { headings as sampleHeadings, state as sampleState } from "../plugins/example/index.ts";
 import type { StateCard } from "../plugins/types.ts";
 import type { Board } from "../src/types.ts";
 
-// happy-dom cannot import the board plugins' blob: modules: each plugin's `state` is the one STATES has for its hash.
-const STATES = vi.hoisted(() => new Map<string, (card: StateCard) => unknown>());
-vi.mock("../src/web/board-plugins.ts", () => {
-  const loaded = new WeakMap<object, unknown>();
-  return {
-    useBoardPlugins: (set: PluginSet | undefined) => {
-      if (!set) return undefined;
-      if (!loaded.has(set)) loaded.set(set, { version: set.version, plugins: new Map(set.plugins.map((p) => [p.name, { state: STATES.get(p.hash) }])), problems: set.problems });
-      return loaded.get(set);
-    },
-  };
-});
-
-const pluginSet = (version: string, plugins: Record<string, string>, problems: PluginProblem[] = []): PluginSet => ({
+const pluginSet = (version: string, plugins: string[], problems: PluginProblem[] = []): PluginSet => ({
   dir: "/data/plugins",
   version,
-  names: [...new Set([...Object.keys(plugins), ...problems.flatMap((p) => p.plugin ?? [])])].sort(),
-  plugins: Object.entries(plugins).map(([name, hash]) => ({ name, hash, modules: {} })),
+  names: [...new Set([...plugins, ...problems.flatMap((p) => p.plugin ?? [])])].sort(),
+  plugins: plugins.map((name) => ({ name, hash: `${name}@${version}` })),
   problems,
+  places: true,
 });
+
+/** The daemon part's `place` for `repos`, with the board plugins of each version of its folder, through JSON as Gasho does. */
+const placing =
+  (versions: Record<string, Record<string, BoardPlugin>>, repos: () => Board["repos"]) =>
+  (ask: PlaceAsk) => {
+    const plugins = (version: string): BoardPlugins => new Map(Object.entries(versions[version] ?? {}));
+    return { ok: true as const, data: JSON.parse(JSON.stringify(place(ask, { plugins, repo: (primary) => repos().find((m) => m.primary.path === primary) }))) as unknown };
+  };
 
 const board = (over: Partial<Board> = {}): Board => ({
   watched: ["/work/app"],
@@ -233,15 +233,15 @@ describe("KanbanPage", () => {
 
   describe("the cards' places", () => {
     const tokens = (n: number) => ({ input: n, output: n, cacheWrite: 0, cacheRead: n });
-    /** A board whose repository uses the board plugin "flow", run as `state`. */
+    /** A board whose repository uses the board plugin "flow", which the daemon part runs as `state`. */
     const flowBoard = (state: (card: StateCard) => unknown) => {
-      STATES.set("flow", state);
       const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
       watched.repos[0]!.plugin = "flow";
-      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", { flow: "flow" }) } });
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["flow"]) } });
+      answerCalls({ place: placing({ v1: { flow: { state } } }, () => watched.repos) });
     };
 
-    it("asks the board plugin nothing again while only a session's tokens change, and again once its status does, with the card's marks", () => {
+    it("asks the board plugin nothing again while only a session's tokens change, and again once its status does, with the card's marks", async () => {
       const place = vi.fn((card: StateCard) => {
         const busy = card.sessions.some((s) => s.status === "busy");
         return busy ? { column: "agent", marks: [{ text: "実装中" }] } : { column: "mine", marks: [{ text: "返事を待つ" }] };
@@ -250,20 +250,20 @@ describe("KanbanPage", () => {
       set({ machines: at("busy", 0) });
       flowBoard(place);
       render(<KanbanPage params={{}} />);
-      const agent = screen.getByRole("region", { name: "エージェント作業中：1 枚" });
+      const agent = await screen.findByRole("region", { name: "エージェント作業中：1 枚" });
       expect(within(agent).getByText("実装中")).toBeTruthy();
       expect(within(agent).getByText("Claude Code 作業中")).toBeTruthy();
       const asked = place.mock.calls.length;
       expect(asked).toBeGreaterThan(0);
 
-      for (let n = 1; n <= 100; n++) act(() => set({ machines: at("busy", n) }));
+      for (let n = 1; n <= 100; n++) await act(async () => set({ machines: at("busy", n) }));
       expect(place).toHaveBeenCalledTimes(asked);
       expect(screen.getByRole("region", { name: "エージェント作業中：1 枚" })).toBeTruthy();
 
-      act(() => set({ machines: at("waiting", 100) }));
+      await act(async () => set({ machines: at("waiting", 100) }));
+      const mine = await screen.findByRole("region", { name: "自分の番：1 枚" });
       expect(place.mock.calls.length).toBeGreaterThan(asked);
       expect(place.mock.lastCall?.[0].sessions).toEqual([{ sessionId: "s1", status: "waiting" }]);
-      const mine = screen.getByRole("region", { name: "自分の番：1 枚" });
       expect(within(mine).getByText("返事を待つ")).toBeTruthy();
       expect(within(mine).getByText("Claude Code 答え待ち")).toBeTruthy();
       expect(screen.queryByText("Claude Code 作業中")).toBeNull();
@@ -282,10 +282,10 @@ describe("KanbanPage", () => {
       set({ machines: at(["実装", "レビュー"], [NOW - 60_000, NOW - 120_000]) });
       flowBoard(place);
       render(<KanbanPage params={{}} />);
-      expect(screen.getByRole("button", { name: "実装" })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "実装" })).toBeTruthy();
       const asked = place.mock.calls.length;
 
-      act(() => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 120_000]) }));
+      await act(async () => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 120_000]) }));
       expect(screen.getByRole("button", { name: "実装する" })).toBeTruthy();
       expect(screen.queryByRole("button", { name: "実装" })).toBeNull();
       const opened = async () => {
@@ -296,9 +296,184 @@ describe("KanbanPage", () => {
       };
       expect(await opened()).toEqual(["実装する を開く", "レビュー を開く"]);
 
-      act(() => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 1_000]) }));
+      await act(async () => set({ machines: at(["実装する", "レビュー"], [NOW - 60_000, NOW - 1_000]) }));
       expect(await opened()).toEqual(["レビュー を開く", "実装する を開く"]);
       expect(place).toHaveBeenCalledTimes(asked);
+    });
+  });
+
+  describe("what the daemon part answers for the cards", () => {
+    /** A board whose two worktrees, and their repository, use the board plugin "flow". */
+    const flowBoard = (over: Partial<Board> = {}) => {
+      const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1", ...over });
+      Object.assign(watched.repos[0]!, { plugin: "flow", worktrees: [{ branch: "feat/1-x", path: "/work/issue-1-x" }, { branch: "feat/2-y", path: "/work/issue-2-y" }] });
+      return watched;
+    };
+    const X = "4rtofl/app:/work/issue-1-x";
+    const Y = "4rtofl/app:/work/issue-2-y";
+    const column = (name: string) => screen.findByRole("region", { name });
+
+    it("shows the sample's columns, marks, instructions and headings, asking with the cards and running nothing here", async () => {
+      const made = vi.spyOn(URL, "createObjectURL");
+      set({ machines: [machine({ canLaunch: true, sessions: [session({ cwd: "/work/issue-2-y", status: "busy" })] })] });
+      const watched = flowBoard();
+      watched.repos[0]!.plugin = "example";
+      watched.repos[0]!.fetched = { prs: {}, stacks: { dev1: { path: "/work/issue-1-x", started: NOW - 120_000, seen: NOW - 60_000, running: [] } } };
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["example"]) } });
+      answerCalls({ place: placing({ v1: { example: { state: sampleState, headings: sampleHeadings } } }, () => watched.repos) });
+      render(<KanbanPage params={{}} />);
+      const mine = await column("自分の番：1 枚");
+      expect(within(mine).getByText("PR がまだない")).toBeTruthy();
+      expect(within(mine).getByText("dev1")).toBeTruthy();
+      expect(within(await column("エージェント作業中：1 枚")).getByText("Claude が作業している")).toBeTruthy();
+      expect(within(screen.getByRole("group", { name: "カンバン用のプラグインの見出し" })).getByText("dev1")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+      expect(screen.getByRole("menuitem", { name: "Issue を実装する" })).toBeTruthy();
+      expect(callsOf("place")).toHaveLength(1);
+      expect(callsOf("place")[0]).toMatchObject({ version: "v1", repos: [{ path: "/work/app", plugin: "example", cards: [{ id: X, sessions: [] }, { id: Y, sessions: [{ sessionId: "s1", status: "busy" }] }] }] });
+      expect(made).not.toHaveBeenCalled();
+      made.mockRestore();
+    });
+
+    it("drops an unknown column, a text that is no text and one that is too long, and shows the rest", async () => {
+      set({ machines: [machine({ canLaunch: true })] });
+      const watched = flowBoard();
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["flow"]) } });
+      const long = "長".repeat(20_001);
+      const answer = {
+        repos: [
+          {
+            path: "/work/app",
+            cards: [
+              { id: X, column: "blocked", reason: { text: "知らない列の理由" }, marks: [{ text: "知らない列の印" }] },
+              {
+                id: Y,
+                column: "review",
+                reason: { text: { toString: "x" } },
+                marks: [{ text: 5 }, { text: long }, null, { text: "残る印", detail: long, active: "yes" }],
+                actions: [{ label: "長い指示", text: long }, { label: ["x"], text: "x" }, "x", { label: "残る指示", text: "/review" }],
+              },
+              { id: "4rtofl/app:/elsewhere", column: "done" },
+            ],
+            headings: [{ label: long }, { label: 1 }, 7, { label: "残る見出し", text: {}, at: "yesterday", active: 1, detail: long }],
+          },
+        ],
+      };
+      answerCalls({ place: { ok: true, data: answer } });
+      render(<KanbanPage params={{}} />);
+      const review = await column("レビュー待ち：1 枚");
+      expect(review.textContent).toContain("issue-2-y");
+      const mine = await column("自分の番：1 枚");
+      expect(within(mine).getByText("列を決められませんでした（flow）")).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/知らない列の|長長|object Object/);
+      expect(screen.getByRole("group", { name: "カンバン用のプラグインの見出し" }).textContent).toBe("残る見出し");
+      expect(screen.getByRole("region", { name: "完了：0 枚" })).toBeTruthy();
+      // The marks and the instructions of a one-line card are on its menu.
+      await userEvent.click(within(review).getByRole("button", { name: /issue-2-y/ }));
+      const menu = screen.getByRole("menu");
+      expect(within(menu).getByText(/残る印/)).toBeTruthy();
+      expect(within(menu).getByRole("menuitem", { name: "残る指示" })).toBeTruthy();
+      expect(within(menu).queryByRole("menuitem", { name: "長い指示" })).toBeNull();
+    });
+
+    it("keeps the board, every card in the first column, whatever else comes in place of an answer", async () => {
+      set({ machines: [machine()] });
+      for (const data of [undefined, null, "x", 5, [], { repos: 5 }, { repos: [null, { path: "/work/app" }] }, { repos: [{ path: "/work/app", cards: [null, 1, { id: 5 }], headings: "x", error: {} }] }]) {
+        const watched = flowBoard();
+        respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["flow"]) } });
+        answerCalls({ place: { ok: true, data } });
+        const page = render(<KanbanPage params={{}} />);
+        const mine = await column("自分の番：2 枚");
+        expect(within(mine).getAllByText("列を決められませんでした（flow）")).toHaveLength(2);
+        page.unmount();
+      }
+    });
+
+    it("asks to update the kanban, and uses no board plugin, on a working server whose daemon part gives code instead", async () => {
+      const made = vi.spyOn(URL, "createObjectURL");
+      set({ machines: [machine()] });
+      const { places: _, ...older } = pluginSet("v1", ["flow"]);
+      const code = 'export const state = () => ({ column: "done", reason: "ここでは動かさない" });';
+      respond({ board: { data: flowBoard() }, plugins: { data: { ...older, plugins: [{ name: "flow", hash: "h", modules: { "flow/index.ts": { code, imports: [] } } }] } } });
+      render(<KanbanPage params={{}} />);
+      const alert = (await screen.findByText("カンバン用のプラグインを使えない working server があります")).closest('[role="alert"]') as HTMLElement;
+      expect(within(alert).getByText("mac：カンバンの daemon の部分が古い版です。カンバンを更新してください。")).toBeTruthy();
+      const mine = screen.getByRole("region", { name: "自分の番：2 枚" });
+      expect(within(mine).queryByText(/列を決められませんでした/)).toBeNull();
+      await act(async () => {});
+      expect(callsOf("place")).toEqual([]);
+      expect(made).not.toHaveBeenCalled();
+      made.mockRestore();
+    });
+
+    it("places each working server's cards by its own answer alone, also when both say the same version, plugin and card", async () => {
+      set({ machines: [machine(), machine({ id: "m2", name: "mini" })] });
+      const watched = flowBoard();
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["flow"]) } });
+      const own = { m1: placing({ v1: { flow: { state: () => ({ column: "review", reason: "mac の理由" }) } } }, () => watched.repos), m2: placing({ v1: { flow: { state: () => ({ column: "done", reason: "mini の理由" }) } } }, () => watched.repos) };
+      sdk.call.mockImplementation((t) => (t.method === "place" ? own[t.machine as "m1" | "m2"](t.params as PlaceAsk) : undefined));
+      render(<KanbanPage params={{}} />);
+      const review = await column("レビュー待ち：2 枚");
+      const done = await column("完了：2 枚");
+      expect(review.innerHTML).toContain("mac");
+      expect(review.innerHTML).not.toContain("mini");
+      expect(done.innerHTML).toContain("mini");
+      expect(done.innerHTML).not.toContain("mac");
+    });
+
+    it("draws the open board again when a file of the board plugins is saved, and when the board is read again", async () => {
+      set({ machines: [machine()], events: { plugins: { version: "v1" } } });
+      const watched = flowBoard();
+      const [before, after] = [pluginSet("v1", ["flow"]), pluginSet("v2", ["flow"])];
+      const plugins = (p: { seen: string }) => ({ data: p.seen.includes("v2") ? after : before });
+      respond({ board: { data: watched }, plugins });
+      const saved = { state: (_: StateCard, fetched?: { ci?: string }) => ({ column: fetched?.ci === "pending" ? "github" : "review" }) };
+      let repos = watched.repos;
+      answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "agent" }) } }, v2: { flow: saved } }, () => repos) });
+      render(<KanbanPage params={{}} />);
+      await column("エージェント作業中：2 枚");
+
+      act(() => set({ events: { plugins: { version: "v2" } } }));
+      await column("レビュー待ち：2 枚");
+      expect(screen.getByRole("region", { name: "エージェント作業中：0 枚" })).toBeTruthy();
+
+      // What the saved `fetch` gave comes with the next board.
+      const read = flowBoard();
+      read.repos[0]!.fetched = { ci: "pending" };
+      repos = read.repos;
+      act(() => respond({ board: { data: read }, plugins }));
+      await column("GitHub 待ち：2 枚");
+    });
+
+    it("keeps the cards where they were, and says so, while the daemon part does not answer, and asks again once the connection is back", async () => {
+      set({ machines: [machine()] });
+      const watched = flowBoard();
+      respond({ board: { data: watched }, plugins: { data: pluginSet("v1", ["flow"]) } });
+      answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "review" }) } } }, () => watched.repos) });
+      render(<KanbanPage params={{}} />);
+      await column("レビュー待ち：2 枚");
+
+      const more = flowBoard();
+      more.repos[0]!.worktrees.push({ branch: "feat/3-z", path: "/work/issue-3-z" });
+      answerCalls({ place: { ok: false, error: "応答がありませんでした。" } });
+      act(() => respond({ board: { data: more }, plugins: { data: pluginSet("v1", ["flow"]) } }));
+      expect(await screen.findByText("mac：応答がありませんでした。")).toBeTruthy();
+      expect(screen.getByRole("region", { name: "レビュー待ち：2 枚" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "自分の番：1 枚" }).textContent).toContain("issue-3-z");
+
+      // The connection closed before the answer: asked again at once, on the new one.
+      let closed = true;
+      const answers = placing({ v1: { flow: { state: () => ({ column: "done" }) } } }, () => more.repos);
+      answerCalls({
+        place: (ask: PlaceAsk) => {
+          if (!closed) return answers(ask);
+          closed = false;
+          return { ok: false, error: "Gasho サーバーとの接続が切れたので、結果が分かりません。", unknown: true };
+        },
+      });
+      act(() => respond({ board: { data: flowBoard({ repos: structuredClone(more.repos) }) }, plugins: { data: pluginSet("v1", ["flow"]) } }));
+      await column("完了：2 枚");
+      expect(screen.queryByText(/^mac：/)).toBeNull();
     });
   });
 
@@ -307,28 +482,31 @@ describe("KanbanPage", () => {
     const statusText = (text: string) => screen.queryAllByRole("status").some((e) => e.textContent === text);
 
     it("keeps the board plugins as they were while Claude works on them, then reads them again once, framing the cards that moved", async () => {
-      STATES.set("h1", () => ({ column: "mine" }));
+      const mine = { state: () => ({ column: "mine" }) };
       let back = false;
-      STATES.set("h2", () => (back ? { column: "mine" } : { column: "review", reason: "レビューする" }));
-      const before = pluginSet("v1", { flow: "h1" });
+      const moves = { state: () => (back ? { column: "mine" } : { column: "review", reason: "レビューする" }) };
+      const before = pluginSet("v1", ["flow"]);
       // Saved while Claude works: flow moves the card, and another plugin is half written.
-      const after = pluginSet("v2", { flow: "h2" }, [{ plugin: "other", file: "other/index.ts", line: 3, error: "書きかけ" }]);
+      const after = pluginSet("v2", ["flow"], [{ plugin: "other", file: "other/index.ts", line: 3, error: "書きかけ" }]);
       const chat = (status: "busy" | "idle") => machine({ sessions: [session({ sessionId: "chat", cwd: "/data/plugins", status })] });
       set({ machines: [chat("busy")], events: { plugins: { version: "v1" } }, pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
       const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
       watched.repos[0]!.plugin = "flow";
       // Saved again later, with the card where it was: that reading is no work of Claude's to tell.
-      const again = pluginSet("v3", { flow: "h1" });
+      const again = pluginSet("v3", ["flow"]);
       const answers = (data: Board) =>
         respond({ board: { data }, plugins: (p: { seen: string }) => ({ data: p.seen.includes("v3") ? again : p.seen.includes("v2") ? after : before }), chats: { data: { flow: "chat" } } });
       answers(watched);
+      answerCalls({ place: placing({ v1: { flow: mine }, v2: { flow: moves }, v3: { flow: mine } }, () => watched.repos) });
       render(<KanbanPage params={{}} />);
+      await screen.findByRole("region", { name: "自分の番：1 枚" });
       await open();
       expect(screen.getByRole("log", { name: "会話 m1/chat" })).toBeTruthy();
       expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "chat" }));
       expect(screen.getByText("作業が終わったら、ボードを描き直します")).toBeTruthy();
 
-      act(() => set({ events: { plugins: { version: "v2" } } }));
+      await act(async () => set({ events: { plugins: { version: "v2" } } }));
+      expect((callsOf("place").at(-1) as PlaceAsk).version).toBe("v1");
       expect(lastRequest("plugins")?.params).toEqual({ seen: "v1 v1" });
       expect(screen.queryByText("読み込めないカンバン用のプラグインがあります")).toBeNull();
       expect(screen.getByRole("region", { name: "自分の番：1 枚" })).toBeTruthy();
@@ -353,9 +531,8 @@ describe("KanbanPage", () => {
     });
 
     it("makes a new board plugin: asks to trust the folder, makes it from the sample, uses it for the repositories chosen, and sends the request", async () => {
-      STATES.set("h0", () => ({ column: "mine" }));
       set({ machines: [machine({ canLaunch: true })] });
-      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { example: "h0" }) }, chats: { data: {} } });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", ["example"]) }, chats: { data: {} } });
       sdk.launchSession.mockReturnValueOnce({ ok: false, error: "trust", needsTrust: true });
       render(<KanbanPage params={{}} />);
       await open();
@@ -382,7 +559,7 @@ describe("KanbanPage", () => {
 
     it("opens again the conversation a plugin had, where it was, when its Claude Code ended, and starts anew on 「新しい会話」", async () => {
       set({ machines: [machine()], pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
-      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { flow: "h1" }) }, chats: { data: { flow: "old" } } });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", ["flow"]) }, chats: { data: { flow: "old" } } });
       render(<KanbanPage params={{}} />);
       await open();
       await waitFor(() => expect(callsOf("rememberChat")).toEqual([{ plugin: "flow", sessionId: "resumed" }]));
@@ -395,7 +572,7 @@ describe("KanbanPage", () => {
 
     it("says why, rather than opening it again, when Gasho never listed the session it started (gasho-daemon without the Beta feature)", async () => {
       set({ machines: [machine()], pluginState: { chatTarget: { machine: "m1", plugin: "flow" }, freshChats: { s9: Date.now() - 60_000 }, listedChats: { s9: false } } });
-      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", { flow: "h1" }) }, chats: { data: { flow: "s9" } } });
+      respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", ["flow"]) }, chats: { data: { flow: "s9" } } });
       render(<KanbanPage params={{}} />);
       await open();
       expect(screen.getByText(/このセッションは Gasho の一覧に出ていないので、会話を出せません。/)).toBeTruthy();
@@ -404,7 +581,7 @@ describe("KanbanPage", () => {
 
     it("sends what keeps a board plugin from loading, with its file and line, to its conversation on 「Claude に直してもらう」", async () => {
       set({ machines: [machine({ canLaunch: true })] });
-      const broken = pluginSet("v1", {}, [{ plugin: "flow", file: "flow/index.ts", line: 12, error: "state を export していません。" }]);
+      const broken = pluginSet("v1", [], [{ plugin: "flow", file: "flow/index.ts", line: 12, error: "state を export していません。" }]);
       respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: broken }, chats: { data: {} } });
       answerCalls({ chats: { ok: true, data: {} } });
       render(<KanbanPage params={{}} />);
@@ -422,7 +599,7 @@ describe("KanbanPage", () => {
       );
       try {
         set({ machines: [machine()] });
-        respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", {}) }, chats: { data: {} } });
+        respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", []) }, chats: { data: {} } });
         render(<KanbanPage params={{}} />);
         await open();
         const panel = screen.getByRole("complementary", { name: "プラグインを作る" });

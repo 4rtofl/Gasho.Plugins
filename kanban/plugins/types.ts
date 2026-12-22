@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // What a board plugin (<name>/index.ts in this folder) gets and gives. The kanban's daemon part calls its `fetch` for
-// each repository that chose it in "表示するリポジトリ", for what the cards do not have; the web part calls its `state` for each
-// card of those repositories, with what `fetch` gave, puts the card in the column it gives with the marks it gives, and
-// lists the instructions it gives on the card's menu; and it calls its `headings` for each of those repositories, for
-// the headings above the board. The kanban writes this file again whenever it starts: do not change it.
+// each repository that chose it in "表示するリポジトリ", for what the cards do not have; its `state` for each card of those
+// repositories, with what `fetch` gave, for the column the board puts the card in, the marks on it and the instructions
+// on its menu; and its `headings` for each of those repositories, for the headings above the board. All of it runs in
+// Node.js on the working server; the browser gets what they give. The kanban writes this file again whenever it starts:
+// do not change it.
 
 /** The columns: my move, the agent works, GitHub works (CI), the reviewers' move, done. */
 export type KanbanColumn = "mine" | "agent" | "github" | "review" | "done";
@@ -98,9 +99,9 @@ export interface Placement {
 }
 
 /**
- * What index.ts exports as `state`. It runs in the browser for every card each time the board is drawn, so it only
- * looks at the card and at what `fetch` gave for its repository (undefined until `fetch` first gives something, and
- * without a `fetch`): no network, no timers. A card whose `state` throws, gives an unknown column, marks without a text,
+ * What index.ts exports as `state`. It runs on the working server for every card each time the board is read or a
+ * session changes, so it only looks at the card and at what `fetch` gave for its repository (undefined until `fetch`
+ * first gives something, and without a `fetch`): no network, no timers, nothing only a browser has. A card whose `state` throws, gives an unknown column, marks without a text,
  * or instructions without a label or a text goes in "mine", with no marks and no instructions.
  */
 export type State<T = unknown> = (card: StateCard, fetched: T | undefined) => Placement;
@@ -197,6 +198,6 @@ export type Fetch<T = unknown, K = unknown> = (repo: FetchRepo, ctx: FetchContex
 
 /**
  * What index.ts may export as `headings`: for each repository that chose the plugin, the headings above the board (the
- * worktree that deployed to each Stack last). It runs in the browser each time the board is drawn, as `state` does.
+ * worktree that deployed to each Stack last). It runs on the working server whenever `state` does.
  */
 export type Headings<T = unknown> = (repo: FetchRepo, fetched: T | undefined) => BoardHeading[];

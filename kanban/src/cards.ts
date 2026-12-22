@@ -8,9 +8,10 @@
 // from what the daemon part read (Board) and the sessions of the working server (MachineInfo.sessions, Gasho's and the
 // others alike). The board plugin chosen for the repository decides each card's column, the marks on it and the
 // instructions on its menu, and the headings above the board (the working server's folder of board plugins,
-// kanban/plugins/ of this repository at first); without one, every card goes in the first column. A card put in
-// "Blocked" by hand goes there instead, with what its board plugin gave. No React here, so that the tests run it as it
-// is.
+// kanban/plugins/ of this repository at first); without one, every card goes in the first column. The daemon part runs
+// the board plugins (placeCard, repoHeadings), and the web part has what it answered (Given, src/places.ts). A card put
+// in "Blocked" by hand goes there instead, with what its board plugin gave. No React here, so that the tests run it as
+// it is.
 import type { MachineInfo } from "@gasho/plugin-sdk";
 import { headingsWith, KANBAN_COLUMNS, placeWith } from "../plugins/place.ts";
 import type { BoardHeading, CardAction, CardMark, CardSession, KanbanColumn, StateCard, Worktree } from "../plugins/types.ts";
@@ -78,32 +79,75 @@ export function assignSessions(sessions: readonly SessionLike[], paths: readonly
   return out;
 }
 
+/** Where a board plugin puts a card, why, the marks it puts on it and what its menu sends. */
+export type Placed = Pick<KanbanCard, "reason" | "marks" | "actions"> & { column: KanbanColumn };
+
+/** The headings a repository's board plugin gives; `error` (and no headings) when it failed. */
+export interface ShownHeadings {
+  headings: BoardHeading[];
+  error?: string;
+}
+
+/** What the daemon part answered for a working server's board plugins: by the cards' ids, and the repositories' primary checkouts. */
+export interface Given {
+  cards: ReadonlyMap<string, Placed>;
+  headings: ReadonlyMap<string, ShownHeadings>;
+}
+
 /**
- * A working server's board plugins, by their folder's name, as the web part loaded them: what each index.ts exports, or
- * why it cannot be used.
+ * A board plugin: in the daemon part, which runs it, what its index.ts exports, or why it cannot be used; in the web
+ * part, what the daemon part answered (`given`).
  */
-export type BoardPlugins = ReadonlyMap<string, { state?: unknown; headings?: unknown; error?: string }>;
+export interface BoardPlugin {
+  state?: unknown;
+  headings?: unknown;
+  error?: string;
+  given?: Given;
+}
+
+/** A working server's board plugins, by their folder's name. */
+export type BoardPlugins = ReadonlyMap<string, BoardPlugin>;
+
+/** Where a card goes when its board plugin `name` could not tell, with why. */
+export const unplaced = (name: string, error: string): Placed => ({ column: "mine", reason: { text: `列を決められませんでした（${name}）`, error } });
+
+/**
+ * The board plugins chosen on `board`, before the daemon part has answered for any of their cards: the board waits for
+ * them, rather than putting every card in "mine" first.
+ */
+export const notAnswered = (board: Board): BoardPlugins =>
+  new Map(board.repos.flatMap((m) => (m.plugin === undefined ? [] : [[m.plugin, { given: { cards: new Map(), headings: new Map() } }]])));
 
 /**
  * Where the board plugin `name` puts a card, the marks it puts on it and what its menu sends, with what its `fetch`
  * gave: "mine" and nothing without one, and when it fails.
  */
-export function placeCard(card: StateCard, name: string | undefined, plugins: BoardPlugins, fetched?: unknown): Pick<KanbanCard, "column" | "reason" | "marks" | "actions"> {
+export function placeCard(card: StateCard, name: string | undefined, plugins: BoardPlugins, fetched?: unknown): Placed {
   if (name === undefined) return { column: "mine" };
   const plugin = plugins.get(name);
+  const given = plugin?.given?.cards.get(card.id);
+  if (given) return given;
   const placed = plugin === undefined ? { error: `置き場に ${name}/index.ts がありません。` } : plugin.error !== undefined ? { error: plugin.error } : placeWith(plugin.state, card, fetched);
-  if ("error" in placed) return { column: "mine", reason: { text: `列を決められませんでした（${name}）`, error: placed.error } };
+  if ("error" in placed) return unplaced(name, placed.error);
   const { reason, ...rest } = placed;
   return { ...rest, ...(reason ? { reason: { text: reason } } : {}) };
 }
 
-/** The headings above the board from one repository's board plugin; `error` (and no headings) when it failed. */
-export interface RepoHeadings {
+/** The headings above the board from one repository's board plugin. */
+export interface RepoHeadings extends ShownHeadings {
   machine: MachineInfo;
   repo: string;
   plugin: string;
-  headings: BoardHeading[];
-  error?: string;
+}
+
+/** The headings the board plugin of the repository `m` gives, with what its `fetch` gave; undefined when it has none. */
+export function repoHeadings(m: RepoMaterial, plugins: BoardPlugins): ShownHeadings | undefined {
+  const { plugin, fetched, ...repo } = m;
+  const loaded = plugin === undefined ? undefined : plugins.get(plugin);
+  if (loaded?.given) return loaded.given.headings.get(m.primary.path);
+  if (typeof loaded?.headings !== "function") return undefined;
+  const shown = headingsWith(loaded.headings, repo, fetched);
+  return "error" in shown ? { headings: [], error: shown.error } : { headings: shown };
 }
 
 /** The headings the board plugins of the connected working servers' repositories give, with what their `fetch` gave. */
@@ -112,12 +156,8 @@ export function boardHeadings(boards: { machine: MachineInfo; board: Board; plug
     .filter((b) => b.machine.connected)
     .flatMap(({ machine, board, plugins }) =>
       board.repos.flatMap((m): RepoHeadings[] => {
-        const plugin = m.plugin;
-        const loaded = plugin === undefined ? undefined : plugins.get(plugin);
-        if (plugin === undefined || typeof loaded?.headings !== "function") return [];
-        const { plugin: _, fetched, ...repo } = m;
-        const shown = headingsWith(loaded.headings, repo, fetched);
-        return "error" in shown ? [{ machine, repo: m.repo, plugin, headings: [], error: shown.error }] : [{ machine, repo: m.repo, plugin, headings: shown }];
+        const shown = repoHeadings(m, plugins);
+        return m.plugin === undefined || !shown ? [] : [{ machine, repo: m.repo, plugin: m.plugin, ...shown }];
       }),
     );
 }
@@ -231,17 +271,22 @@ function blockedOf(card: StateCard, records: readonly BlockedRecord[]): BlockedR
   return byPath ?? (card.pr?.state === "open" ? records.find((r) => r.pr === card.pr?.number) : undefined);
 }
 
-/** The cards of one repository, where its board plugin puts them, or in "Blocked" when put there by hand. */
+/**
+ * The cards of one repository, where its board plugin puts them, or in "Blocked" when put there by hand. In the web
+ * part, a card the daemon part has not been asked for yet (a new worktree's) comes with its answer.
+ */
 export function cardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>, plugins: BoardPlugins, blocked: readonly BlockedRecord[] = []): KanbanCard[] {
   const records = blocked.filter((r) => r.primary === m.primary.path);
-  return stateCardsOf(m, byPath).map((c) => {
+  const given = m.plugin === undefined ? undefined : plugins.get(m.plugin)?.given;
+  const cards = stateCardsOf(m, byPath).filter((c) => !given || given.cards.has(c.id));
+  return cards.map((c) => {
     const record = blockedOf(c, records);
     return { ...c, ...placeCard(c, m.plugin, plugins, m.fetched), repoPath: m.primary.path, ...(record ? { column: "blocked" as const, blocked: record } : {}) };
   });
 }
 
 /** The sessions of a working server as they are now, by the folder of the board they work in. */
-function sessionsByPath(machine: MachineInfo, board: Board): Map<string, SessionLike[]> {
+export function sessionsByPath(machine: MachineInfo, board: Board): Map<string, SessionLike[]> {
   const live: SessionLike[] = machine.sessions
     .filter((s) => s.status !== "unknown")
     .map((s) => ({ sessionId: s.sessionId, cwd: s.cwd, status: s.status, ...(s.managed ? { managed: true } : {}) }));

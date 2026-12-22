@@ -41,8 +41,10 @@ export const FETCH_RESERVE_POINTS = 1000;
 const FETCH_TIMEOUT_MS = 60_000;
 /** What `fetch` gives goes to the web part with the board, as JSON (all of it must stay well under 16 MB); what it keeps, too. */
 const FETCH_MAX_BYTES = 256 * 1024;
+/** How many versions of a board plugin's `fetch` what they gave a repository is kept of: a few browsers may each keep one. */
+const KEEP_GIVEN = 4;
 
-/** A board plugin's name: a folder of the board plugins' folder. Only kept here; the web part gets their code itself. */
+/** A board plugin's name: a folder of the board plugins' folder (folder.ts). */
 export const pluginName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 100 && !v.includes("/");
 
 /** The board plugins of `v` ({ path: name }) for the repositories of `paths`; anything else is left out. */
@@ -195,6 +197,8 @@ export class Reader {
   private material = new Map<string, RepoMaterial>();
   private errors = new Map<string, string>();
   private fetched = new Map<string, Fetched>();
+  /** What each version of `fetch` gave a repository last, the ones that gave or were asked for last at the end (placing). */
+  private given = new Map<string, Map<Fetch, unknown>>();
   /** Repositories whose board plugin's code changed: their `fetch` runs in the next reading. */
   private refetch = new Set<string>();
   /** By the name an origin says (in lower case), the name GitHub has now, and when it was read. */
@@ -326,7 +330,7 @@ export class Reader {
       this.plugins = nextPlugins;
     }
     if (moved) {
-      for (const map of [this.material, this.errors]) {
+      for (const map of [this.material, this.errors, this.given]) {
         for (const p of [...map.keys()]) if (!next.includes(p)) map.delete(p);
       }
     }
@@ -408,6 +412,30 @@ export class Reader {
   private repo(primary: string): RepoMaterial | undefined {
     const p = this.watched.find((w) => this.material.get(w)?.primary.path === primary);
     return p === undefined ? undefined : this.material.get(p);
+  }
+
+  /**
+   * The watched repository whose primary checkout is `primary`, with what its board plugin `name` gets (`fetched`):
+   * what the board has for the plugin chosen now; for one a board keeps from before (another plugin, or an earlier
+   * version whose `fetch` is this one), what that `fetch` gave last.
+   */
+  placing(primary: string, name: string, fetch: Fetch | undefined): RepoMaterial | undefined {
+    const p = this.watched.find((w) => this.material.get(w)?.primary.path === primary);
+    const material = p === undefined ? undefined : this.material.get(p);
+    if (p === undefined || !material) return undefined;
+    if (this.plugins[p] === name && this.fetcher(name) === fetch) return { ...material, plugin: name, fetched: this.fetched.get(p)?.value };
+    const given = this.given.get(p);
+    const value = fetch && given?.get(fetch);
+    if (fetch && given?.has(fetch)) this.keepGiven(p, fetch, value);
+    return { ...material, plugin: name, fetched: value };
+  }
+
+  private keepGiven(p: string, fetch: Fetch, value: unknown): void {
+    const given = this.given.get(p) ?? new Map<Fetch, unknown>();
+    this.given.set(p, given);
+    given.delete(fetch);
+    given.set(fetch, value);
+    for (const old of [...given.keys()].slice(0, -KEEP_GIVEN)) given.delete(old);
   }
 
   /** Stops reading (the process is being stopped). */
@@ -565,7 +593,10 @@ export class Reader {
             }),
           )
           .then(
-            (value): Fetched => ({ plugin: name, at, value }),
+            (value): Fetched => {
+              if (this.watched.includes(p)) this.keepGiven(p, fetch, value);
+              return { plugin: name, at, value };
+            },
             (e: unknown): Fetched => ({ plugin: name, at, ...(last?.value !== undefined ? { value: last.value } : {}), error: fetchError(name, e) }),
           );
         // The repository may have been taken off, or given another plugin, while it ran.
