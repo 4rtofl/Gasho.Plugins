@@ -6,8 +6,8 @@
 // the plugin's own folder on the working server (ctx.dataDir), as a review outlasts the page. A browser claims one before
 // it removes it, so that two pages open at the same time do not both try.
 import fs from "node:fs/promises";
-import path from "node:path";
 import type { TrackedReview } from "../review-session.ts";
+import { inTurn, writeKept } from "./kept.ts";
 
 export interface SessionRemoval extends TrackedReview {
   sessionId: string;
@@ -44,7 +44,7 @@ export class SessionRemovals {
   private claims = new Map<string, number>();
   private loaded: Promise<void> | undefined;
   /** Writes one after another, so that the file holds the last. */
-  private writing: Promise<void> = Promise.resolve();
+  private writing = inTurn();
 
   constructor(deps: { file: string; log: (...args: unknown[]) => void; now?: () => number }) {
     this.file = deps.file;
@@ -73,14 +73,7 @@ export class SessionRemovals {
   }
 
   private save(): Promise<void> {
-    const body = `${JSON.stringify({ sessions: [...this.entries.values()] }, null, 2)}\n`;
-    this.writing = this.writing.then(async () => {
-      await fs.mkdir(path.dirname(this.file), { recursive: true });
-      const tmp = `${this.file}.${process.pid}.tmp`;
-      await fs.writeFile(tmp, body);
-      await fs.rename(tmp, this.file);
-    });
-    return this.writing;
+    return this.writing(() => writeKept(this.file, { sessions: [...this.entries.values()] }));
   }
 
   /** Those still waited for, the oldest first; the ones too old are forgotten. */
