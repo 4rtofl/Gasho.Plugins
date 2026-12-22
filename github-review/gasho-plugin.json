@@ -1,7 +1,7 @@
 {
   "id": "github-review",
   "name": "GitHub Review",
-  "version": "1.42.2",
+  "version": "1.42.3",
   "description": "レビューする Pull request の worktree とセッションを作る",
   "genre": "workflow",
   "api": "1.15",
@@ -17,7 +17,7 @@
     "watch": { "kind": "write", "timeoutSeconds": 60 },
     "create": { "kind": "write", "timeoutSeconds": 120 },
     "projectFiles": { "kind": "read", "timeoutSeconds": 30 },
-    "remove": { "kind": "write", "timeoutSeconds": 60 },
+    "remove": { "kind": "write", "timeoutSeconds": 120 },
     "cleanup": { "kind": "write", "timeoutSeconds": 30 },
     "reviewSession": { "kind": "write", "timeoutSeconds": 30 },
     "trackReview": { "kind": "write", "timeoutSeconds": 15 }
