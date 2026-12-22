@@ -7,6 +7,7 @@
 // neither those nor which checks the base branch requires.
 import { PluginError, type GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
 import { gh, itemRead, type ItemRead } from "../core.ts";
+import { lastRuns } from "../detail/checks.ts";
 import { login, numberArg, repoArg, str } from "../gh.ts";
 import type { Op } from "../op.ts";
 
@@ -62,7 +63,7 @@ const QUERY = `query($owner: String!, $name: String!, $number: Int!) { repositor
     isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue
     viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } }
     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
-      __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) }
+      __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) }
       ... on StatusContext { context state isRequired(pullRequestNumber: $number) }
     } } } } } }
   }
@@ -91,6 +92,12 @@ function checkResult(c: Record<string, unknown>): "pass" | "fail" | "pending" {
   return conclusion === "SUCCESS" || conclusion === "SKIPPED" || conclusion === "NEUTRAL" ? "pass" : "fail";
 }
 
+/** Two workflows', or two events' (push and pull_request), may have checks of the same name, and each counts. */
+function checkKey(c: Record<string, unknown>): unknown[] {
+  const run = (c.checkSuite as { workflowRun?: { event?: unknown; workflow?: { name?: unknown } | null } | null } | null | undefined)?.workflowRun;
+  return [c.name, c.context, run?.workflow?.name, run?.event];
+}
+
 /** The output of mergeableArgs; undefined when the pull request is not there. */
 export function parseMergeable(json: string): PullMerge | undefined {
   const repo = ((JSON.parse(json) as { data?: { repository?: Record<string, unknown> | null } }).data?.repository ?? undefined) as Record<string, unknown> | undefined;
@@ -100,12 +107,12 @@ export function parseMergeable(json: string): PullMerge | undefined {
   const methods = ALLOWED.filter(([, key]) => repo[key] === true).map(([m]) => m);
   const preferred = METHOD[str(repo.viewerDefaultMergeMethod) ?? ""];
 
-  const contexts = ((pr.commits as { nodes?: { commit?: { statusCheckRollup?: { contexts?: { nodes?: unknown[] } } | null } }[] } | undefined)?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? []) as Record<string, unknown>[];
+  const contexts = (pr.commits as { nodes?: { commit?: { statusCheckRollup?: { contexts?: { nodes?: unknown[] } } | null } }[] } | undefined)?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? [];
   const failing: string[] = [];
   const pending: string[] = [];
   const unstable: string[] = [];
-  for (const c of contexts) {
-    const name = str(c?.name) ?? str(c?.context);
+  for (const c of lastRuns(contexts, checkKey)) {
+    const name = str(c.name) ?? str(c.context);
     if (!name) continue;
     const result = checkResult(c);
     if (c.isRequired === true) {

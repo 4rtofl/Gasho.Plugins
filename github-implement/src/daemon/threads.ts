@@ -5,7 +5,7 @@
 // A pull request's threads of comments on lines of the code, as GitHub's Conversation tab shows them under the review
 // whose comment starts them: the file and the line, the end of the diff the first comment was written on, and the
 // first comment with its replies. The conversation's first page reads them with the reviews (ops/comments.ts).
-import { clip, httpsUrl, login, num, str } from "./gh.ts";
+import { clip, cut, httpsUrl, login, num, str } from "./gh.ts";
 
 /** A line of a diff, with its numbers on the sides it is on. */
 export interface DiffLine {
@@ -95,7 +95,7 @@ export function diffTail(hunk: string, start?: { line: number; side: "LEFT" | "R
   let now = Number(m[2]);
   const lines: DiffLine[] = [];
   rest.forEach((l, i) => {
-    const text = l.slice(1, 1 + DIFF_LINE_MAX);
+    const text = cut(l.slice(1), DIFF_LINE_MAX);
     if (l.startsWith("+")) lines.push({ kind: "add", new: now++, text });
     else if (l.startsWith("-")) lines.push({ kind: "del", old: old++, text });
     // An empty line is an empty line of both sides that lost its space, unless it ends the hunk.

@@ -7,7 +7,7 @@
 // from the REST API (`gh api repos/<repo>/actions/jobs/<id>/logs`) as text. A run run again is read at its latest
 // attempt, or at an earlier one (`gh run view --attempt`).
 import type { Job, Run, RunDetail, Runs, RunState, Step, Workflow } from "../types.ts";
-import { arr, cut, githubUrl, num, parseJson, rec, str, type Gh } from "./gh.ts";
+import { arr, cut, githubUrl, num, parseJson, rec, str, tooLarge, type Gh } from "./gh.ts";
 
 /** Runs sent per list. */
 export const RUNS_LIMIT = 50;
@@ -272,7 +272,7 @@ export async function viewRun(ctx: Gh, repo: string, id: number, o: { attempt?: 
         job.log = logTail(await jobLog(ctx, repo, job.id), job.steps.find((s) => s.state === "failure"));
       } catch (e) {
         const text = String((e as { stderr?: unknown }).stderr ?? (e as Error).message ?? "");
-        job.logError = /HTTP 410|HTTP 404|gone/i.test(text) ? "ログはもう GitHub にありません。" : "ログを読めませんでした。GitHub で見られます。";
+        job.logError = /HTTP 410|HTTP 404|gone/i.test(text) ? "ログはもう GitHub にありません。" : tooLarge(e) ? "ログが大きすぎて読めませんでした。GitHub で見られます。" : "ログを読めませんでした。GitHub で見られます。";
       }
     }),
   );

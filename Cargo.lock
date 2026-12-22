@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-word-meaning"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "gasho-plugin",
  "serde_json",

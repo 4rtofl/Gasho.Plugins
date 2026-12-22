@@ -46,7 +46,8 @@ export function PackagesPanel({ machine, session, params }: PanelProps) {
         {data &&
           !data.missing &&
           (data.packages.length === 0 ? (
-            <Empty>このリポジトリのパッケージはありません。</Empty>
+            // Those of a kind that could not be read (below) may be there.
+            !data.errors && <Empty>このリポジトリのパッケージはありません。</Empty>
           ) : (
             <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
               {data.packages.map((p) => (

@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { answerCalls } from "../../test/sdk.tsx";
 import type { ConversationMeta } from "../src/daemon/ops/comments.ts";
-import { textHash } from "../src/edit-was.ts";
+import { CUT_NOTE, textHash } from "../src/edit-was.ts";
 import type { GitHubComment } from "../src/types.ts";
 import Conversation from "../src/web/item/tabs/conversation.tsx";
 import { detail, fill, itemScreen, reads, renderItem, writes } from "./render.tsx";
@@ -96,6 +96,13 @@ describe("a comment being edited", () => {
     expect(writes()).toEqual([saved("自分の文", "前の文")]);
     await press("元に戻す");
     expect(writes()[1]).toEqual(saved("前の文", "自分の文"));
+  });
+
+  it("is not offered for a comment the daemon part cut as too long, as saving it would lose the rest", () => {
+    reads(meta([1, 2]));
+    renderItem(detail({ comments: [comment(1, "me", `長い文${CUT_NOTE}`), comment(2, "me", "短い文")] }), <Conversation.View />);
+    // The body's, and the short comment's.
+    expect(screen.getAllByRole("button", { name: "編集" })).toHaveLength(2);
   });
 
   it("stays in the box when GitHub's comment changed, and is saved over that one only when asked to", async () => {

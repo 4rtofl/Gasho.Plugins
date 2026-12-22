@@ -22,9 +22,12 @@ export function textHash(text: string): string {
   return `${text.length}:${hex(h2)}${hex(h1)}`;
 }
 
+/** Ends a comment the daemon part cut as too long (gh.ts, clip): the screen does not edit it, as saving it would lose the rest. */
+export const CUT_NOTE = "\n\n…（長いので、ここから先は GitHub で読んでください）";
+
 export const TEXT_HASH = /^\d{1,7}:[0-9a-f]{16}$/;
 
-/** The params of the screen's edit of the body: `from` is GitHub's body the new one is saved over. */
+/** The params of the screen's edit of the body or a comment: `from` is GitHub's text the new one is saved over. */
 export function bodyEditParams(body: string, from: string): { body: string; was: { bodyHash: string } } {
   return { body, was: { bodyHash: textHash(from) } };
 }

@@ -91,12 +91,16 @@ export function cut(text: string, max: number, more: string): string {
   return `${text.slice(0, end)}${more}`;
 }
 
+/** Whether gh was stopped for its output (maxBuffer): `killed` is true then as when it took too long, and only the message tells. */
+const tooLarge = (e: unknown): boolean => /\(output too large\)$/m.test(String((e as { message?: unknown } | null | undefined)?.message ?? ""));
+
 /** Why a `gh` call failed, for the person looking at the list. */
 export function ghError(e: unknown): string {
   const err = (e ?? {}) as { code?: unknown; stderr?: unknown; message?: unknown; killed?: unknown };
   if (err.code === "ENOENT") {
     return "この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。";
   }
+  if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
   if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
   const text = [err.stderr, err.message].filter((t): t is string => typeof t === "string").join("\n");
   if (/gh auth login|not logged in|authentication/i.test(text)) {
@@ -202,6 +206,22 @@ export function checkState(c: { status?: unknown; conclusion?: unknown; state?: 
   }
 }
 
+/**
+ * The last run of each check of a statusCheckRollup, in the order given, as `gh pr checks` counts them: GitHub gives the
+ * runs before it too, such as one cancelled and run again. gh does not say here which event a run is of.
+ */
+function lastRuns(rollup: unknown[]): Record<string, unknown>[] {
+  const runs = rollup.map((raw) => {
+    const c = (raw ?? {}) as Record<string, unknown>;
+    const at = Date.parse(str(c.startedAt) ?? "");
+    // Without a time (gh gives "0001-01-01T00:00:00Z"), it has not started yet: it is the last, unless it has ended.
+    return { c, key: JSON.stringify([c.name, c.context, c.workflowName]), at: at > 0 ? at : str(c.status)?.toUpperCase() === "COMPLETED" ? 0 : Infinity };
+  });
+  const last = new Map<string, number>();
+  for (const { key, at } of runs) last.set(key, Math.max(last.get(key) ?? 0, at));
+  return runs.flatMap(({ c, key, at }) => (at === last.get(key) ? [c] : []));
+}
+
 /** `gh issue view` / `gh pr view --json …` output as an item; undefined when it is not one. */
 export function parseGhItemDetail(json: string, kind: GitHubListKind): GitHubItemDetail | undefined {
   const raw = JSON.parse(json) as Record<string, unknown> | null;
@@ -254,12 +274,12 @@ export function parseGhItemDetail(json: string, kind: GitHubListKind): GitHubIte
     if (n !== undefined) item[key] = n;
   }
   if (Array.isArray(raw.commits)) item.commits = raw.commits.length;
-  item.checks = (Array.isArray(raw.statusCheckRollup) ? raw.statusCheckRollup : []).flatMap((c): GitHubCheck[] => {
-    const name = str(c?.name) ?? str(c?.context);
+  item.checks = lastRuns(Array.isArray(raw.statusCheckRollup) ? raw.statusCheckRollup : []).flatMap((c): GitHubCheck[] => {
+    const name = str(c.name) ?? str(c.context);
     if (!name) return [];
-    const workflow = str(c?.workflowName);
-    const url = httpsUrl(c?.detailsUrl) ?? httpsUrl(c?.targetUrl);
-    return [{ name: workflow && workflow !== name ? `${workflow} / ${name}` : name, state: checkState(c ?? {}), ...(url ? { url } : {}) }];
+    const workflow = str(c.workflowName);
+    const url = httpsUrl(c.detailsUrl) ?? httpsUrl(c.targetUrl);
+    return [{ name: workflow && workflow !== name ? `${workflow} / ${name}` : name, state: checkState(c), ...(url ? { url } : {}) }];
   });
   return item;
 }

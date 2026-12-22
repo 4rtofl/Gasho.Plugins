@@ -8,6 +8,7 @@
 // and answers a read from what it kept when the same arguments were read recently. Everything here only builds
 // arguments and reads output, so that it can be tested without gh.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
+import { CUT_NOTE } from "../edit-was.ts";
 import type { CloseReason, GitHubItemDetail, GitHubKind, ItemSummary, WorktreeItems } from "../types.ts";
 
 // ---- what comes from the browser ----
@@ -88,9 +89,22 @@ export const labelColor = (v: unknown): string | undefined => {
   return s && /^[0-9a-f]{6}$/i.test(s) ? s : undefined;
 };
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** `text`, or when longer than `max` UTF-16 units, its start up to there between characters as shown (an emoji is never cut in two) and `more`. */
+export function cut(text: string, max: number, more = ""): string {
+  if (text.length <= max) return text;
+  let end = 0;
+  for (const { index, segment } of graphemes.segment(text)) {
+    if (index + segment.length > max) break;
+    end = index + segment.length;
+  }
+  return `${text.slice(0, end)}${more}`;
+}
+
 /** Text sent per comment or review. A body is never cut: the edit box starts from it, and saving a cut one would overwrite the rest on GitHub. */
 const TEXT_MAX = 60_000;
-export const clip = (s: string): string => (s.length > TEXT_MAX ? `${s.slice(0, TEXT_MAX)}\n\n…（長いので、ここから先は GitHub で読んでください）` : s);
+export const clip = (s: string): string => cut(s, TEXT_MAX, CUT_NOTE);
 
 /** An issue's stateReason as GitHub gives it (COMPLETED, NOT_PLANNED, DUPLICATE); undefined for any other (REOPENED, none). */
 export function closeReason(v: unknown): CloseReason | undefined {
@@ -323,6 +337,9 @@ export const unknownJsonField = (e: unknown): string | undefined => /Unknown JSO
 /** gh pr view failed because the number is an issue's (or nothing's). */
 export const notAPull = (e: unknown): boolean => /Could not resolve to a PullRequest/i.test(errorText(e));
 
+/** Whether gh was stopped for its output (maxBuffer): `killed` is true then as when it took too long, and only the message tells. */
+export const tooLarge = (e: unknown): boolean => /\(output too large\)$/m.test(String((e as { message?: unknown } | null | undefined)?.message ?? ""));
+
 /** Why a gh call failed, for the person looking at the screen. */
 export function ghError(e: unknown): string {
   const err = (e ?? {}) as { code?: unknown; stderr?: unknown; message?: unknown; killed?: unknown; gashoPluginError?: unknown };
@@ -330,6 +347,7 @@ export function ghError(e: unknown): string {
   if (err.code === "ENOENT") {
     return "この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。";
   }
+  if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
   if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
   const text = errorText(e);
   if (/gh auth login|not logged in|authentication/i.test(text)) {
@@ -341,7 +359,7 @@ export function ghError(e: unknown): string {
   const name = /(?:^|: )'(.+)' not found\s*$/m.exec(text);
   if (name) {
     const what = /could not add label/i.test(text) ? "ラベル" : /could not assign user/i.test(text) ? "担当者" : /could not request reviewer/i.test(text) ? "レビュアー" : "";
-    return `${what}「${name[1]?.slice(0, 100)}」が、このリポジトリで見つかりません。`;
+    return `${what}「${cut(name[1] ?? "", 100)}」が、このリポジトリで見つかりません。`;
   }
   if (/Could not resolve to a Repository|HTTP 404|not found/i.test(text)) {
     return "GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。";
@@ -350,5 +368,5 @@ export function ghError(e: unknown): string {
     .split("\n")
     .map((l) => l.trim())
     .find((l) => l && !l.startsWith("Command failed"));
-  return `GitHub での処理に失敗しました：${(first ?? "原因が分かりません").slice(0, 200)}`;
+  return `GitHub での処理に失敗しました：${cut(first ?? "原因が分かりません", 200)}`;
 }
