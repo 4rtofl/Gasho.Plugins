@@ -115,6 +115,16 @@ test("a merged worktree is removed without asking once nobody used it for the mi
   assert.equal(dueForRemoval(refused, [idle(6 * min)], 30, 36 * min), true);
 });
 
+test("a merged worktree whose session said it goes on later by itself is not removed, however long ago it was used", () => {
+  const min = 60_000;
+  // `gasho-daemon session wait --for "CI の終了" --then "結果を報告する"`, and the turn ended.
+  const waits = { status: "idle", lastActivityAt: 0, awaiting: { for: "CI の終了", then: "結果を報告する", at: 0 } } as SessionInfo;
+  assert.equal(dueForRemoval({ seenAt: 0 }, [waits], 1, 999 * min), false);
+  // It went on, and its turn ended without waiting for more.
+  const done: SessionInfo = { ...waits, awaiting: undefined };
+  assert.equal(dueForRemoval({ seenAt: 0 }, [done], 1, 999 * min), true);
+});
+
 test("the merged worktrees are those shown in the last day whose branch's pull request is merged at their HEAD, and one page at a time removes each", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-merged-"));
   const head = "a".repeat(40);
