@@ -236,17 +236,39 @@ export function parseGitConfig(text: string): Map<string, string> | undefined {
 
 /**
  * The primary checkout and origin of the repository whose common git folder is `common`, as its files say: the
- * primary checkout holds a .git folder that is not bare and keeps its work tree there, and origin's URL is in its
- * config. What they do not tell is left out.
+ * primary checkout holds a .git folder that is not bare and keeps its work tree there, or is a submodule's, whose git
+ * folder is in its superproject's .git/modules and says where in core.worktree; and origin's URL is in its config. What
+ * they do not tell is left out.
  */
 async function fromFiles(common: string): Promise<{ primary?: string; github?: string; noOrigin?: true }> {
   const text = await fs.readFile(path.join(common, "config"), "utf8").catch(() => undefined);
   const config = text === undefined ? undefined : parseGitConfig(text);
   if (!config) return {};
-  const primary = path.basename(common) === ".git" && config.get("core.bare") !== "true" && !config.has("core.worktree") ? await realPath(path.dirname(common)) : undefined;
+  const worktree = config.get("core.worktree");
+  const at = path.basename(common) !== ".git" ? worktree : worktree === undefined ? ".." : undefined;
+  const primary = at === undefined || config.get("core.bare") === "true" ? undefined : await fs.realpath(path.resolve(common, at)).catch(() => undefined);
   const url = config.get("remote.origin.url");
   const github = url === undefined ? undefined : parseGitHubUrl(url);
   return { ...(primary ? { primary } : {}), ...(github ? { github } : {}), ...(url === undefined ? { noOrigin: true as const } : {}) };
+}
+
+/**
+ * The primary checkout as git says it, in the folder `dir` of the repository whose common git folder is `common`;
+ * undefined for a bare repository. Git gives a submodule's git folder itself, whose core.worktree says the folder.
+ */
+async function fromGit(exec: Exec, dir: string, common: string): Promise<string | undefined> {
+  const { primary } = parseWorktrees(await git(exec, dir, ["worktree", "list", "--porcelain"]));
+  if (!primary || primary.bare) return undefined;
+  if ((await realPath(common)) !== primary.path) return primary.path;
+  const worktree = await git(exec, dir, ["--git-dir", common, "config", "--get", "core.worktree"]).then(
+    (s) => s.trim(),
+    (e: unknown) => {
+      // Not set.
+      if ((e as { code?: unknown } | null)?.code === 1) return "";
+      throw e;
+    },
+  );
+  return worktree ? realPath(path.resolve(common, worktree)) : primary.path;
 }
 
 /**
@@ -268,8 +290,7 @@ export async function repoOptions(exec: Exec, folders: readonly string[]): Promi
   });
   const found = await inParallel([...repos], PARALLEL_GIT, async ([common, dir]): Promise<RepoOption | undefined> => {
     const files = await fromFiles(common);
-    const primary =
-      files.primary ?? (await git(exec, dir, ["worktree", "list", "--porcelain"]).then((s) => parseWorktrees(s).primary, () => undefined).then((p) => (p && !p.bare ? p.path : undefined)));
+    const primary = files.primary ?? (await fromGit(exec, dir, common).catch(() => undefined));
     if (!primary) return undefined;
     // An origin URL the config does not give as GitHub's may still be (insteadOf).
     const github = files.github ?? (files.noOrigin ? undefined : await git(exec, primary, ["remote", "get-url", "origin"]).then(parseGitHubUrl, () => undefined));
@@ -283,15 +304,17 @@ export async function repoOptions(exec: Exec, folders: readonly string[]): Promi
 
 /**
  * The review worktrees github-review makes in the folder that holds the primary checkout: review-<REPO>-<number> of
- * OWNER/REPO `repo` (REPO with only what GitHub allows in a name, as github-review writes it), or review-<number>
- * before. REPO is compared in any case: github-review takes it from origin, which may write it otherwise than GitHub.
+ * OWNER/REPO `repo`, review-<OWNER>-<REPO>-<number> when that name was taken (both with only what GitHub allows in a
+ * name, as github-review writes them), or review-<number> before. The names are compared in any case: github-review
+ * takes them from origin, which may write them otherwise than GitHub.
  */
 export function reviewWorktrees(primary: string, repo: string, worktrees: readonly { path: string }[]): { number: number; path: string }[] {
   const name = (repo.split("/").pop() ?? "").replace(/[^A-Za-z0-9._-]/g, "").replace(/^\.+/, "").toLowerCase();
+  const owner = (repo.split("/")[0] ?? "").replace(/[^A-Za-z0-9-]/g, "").toLowerCase();
   return worktrees.flatMap((w) => {
     const m = /^review-(?:(.+)-)?(\d{1,9})$/.exec(path.basename(w.path));
     const n = Number(m?.[2]);
-    const named = m?.[1] === undefined || m[1].toLowerCase() === name;
+    const named = m?.[1] === undefined || [name, `${owner}-${name}`].includes(m[1].toLowerCase());
     return n >= 1 && named && path.dirname(w.path) === path.dirname(primary) ? [{ number: n, path: w.path }] : [];
   });
 }
@@ -348,8 +371,10 @@ export async function readRepo(exec: Exec, gh: GitHubRead, option: RepoOption): 
   const porcelain = await git(exec, option.path, ["worktree", "list", "--porcelain"]).catch((e: unknown) => {
     throw new KanbanError(`Git の情報を読めませんでした：${String(e instanceof Error ? e.message : e).split("\n")[0]}`);
   });
-  const { primary, worktrees } = parseWorktrees(porcelain);
-  if (!primary) throw new KanbanError("worktree の一覧を読めませんでした。");
+  const { primary: listed, worktrees } = parseWorktrees(porcelain);
+  if (!listed) throw new KanbanError("worktree の一覧を読めませんでした。");
+  // By its folder: git gives a submodule's git folder there (fromGit).
+  const primary = { ...listed, path: option.path };
   const list = (state: string, fields: string) =>
     ghJson(gh, ["pr", "list", "--repo", repo, "--author", "@me", "--state", state, "--limit", String(PR_LIMIT), "--json", fields]);
   const [open, closed, reviews] = await Promise.all([list("open", PR_FIELDS), list("closed", CLOSED_FIELDS), readReviews(gh, repo, reviewWorktrees(primary.path, repo, worktrees))]).catch(
