@@ -115,9 +115,11 @@ const AUTH_PATTERNS = [
 ];
 
 const QUOTA_PATTERNS = [
-  /\busage limit\b/i,
+  // Claude Code says "(not your usage limit)" when the server itself is busy.
+  /(?<!\bnot your )\busage limit\b/i,
   /\brate limit\b/i,
-  /\bhit your limit\b/i,
+  // "You've hit your limit", "… your session limit", "… your weekly limit", "… your Opus limit".
+  /\bhit your (?:\w+ )?limit\b/i,
   /\bout of (?:extra )?usage\b/i,
   /\bquota\b/i,
   /\btoo many requests\b/i,
@@ -141,10 +143,15 @@ function shortReason(message: string, fallback: string): string {
   return line ? line.slice(0, 160) : fallback;
 }
 
-/** Parse Claude Code `--output-format json` stdout. */
-export function parseClaudeOutput(stdout: string): CliOutcome {
+/** The failure a CLI told in `text`, its own words only: never the arguments it ran with, which hold the prompt. */
+function failureOf(text: string, fallback: string): CliFailure {
+  const kind = classifyErrorMessage(text);
+  return { ok: false, kind, reason: kind === "auth" ? "ログイン切れ" : kind === "quota" ? "使用量の上限" : shortReason(text, fallback) };
+}
+
+/** What the JSON of Claude Code's `--output-format json` says; undefined when stdout holds none. */
+function readClaudeResult(stdout: string): { isError: boolean; text: string } | undefined {
   const trimmed = stdout.trim();
-  if (!trimmed) return { ok: false, kind: "error", reason: "応答が空でした" };
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
@@ -160,26 +167,27 @@ export function parseClaudeOutput(stdout: string): CliOutcome {
       }
     }
   }
-  if (!parsed || typeof parsed !== "object") {
-    return { ok: false, kind: "error", reason: "応答の形式が不正です" };
-  }
+  if (!parsed || typeof parsed !== "object") return undefined;
   const obj = parsed as { result?: unknown; is_error?: unknown; error?: unknown };
   const text = typeof obj.result === "string" ? obj.result : typeof obj.error === "string" ? obj.error : "";
-  if (obj.is_error === true) {
-    const kind = classifyErrorMessage(text);
-    const label = kind === "auth" ? "ログイン切れ" : kind === "quota" ? "使用量の上限" : shortReason(text, "実行に失敗しました");
-    return { ok: false, kind, reason: label };
-  }
-  if (!text.trim()) {
-    return { ok: false, kind: "error", reason: "応答が空でした" };
-  }
-  return { ok: true, text };
+  return { isError: obj.is_error === true, text };
+}
+
+/** Parse Claude Code `--output-format json` stdout. */
+export function parseClaudeOutput(stdout: string): CliOutcome {
+  if (!stdout.trim()) return { ok: false, kind: "error", reason: "応答が空でした" };
+  const result = readClaudeResult(stdout);
+  if (!result) return { ok: false, kind: "error", reason: "応答の形式が不正です" };
+  if (result.isError) return failureOf(result.text, "実行に失敗しました");
+  if (!result.text.trim()) return { ok: false, kind: "error", reason: "応答が空でした" };
+  return { ok: true, text: result.text };
 }
 
 /** Item types allowed in Codex `--json` output. Anything else (command_execution, file_change, mcp_tool_call, …) is a violation. */
 function isDisallowedCodexItem(itemType: string, allowWebSearch: boolean): boolean {
   const t = itemType.toLowerCase();
-  if (t === "agent_message" || t === "reasoning" || t === "plan" || t === "todo_list") return false;
+  // "error" is a warning Codex goes on after; what stops it comes as an `error` or `turn.failed` event.
+  if (t === "agent_message" || t === "reasoning" || t === "plan" || t === "todo_list" || t === "error") return false;
   if (allowWebSearch && (t === "web_search" || t === "web_search_call")) return false;
   return true;
 }
@@ -206,19 +214,20 @@ function extractCodexMessageText(item: Record<string, unknown>): string {
   return "";
 }
 
-/**
- * Parse Codex `exec --json` JSONL stdout.
- * If ANY command/file/tool execution event appears, returns `kind: "command_violation"` so the
- * caller discards the utterance and departs the participant immediately (Spec 11.2).
- */
-export function parseCodexOutput(stdout: string, allowWebSearch: boolean): CliOutcome {
+interface CodexEvents {
+  sawJson: boolean;
+  /** A command, file or tool execution appeared (Spec 11.2). */
+  violated: boolean;
+  lastMessage: string;
+  errorText: string;
+}
+
+function readCodexEvents(stdout: string, allowWebSearch: boolean): CodexEvents {
   const lines = stdout
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  let lastMessage = "";
-  let errorText = "";
-  let sawJson = false;
+  const events: CodexEvents = { sawJson: false, violated: false, lastMessage: "", errorText: "" };
 
   for (const line of lines) {
     let ev: unknown;
@@ -228,41 +237,57 @@ export function parseCodexOutput(stdout: string, allowWebSearch: boolean): CliOu
       continue;
     }
     if (!ev || typeof ev !== "object") continue;
-    sawJson = true;
+    events.sawJson = true;
     const rec = ev as Record<string, unknown>;
     const evType = typeof rec.type === "string" ? rec.type : "";
-    if (isDisallowedCodexEventType(evType)) {
-      return { ok: false, kind: "command_violation", reason: "許可されていないコマンドを実行しようとしたため退席にしました" };
-    }
+    if (isDisallowedCodexEventType(evType)) return { ...events, violated: true };
     if (rec.item && typeof rec.item === "object") {
       const item = rec.item as Record<string, unknown>;
       const itemType = typeof item.type === "string" ? item.type : "";
-      if (itemType && isDisallowedCodexItem(itemType, allowWebSearch)) {
-        return { ok: false, kind: "command_violation", reason: "許可されていないコマンドを実行しようとしたため退席にしました" };
-      }
+      if (itemType && isDisallowedCodexItem(itemType, allowWebSearch)) return { ...events, violated: true };
       if (itemType === "agent_message") {
         const text = extractCodexMessageText(item);
-        if (text.trim()) lastMessage = text;
+        if (text.trim()) events.lastMessage = text;
       }
     }
     if (evType === "error" && typeof rec.message === "string") {
-      errorText = rec.message;
+      events.errorText = rec.message;
     } else if (evType === "turn.failed" && rec.error && typeof rec.error === "object") {
       const msg = (rec.error as Record<string, unknown>).message;
-      if (typeof msg === "string") errorText = msg;
+      if (typeof msg === "string") events.errorText = msg;
     }
   }
+  return events;
+}
 
-  if (errorText) {
-    const kind = classifyErrorMessage(errorText);
-    const label = kind === "auth" ? "ログイン切れ" : kind === "quota" ? "使用量の上限" : shortReason(errorText, "実行に失敗しました");
-    return { ok: false, kind, reason: label };
+/**
+ * Parse Codex `exec --json` JSONL stdout.
+ * If ANY command/file/tool execution event appears, returns `kind: "command_violation"` so the
+ * caller discards the utterance and departs the participant immediately (Spec 11.2).
+ */
+export function parseCodexOutput(stdout: string, allowWebSearch: boolean): CliOutcome {
+  const { sawJson, violated, lastMessage, errorText } = readCodexEvents(stdout, allowWebSearch);
+  if (violated) {
+    return { ok: false, kind: "command_violation", reason: "許可されていないコマンドを実行しようとしたため退席にしました" };
   }
+  if (errorText) return failureOf(errorText, "実行に失敗しました");
   if (lastMessage.trim()) return { ok: true, text: lastMessage };
   if (!sawJson && stdout.trim()) {
     return { ok: true, text: stdout.trim() };
   }
   return { ok: false, kind: "error", reason: "応答が空でした" };
+}
+
+/** Why a run that ended with an error did so, in the CLI's own words: its JSON when it printed one, else what it printed. */
+function errorTextOf(agent: ModelConfig["agent"], stdout: string, stderr: string): string {
+  if (agent === "claude") {
+    const result = readClaudeResult(stdout);
+    if (result) return (result.isError && result.text) || stderr;
+  } else {
+    const events = readCodexEvents(stdout, true);
+    if (events.sawJson) return events.errorText || stderr;
+  }
+  return `${stderr}\n${stdout}`;
 }
 
 /** Run Claude Code or Codex once via `ctx.exec` and parse its output safely. */
@@ -296,11 +321,9 @@ export async function runModelCli(ctx: Pick<DaemonContext, "exec">, opts: CliRun
       const name = opts.config.agent === "claude" ? "Claude Code" : "Codex";
       return { ok: false, kind: "error", reason: `${name} が見つかりません` };
     }
-    const combined = `${err.stderr ?? ""}\n${err.stdout ?? ""}\n${err.message ?? ""}`;
-    const kind = classifyErrorMessage(combined);
-    if (kind === "auth") return { ok: false, kind: "auth", reason: "ログイン切れ" };
-    if (kind === "quota") return { ok: false, kind: "quota", reason: "使用量の上限" };
-    return { ok: false, kind: "error", reason: shortReason(combined, "発言の生成に失敗しました") };
+    // Not err.message: ctx.exec puts the whole command in it, so the topic and the log would be read as the reason.
+    const code = err.code === undefined ? "" : typeof err.code === "number" ? `（終了コード ${err.code}）` : `（${err.code}）`;
+    return failureOf(errorTextOf(opts.config.agent, err.stdout ?? "", err.stderr ?? ""), `発言の生成に失敗しました${code}`);
   }
 }
 

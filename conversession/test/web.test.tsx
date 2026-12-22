@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { MachineInfo } from "@gasho/plugin-sdk";
@@ -535,6 +535,60 @@ describe("MeetingView", () => {
     await waitFor(() => expect(screen.getByText(/タイムアウトしました/)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "もう一度作る" }));
     expect(callsOf("retryMinutes")).toEqual([{ id: ID1 }]);
+  });
+});
+
+describe("MeetingView hand-raise while writing", () => {
+  const raisedCalls = () => callsOf("handRaise").filter((p) => (p as { raised: boolean }).raised);
+
+  it("raises the hand again within 30 seconds, over and over, while the person keeps typing for 80 seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      const raisedAt: number[] = [];
+      answerCalls({
+        get: { ok: true, data: snapshot() },
+        handRaise: (p: { raised: boolean }) => {
+          if (p.raised) raisedAt.push(Date.now());
+          return { ok: true, data: snapshot({ handRaised: { source: "typing", updatedAt: Date.now() }, paused: true }) };
+        },
+      });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+
+      const box = screen.getByLabelText("会議への発言");
+      const start = Date.now();
+      let text = "";
+      while (Date.now() - start < 80_000) {
+        text += "あ";
+        fireEvent.change(box, { target: { value: text } });
+        await act(() => vi.advanceTimersByTimeAsync(2_000));
+      }
+      const gaps = [...raisedAt, Date.now()].map((t, i) => t - (i === 0 ? start : raisedAt[i - 1]!));
+      expect(Math.max(...gaps)).toBeLessThan(30_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("raises the hand once when the person adds to a draft left from before", async () => {
+    const user = userEvent.setup();
+    const m = server();
+    set({ machines: [m] });
+    window.localStorage.setItem(`conversession:draft:m1:${ID1}`, "書きかけ");
+    try {
+      answerCalls({ get: { ok: true, data: snapshot() }, handRaise: { ok: true, data: snapshot({ handRaised: { source: "typing", updatedAt: NOW }, paused: true }) } });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      const box = await screen.findByLabelText("会議への発言");
+      expect(box).toHaveProperty("value", "書きかけ");
+      expect(raisedCalls()).toHaveLength(0);
+
+      await user.type(box, "の続き");
+      expect(raisedCalls()).toEqual([{ id: ID1, raised: true, source: "typing" }]);
+    } finally {
+      window.localStorage.clear();
+    }
   });
 });
 

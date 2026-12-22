@@ -70,6 +70,8 @@ export interface PendingResearch {
   found: boolean;
   summary: string;
   sources: string[];
+  /** Why the search itself failed; absent when it ran, whether or not it found anything. */
+  failure?: string;
   finishedAt: number;
 }
 

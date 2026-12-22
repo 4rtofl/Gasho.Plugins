@@ -73,6 +73,7 @@ export interface EngineOptions {
   researchTimeoutMs?: number;
   minutesTimeoutMs?: number;
   emitThrottleMs?: number;
+  saveRetryMs?: number;
   claudeBin?: string;
   codexBin?: string;
   agyBin?: string;
@@ -182,6 +183,7 @@ export class MeetingEngine {
   private readonly researchTimeoutMs: number;
   private readonly minutesTimeoutMs: number;
   private readonly emitThrottleMs: number;
+  private readonly saveRetryMs: number;
   private readonly claudeBin?: string;
   private readonly codexBin?: string;
   private readonly agyBin?: string;
@@ -193,6 +195,9 @@ export class MeetingEngine {
   private runningLoops = new Set<string>();
   private waiters = new Map<string, Set<() => void>>();
   private handRaiseTimers = new Map<string, NodeJS.Timeout>();
+  private saveRetryTimers = new Map<string, NodeJS.Timeout>();
+  /** Meetings whose last save failed. */
+  private unsavedIds = new Set<string>();
   private removedIds = new Set<string>();
   private stopped = false;
 
@@ -211,6 +216,7 @@ export class MeetingEngine {
     this.researchTimeoutMs = opts.researchTimeoutMs ?? RESEARCH_TIMEOUT_MS;
     this.minutesTimeoutMs = opts.minutesTimeoutMs ?? MINUTES_TIMEOUT_MS;
     this.emitThrottleMs = opts.emitThrottleMs ?? 1_000;
+    this.saveRetryMs = opts.saveRetryMs ?? 10_000;
     this.claudeBin = opts.claudeBin;
     this.codexBin = opts.codexBin;
     this.agyBin = opts.agyBin;
@@ -230,11 +236,14 @@ export class MeetingEngine {
     const list = await this.store.readAll();
     const t = this.now();
     for (const m of list) {
+      this.meetings.set(m.id, m);
       if (m.status !== "finished") {
         // Recover from daemon/plugin restart: discard in-progress utterance, pause meeting.
         m.speakingParticipantIds = [];
         m.generatingMinutes = false;
         m.handRaised = null;
+        // When it stopped is not known: count up to the last save.
+        if (m.runningSince !== null) m.elapsedMs += Math.max(0, m.updatedAt - m.runningSince);
         m.runningSince = null;
         for (const p of m.participants) {
           p.researching = null;
@@ -254,12 +263,11 @@ export class MeetingEngine {
           }
         }
         m.updatedAt = t;
-        await this.store.save(m);
+        await this.persist(m);
         if (this.activeMeetingId === null) {
           this.activeMeetingId = m.id;
         }
       }
-      this.meetings.set(m.id, m);
     }
     if (this.activeMeetingId) {
       const active = this.meetings.get(this.activeMeetingId);
@@ -272,6 +280,8 @@ export class MeetingEngine {
     this.stopped = true;
     for (const timer of this.handRaiseTimers.values()) clearTimeout(timer);
     this.handRaiseTimers.clear();
+    for (const timer of this.saveRetryTimers.values()) clearTimeout(timer);
+    this.saveRetryTimers.clear();
     if (this.emitTimer) {
       clearTimeout(this.emitTimer);
       this.emitTimer = undefined;
@@ -288,6 +298,44 @@ export class MeetingEngine {
     m.entries.push(full);
     m.updatedAt = entry.at;
     return full;
+  }
+
+  /**
+   * Save without letting a failure stop the meeting. The log says so once until a save succeeds, and the save is tried
+   * again by itself: the next one may be far off (paused) or never come (finished).
+   */
+  private async persist(m: Meeting): Promise<void> {
+    try {
+      await this.store.save(m);
+      this.unsavedIds.delete(m.id);
+    } catch (e) {
+      this.ctx?.log("saving the meeting failed:", e);
+      if (this.isGone(m.id)) return;
+      if (!this.unsavedIds.has(m.id)) {
+        this.unsavedIds.add(m.id);
+        // `m` may be a copy (runMinutes): the line goes to the meeting in memory, which the next save writes.
+        const live = this.meetings.get(m.id)!;
+        const code = (e as NodeJS.ErrnoException).code;
+        this.pushEntry(live, {
+          kind: "system",
+          at: this.now(),
+          text: `会議を保存できませんでした${code ? `（${code}）` : ""}。保存できるまで繰り返し試します。`,
+        });
+        this.scheduleEmit(live, true);
+      }
+      this.armSaveRetry(m.id);
+    }
+  }
+
+  /** Not cancelled when another save succeeds first: that one may have been made before the log said the failure. */
+  private armSaveRetry(id: string): void {
+    if (this.saveRetryTimers.has(id)) return;
+    const timer = setTimeout(() => {
+      this.saveRetryTimers.delete(id);
+      if (!this.isGone(id)) void this.persist(this.meetings.get(id)!);
+    }, this.saveRetryMs);
+    timer.unref();
+    this.saveRetryTimers.set(id, timer);
   }
 
   private scheduleEmit(m: Meeting, immediate = false): void {
@@ -396,7 +444,7 @@ export class MeetingEngine {
         m.paused = false;
         this.startTimer(m);
       }
-      void this.store.save(m);
+      void this.persist(m);
       this.scheduleEmit(m);
       this.wake(m.id);
       if (!this.wantsPause(m) && m.status !== "finished" && m.status !== "minutes") {
@@ -507,7 +555,7 @@ export class MeetingEngine {
     this.meetings.set(id, meeting);
     this.activeMeetingId = id;
     await this.store.ensureDirs();
-    await this.store.save(meeting);
+    await this.persist(meeting);
     this.scheduleEmit(meeting, true);
     this.ensureLoopRunning(id);
     return snapshotOf(meeting, 0, t);
@@ -540,7 +588,7 @@ export class MeetingEngine {
       m.paused = false;
       this.startTimer(m);
     }
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     this.wake(m.id);
     if (!this.wantsPause(m)) {
@@ -584,7 +632,7 @@ export class MeetingEngine {
       }
     }
 
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m);
     this.wake(m.id);
     if (!this.wantsPause(m)) {
@@ -608,7 +656,7 @@ export class MeetingEngine {
       this.stopTimer(m);
       m.paused = true;
     }
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     return snapshotOf(m, 0, t);
   }
@@ -631,7 +679,7 @@ export class MeetingEngine {
     m.paused = false;
     this.startTimer(m);
     m.updatedAt = t;
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     this.wake(m.id);
     this.ensureLoopRunning(m.id);
@@ -653,7 +701,7 @@ export class MeetingEngine {
     delete m.systemPausedReason;
     m.paused = false;
     m.updatedAt = t;
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     this.wake(m.id);
     this.ensureLoopRunning(m.id);
@@ -682,7 +730,7 @@ export class MeetingEngine {
         this.startTimer(m);
       }
     }
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     this.wake(m.id);
     if (!this.wantsPause(m) && m.status !== "finished" && m.status !== "minutes") {
@@ -701,7 +749,7 @@ export class MeetingEngine {
     if (m.generatingMinutes) return snapshotOf(m, 0, this.now());
     delete m.minutesError;
     m.updatedAt = this.now();
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
     this.ensureLoopRunning(m.id);
     return snapshotOf(m, 0, this.now());
@@ -784,7 +832,7 @@ export class MeetingEngine {
         if (m.paused) {
           m.paused = false;
           this.startTimer(m);
-          await this.store.save(m);
+          await this.persist(m);
           this.scheduleEmit(m, true);
         }
         return;
@@ -793,7 +841,7 @@ export class MeetingEngine {
         this.stopTimer(m);
         m.paused = true;
         m.updatedAt = this.now();
-        await this.store.save(m);
+        await this.persist(m);
         this.scheduleEmit(m, true);
       }
       await this.waitForWake(m.id);
@@ -801,6 +849,8 @@ export class MeetingEngine {
   }
 
   private async checkTooFewAIs(m: Meeting): Promise<boolean> {
+    // From the last round on, nothing waits for another AI: the ones left speak, then the minutes are written.
+    if (m.status === "closing" || m.status === "minutes") return false;
     if (this.activeParticipants(m).length <= 1 && !m.wrapUpRequested) {
       if (m.systemPausedReason !== "too_few_ais") {
         this.stopTimer(m);
@@ -811,7 +861,7 @@ export class MeetingEngine {
           at: this.now(),
           text: "参加できる AI が 1 体以下になったため一時停止しました。AI を戻すか、まとめに入ってください。",
         });
-        await this.store.save(m);
+        await this.persist(m);
         this.scheduleEmit(m, true);
       }
       return true;
@@ -851,7 +901,7 @@ export class MeetingEngine {
       for (let i = 0; i < m.participants.length; i++) {
         m.openingPrompts[m.participants[i]!.id] = assigned[i]!;
       }
-      await this.store.save(m);
+      await this.persist(m);
     }
 
     const pending = this.activeParticipants(m).filter((p) => !m.openingDoneIds.includes(p.id));
@@ -859,7 +909,7 @@ export class MeetingEngine {
       this.startTimer(m);
       m.speakingParticipantIds = pending.map((p) => p.id);
       m.updatedAt = this.now();
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m, true);
 
       // Call all opening participants in parallel and display as each completes (Spec 3.2).
@@ -901,7 +951,7 @@ export class MeetingEngine {
             ...(canResearch && result.parsed.research ? { researchQuery: result.parsed.research } : {}),
             ...(result.parsed.sources ? { sources: result.parsed.sources } : {}),
           });
-          await this.store.save(m);
+          await this.persist(m);
           this.scheduleEmit(m);
 
           if (canResearch && result.parsed.research) {
@@ -922,7 +972,7 @@ export class MeetingEngine {
     await this.checkTooFewAIs(m);
     m.status = "discussing";
     m.updatedAt = this.now();
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
   }
 
@@ -969,7 +1019,7 @@ export class MeetingEngine {
 
       m.speakingParticipantIds = [speaker.id];
       m.updatedAt = tStart;
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m);
 
       const prompt = buildDiscussionTurnPrompt(m, speaker, tStart, {
@@ -1025,7 +1075,7 @@ export class MeetingEngine {
         this.stopTimer(m);
         m.paused = true;
       }
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m);
 
       if (triggerResearch && result.parsed.research) {
@@ -1098,7 +1148,7 @@ export class MeetingEngine {
     m.researchCount += 1;
     participant.researching = { query, startedAt: t };
     m.updatedAt = t;
-    void this.store.save(m);
+    void this.persist(m);
     this.scheduleEmit(m);
 
     void (async () => {
@@ -1122,23 +1172,15 @@ export class MeetingEngine {
 
       // Spec 6: discard research that finishes after closing / minutes / finished started.
       if (m.status === "closing" || m.status === "minutes" || m.status === "finished") {
-        await this.store.save(m);
+        await this.persist(m);
         this.scheduleEmit(m);
         return;
       }
 
-      const parsed = outcome.ok
-        ? parseResearchJson(outcome.text)
-        : { found: false, summary: "", sources: [] };
-      m.pendingResearch[participant.id] = {
-        query,
-        found: parsed.found,
-        summary: parsed.summary,
-        sources: parsed.sources,
-        finishedAt: this.now(),
-      };
+      const found = outcome.ok ? parseResearchJson(outcome.text) : { found: false, summary: "", sources: [], failure: outcome.reason };
+      m.pendingResearch[participant.id] = { query, ...found, finishedAt: this.now() };
       m.updatedAt = this.now();
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m);
       this.wake(m.id);
     })();
@@ -1148,6 +1190,8 @@ export class MeetingEngine {
     if (m.status === "closing" || m.status === "minutes" || m.status === "finished") return;
     this.stopTimer(m);
     m.status = "closing";
+    // An AI that left in the opening round may have set it: from here on the meeting does not wait for another AI.
+    if (m.systemPausedReason === "too_few_ais") delete m.systemPausedReason;
     m.pendingResearch = {};
     for (const p of m.participants) {
       p.researching = null;
@@ -1158,7 +1202,7 @@ export class MeetingEngine {
         ? "制限時間に達したため、ラスト1周に入ります。"
         : "発言数の上限に達したため、ラスト1周に入ります。";
     this.pushEntry(m, { kind: "system", at: this.now(), text: reason });
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
   }
 
@@ -1178,7 +1222,7 @@ export class MeetingEngine {
       const tStart = this.now();
       m.speakingParticipantIds = [p.id];
       m.updatedAt = tStart;
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m);
 
       const prompt = buildDiscussionTurnPrompt(m, p, tStart, {
@@ -1213,7 +1257,7 @@ export class MeetingEngine {
       if (this.wantsPause(m)) {
         m.paused = true;
       }
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m);
     }
 
@@ -1229,7 +1273,7 @@ export class MeetingEngine {
     delete m.systemPausedReason;
     m.paused = false;
     m.updatedAt = this.now();
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
   }
 
@@ -1238,7 +1282,7 @@ export class MeetingEngine {
       m.status = "finished";
       m.finishedAt = m.finishedAt ?? this.now();
       if (this.activeMeetingId === m.id) this.activeMeetingId = null;
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m, true);
       return;
     }
@@ -1246,7 +1290,7 @@ export class MeetingEngine {
     m.generatingMinutes = true;
     delete m.minutesError;
     m.updatedAt = this.now();
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
 
     const prompt = buildMinutesPrompt(m);
@@ -1281,7 +1325,7 @@ export class MeetingEngine {
     if (!outcome.ok) {
       m.minutesError = outcome.reason;
       m.updatedAt = this.now();
-      await this.store.save(m);
+      await this.persist(m);
       this.scheduleEmit(m, true);
       return;
     }
@@ -1297,8 +1341,11 @@ export class MeetingEngine {
     };
     delete next.minutesError;
     // Persist the finished state to disk before flipping in-memory status so any reader seeing
-    // status === "finished" is guaranteed to find the finished record on disk.
-    await this.store.save(next);
+    // status === "finished" finds the finished record on disk (unless that save failed; it is tried again).
+    // The retry of an earlier save would write `m`, not finished yet, over it.
+    clearTimeout(this.saveRetryTimers.get(m.id));
+    this.saveRetryTimers.delete(m.id);
+    await this.persist(next);
     if (this.isGone(m.id)) return;
     m.minutes = minutesText;
     delete m.minutesError;
@@ -1364,7 +1411,7 @@ export class MeetingEngine {
       participantId: p.id,
     });
     await this.checkTooFewAIs(m);
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m, true);
   }
 
@@ -1388,7 +1435,7 @@ export class MeetingEngine {
       return;
     }
 
-    await this.store.save(m);
+    await this.persist(m);
     this.scheduleEmit(m);
   }
 }

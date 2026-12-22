@@ -199,11 +199,10 @@ export function MeetingView({
   };
 
   // Heartbeat every 10s while this browser actively holds hand-raise (so 30s timeout only fires if browser closes).
+  // It must not start over when the draft changes, or it never fires while the person keeps typing.
   const canSpeak = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing" || meeting.status === "closing");
   useEffect(() => {
     if (!canSpeak || !machine.connected) return;
-    const source = localRaisedSourceRef.current;
-    if (!source) return;
     const t = setInterval(() => {
       const current = localRaisedSourceRef.current;
       if (!current) return;
@@ -214,7 +213,7 @@ export function MeetingView({
       });
     }, 10_000);
     return () => clearInterval(t);
-  }, [canSpeak, machine.connected, machine.id, meetingId, draft, meeting?.handRaised?.source]);
+  }, [canSpeak, machine.connected, machine.id, meetingId]);
 
   // Auto-scroll timeline to bottom when new entries arrive and reader was at the bottom.
   const entryCount = meeting?.entries.length ?? 0;
@@ -242,10 +241,8 @@ export function MeetingView({
     const hasText = next.trim().length > 0;
     setDraft(next);
     if (!canSpeak || !machine.connected) return;
-    if (!hadText && hasText) {
-      if (localRaisedSourceRef.current !== "button") {
-        localRaisedSourceRef.current = "typing";
-      }
+    if (hasText && localRaisedSourceRef.current === null) {
+      localRaisedSourceRef.current = "typing";
       void callRef.current<MeetingSnapshot>({
         machine: machine.id,
         method: "handRaise",
@@ -280,6 +277,7 @@ export function MeetingView({
       summary: nextRaised ? "挙手する" : "挙手を取り下げる",
     });
     if (!r.ok) {
+      if (nextRaised) localRaisedSourceRef.current = null; // or the heartbeat raises it later
       setActionError(r.error);
       return;
     }

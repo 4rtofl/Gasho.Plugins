@@ -16,9 +16,39 @@ import {
   parseResearchJson,
   parseRouterJson,
   parseTurnJson,
+  runModelCli,
 } from "../src/daemon/cli.ts";
 import { detectMentionedParticipant } from "../src/daemon/engine.ts";
-import type { Meeting, Participant } from "../src/types.ts";
+import type { Meeting, MeetingAgent, Participant } from "../src/types.ts";
+
+/** Runs a CLI that fails, rejected as gasho-daemon's ctx.exec does: the message holds the whole command, prompt included. */
+function failedRun(agent: MeetingAgent, prompt: string, out: { stdout?: string; stderr?: string }) {
+  const { stdout = "", stderr = "" } = out;
+  return runModelCli(
+    {
+      exec: async (command, args) => {
+        throw Object.assign(new Error(`Command failed: ${command} ${args.join(" ")} (exit code 1)\n${stderr}`), { code: 1, killed: false, stdout, stderr });
+      },
+    },
+    { config: { agent, model: "", modelLabel: "", effort: "" }, prompt, cwd: "/", timeoutMs: 60_000, allowWebSearch: false },
+  );
+}
+
+/** What Claude Code 2.1.11 prints with --output-format json when a call fails (it exits with 1). */
+const claudeFailure = (result: string, durationMs = 141) =>
+  JSON.stringify({ type: "result", subtype: "success", is_error: true, duration_ms: durationMs, duration_api_ms: 0, num_turns: 1, result });
+
+/** What Codex 0.162.0 prints with --json when a call fails, after a warning that does not stop it. */
+const codexFailure = (message: string) =>
+  [
+    { type: "thread.started", thread_id: "t1" },
+    { type: "item.completed", item: { id: "item_0", type: "error", message: "Model metadata for `gpt-5.4` not found. Defaulting to fallback metadata." } },
+    { type: "turn.started" },
+    { type: "error", message },
+    { type: "turn.failed", error: { message } },
+  ]
+    .map((e) => JSON.stringify(e))
+    .join("\n");
 
 describe("CLI sandbox flags and output parsers", () => {
   it("disables all tools, MCP, hooks, and settings for Claude Code by default, and allows only WebSearch/WebFetch when researching", () => {
@@ -102,6 +132,46 @@ describe("CLI sandbox flags and output parsers", () => {
     assert.equal(classifyErrorMessage("HTTP 401 unauthorized"), "auth");
     assert.equal(classifyErrorMessage("rate limit exceeded"), "quota");
     assert.equal(classifyErrorMessage("network hiccup"), "error");
+  });
+
+  it("classifies a failed run by what the CLI said, whatever the prompt and the rest of its output hold", async () => {
+    const prompt = "議題：認証とログインを見直し、使用量の上限を決める";
+    const overloaded = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+
+    // The reason is the sentence of `result`, not the JSON around it.
+    assert.deepEqual(await failedRun("claude", prompt, { stdout: claudeFailure(overloaded) }), { ok: false, kind: "error", reason: overloaded });
+    for (const durationMs of [401, 429]) {
+      assert.deepEqual(await failedRun("claude", "ふつうの議題", { stdout: claudeFailure(overloaded, durationMs) }), { ok: false, kind: "error", reason: overloaded });
+    }
+    for (const agent of ["claude", "codex"] as const) {
+      assert.deepEqual(await failedRun(agent, prompt, { stderr: "529 overloaded_error" }), { ok: false, kind: "error", reason: "529 overloaded_error" });
+      const silent = await failedRun(agent, prompt, {});
+      assert.deepEqual(silent, { ok: false, kind: "error", reason: "発言の生成に失敗しました（終了コード 1）" });
+    }
+
+    const kindOf = async (result: string) => {
+      const r = await failedRun("claude", "ふつうの議題", { stdout: claudeFailure(result) });
+      return r.ok ? "ok" : r.kind;
+    };
+    assert.equal(await kindOf("Not logged in · Please run /login"), "auth");
+    assert.equal(await kindOf("You've hit your session limit · resets 3pm"), "quota");
+    assert.equal(await kindOf("You've hit your usage limit"), "quota");
+    assert.equal(await kindOf("API Error: Server is temporarily limiting requests (not your usage limit) · Rate limited"), "error");
+  });
+
+  it("reads why a Codex run failed from its events, and keeps an AI whose Codex only warned", async () => {
+    const overloaded = "unexpected status 529 <unknown status code>: Overloaded";
+    const stderr = "Reading additional input from stdin...\n";
+    assert.deepEqual(await failedRun("codex", "認証の議題", { stdout: codexFailure(overloaded), stderr }), { ok: false, kind: "error", reason: overloaded });
+    const quota = await failedRun("codex", "ふつうの議題", { stdout: codexFailure("You've hit your usage limit."), stderr });
+    assert.equal(quota.ok ? "ok" : quota.kind, "quota");
+
+    const warning = JSON.stringify({ type: "item.completed", item: { type: "error", message: "Model metadata not found." } });
+    const message = JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "続けます" } });
+    assert.deepEqual(parseCodexOutput(`${warning}\n${message}`, false), { ok: true, text: "続けます" });
+    const command = JSON.stringify({ type: "item.completed", item: { type: "command_execution", command: "ls" } });
+    const violated = await failedRun("codex", "ふつうの議題", { stdout: `${warning}\n${command}\n${message}`, stderr });
+    assert.equal(violated.ok ? "ok" : violated.kind, "command_violation");
   });
 
   it("validates turn JSON, router JSON, opening rewrite JSON, and research JSON", () => {
