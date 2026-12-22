@@ -165,6 +165,8 @@ test("a thread's diff is the end of its hunk, numbered from the hunk's head: its
     Array.from({ length: 20 }, (_, i) => i + 11),
   );
   assert.deepEqual(diffTail(""), []);
+  // A long line is cut before an emoji that the cut would fall inside of.
+  assert.equal(diffTail(`@@ -0,0 +1 @@\n+${"x".repeat(499)}😀${"x".repeat(10)}`)[0]?.text, "x".repeat(499));
 });
 
 const at = (m: number) => `2026-12-01T10:${String(m).padStart(2, "0")}:00Z`;

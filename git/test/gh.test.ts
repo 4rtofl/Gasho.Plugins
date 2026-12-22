@@ -51,6 +51,8 @@ test("a failed gh call is explained", () => {
   assert.match(ghError({ stderr: "To get started with GitHub CLI, please run:  gh auth login" }), /ログインしていません/);
   assert.match(ghError({ stderr: "GraphQL: Could not resolve to a Repository with the name 'x/y'." }), /権限がないか/);
   assert.match(ghError({ killed: true }), /応答が遅く/);
+  // gasho-daemon stopped gh for its output, not for its time.
+  assert.match(ghError({ killed: true, stderr: "", message: "Command failed: gh pr view 1 (output too large)\n" }), /大きすぎて/);
   assert.match(ghError({ stderr: "GraphQL: Could not resolve to an issue or pull request with the number of 1. (repository.issue)" }), /この番号の/);
   assert.match(ghError({ stderr: "GraphQL: Could not resolve to a PullRequest with the number of 1. (repository.pullRequest)" }), /この番号の/);
   assert.match(ghError({ message: "Command failed: gh issue list\nsomething else happened" }), /something else happened/);
@@ -110,6 +112,26 @@ test("one pull request is read with its reviews, changes and checks", () => {
     { name: "CI / build", state: "success", url: "https://github.com/o/r/actions/runs/1" },
     { name: "lint", state: "pending" },
     { name: "deploy", state: "failure" },
+  ]);
+});
+
+test("a pull request's checks list only the last run of each, told by its name and workflow", () => {
+  const run = (over: Record<string, unknown>) => ({ __typename: "CheckRun", name: "test", workflowName: "CI", status: "COMPLETED", conclusion: "SUCCESS", startedAt: "2026-12-22T16:47:39Z", ...over });
+  const statusCheckRollup = [
+    run({ conclusion: "CANCELLED", startedAt: "2026-12-22T16:32:59Z" }),
+    run({}),
+    run({ workflowName: "Release", conclusion: "FAILURE", startedAt: "2026-12-22T16:00:00Z" }),
+    // Not started yet: gh gives the zero time.
+    run({ name: "lint", status: "QUEUED", conclusion: "", startedAt: "0001-01-01T00:00:00Z" }),
+    run({ name: "lint", conclusion: "FAILURE" }),
+    { __typename: "StatusContext", context: "deploy", state: "SUCCESS", startedAt: "2026-12-22T16:31:03Z" },
+  ];
+  const item = parseGhItemDetail(JSON.stringify({ number: 1, title: "t", url: "https://github.com/o/r/pull/1", state: "OPEN", statusCheckRollup }), "pulls");
+  assert.deepEqual(item?.checks, [
+    { name: "CI / test", state: "success" },
+    { name: "Release / test", state: "failure" },
+    { name: "CI / lint", state: "pending" },
+    { name: "deploy", state: "success" },
   ]);
 });
 

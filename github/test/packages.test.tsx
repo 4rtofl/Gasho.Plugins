@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { lastRequest, machine, respond, sdk, session } from "../../test/sdk.tsx";
@@ -22,6 +22,16 @@ describe("PackagesPanel", () => {
     expect(screen.getByText("コンテナー のパッケージは読めませんでした。")).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: /@4rtofl\/app/ }));
     expect(sdk.nav.openPanel).toHaveBeenCalledWith("package", { type: "npm", name: "@4rtofl/app" }, undefined);
+  });
+
+  it("says there are no packages only when every kind could be read", () => {
+    const kinds = ["npm", "container", "maven", "rubygems", "nuget", "docker"];
+    respond({ packages: { data: { repo: github, packages: [], errors: kinds } } });
+    render(<PackagesPanel machine={machine()} session={s} params={{}} docked />);
+    expect(screen.getByText("npm、コンテナー、Maven、RubyGems、NuGet、Docker のパッケージは読めませんでした。")).toBeTruthy();
+    expect(screen.queryByText("このリポジトリのパッケージはありません。")).toBeNull();
+    act(() => respond({ packages: { data: { repo: github, packages: [] } } }));
+    expect(screen.getByText("このリポジトリのパッケージはありません。")).toBeTruthy();
   });
 
   it("says which scope gh's login lacks, rather than that there are no packages", () => {

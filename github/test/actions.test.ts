@@ -319,4 +319,7 @@ test("a run is read with the end of its failed jobs' logs; gh without --allow-es
     { maxAgeSeconds: 10 },
   );
   assert.equal(gone.jobs[0]?.logError, "ログはもう GitHub にありません。");
+  const large = Object.assign(new Error("Command failed: gh api x (output too large)\n"), { stderr: "", stdout: "", killed: true });
+  const tooLarge = await viewRun({ github: { read: async (args: string[]) => (args[0] === "run" ? { stdout: fixture("run-failed.json"), stderr: "" } : Promise.reject(large)) } } as never, "4rtofl/GashoPlugins", 1, { maxAgeSeconds: 10 });
+  assert.match(tooLarge.jobs[0]?.logError ?? "", /ログが大きすぎて/);
 });
