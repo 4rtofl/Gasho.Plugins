@@ -22,7 +22,7 @@ export default {
     const s = current();
     await s.load();
     const now = Date.now();
-    for (const path of Array.isArray(p.shown) ? p.shown.slice(0, 20) : []) if (typeof path === "string") s.touch(path, now);
+    for (const path of Array.isArray(p.shown) ? p.shown.slice(0, 20) : []) if (typeof path === "string") await s.touch(path, now);
     const lists: WorktreeLists = new Map();
     const worktrees: MergedWorktree[] = [];
     for (const [path, w] of s.shownSince(now - SHOWN_WITHIN_MS)) {

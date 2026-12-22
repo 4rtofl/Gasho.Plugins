@@ -139,7 +139,7 @@ interface Version {
   value: string;
   /** When this value was first read: what gasho-daemon kept from before it may not have what changed it. */
   since: number;
-  /** When it was last read, and the branch of the worktree it was read with, to read it again. */
+  /** When it was last read (at the earliest, of an answer allowed to be old), and the branch of the worktree it was read with, to read it again. */
   at: number;
   branch: string | undefined;
 }
@@ -153,14 +153,20 @@ export async function readItems(ctx: Ctx, repo: string, branch: string | undefin
   const now = Date.now();
   const branchNamed = branchNumber(branch);
   const named = branchNamed !== undefined && (missingUntil.get(`${repo}#${branchNamed}`) ?? 0) <= now ? branchNamed : undefined;
-  const stdout = await readAllowingNotFound(ctx.github.read(itemsQueryArgs(repo, branch, named), { repo, maxAgeSeconds: sinceAsked(repo, maxAgeSeconds) }));
+  const allowed = sinceAsked(repo, maxAgeSeconds);
+  const stdout = await readAllowingNotFound(ctx.github.read(itemsQueryArgs(repo, branch, named), { repo, maxAgeSeconds: allowed }));
   const items = parseItems(stdout, named, now, head);
   if (named !== undefined && !items.named) missingUntil.set(`${repo}#${named}`, now + MISSING_FOR_MS);
-  const at = Date.now();
+  const answered = Date.now();
+  // An answer allowed to be older than the screen's (ops/merged.ts) may be of that long ago: opening an item then reads
+  // its version again, unless the version was read since.
+  const old = allowed > keepSeconds();
+  const at = old ? answered - allowed * 1000 : answered;
   for (const [n, value] of itemVersions(stdout)) {
     const was = versions.get(versionKey(repo, n));
+    if (old && was && was.at > at) continue;
     if (was?.value === value) Object.assign(was, { at, branch });
-    else versions.set(versionKey(repo, n), { value, since: at, at, branch });
+    else versions.set(versionKey(repo, n), { value, since: answered, at, branch });
   }
   return items;
 }
