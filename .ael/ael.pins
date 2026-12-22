@@ -28,15 +28,15 @@
       "verifier_symbols": {
         "kaimami::test::peek.test::claude_code_forks_the_parent_from_a_link_to_its_transcript_without_tools_or_a_saved_session_and_leaves_nothing": {
           "file": "kaimami/test/peek.test.ts",
-          "body_hash": "6ea628ff16782f06e9d4be7cf48bd43ff942561ac6c6c5d4c7ab554d55bc849d"
+          "body_hash": "0842ea661c5b98d07d3f2dd67755970f0bb04944d01d0d6ead22cdd393f5aace"
         },
         "kaimami::test::peek.test::claude_code_says_why_it_could_not_peek_and_cleans_up_all_the_same": {
           "file": "kaimami/test/peek.test.ts",
-          "body_hash": "955cc9bc27705fdcb068f58207d3cc953dfe22dab8d425cb1667aa053f6efdfe"
+          "body_hash": "4a6eb4f24c6c8aed704ed7f33170e15845f93a31333559ded8f162e90dbb5029"
         },
         "kaimami::test::peek.test::cleans_up_when_it_starts_what_a_daemon_part_that_ended_in_the_middle_of_peeks_left": {
           "file": "kaimami/test/peek.test.ts",
-          "body_hash": "045049f660cf944027a2eb81cbc930bc9de4401f5467bd9ad8c6e20047bbf835"
+          "body_hash": "db806ffad6b81591e605dd82ae4740ca5c43a7ab50a2eae59ee36e4ac0d49dff"
         }
       }
     },
