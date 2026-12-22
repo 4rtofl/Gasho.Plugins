@@ -26,7 +26,7 @@ import {
   type SessionLike,
 } from "../src/cards.ts";
 import type { Fetch, FetchContext, FetchRepo, StateCard, Worktree } from "../plugins/types.ts";
-import { ghError, gitCommonDir, nameArgs, parseClosed, parseGitConfig, parseGitHubUrl, parseName, parsePrs, parseReviews, parseWorktrees, readRepo, repoOptions, reviewQuery, type Exec, type GitHubRead } from "../src/daemon/git.ts";
+import { ghError, gitCommonDir, nameArgs, parseClosed, parseGitConfig, parseGitHubUrl, parseName, parsePrs, parseReviews, parseWorktrees, readRepo, repoOptions, reviewQuery, reviewWorktrees, type Exec, type GitHubRead } from "../src/daemon/git.ts";
 import { cardKey, heldBoard, movedCards, newPluginProblem } from "../src/chat.ts";
 import { ChatMemory } from "../src/daemon/chats.ts";
 import { BoardFolder } from "../src/daemon/folder.ts";
@@ -418,6 +418,58 @@ test("a worktree whose rebase stopped keeps its branch and pull request, and a d
     ],
   );
   await fs.rm(root, { recursive: true, force: true });
+});
+
+test("a submodule's repository comes by the folder it is checked out in, as its board does, with the review worktrees beside it", async () => {
+  const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "kanban-submodule-")));
+  const git = (cwd: string, ...args: string[]) =>
+    run("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main", "-c", "protocol.file.allow=always", ...args]);
+  const [main, other, linked, bare] = ["main", "other", "linked", "bare"].map((d) => path.join(root, d)) as [string, string, string, string];
+  for (const name of ["sub", "main"]) {
+    await fs.mkdir(path.join(root, name));
+    await git(path.join(root, name), "init", "-q");
+    await git(path.join(root, name), "commit", "-q", "--allow-empty", "-m", name);
+  }
+  await git(main, "submodule", "--quiet", "add", path.join(root, "sub"), "libs/sub");
+  await git(main, "commit", "-qm", "add");
+  const sub = path.join(main, "libs", "sub");
+  await git(sub, "remote", "set-url", "origin", "https://github.com/o/sub.git");
+  await git(sub, "worktree", "add", "-q", "--detach", linked);
+  await git(sub, "worktree", "add", "-q", "--detach", path.join(main, "libs", "review-sub-7"));
+  // In a worktree of its superproject, a submodule has another git folder.
+  await git(main, "worktree", "add", "-q", "--detach", other);
+  await git(other, "submodule", "--quiet", "update", "--init");
+  await git(root, "clone", "-q", "--bare", main, "main.git");
+  await git(path.join(root, "main.git"), "worktree", "add", "-q", "--detach", bare);
+
+  const paths = async (...folders: string[]) => (await repoOptions(realExec, folders)).map((o) => o.path);
+  assert.deepEqual(await repoOptions(realExec, [sub]), [{ path: sub, github: "o/sub" }]);
+  assert.deepEqual(await paths(linked), [sub]);
+  assert.deepEqual(await paths(path.join(other, "libs", "sub")), [path.join(other, "libs", "sub")]);
+  assert.deepEqual(await paths(main, bare), [main]);
+  // The same where git has to tell: a config this does not read itself.
+  await git(sub, "config", "alias.x", "log # quoted");
+  assert.deepEqual(await repoOptions(realExec, [linked]), [{ path: sub, github: "o/sub" }]);
+
+  const answer = { data: { repository: { pr7: { number: 7, title: "Theirs", url: "https://github.com/o/sub/pull/7", state: "OPEN" } } } };
+  const github: GitHubRead = async (args) => ({ stdout: args[0] === "pr" ? "[]" : JSON.stringify(answer), stderr: "" });
+  const m = await readRepo(realExec, github, { path: sub, github: "o/sub" });
+  assert.equal(m.primary.path, sub);
+  assert.deepEqual(m.reviews?.map((r) => [r.path, r.number]), [[path.join(main, "libs", "review-sub-7"), 7]]);
+  await fs.rm(root, { recursive: true, force: true });
+});
+
+test("a review worktree is found by each name github-review gives, and not by another repository's", () => {
+  const at = (...names: string[]) => names.map((name) => ({ path: `/r/${name}` }));
+  const found = (repo: string, ...names: string[]) => reviewWorktrees("/r/main", repo, at(...names)).map((r) => [r.number, r.path]);
+  assert.deepEqual(found("o/r", "review-5", "review-r-6", "review-o-r-7", "review-O-R-8"), [
+    [5, "/r/review-5"],
+    [6, "/r/review-r-6"],
+    [7, "/r/review-o-r-7"],
+    [8, "/r/review-O-R-8"],
+  ]);
+  assert.deepEqual(found("my-org/my.repo", "review-my-org-my.repo-3"), [[3, "/r/review-my-org-my.repo-3"]]);
+  assert.deepEqual(found("o/r", "review-x-r-5", "review-o-other-5", "review-other-5", "review-o-5", "review-xo-r-5", "review-o-r-x"), []);
 });
 
 /** GitHub's rate limit resets then (seconds since the epoch, as the tests' clock counts). */

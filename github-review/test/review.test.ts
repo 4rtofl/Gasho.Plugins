@@ -34,7 +34,7 @@ const exec: Exec = async (command, args, o = {}) => {
 };
 
 const git = async (cwd: string, ...args: string[]) =>
-  (await run("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main", ...args])).stdout.trim();
+  (await run("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main", "-c", "protocol.file.allow=always", ...args])).stdout.trim();
 
 /**
  * A repository "o/r" with a bare origin, branches feat/5-a and feat/6-b, pull requests #7 and #8 from forks
@@ -75,6 +75,40 @@ async function setup(): Promise<{ root: string; primary: string; clone: () => Pr
     sha: (ref) => git(origin, "rev-parse", ref),
     onGitHub: (oid) => git(origin, "cat-file", "-e", `${oid}^{commit}`).then(() => true, () => false),
   };
+}
+
+/**
+ * setup(), whose feat/5-a has the submodule libs/sub (one commit behind its main), which has the submodule deep of its
+ * own. `checkOut` checks both out in a worktree.
+ */
+async function withSubmodules() {
+  const s = await setup();
+  const repo = async (name: string, more: (seed: string) => Promise<unknown> = async () => {}) => {
+    const [origin, seed] = [path.join(s.root, `${name}.git`), path.join(s.root, `seed-${name}`)];
+    await run("git", ["init", "--bare", "-b", "main", origin]);
+    // As GitHub does: a commit no branch ends at can be fetched by its id.
+    await git(origin, "config", "uploadpack.allowAnySHA1InWant", "true");
+    await run("git", ["clone", origin, seed]);
+    await fs.writeFile(path.join(seed, "f.txt"), `${name}\n`);
+    await fs.writeFile(path.join(seed, ".gitignore"), ".env.local\n");
+    await more(seed);
+    await git(seed, "add", ".");
+    await git(seed, "commit", "-m", name);
+    await git(seed, "push", "origin", "HEAD:main");
+    return { origin, seed };
+  };
+  const deep = await repo("deep");
+  const sub = await repo("sub", (seed) => git(seed, "submodule", "add", `file://${deep.origin}`, "deep"));
+  const seed = path.join(s.root, "seed");
+  await git(seed, "checkout", "feat/5-a");
+  await git(seed, "submodule", "add", `file://${sub.origin}`, "libs/sub");
+  await git(seed, "commit", "-m", "add the submodule");
+  await git(seed, "push", "origin", "feat/5-a");
+  await git(sub.seed, "commit", "--allow-empty", "-m", "newer");
+  await git(sub.seed, "push", "origin", "HEAD:main");
+  await git(s.primary, "fetch", "origin");
+  const checkOut = (dir: string, ...options: string[]) => git(dir, "submodule", "update", "--init", "--recursive", ...options);
+  return { ...s, checkOut };
 }
 
 test("worktree: a pull request of the repository gets review-<repository>-<number> on a local branch that tracks origin's, and is found the next time", async () => {
@@ -357,6 +391,201 @@ test("worktree: a review worktree whose folder is gone does not open, and is mad
   assert.deepEqual([remade.path, remade.created, remade.branch, /detached HEAD/.test(remade.note ?? "")], [dest6, true, undefined, true]);
   assert.equal(await git(dest6, "rev-parse", "HEAD"), head6);
   assert.equal(await git(s.primary, "branch", "--list", "feat/6-b"), "");
+});
+
+test("worktree: one of any name whose folder is gone is missing, and is made again as a review worktree or removed, with what git has of it", async () => {
+  const s = await setup();
+  const at = (name: string) => path.join(s.root, "r", name);
+  const pr6 = { number: 6, branch: "feat/6-b", fork: false };
+  await git(s.primary, "worktree", "add", at("issue-6"), "-b", "feat/6-b", "origin/feat/6-b");
+  await fs.rm(at("issue-6"), { recursive: true });
+  assert.deepEqual(prWorktree(await s.clone(), pr6), { path: at("issue-6"), branch: "feat/6-b", review: false, missing: true });
+  assert.deepEqual(await createWorktree(exec, await s.clone(), pr6), { path: at("review-r-6"), created: true, branch: "feat/6-b" });
+  assert.doesNotMatch(await git(s.primary, "worktree", "list"), /issue-6/);
+  assert.equal((await removeWorktree(exec, await s.clone(), pr6)).removed, true);
+
+  const pr5 = { number: 5, branch: "feat/5-a", fork: false };
+  await git(s.primary, "worktree", "add", at("issue-5"), "-b", "feat/5-a", "origin/feat/5-a");
+  await fs.writeFile(path.join(at("issue-5"), "mine.txt"), "mine\n");
+  await git(at("issue-5"), "add", ".");
+  await git(at("issue-5"), "commit", "-m", "mine");
+  await fs.rm(at("issue-5"), { recursive: true });
+  await assert.rejects(createWorktree(exec, await s.clone(), pr5), (e: unknown) => e instanceof ReviewError && /作り直しません.*push していない commit が 1 個/.test(e.message));
+  assert.match(await git(s.primary, "worktree", "list"), /issue-5/);
+  await git(s.primary, "push", "origin", "feat/5-a");
+  assert.deepEqual(await removeWorktree(exec, await s.clone(), pr5), { path: at("issue-5"), branch: "feat/5-a", files: [], fileCount: 0, removed: true });
+  assert.doesNotMatch(await git(s.primary, "worktree", "list"), /issue-5/);
+});
+
+test("submodule: its repository comes by the folder it is checked out in, and its review worktrees go beside that; a bare repository is still left out", async () => {
+  const s = await withSubmodules();
+  await git(s.primary, "checkout", "feat/5-a");
+  await s.checkOut(s.primary);
+  const sub = path.join(s.primary, "libs", "sub");
+  const linked = path.join(s.root, "linked");
+  await git(sub, "worktree", "add", "--detach", linked);
+  // In a worktree of its superproject, a submodule has another git folder.
+  const other = path.join(s.root, "other");
+  await git(s.primary, "worktree", "add", "--detach", other);
+  await s.checkOut(other);
+  const bare = path.join(s.root, "of-bare");
+  await git(path.join(s.root, "origin.git"), "worktree", "add", "--detach", bare, "main");
+  const paths = async (...folders: string[]) => (await repoOptions(exec, folders)).list.map((o) => o.path);
+  assert.deepEqual(await paths(sub), [sub]);
+  assert.deepEqual(await paths(linked), [sub]);
+  assert.deepEqual(await paths(path.join(sub, "deep")), [path.join(sub, "deep")]);
+  assert.deepEqual(await paths(path.join(other, "libs", "sub")), [path.join(other, "libs", "sub")]);
+  assert.deepEqual(await paths(s.primary, other, bare), [s.primary]);
+
+  await git(path.join(s.root, "seed-sub"), "push", "origin", "HEAD:feat/1-a", "HEAD:feat/2-b");
+  const clone = () => readClone(exec, { path: sub, github: "o/sub" });
+  const dest = path.join(s.primary, "libs", "review-sub-1");
+  assert.deepEqual(await createWorktree(exec, await clone(), { number: 1, branch: "feat/1-a", fork: false }), { path: dest, created: true, branch: "feat/1-a" });
+  // Its own checkout is the primary one: found by that folder, and never removed.
+  await git(sub, "fetch", "origin");
+  await git(sub, "checkout", "feat/2-b");
+  const pr2 = { number: 2, branch: "feat/2-b", fork: false };
+  assert.deepEqual(prWorktree(await clone(), pr2), { path: sub, branch: "feat/2-b", review: false });
+  await assert.rejects(removeWorktree(exec, await clone(), pr2, { anyName: true }), (e: unknown) => e instanceof ReviewError && /レビュー用の worktree（review-sub-2）はありません/.test(e.message));
+});
+
+test("submodule: a review worktree with submodules checked out and nothing to lose in them is removed, with what git has of it", async () => {
+  const s = await withSubmodules();
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  await s.checkOut(dest);
+  await fs.access(path.join(dest, "libs", "sub", "deep", "f.txt"));
+  assert.deepEqual(await removeWorktree(exec, await s.clone(), pr), { path: dest, branch: "feat/5-a", files: [], fileCount: 0, removed: true });
+  await assert.rejects(fs.lstat(dest));
+  await assert.rejects(fs.lstat(path.join(s.primary, ".git", "worktrees", "review-r-5")));
+});
+
+test("submodule: what is not committed in the submodules of a review worktree is listed by its path, and goes only as the person saw it", async () => {
+  const s = await withSubmodules();
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  await s.checkOut(dest);
+  const sub = path.join(dest, "libs", "sub");
+  await fs.writeFile(path.join(sub, "new.txt"), "x\n");
+  const one = await removeWorktree(exec, await s.clone(), pr);
+  assert.deepEqual([one.removed, one.files, one.fileCount], [false, ["libs/sub/new.txt"], 1]);
+
+  // A changed file, a renamed one, an ignored one, and those of the submodule inside it.
+  await fs.writeFile(path.join(sub, "f.txt"), "changed\n");
+  await git(sub, "mv", ".gitmodules", "moved");
+  await fs.writeFile(path.join(sub, "deep", ".env.local"), "TOKEN=x\n");
+  await fs.writeFile(path.join(sub, "deep", "メモ.txt"), "mine\n");
+  const files = [
+    "libs/sub/.gitmodules（コミットしていない変更）",
+    "libs/sub/deep/.env.local",
+    "libs/sub/deep/メモ.txt",
+    "libs/sub/f.txt（コミットしていない変更）",
+    "libs/sub/moved（コミットしていない変更）",
+    "libs/sub/new.txt",
+  ];
+  const more = await removeWorktree(exec, await s.clone(), pr, { ...(one.token ? { agreed: one.token } : {}) });
+  assert.deepEqual([more.removed, more.files], [false, files]);
+  await fs.access(path.join(sub, "new.txt"));
+
+  // On another commit than its superproject says, one that is pushed.
+  await git(sub, "stash", "--include-untracked");
+  await git(sub, "stash", "drop");
+  await git(path.join(sub, "deep"), "clean", "-fdx");
+  await git(sub, "checkout", "--detach", "origin/main");
+  const moved = await removeWorktree(exec, await s.clone(), pr, { ...(more.token ? { agreed: more.token } : {}) });
+  assert.deepEqual([moved.removed, moved.files], [false, ["libs/sub（コミットしていない変更）"]]);
+  // The superproject's own changes still keep it from going.
+  await fs.writeFile(path.join(dest, "f.txt"), "changed\n");
+  await assert.rejects(removeWorktree(exec, await s.clone(), pr, { ...(moved.token ? { agreed: moved.token } : {}) }), (e: unknown) => e instanceof ReviewError && /未コミットの変更が 1 件/.test(e.message));
+  await git(dest, "checkout", "--", "f.txt");
+  assert.equal((await removeWorktree(exec, await s.clone(), pr, { ...(moved.token ? { agreed: moved.token } : {}) })).removed, true);
+  await assert.rejects(fs.lstat(dest));
+});
+
+test("submodule: files in the folder of one that is not checked out, which git status does not tell, are listed too, and go only as the person saw them", async () => {
+  const s = await withSubmodules();
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  const sub = path.join(dest, "libs", "sub");
+  await fs.mkdir(path.join(sub, "empty"));
+  assert.deepEqual((await removeWorktree(exec, await s.clone(), pr, { check: true })).files, []);
+  await fs.writeFile(path.join(sub, "mine.txt"), "mine\n");
+  assert.deepEqual((await removeWorktree(exec, await s.clone(), pr)).files, ["libs/sub/"]);
+  await fs.rm(path.join(sub, "mine.txt"));
+  await fs.rmdir(path.join(sub, "empty"));
+
+  // The one inside it is not checked out.
+  await git(dest, "submodule", "update", "--init");
+  await fs.mkdir(path.join(sub, "deep", "out"), { recursive: true });
+  await fs.writeFile(path.join(sub, "deep", "out", "a.txt"), "mine\n");
+  const one = await removeWorktree(exec, await s.clone(), pr);
+  assert.deepEqual([one.removed, one.files, one.fileCount], [false, ["libs/sub/deep/"], 1]);
+  await fs.writeFile(path.join(sub, "deep", "out", "b.txt"), "mine\n");
+  const two = await removeWorktree(exec, await s.clone(), pr, { ...(one.token ? { agreed: one.token } : {}) });
+  assert.deepEqual([two.removed, two.files], [false, ["libs/sub/deep/"]]);
+  assert.equal((await removeWorktree(exec, await s.clone(), pr, { ...(two.token ? { agreed: two.token } : {}) })).removed, true);
+  await assert.rejects(fs.lstat(dest));
+});
+
+test("submodule: a review worktree does not go with a commit never pushed in its submodules, on a branch, in a stash, or once its folder is gone", async () => {
+  const s = await withSubmodules();
+  // Another worktree of that folder name: git gives the review worktree's records another name than its folder's.
+  await fs.mkdir(path.join(s.root, "elsewhere"));
+  await git(s.primary, "worktree", "add", "--detach", path.join(s.root, "elsewhere", "review-r-5"));
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  await s.checkOut(dest);
+  const sub = path.join(dest, "libs", "sub");
+  const deep = path.join(sub, "deep");
+  const pinned = await git(sub, "rev-parse", "HEAD");
+  const kept = async (what: RegExp) => {
+    await assert.rejects(removeWorktree(exec, await s.clone(), pr), (e: unknown) => e instanceof ReviewError && what.test(e.message));
+  };
+
+  await git(deep, "commit", "--allow-empty", "-m", "mine");
+  await kept(/submodule libs\/sub\/deep に、push していない commit が 1 個/);
+  await git(deep, "push", "origin", "HEAD:refs/heads/mine");
+  await git(sub, "submodule", "update");
+
+  await git(sub, "checkout", "-b", "mine");
+  await git(sub, "commit", "--allow-empty", "-m", "mine");
+  await git(sub, "checkout", "--detach", pinned);
+  await kept(/submodule libs\/sub に、push していない commit が 1 個/);
+  await git(sub, "branch", "-D", "mine");
+
+  await fs.writeFile(path.join(sub, "f.txt"), "changed\n");
+  await git(sub, "stash");
+  await kept(/submodule libs\/sub に、push していない commit/);
+  await git(sub, "stash", "drop");
+
+  await git(sub, "commit", "--allow-empty", "-m", "mine");
+  await kept(/submodule libs\/sub に、push していない commit が 1 個/);
+  // Its folder removed by hand: git still has the commit, until the worktree is removed.
+  await fs.rm(dest, { recursive: true });
+  await kept(/submodule libs\/sub に、push していない commit が 1 個/);
+  await assert.rejects(createWorktree(exec, await s.clone(), pr), (e: unknown) => e instanceof ReviewError && /作り直しません.*submodule libs\/sub/.test(e.message));
+});
+
+test("submodule: a commit that no branch of a shallow clone's remote reaches counts as pushed once GitHub has it in the submodule's repository", async () => {
+  const s = await withSubmodules();
+  const pr = { number: 5, branch: "feat/5-a", fork: false };
+  const { path: dest } = await createWorktree(exec, await s.clone(), pr);
+  await s.checkOut(dest, "--depth", "1");
+  const sub = path.join(dest, "libs", "sub");
+  const pinned = await git(sub, "rev-parse", "HEAD");
+  assert.equal(await git(sub, "rev-list", "--count", "HEAD", "--not", "--remotes"), "1");
+  await git(sub, "remote", "set-url", "origin", "https://github.com/o/sub.git");
+  const asked: unknown[] = [];
+  const onGitHub: OnGitHub = async (oid, repo) => {
+    asked.push([oid, repo]);
+    return true;
+  };
+  await assert.rejects(removeWorktree(exec, await s.clone(), pr), (e: unknown) => e instanceof ReviewError && /submodule libs\/sub に、push していない commit が 1 個/.test(e.message));
+  await assert.rejects(removeWorktree(exec, await s.clone(), pr, { onGitHub: async () => false }), (e: unknown) => e instanceof ReviewError && /submodule libs\/sub に、push していない commit が 1 個/.test(e.message));
+  const unread: OnGitHub = () => Promise.reject(new Error("GitHub に届きません"));
+  await assert.rejects(removeWorktree(exec, await s.clone(), pr, { onGitHub: unread }), (e: unknown) => e instanceof ReviewError && /GitHub を読めなかった.*submodule libs\/sub.*GitHub に届きません/.test(e.message));
+  assert.equal((await removeWorktree(exec, await s.clone(), pr, { onGitHub })).removed, true);
+  assert.deepEqual(asked, [[pinned, "o/sub"]]);
 });
 
 test("worktree: the name holds REPO of OWNER/REPO, kept to what a folder name can safely have", () => {

@@ -31,7 +31,8 @@ export interface PrWorktree {
   branch?: string;
   /**
    * review-<repository>-<number> (or review-<number>, the name before) beside the primary checkout: one made for the
-   * review, which "片付ける" removes. A worktree of another name is removed only when "マージしてもらう" asked for it.
+   * review, which "片付ける" removes. A worktree of another name is removed only when "マージしてもらう" asked for it, or
+   * once its folder is gone.
    */
   review: boolean;
   /** Its folder is gone, though git still has it: it does not open, and is made again or removed. */
@@ -174,7 +175,10 @@ export interface Removed {
   branch?: string;
   /** False: not yet (only checked, or files would go that the person has not agreed to lose). */
   removed: boolean;
-  /** Files git does not track (untracked and ignored ones, a folder for all in it) that go with the worktree: the first ones. */
+  /**
+   * Files git does not track (untracked and ignored ones, a folder for all in it) that go with the worktree, and what is
+   * not committed in its submodules, marked so: the first ones.
+   */
   files: string[];
   /** How many there are. */
   fileCount: number;

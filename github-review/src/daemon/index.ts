@@ -68,9 +68,9 @@ async function target(params: unknown, ctx: DaemonContext) {
   if (!pr) throw new ReviewError(`${repo} に Pull request #${number} はありません。`);
   const head: PrHead = { number, branch: pr.branch, fork: pr.fork === true, ...(pr.head ? { head: pr.head } : {}) };
   const clone = await cloneOf(repo, ctx, { pr: head, wait: true });
-  const onGitHub: OnGitHub = async (oid) => {
+  const onGitHub: OnGitHub = async (oid, of = repo) => {
     try {
-      return parseCommit((await ctx.github.read(commitArgs(repo, oid), { repo, timeoutMs: 20_000 })).stdout, oid);
+      return parseCommit((await ctx.github.read(commitArgs(of, oid), { repo: of, timeoutMs: 20_000 })).stdout, oid);
     } catch (e) {
       throw new ReviewError(ghError(e));
     }
