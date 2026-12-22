@@ -67,7 +67,9 @@ export interface WasmSpec {
   permissions?: string[];
   /** The commands "process" may run. */
   commands?: string[];
-  contributes?: Record<string, { id: string; label?: string; icon?: string; parts?: string[]; extensions?: string[]; machines?: "pick" | "each" }[]>;
+  contributes?: Record<string, { id: string; label?: string; icon?: string; parts?: string[]; extensions?: string[]; machines?: "pick" | "each"; hideSessionTabs?: boolean }[]>;
+  /** The settings of scope "hub", which the hub part reads (hub-host.settings): apart from `settings`, whose scopes a Gasho server of plugin API 1 checks. */
+  settings?: Record<string, unknown>;
 }
 
 /** A manifest that passed checkPlugins: it names a genre of genres.json. */

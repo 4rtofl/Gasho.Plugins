@@ -39,7 +39,7 @@ Claude Code は 50 秒まで待つ。過ぎたとき、Claude Code が見つか�
 
 ## プラグインの API 2.0 の部分（`daemon.wasm`・`app.wasm`）
 
-1.x の部分（`web.js`・`daemon.js`）のほかに、Rust で書いた component を 2 つ持つ（`src/*.rs`、`gasho-plugin.json` の `wasm`）。wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は、こちらを使う。crate は part ごとに feature を 1 つだけ選んでビルドする。
+1.x の部分（`web.js`・`daemon.js`）のほかに、Rust で書いた component を 2 つ持つ（`src/*.rs`、`gasho-plugin.json` の `wasm`）。gasho-daemon は daemon の部分を、wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は app の部分を、こちらで動かす。crate は part ごとに feature を 1 つだけ選んでビルドする。
 
 - daemon の部分（`daemon.wasm`、feature `daemon`、world `gasho:plugin/daemon-plugin@2.0`）：gasho-daemon が動かす
   - メソッド `meaning` は、上の 1.x の daemon の部分と同じに調べる（`src/explain.rs`。文字数は 1.x と同じに UTF-16 で数える。`src/text.rs`）。Claude Code は、権限 `process` と `commands` の `claude` で動かす

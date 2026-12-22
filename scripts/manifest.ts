@@ -100,8 +100,13 @@ const PLACES: Record<string, (typeof WASM_PARTS)[number]> = {
   pagePanel: "hub",
   homeTile: "hub",
   settings: "hub",
+  sessionCategories: "hub",
+  worktreeGroupings: "hub",
+  sidebarBadges: "hub",
 };
 const VIEWERS = ["fileViewer", "attachmentViewer"];
+/** The places of Gasho's own lists, which the hub part adds to (ui.contributions): one item each, of the place's id. */
+const LISTS: Record<string, string> = { sessionCategories: "session-categories", worktreeGroupings: "worktree-groupings", sidebarBadges: "sidebar-badges" };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -129,12 +134,12 @@ function safeRelative(p: unknown): string | undefined {
   return parts.every((s) => s !== "" && s !== "." && s !== "..") ? parts.join("/") : undefined;
 }
 
-function settingProblem(key: string, spec: unknown): string | undefined {
-  const where = `settings.${key}`;
+function settingProblem(key: string, spec: unknown, scopes: readonly string[] = ["browser", "server"], at = "settings"): string | undefined {
+  const where = `${at}.${key}`;
   if (!isRecord(spec)) return `${where} must be an object`;
   if (!isText(spec.label, 80)) return `${where}.label must be 1-80 characters`;
   if (spec.description !== undefined && (typeof spec.description !== "string" || spec.description.length > 300)) return `${where}.description must be up to 300 characters`;
-  if (spec.scope !== "browser" && spec.scope !== "server") return `${where}.scope must be browser or server`;
+  if (typeof spec.scope !== "string" || !scopes.includes(spec.scope)) return `${where}.scope must be ${scopes.join(" or ")}`;
   const d = spec.default;
   switch (spec.type) {
     case "boolean":
@@ -170,10 +175,10 @@ function themeProblem(theme: unknown): string | undefined {
 }
 
 /** What is wrong with gasho-plugin.json `wasm`: the parts of plugin API 2, beside those of plugin API 1. */
-function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: string) => void): string[] {
+function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: string) => void, topSettings?: unknown): string[] {
   if (!isRecord(wasm)) return ["wasm must be an object"];
   const problems: string[] = [];
-  const { api, permissions, commands, contributes } = wasm;
+  const { api, permissions, commands, contributes, settings } = wasm;
   if (typeof api !== "string" || !WASM_API_RE.test(api)) problems.push(`wasm.api ${JSON.stringify(api)} is not like 2.0`);
   const parts = WASM_PARTS.filter((p) => wasm[p] !== undefined);
   for (const p of parts) file(wasm[p], `wasm.${p}`, ".wasm");
@@ -234,8 +239,24 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
             else if (!Array.isArray(v.extensions) || !v.extensions.every((e) => typeof e === "string" && EXTENSION_RE.test(e))) problems.push(`${at}.extensions must be extensions without .`);
           }
           if (v.machines !== undefined && v.machines !== "pick" && v.machines !== "each") problems.push(`${at}.machines must be "pick" or "each"`);
+          if (v.hideSessionTabs !== undefined && (place !== "sessionCategories" || typeof v.hideSessionTabs !== "boolean")) problems.push(`${at}.hideSessionTabs is true or false, only for sessionCategories`);
         }
+        const list = LISTS[place];
+        if (list !== undefined && (views.length !== 1 || !isRecord(views[0]) || views[0].id !== list)) problems.push(`${where} must have one item, of the id ${list}`);
       }
+    }
+  }
+  // The settings the hub part reads (hub-host.settings): one value on the Gasho server.
+  if (settings !== undefined) {
+    if (!isRecord(settings)) problems.push("wasm.settings must be an object");
+    else {
+      for (const [key, spec] of Object.entries(settings)) {
+        const wrong = KEY_RE.test(key) ? settingProblem(key, spec, ["hub"], "wasm.settings") : `wasm.settings has a name that is not right (${key.slice(0, 40)})`;
+        if (wrong) problems.push(wrong);
+        // One name, one setting: the Gasho server keeps the values of both by name.
+        else if (isRecord(topSettings) && Object.hasOwn(topSettings, key)) problems.push(`wasm.settings.${key} is in settings too: give the settings names of their own`);
+      }
+      if (Object.keys(settings).length > 0 && wasm.hub === undefined) problems.push("wasm.settings is read by the hub part, which wasm does not give (wasm.hub)");
     }
   }
   return problems;
@@ -313,7 +334,7 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
   // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the plugin's api stays 1.x meanwhile.
-  if (wasm !== undefined) problems.push(...wasmProblems(wasm, file));
+  if (wasm !== undefined) problems.push(...wasmProblems(wasm, file, settings));
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");
     else {
