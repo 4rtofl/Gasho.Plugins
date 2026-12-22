@@ -9,7 +9,7 @@
 import { Bot, EyeOff, ExternalLink, History, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn, RelativeTime, usePluginState, type TaskToggle } from "@gasho/plugin-sdk";
-import { textHash } from "../../../edit-was.ts";
+import { bodyEditParams, CUT_NOTE, textHash } from "../../../edit-was.ts";
 import type { GitHubComment } from "../../../types.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
@@ -22,13 +22,16 @@ import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
 import { Reactions } from "../reactions.tsx";
 
-/** The daemon part cuts a longer comment (gh.ts, clip): saving the cut text would lose the rest, so it is not edited here. */
-const EDITABLE_MAX = 60_000;
-
-/** The comment being edited, with its new text. One comment is edited or asked about before it is deleted at a time. */
+/**
+ * The comment being edited, with its new text and GitHub's when the edit started: the daemon part refuses to save over
+ * another one. `over`: the text a save replaced, which the item read before the save still shows until it is read again.
+ * One comment is edited or asked about before it is deleted at a time.
+ */
 interface Editing {
   url: string;
   draft: string;
+  from: string;
+  over?: string;
 }
 
 function useComments(): ConversationEntry[] {
@@ -81,20 +84,22 @@ function useComments(): ConversationEntry[] {
     const editingThis = editing && editing.url === c.url ? editing : undefined;
     const deletingThis = deleting !== undefined && deleting === c.url;
     const open = editingThis !== undefined || deletingThis;
-    const edit = m?.editable && !c.minimized && c.body.length <= EDITABLE_MAX ? m : undefined;
-    const save = async (sent: string) => {
+    const edit = m?.editable && !c.minimized && !c.body.endsWith(CUT_NOTE) ? m : undefined;
+    const changed = editingThis !== undefined && editingThis.from !== c.body && editingThis.over !== c.body;
+    // `base`: GitHub's comment the text is saved over.
+    const save = async (sent: string, base: string) => {
       if (!edit) return;
       const id = `#${where.number} の自分のコメント`;
       const ok = await run({
         id: `comment-edit:${edit.id}`,
         op: "comment-edit",
-        params: { id: edit.id, body: sent },
+        params: { id: edit.id, ...bodyEditParams(sent, base) },
         summary: `${id}を変える`,
         done: "コメントを変えました",
-        undo: { op: "comment-edit", params: { id: edit.id, body: c.body }, summary: `${id}を戻す` },
+        undo: { op: "comment-edit", params: { id: edit.id, ...bodyEditParams(base, sent) }, summary: `${id}を戻す` },
       });
-      // A comment changed while it was being saved stays in the box, to be saved again.
-      if (ok) setEditing((e) => (e && e.url === edit.url && e.draft === sent ? undefined : e));
+      // A comment changed while it was being saved stays in the box, to be saved again over the one just saved.
+      if (ok) setEditing((e) => (e?.url !== edit.url ? e : e.draft === sent ? undefined : { ...e, from: sent, over: base }));
     };
     const shown = pressed && pressed.url === c.url && pressed.over === c.body ? pressed.text : c.body;
     const toggle = async ({ index, checked, text }: TaskToggle) => {
@@ -149,7 +154,7 @@ function useComments(): ConversationEntry[] {
           {!open && edit && (
             <Button variant="ghost" size="xs" leftIcon={<Pencil />} onClick={() => {
                 setDeleting(undefined);
-                setEditing({ url: edit.url, draft: c.body });
+                setEditing({ url: edit.url, draft: c.body, from: c.body });
               }} disabled={busy !== undefined}>
               編集
             </Button>
@@ -174,18 +179,35 @@ function useComments(): ConversationEntry[] {
           <div className="space-y-2">
             <textarea
               value={editingThis.draft}
-              onChange={(e) => setEditing({ url: editingThis.url, draft: e.target.value })}
+              onChange={(e) => setEditing({ ...editingThis, draft: e.target.value })}
               aria-label="コメント"
               rows={Math.min(30, Math.max(6, editingThis.draft.split("\n").length + 2))}
               className={cn(INPUT, "font-mono text-xs")}
             />
+            {changed && (
+              <Alert tone="warning">
+                <p>編集を始めたあとに、GitHub でコメントが変わりました。このまま保存すると、その変更は消えます。</p>
+                <details className="mt-1.5">
+                  <summary className="cursor-pointer text-xs">GitHub の今のコメント</summary>
+                  <pre className="mt-1.5 max-h-60 overflow-auto rounded-md border border-border bg-surface-raised p-2 font-mono text-xs whitespace-pre-wrap break-words">{c.body}</pre>
+                </details>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="xs" onClick={() => setEditing({ url: editingThis.url, draft: c.body, from: c.body })} disabled={busy !== undefined}>
+                    今のコメントから書き直す
+                  </Button>
+                  <Button size="xs" onClick={() => void save(editingThis.draft, c.body)} disabled={busy !== undefined || !editingThis.draft.trim() || editingThis.draft === c.body}>
+                    自分のコメントで上書きする
+                  </Button>
+                </div>
+              </Alert>
+            )}
             <div className="flex gap-2">
               <Button
                 variant="primary"
-                onClick={() => void save(editingThis.draft)}
+                onClick={() => void save(editingThis.draft, editingThis.from)}
                 isLoading={busy === `comment-edit:${edit?.id}`}
                 loadingText="保存しています…"
-                disabled={busy !== undefined || !editingThis.draft.trim() || editingThis.draft === c.body}
+                disabled={busy !== undefined || changed || !editingThis.draft.trim() || editingThis.draft === c.body}
               >
                 保存する
               </Button>

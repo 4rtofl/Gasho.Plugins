@@ -51,15 +51,32 @@ export function checkState(c: { status?: unknown; conclusion?: unknown; state?: 
   }
 }
 
+/**
+ * The last run of each check of a statusCheckRollup, in the order given, as `gh pr checks` counts them: GitHub gives the
+ * runs before it too, such as one cancelled and run again. `keyOf` is what tells one check from another.
+ */
+export function lastRuns(rollup: unknown[], keyOf: (c: Record<string, unknown>) => unknown[]): Record<string, unknown>[] {
+  const runs = rollup.map((raw) => {
+    const c = (raw ?? {}) as Record<string, unknown>;
+    const at = Date.parse(str(c.startedAt) ?? "");
+    // Without a time (gh gives "0001-01-01T00:00:00Z"), it has not started yet: it is the last, unless it has ended.
+    return { c, key: JSON.stringify(keyOf(c)), at: at > 0 ? at : str(c.status)?.toUpperCase() === "COMPLETED" ? 0 : Infinity };
+  });
+  const last = new Map<string, number>();
+  for (const { key, at } of runs) last.set(key, Math.max(last.get(key) ?? 0, at));
+  return runs.flatMap(({ c, key, at }) => (at === last.get(key) ? [c] : []));
+}
+
 export default {
   fields: { pulls: ["statusCheckRollup"] },
   read(raw, item) {
-    item.checks = (Array.isArray(raw.statusCheckRollup) ? raw.statusCheckRollup : []).flatMap((c): GitHubCheck[] => {
-      const name = str(c?.name) ?? str(c?.context);
+    // gh does not say here which event a run is of.
+    item.checks = lastRuns(Array.isArray(raw.statusCheckRollup) ? raw.statusCheckRollup : [], (c) => [c.name, c.context, c.workflowName]).flatMap((c): GitHubCheck[] => {
+      const name = str(c.name) ?? str(c.context);
       if (!name) return [];
-      const workflow = str(c?.workflowName);
-      const link = httpsUrl(c?.detailsUrl) ?? httpsUrl(c?.targetUrl);
-      return [{ name: workflow && workflow !== name ? `${workflow} / ${name}` : name, state: checkState(c ?? {}), ...(link ? { url: link } : {}), ...actionsJob(link) }];
+      const workflow = str(c.workflowName);
+      const link = httpsUrl(c.detailsUrl) ?? httpsUrl(c.targetUrl);
+      return [{ name: workflow && workflow !== name ? `${workflow} / ${name}` : name, state: checkState(c), ...(link ? { url: link } : {}), ...actionsJob(link) }];
     });
   },
 } satisfies DetailPart;

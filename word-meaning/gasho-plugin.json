@@ -1,7 +1,7 @@
 {
   "id": "word-meaning",
   "name": "Word Meaning",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "回答で選んだ語の意味を、前後の文に合わせて一言で出す",
   "genre": "other",
   "api": "1.21",

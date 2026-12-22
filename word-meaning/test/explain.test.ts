@@ -96,4 +96,9 @@ test("meaning says why there is no meaning, and cuts a long one", async () => {
   await assert.rejects(daemon.call("meaning", params, ctx), { message: "Claude Code の答えを読めませんでした。" });
   out = answer("あ".repeat(MEANING_CHARS + 10));
   assert.deepEqual(await daemon.call("meaning", params, ctx), { meaning: `${"あ".repeat(MEANING_CHARS)}…` });
+  // Before an emoji that the cut would fall inside of: gasho-daemon cannot read an answer with half of one.
+  out = answer(`${"あ".repeat(MEANING_CHARS - 1)}😀です`);
+  assert.deepEqual(await daemon.call("meaning", params, ctx), { meaning: `${"あ".repeat(MEANING_CHARS - 1)}…` });
+  out = answer(`${"x".repeat(199)}😀 rest`, { is_error: true });
+  await assert.rejects(daemon.call("meaning", params, ctx), { message: `意味を調べられませんでした（${"x".repeat(199)}）。` });
 });

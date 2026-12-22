@@ -100,12 +100,16 @@ export function errorText(e: unknown): string {
   return [err.stderr, err.stdout, err.message].filter((t): t is string => typeof t === "string").join("\n");
 }
 
+/** Whether gh was stopped for its output (maxBuffer): `killed` is true then as when it took too long, and only the message tells. */
+export const tooLarge = (e: unknown): boolean => /\(output too large\)$/m.test(String((e as { message?: unknown } | null | undefined)?.message ?? ""));
+
 /** Why a `gh` call failed, for the person looking at the panel. */
 export function ghError(e: unknown): string {
   const err = (e ?? {}) as { code?: unknown; killed?: unknown };
   if (err.code === "ENOENT") {
     return "この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。";
   }
+  if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
   if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
   const text = errorText(e);
   const scope = missingScope(e);

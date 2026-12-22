@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import checks from "../src/daemon/detail/checks.ts";
 import comments from "../src/daemon/detail/comments.ts";
 import commits from "../src/daemon/detail/commits.ts";
 import pinned from "../src/daemon/detail/pinned.ts";
@@ -114,6 +115,37 @@ test("a label, person or reviewer gh did not find is named; a repository it did 
   assert.match(error("HTTP 404: Not Found (https://api.github.com/repos/o/r)\n"), /このリポジトリを読めませんでした/);
 });
 
+test("an answer too large to read is told apart from one that took too long, as gasho-daemon says both killed gh", () => {
+  const stopped = (why: string) => ghError({ killed: true, stderr: "", message: `Command failed: gh pr view 1 (${why})\n` });
+  assert.match(stopped("output too large"), /大きすぎて/);
+  assert.match(stopped("stopped (took too long or was aborted)"), /応答が遅く/);
+});
+
+test("the message of a failure is not cut inside an emoji", () => {
+  assert.equal(ghError({ stderr: `${"x".repeat(199)}😀 rest` }), `GitHub での処理に失敗しました：${"x".repeat(199)}`);
+  assert.equal(ghError({ stderr: `'${"x".repeat(99)}😀' not found` }), `「${"x".repeat(99)}」が、このリポジトリで見つかりません。`);
+});
+
+test("a pull request's checks list only the last run of each, told by its name and workflow", () => {
+  const run = (over: Record<string, unknown>) => ({ __typename: "CheckRun", name: "test", workflowName: "CI", status: "COMPLETED", conclusion: "SUCCESS", startedAt: "2026-12-22T16:47:39Z", ...over });
+  const statusCheckRollup = [
+    run({ conclusion: "CANCELLED", startedAt: "2026-12-22T16:32:59Z" }),
+    run({}),
+    run({ workflowName: "Release", conclusion: "FAILURE", startedAt: "2026-12-22T16:00:00Z" }),
+    // Not started yet: gh gives the zero time.
+    run({ name: "lint", status: "QUEUED", conclusion: "", startedAt: "0001-01-01T00:00:00Z" }),
+    run({ name: "lint", conclusion: "FAILURE" }),
+    { __typename: "StatusContext", context: "deploy", state: "SUCCESS", startedAt: "2026-12-22T16:31:03Z" },
+  ];
+  const item = parseDetail(JSON.stringify({ number: 1, title: "t", url: "https://github.com/o/r/pull/1", state: "OPEN", statusCheckRollup }), "pulls", [checks]);
+  assert.deepEqual(item?.checks, [
+    { name: "CI / test", state: "success" },
+    { name: "Release / test", state: "failure" },
+    { name: "CI / lint", state: "pending" },
+    { name: "deploy", state: "success" },
+  ]);
+});
+
 test("what the browser sends never becomes a flag of gh", () => {
   assert.throws(() => repoArg("--repo"));
   assert.throws(() => repoArg("-R/x"));
@@ -143,6 +175,11 @@ test("a body comes whole, as the edit box starts from it and saves it back", () 
   const item = parseDetail(json, "issues", [comments]);
   assert.equal(item?.body, body);
   assert.ok((item?.comments?.[0]?.body.length ?? 0) < 70_000);
+});
+
+test("a long comment is cut before an emoji that the cut would fall inside of", () => {
+  const json = JSON.stringify({ number: 1, title: "t", url: "https://github.com/o/r/issues/1", state: "OPEN", body: "", comments: [{ createdAt: "2026-11-15T00:00:00Z", body: `${"c".repeat(59_999)}👍🏽${"c".repeat(100)}` }] });
+  assert.equal(parseDetail(json, "issues", [comments])?.comments?.[0]?.body, `${"c".repeat(59_999)}\n\n…（長いので、ここから先は GitHub で読んでください）`);
 });
 
 test("an edit that started from another title or body than GitHub's now is refused before anything is written", async () => {

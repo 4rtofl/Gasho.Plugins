@@ -57,6 +57,35 @@ test("only required checks keep it from being merged; the others are told apart"
   assert.deepEqual(m?.unstable, ["lint"]);
 });
 
+test("of the runs of one check, only the last one started counts, as gh pr checks counts them", () => {
+  const run = (over: Record<string, unknown> = {}, event = "pull_request", workflow = "CI") => ({
+    __typename: "CheckRun",
+    name: "test",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-12-22T16:47:39Z",
+    isRequired: true,
+    checkSuite: { workflowRun: { event, workflow: { name: workflow } } },
+    ...over,
+  });
+  const cancelled = run({ conclusion: "CANCELLED", startedAt: "2026-12-22T16:32:59Z" });
+  const of = (...nodes: Record<string, unknown>[]) => parseMergeable(answer(checks(...nodes)));
+  // Cancelled and run again, as GitHub gives both: the pull request can be merged.
+  assert.deepEqual(of(cancelled, run())?.blockers, []);
+  assert.deepEqual(of(run(), cancelled)?.blockers, []);
+  // The run again failed, is running, or has not started (GitHub may give no time then).
+  assert.deepEqual(of(cancelled, run({ conclusion: "FAILURE" }))?.blockers, [{ kind: "checks", failing: ["test"], pending: [] }]);
+  assert.deepEqual(of(cancelled, run({ status: "IN_PROGRESS", conclusion: null }))?.blockers, [{ kind: "checks", failing: [], pending: ["test"] }]);
+  assert.deepEqual(of(run(), run({ status: "QUEUED", conclusion: null, startedAt: null }))?.blockers, [{ kind: "checks", failing: [], pending: ["test"] }]);
+  // Another event's or workflow's check of the same name is not its run again.
+  assert.deepEqual(of(cancelled, run({}, "push"))?.blockers, [{ kind: "checks", failing: ["test"], pending: [] }]);
+  assert.deepEqual(of(cancelled, run({}, "pull_request", "Release"))?.blockers, [{ kind: "checks", failing: ["test"], pending: [] }]);
+  // Those that are not required, the same.
+  assert.deepEqual(of({ ...cancelled, isRequired: false }, run({ isRequired: false }))?.unstable, []);
+  const query = mergeableArgs("o/r", 3).find((a) => a.startsWith("query=")) ?? "";
+  assert.match(query, /startedAt checkSuite \{ workflowRun \{ event workflow \{ name \} \} \}/);
+});
+
 test("a draft, a conflict, reviews and an old head are each a reason", () => {
   const kinds = (pr: Record<string, unknown>) => parseMergeable(answer(pr))?.blockers.map((b) => b.kind);
   assert.deepEqual(kinds({ isDraft: true }), ["draft"]);

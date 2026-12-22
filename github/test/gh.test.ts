@@ -31,6 +31,8 @@ test("a failed gh call is explained, with the command that adds a missing scope"
   assert.match(ghError(Object.assign(new Error("spawn gh ENOENT"), { code: "ENOENT" })), /GitHub CLI（gh）がありません/);
   assert.match(ghError({ stderr: "To get started with GitHub CLI, please run:  gh auth login" }), /ログインしていません/);
   assert.match(ghError({ killed: true }), /応答が遅く/);
+  // gasho-daemon stopped gh for its output, not for its time.
+  assert.match(ghError({ killed: true, stdout: "", stderr: "", message: "Command failed: gh api x (output too large)\n" }), /大きすぎて/);
   assert.match(ghError({ stderr: "gh: Not Found (HTTP 404)" }), /見つかりません/);
   assert.match(ghError({ stderr: "gh: You need at least read:packages scope to list packages. (HTTP 403)" }), /gh auth refresh -h github\.com -s read:packages/);
   assert.equal(missingScope({ stderr: "requires one of the following scopes: ['read:project']" })?.scope, "read:project");
