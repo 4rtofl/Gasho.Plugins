@@ -7,17 +7,28 @@
 //!
 //! - feature `daemon`: the daemon part (daemon.wasm), run by gasho-daemon on every working server. [`daemon`] has what
 //!   it gives, and [`daemon_plugin!`] exports a [`daemon::DaemonPlugin`]
-//! - features `hub` and `app`: the hub part (hub.wasm) and the app part (app.wasm). Only their bindings for now
-//!   ([`bindings`])
+//! - feature `hub`: the hub part (hub.wasm), run by gasho-plugin-host beside gasho-hub on the Gasho server. [`hub`]
+//!   has what it gives, [`daemons`] the working servers, and [`hub_plugin!`] exports a [`hub::HubPlugin`]
+//! - feature `app`: the app part (app.wasm). Only its bindings for now ([`bindings`])
+//!
+//! An async import (`process::run`, `daemons::call`, …) is waited for with `.await`, wit-bindgen's async, and never
+//! with a `block_on` of the plugin's own: the host counts the time a part waits inside it (a second or more) as
+//! waiting, and the rest as running, so a part that spins a `block_on` on an import runs the whole time, and is stopped
+//! at its time limit. ([`testing::block_on`] is for tests on the fake host only.)
 //!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
 //! starts work that goes on after an event's handle returns. [`testing`] has a fake host, to test the parts on this
 //! machine's CPU with `cargo test`.
 
 pub mod bindings;
+pub mod call;
 #[cfg(feature = "daemon")]
 pub mod daemon;
+#[cfg(any(feature = "hub", feature = "app"))]
+pub mod daemons;
 pub mod error;
+#[cfg(feature = "hub")]
+pub mod hub;
 pub mod testing;
 pub mod tree;
 pub mod view;

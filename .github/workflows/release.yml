@@ -57,6 +57,7 @@ jobs:
       - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
           cp -R scripts "$RUNNER_TEMP/release-scripts"
+          echo "GASHO_SCRIPTS=$RUNNER_TEMP/release-scripts" >> "$GITHUB_ENV"
           sha=$(node scripts/release.ts gitlink)
           echo "Gasho.Epic's main points at $sha"
           git checkout --detach "$sha"
@@ -77,16 +78,16 @@ jobs:
           tool: wasm-tools@1.264.0
       - if: hashFiles('Cargo.toml') != ''
         run: cargo fmt --all --check
-      # The SDK builds one world at a time (its features daemon, hub and app): each is checked, and built for
-      # wasm32-wasip3 from wit/. The workspace (word-meaning) has the SDK with daemon.
+      # The SDK builds one world at a time (its features daemon, hub and app), so cargo runs once a world
+      # (scripts/wasm.ts cargo): the SDK with each feature, each plugin's crate with each part of its gasho-plugin.json
+      # `wasm` alone. Each is checked, tested, and built for wasm32-wasip3 from wit/. A release runs the scripts of main
+      # kept aside ($GASHO_SCRIPTS), as the commit it checks out may have none that do this.
       - if: hashFiles('Cargo.toml') != ''
-        run: |
-          cargo clippy --workspace --all-targets -- -D warnings
-          for world in hub app; do cargo clippy -p gasho-plugin --features "$world" --all-targets -- -D warnings; done
+        run: node "${GASHO_SCRIPTS:-scripts}/wasm.ts" cargo --root . clippy --all-targets -- -D warnings
       - if: hashFiles('Cargo.toml') != ''
-        run: cargo test --workspace
+        run: node "${GASHO_SCRIPTS:-scripts}/wasm.ts" cargo --root . test
       - if: hashFiles('Cargo.toml') != ''
-        run: for world in daemon hub app; do cargo build -p gasho-plugin --features "$world" --target wasm32-wasip3; done
+        run: node "${GASHO_SCRIPTS:-scripts}/wasm.ts" cargo --root . build --target wasm32-wasip3
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

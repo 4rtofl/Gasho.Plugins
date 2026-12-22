@@ -7,7 +7,7 @@
 # with the SDK's fake host.
 [workspace]
 resolver = "3"
-members = ["sdk", "word-meaning"]
+members = ["sdk", "session-list-rewind", "word-meaning"]
 
 [workspace.package]
 edition = "2024"

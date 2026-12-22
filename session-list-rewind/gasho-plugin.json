@@ -1,9 +1,16 @@
 {
   "id": "session-list-rewind",
   "name": "Session List Rewind",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "サイドバーにセッションを、リポジトリごとに分けて並べる",
   "genre": "appearance",
   "api": "1.7",
-  "web": { "js": "web.js" }
+  "web": { "js": "web.js" },
+  "wasm": {
+    "api": "2.0",
+    "hub": "hub.wasm",
+    "contributes": {
+      "sessionCategories": [{ "id": "session-categories", "hideSessionTabs": true }]
+    }
+  }
 }
