@@ -72,7 +72,8 @@ export const runCommand: RunCommand = (command, args, opts) =>
       fail("aborted before it started", { killed: true });
       return;
     }
-    const child = spawn(command, args, {
+    // With no file descriptor left (EMFILE), Node gives it no streams, which spawn's own type does not say; "error" follows.
+    const child: ChildProcess = spawn(command, args, {
       cwd: opts.cwd,
       env: { ...process.env, NO_COLOR: "1" },
       stdio: ["pipe", "pipe", "pipe"],
@@ -101,8 +102,8 @@ export const runCommand: RunCommand = (command, args, opts) =>
         into.push(chunk);
       }
     };
-    child.stdout.on("data", keep(out));
-    child.stderr.on("data", keep(err));
+    child.stdout?.on("data", keep(out));
+    child.stderr?.on("data", keep(err));
     child.on("error", (e: NodeJS.ErrnoException) => {
       settle();
       fail(e.message, { code: e.code, killed: false });
@@ -115,6 +116,6 @@ export const runCommand: RunCommand = (command, args, opts) =>
       else fail(tooMuch ? "output too large" : killed ? "stopped" : `exit code ${code}`, { code: code ?? undefined, killed, stdout, stderr });
     });
     // Writing to a command that has ended or closed its stdin fails here; "close" says how it ended.
-    child.stdin.on("error", () => {});
-    child.stdin.end(opts.input);
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(opts.input);
   });
