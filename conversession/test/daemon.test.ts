@@ -7,9 +7,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { exec } from "../../node_modules/@gasho/plugin-sdk/lib/exec.js";
 import { execError, fakeContext, loadDaemon, type Ran } from "../../test/daemon.ts";
 import { MeetingEngine } from "../src/daemon/engine.ts";
 import type { Meeting, MeetingEvent, MeetingListResponse, MeetingSnapshot, MinutesModelConfig, ModelConfig } from "../src/types.ts";
+import { alive, hangingClis, type HangingClis, type Hung } from "./fake-cli.ts";
 
 const CLAUDE_OPUS: ModelConfig = { agent: "claude", model: "opus", modelLabel: "Opus", effort: "medium" };
 const CLAUDE_SONNET: ModelConfig = { agent: "claude", model: "sonnet", modelLabel: "Sonnet", effort: "medium" };
@@ -117,6 +119,41 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
 }
 
 const AGY_WRITER: MinutesModelConfig = { agent: "antigravity", model: "", modelLabel: "Antigravity", effort: "" };
+
+const running = (h: Hung): boolean => alive(h.pid) && alive(h.child);
+const gone = (h: Hung): boolean => !alive(h.pid) && !alive(h.child);
+
+async function hungOnes(clis: HangingClis, count: number): Promise<Hung[]> {
+  await waitUntil(() => clis.hung().length >= count, 20_000);
+  return clis.hung();
+}
+
+/**
+ * A meeting whose calls of the kind `hangs` run a claude, codex or agy that never answers, as a process, and whose other
+ * calls succeed at once. With `searches`, both AIs ask for a Web search in the opening round.
+ */
+async function withHangingClis(
+  { hangs, searches }: { hangs: Call; searches?: boolean },
+  run: (o: ReturnType<typeof fakeContext> & { engine: MeetingEngine; clis: HangingClis }) => Promise<void>,
+): Promise<void> {
+  const utterance = JSON.stringify({ speech: "調べます", monologue: null, research: "採用事例" });
+  const fake = fakeContext({
+    run: meetingRun((call, { command }) => (searches && call === "opening" ? (command === "claude" ? claudeJson : codexJson)(utterance) : undefined)),
+  });
+  const { ctx } = fake;
+  const clis = hangingClis(ctx.dataDir);
+  const answer = ctx.exec;
+  ctx.exec = (command, args, opts) =>
+    callOf(promptArg({ command, args, via: "exec" })) === hangs ? exec(command === "claude" ? clis.claudeBin : clis.codexBin, args, opts) : answer(command, args, opts);
+  const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: clis.agyBin });
+  try {
+    await run({ ...fake, engine, clis });
+  } finally {
+    engine.stop();
+    clis.clean();
+    fs.rmSync(ctx.dataDir, { recursive: true, force: true });
+  }
+}
 
 describe("conversession daemon", () => {
   it("runs a mixed Claude Code + Codex meeting end-to-end from opening round to minutes without human intervention", async () => {
@@ -1001,6 +1038,91 @@ process.stdin.on("data", (c) => {
       assert.ok(!afterRestart.some((t) => told.includes(t)));
     } finally {
       engine.stop();
+    }
+  });
+
+  it("ends what claude, codex and agy run for a meeting, with their children, once it is removed, and records no failure", async () => {
+    const cases: { hangs: Call; searches?: boolean; names: string[]; minutesWriter?: MinutesModelConfig }[] = [
+      { hangs: "rewrite", names: ["claude"] },
+      { hangs: "opening", names: ["claude", "codex"] },
+      { hangs: "research", searches: true, names: ["claude", "codex"] },
+      { hangs: "router", names: ["claude"] },
+      { hangs: "minutes", names: ["claude"] },
+      { hangs: "minutes", names: ["codex"], minutesWriter: CODEX_GPT },
+      { hangs: "minutes", names: ["agy"], minutesWriter: AGY_WRITER },
+    ];
+    await Promise.all(
+      cases.map(({ hangs, searches, names, minutesWriter = MINUTES_WRITER }) =>
+        withHangingClis({ hangs, searches }, async ({ engine, ctx, clis, events, logs }) => {
+          const { id } = await engine.startMeeting(params({ minutesWriter }), ctx);
+          const hung = await hungOnes(clis, names.length);
+          assert.deepEqual(hung.map((h) => h.name).sort(), names);
+          assert.ok(hung.every(running));
+
+          await engine.remove({ id }, ctx);
+          const told = events.length;
+          await waitUntil(() => hung.every(gone));
+          await new Promise((r) => setTimeout(r, 100));
+          assert.equal(events.length, told);
+          assert.deepEqual(logs, []);
+          assert.deepEqual(fs.readdirSync(engine.store.meetingsDir), []);
+          assert.equal(clis.hung().length, names.length);
+        }),
+      ),
+    );
+  });
+
+  it("leaves what another meeting runs alone when a meeting is removed", async () => {
+    await withHangingClis({ hangs: "research", searches: true }, async ({ engine, ctx, clis }) => {
+      // Finished, with the searches of both its AIs still going on.
+      const first = await engine.startMeeting(params(), ctx);
+      const ofFirst = await hungOnes(clis, 2);
+      await engine.wrapUp({ id: first.id }, ctx);
+      await waitUntil(async () => (await engine.get({ id: first.id }, ctx)).status === "finished", 20_000);
+      const second = await engine.startMeeting(params(), ctx);
+      const ofSecond = (await hungOnes(clis, 4)).slice(2);
+      assert.ok([...ofFirst, ...ofSecond].every(running));
+
+      await engine.remove({ id: first.id }, ctx);
+      await waitUntil(() => ofFirst.every(gone));
+      assert.ok(ofSecond.every(running));
+      assert.ok((await engine.get({ id: second.id }, ctx)).participants.every((p) => p.researching));
+
+      await engine.remove({ id: second.id }, ctx);
+      await waitUntil(() => ofSecond.every(gone));
+    });
+  });
+
+  it("leaves nothing running when the plugin stops, not even what goes on after SIGTERM, and records no failure", async () => {
+    const daemon = await loadDaemon("conversession");
+    const { ctx } = fakeContext();
+    ctx.exec = exec;
+    const clis = hangingClis(ctx.dataDir, { ignoresTerm: true });
+    const env = { GASHO_CLAUDE_BIN: clis.claudeBin, GASHO_CODEX_BIN: clis.codexBin, GASHO_AGY_BIN: clis.agyBin, CODEX_HOME: ctx.dataDir };
+    const before = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      const { id } = (await daemon.call("start", params(), ctx)) as MeetingSnapshot;
+      const call = new AbortController();
+      const models = daemon.definition.methods.models!({ wantCodex: true, wantAntigravity: true }, { ...ctx, signal: call.signal });
+      const hung = await hungOnes(clis, 3);
+      assert.deepEqual(hung.map((h) => h.name).sort(), ["agy", "claude", "codex"]);
+
+      // As gasho-daemon does: the calls under way are aborted, and `stop` has 5 seconds.
+      const at = Date.now();
+      call.abort();
+      await daemon.stop();
+      assert.ok(Date.now() - at < 5_000);
+      await waitUntil(() => hung.every(gone), 1_000);
+      assert.deepEqual(await models, { codex: [], antigravity: [] });
+      assert.deepEqual(systemTexts(savedMeeting(ctx.dataDir, id), /./), []);
+    } finally {
+      for (const [k, v] of Object.entries(before)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      clis.clean();
+      fs.rmSync(ctx.dataDir, { recursive: true, force: true });
     }
   });
 });
