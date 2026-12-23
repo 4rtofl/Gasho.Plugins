@@ -378,6 +378,29 @@ describe("ChatPage", () => {
     }
   });
 
+  // gasho-daemon opens a conversation of Claude Code again under the id it had; this page waits for such a session (FRESH_MS).
+  it.each([1_000, FRESH_MS + 1_000])("says so also of a chat whose conversation it opened again %i ms before, under the same id", async (after) => {
+    vi.useFakeTimers();
+    try {
+      set({ machines: [chatServer()] });
+      respond({ list: { data: { chats: [chat({ sessionId: "s1" })] } } });
+      answerCalls({ list: listNow(chat({ sessionId: "s1" })), attach: { ok: true, data: chat({ sessionId: "s1" }) } });
+      sdk.resumeSession.mockReturnValue({ ok: true, sessionId: "s1" });
+      render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+      await act(async () => vi.advanceTimersByTimeAsync(0));
+      expect(sdk.resumeSession).toHaveBeenCalledTimes(1);
+      await act(async () => set({ machines: [chatServer({ sessions: [session({ sessionId: "s1", managed: true })] })] }));
+      await act(async () => vi.advanceTimersByTimeAsync(after));
+
+      answerCalls({ list: listNow(chat({ sessionId: "s1", removing: true })) });
+      await act(async () => set({ machines: [chatServer()] }));
+      expect(screen.getByText("このチャットは、削除の途中です。")).toBeTruthy();
+      expect(sdk.resumeSession).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens the conversation again once the removal another screen began is given up", async () => {
     vi.useFakeTimers();
     try {
@@ -419,7 +442,7 @@ describe("ChatPage", () => {
   it("waits for the session of a chat just started rather than opening its conversation again", async () => {
     set({ machines: [chatServer()] });
     respond({ list: { data: { chats: [] } } });
-    answerCalls({ create: { ok: true, data: chat() }, attach: { ok: true, data: chat({ sessionId: "launched" }) } });
+    answerCalls({ create: { ok: true, data: chat() }, attach: { ok: true, data: chat({ sessionId: "launched" }) }, list: listNow(chat({ sessionId: "launched" })) });
     const { rerender } = render(<ChatPage params={{ new: "1" }} />);
     await userEvent.click(startButton("Claude"));
     await waitFor(() => expect(sdk.nav.openPage).toHaveBeenCalledWith("chat", { machine: "m1", chat: ID1 }));
@@ -477,8 +500,9 @@ describe("ChatPage", () => {
   it("renames a chat", async () => {
     set({ machines: [chatServer()] });
     respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    answerCalls({ list: listNow(chat({ sessionId: "gone" })) });
     render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
-    await userEvent.click(screen.getByRole("button", { name: "名前を変える" }));
+    await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
     await userEvent.type(screen.getByLabelText("チャットの名前"), "旅行{Enter}");
     await waitFor(() => expect(callsOf("rename")).toEqual([{ id: ID1, title: "旅行" }]));
     expect(sdk.reload).toHaveBeenCalledWith("list");
@@ -494,6 +518,7 @@ describe("ChatPage", () => {
     await waitFor(() => expect(callsOf("remove")).toEqual([{ id: ID1 }]));
     expect(sdk.removeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1" });
     expect(sdk.nav.openPage).toHaveBeenCalledWith("chat", undefined);
+    expect(screen.queryByText(/見つかりません/)).toBeNull();
     // The daemon part is told before the session ends: the other screens then do not open the conversation again.
     const order = (method: string) => sdk.call.mock.invocationCallOrder[sdk.call.mock.calls.findIndex(([t]) => t.method === method)]!;
     expect(order("startRemove")).toBeLessThan(sdk.removeSession.mock.invocationCallOrder[0]!);
@@ -515,6 +540,7 @@ describe("ChatPage", () => {
   it("ends the session of a chat just started, which Gasho does not list yet, when the chat is removed", async () => {
     set({ machines: [chatServer()], pluginState: { freshSessions: { launched: Date.now() } } });
     respond({ list: { data: { chats: [chat({ sessionId: "launched" })] } } });
+    answerCalls({ list: listNow(chat({ sessionId: "launched" })) });
     render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
     expect(screen.getByText("セッションを待っています…")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "削除" }));
