@@ -4,10 +4,11 @@
 
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { CallResult, LaunchResult, SendInputResult } from "@gasho/plugin-sdk";
 import { callsOf, machine, NOW, sdk, session } from "../../test/sdk.tsx";
-import { Card, CardActionsContext, type CardActions } from "../src/web/card.tsx";
+import { BlockDialog, Card, CardActionsContext, type CardActions } from "../src/web/card.tsx";
 import type { KanbanCard, PlacedCard } from "../src/cards.ts";
 
 const card = (over: Partial<KanbanCard> = {}): KanbanCard => ({
@@ -24,19 +25,26 @@ const card = (over: Partial<KanbanCard> = {}): KanbanCard => ({
   ...over,
 });
 
-function draw(row: PlacedCard, actions: Partial<CardActions> = {}) {
+/** The card, with the dialog it asks the page for. */
+function Page({ row, actions }: { row: PlacedCard; actions: Omit<CardActions, "askBlock"> }) {
+  const [blocking, setBlocking] = useState<PlacedCard>();
+  return (
+    <CardActionsContext.Provider value={{ ...actions, askBlock: setBlocking }}>
+      <Card row={row} now={NOW} where={{ machines: false, repos: false }} />
+      <BlockDialog key={blocking?.card.id} row={blocking} onClose={() => setBlocking(undefined)} />
+    </CardActionsContext.Provider>
+  );
+}
+
+function draw(row: PlacedCard, actions: Partial<Omit<CardActions, "askBlock">> = {}) {
   // Counts the sessions being started, as the board does.
   let starting = 0;
   const begin = () => {
     starting++;
     return () => void starting--;
   };
-  const given: CardActions = { notify: vi.fn(), dismiss: vi.fn(), reload: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
-  render(
-    <CardActionsContext.Provider value={given}>
-      <Card row={row} now={NOW} where={{ machines: false, repos: false }} />
-    </CardActionsContext.Provider>,
-  );
+  const given: Omit<CardActions, "askBlock"> = { notify: vi.fn(), dismiss: vi.fn(), reload: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
+  render(<Page row={row} actions={given} />);
   return given;
 }
 

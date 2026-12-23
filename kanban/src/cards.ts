@@ -137,6 +137,8 @@ export function placeCard(card: StateCard, name: string | undefined, plugins: Bo
 export interface RepoHeadings extends ShownHeadings {
   machine: MachineInfo;
   repo: string;
+  /** Its primary checkout: `repo` is the same for two clones of one repository. */
+  path: string;
   plugin: string;
 }
 
@@ -157,7 +159,7 @@ export function boardHeadings(boards: { machine: MachineInfo; board: Board; plug
     .flatMap(({ machine, board, plugins }) =>
       board.repos.flatMap((m): RepoHeadings[] => {
         const shown = repoHeadings(m, plugins);
-        return m.plugin === undefined || !shown ? [] : [{ machine, repo: m.repo, plugin: m.plugin, ...shown }];
+        return m.plugin === undefined || !shown ? [] : [{ machine, repo: m.repo, path: m.primary.path, plugin: m.plugin, ...shown }];
       }),
     );
 }
@@ -295,6 +297,16 @@ export function sessionsByPath(machine: MachineInfo, board: Board): Map<string, 
     live,
     board.repos.flatMap((m) => [m.primary.path, ...m.worktrees.map((w) => w.path)]),
   );
+}
+
+/**
+ * Whether `card` is no longer one of `board`'s, in whatever column: its repository is watched no more, or has it no
+ * more. A repository watched but not read yet (its daemon part just started) does not tell.
+ */
+export function cardGone(machine: MachineInfo, board: Board, card: KanbanCard): boolean {
+  const m = board.repos.find((r) => r.primary.path === card.repoPath);
+  if (!m) return !board.watched.includes(card.repoPath);
+  return !stateCardsOf(m, sessionsByPath(machine, board)).some((c) => c.id === card.id);
 }
 
 /** The cards of one working server's board, with its sessions as they are now. */

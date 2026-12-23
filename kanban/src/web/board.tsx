@@ -33,6 +33,7 @@ import {
   arrangeCards,
   BOARD_COLUMNS,
   boardHeadings,
+  cardGone,
   COLUMN_WIDTH,
   KANBAN_SORTS,
   kanbanCards,
@@ -50,7 +51,7 @@ import type { PluginSet } from "../board-code.ts";
 import { cardKey, columnsOf, heldBoard, movedCards } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { outdated, useBoardPlugins, type ShownPlugins } from "./board-plugins";
-import { Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
+import { BlockDialog, Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
 import { clampWidth, columnCompact, columnWidth, setColumnCompact, setColumnSort, setColumnWidth, useKanbanPrefs, type KanbanPrefs } from "./prefs";
 import { CHAT_RUNS, PluginChat, type ChatHold, type ChatRequest } from "./plugin-chat";
 import { ReposDialog } from "./repos-dialog";
@@ -234,7 +235,7 @@ const watchTrusts = (w: () => void) => {
 };
 
 /** Where the board open now shows the notices of the cards' work, that of a board that was left too. */
-let openBoard: Pick<CardActions, "notify" | "dismiss" | "reload"> | undefined;
+let openBoard: Pick<CardActions, "notify" | "dismiss" | "reload" | "askBlock"> | undefined;
 /** How many sessions the cards are starting, on this board and on one that was left. */
 let starting = 0;
 
@@ -255,6 +256,7 @@ const cardActions: CardActions = {
       };
       setTrustLine([...trustLine, asked]);
     }),
+  askBlock: (row) => openBoard?.askBlock(row),
   begin: () => {
     starting++;
     let ended = false;
@@ -288,6 +290,8 @@ export function KanbanPage(_: PageProps) {
   const [tab, setTab] = useState<BoardColumn>("mine");
   // What a card's menu is doing or did: starting a session.
   const [notice, setNotice] = useState<Notice>();
+  // The card a note is being written for, to put it in "Blocked".
+  const [blocking, setBlocking] = useState<PlacedCard>();
   // The boards as they are now, for a card's menu that changed one (Blocked) to ask for it again.
   const sourcesNow = useRef(sources);
   sourcesNow.current = sources;
@@ -296,6 +300,7 @@ export function KanbanPage(_: PageProps) {
       notify: setNotice,
       dismiss: (n: Notice) => setNotice((cur) => (cur === n ? undefined : cur)),
       reload: (machine: string) => sourcesNow.current[machine]?.reload(),
+      askBlock: setBlocking,
     };
     openBoard = here;
     return () => {
@@ -372,6 +377,14 @@ export function KanbanPage(_: PageProps) {
     () => (reloaded ? new Map(movedRows.map((r) => [cardKey(r), reloaded.moved.get(cardKey(r))!])) : undefined),
     [reloaded, cards],
   );
+  // The note's dialog stays while the board cannot be read (its working server is offline), which does not tell whether
+  // the card is still there.
+  const blockingOn = blocking && ready.find((m) => m.id === blocking.machine.id);
+  const blockingBoard = blockingOn && sources[blockingOn.id]?.board;
+  const blockingGone = blocking && blockingOn && blockingBoard ? cardGone(blockingOn, blockingBoard, blocking.card) : false;
+  useEffect(() => {
+    if (blockingGone) setBlocking(undefined);
+  }, [blockingGone]);
   const placedHeadings = useMemo(() => boardHeadings(boards), [placementKeys, sources]);
   const headings = useMemo(() => withMachines(placedHeadings, machines), [placedHeadings, machines]);
   const problems = ready.flatMap((machine) => (sources[machine.id]?.plugins?.problems ?? []).map((p) => ({ machine, ...p })));
@@ -687,6 +700,7 @@ export function KanbanPage(_: PageProps) {
         />
         {/* Opens anew for the next folder, so that it shows as another question rather than the same one changing. */}
         <TrustDialog key={trust?.path} question={trust} onAnswer={(yes) => trust?.answer(yes)} />
+        <BlockDialog key={blocking && cardKey(blocking)} row={blocking} onClose={() => setBlocking((cur) => (cur === blocking ? undefined : cur))} />
         <Toast
           notice={notice}
           asking={trust !== undefined}
@@ -726,7 +740,7 @@ function Headings({ rows, now }: { rows: RepoHeadings[]; now: number }) {
     <div role="group" aria-label="カンバン用のプラグインの見出し" className="-mt-1 flex flex-wrap items-center gap-2">
       {rows.flatMap((r) => {
         const from = [machines && r.machine.name, repos && r.repo.split("/").pop()].filter(Boolean).join(" · ");
-        const key = `${r.machine.id}/${r.repo}`;
+        const key = `${r.machine.id}/${r.path}`;
         const source = from && <span className="shrink-0 text-neutral-500">{from}</span>;
         if (r.error) {
           return (
