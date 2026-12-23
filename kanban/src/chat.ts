@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // What the board's 「プラグインを作る」 panel decides, apart from drawing it: the names a new board plugin may take, what
-// the first message of a conversation says, which session runs a plugin's conversation now, how the board keeps the
-// board plugins as they were while Claude works on them, and which cards a reload moved. No React here, so that the
-// tests run it as it is.
+// the first message of a conversation says, what stays typed once it was sent, which session runs a plugin's
+// conversation now, how the board keeps the board plugins as they were while Claude works on them, and which cards a
+// reload moved. No React here, so that the tests run it as it is.
 import type { MachineInfo, SessionInfo } from "@gasho/plugin-sdk";
 import type { PluginProblem } from "./board-code.ts";
 import type { BoardColumn, PlacedCard } from "./cards.ts";
@@ -49,6 +49,11 @@ export function fixMessage(name: string, problems: readonly PluginProblem[]): st
     "カンバンが出した理由：",
     ...lines,
   ].join("\n");
+}
+
+/** What is left in the panel's box once `sent` was sent: what was typed after it meanwhile, or all of it when `sent` was changed. */
+export function leftAfter(now: string, sent: string): string {
+  return now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
 }
 
 /**

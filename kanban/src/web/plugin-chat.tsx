@@ -26,7 +26,7 @@ import {
 } from "@gasho/plugin-sdk";
 import type { PluginProblem, PluginSet } from "../board-code.ts";
 import { BOARD_COLUMNS, type BoardColumn } from "../cards.ts";
-import { chatSession, fixMessage, IDEAS, newPluginMessage, newPluginProblem, pluginMessage } from "../chat.ts";
+import { chatSession, fixMessage, IDEAS, leftAfter, newPluginMessage, newPluginProblem, pluginMessage } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { CardActionsContext } from "./card";
 import { Button, DrawCheckbox, Select } from "./ui/parts";
@@ -296,8 +296,14 @@ export function PluginChat({
   const [newDrafts, setNewDrafts] = usePluginState<Record<string, NewDraft>>("newPluginDrafts", {});
   const [drafts, setDrafts] = usePluginState<Record<string, Draft>>("chatDrafts", {});
   const draftKey = (m: string, name: string) => `${m}/${name}`;
-  const setNewDraft = (m: string, draft: NewDraft | undefined) => setNewDrafts((cur) => put(cur, m, draft));
+  const setNewDraft = (m: string, draft: NewDraft) => setNewDrafts((cur) => put(cur, m, draft));
   const setDraft = (m: string, name: string, draft: Draft | undefined) => setDrafts((cur) => put(cur, draftKey(m, name), draft));
+  /** Once `sent` was sent: what was typed after it stays, and no longer says what a new plugin is for (`made`). */
+  const dropSent = (m: string, name: string, sent: string) =>
+    setDrafts((cur) => {
+      const text = leftAfter(cur[draftKey(m, name)]?.text ?? "", sent);
+      return put(cur, draftKey(m, name), text ? { text } : undefined);
+    });
   const draft = machine && plugin ? drafts[draftKey(machine.id, plugin)] : undefined;
   const pick = (value: string) => {
     if (!machine) return;
@@ -321,7 +327,7 @@ export function PluginChat({
     if (!machine || !plugin || !draft?.text.trim()) return;
     const { text: asked, made } = draft;
     const message = made ? newPluginMessage(plugin, made.repos, made.sample, asked) : pluginMessage(plugin, asked);
-    if (await deliver(machine, plugin, message)) setDraft(machine.id, plugin, undefined);
+    if (await deliver(machine, plugin, message)) dropSent(machine.id, plugin, asked);
   };
   /** Makes a new board plugin and uses it for the repositories chosen; then its conversation is what sends the request. */
   const create = async (m: MachineInfo, { name, repos, sample, text: asked }: NewDraft) => {
@@ -339,9 +345,14 @@ export function PluginChat({
       }
       const used = board.repos.filter((r) => repos.includes(r.primary.path));
       const repoNames = used.map((r) => r.repo);
-      // The name is taken from now on, so what was written cannot be sent from 「新しく作る」 again.
-      setDraft(m.id, name, { text: asked, made: { repos: repoNames, sample } });
-      setNewDraft(m.id, undefined);
+      // The name is taken from now on, so what was written cannot be sent from 「新しく作る」 again: it goes on in the
+      // plugin's conversation as it is now, read from the state, as more may be typed since `asked`.
+      let written = asked;
+      setNewDrafts((cur) => {
+        written = cur[m.id]?.text ?? asked;
+        return put(cur, m.id, undefined);
+      });
+      setDraft(m.id, name, { text: written, made: { repos: repoNames, sample } });
       setTarget({ machine: m.id, plugin: name });
       if (used.length > 0) {
         const plugins = { ...(board.plugins ?? {}), ...Object.fromEntries(used.map((r) => [r.primary.path, name])) };
@@ -352,7 +363,7 @@ export function PluginChat({
       const sessionId = await start(m, cwd);
       if (!sessionId) return;
       await remember(m.id, name, sessionId);
-      if (await sendTo(m, name, sessionId, newPluginMessage(name, repoNames, sample, asked))) setDraft(m.id, name, undefined);
+      if (await sendTo(m, name, sessionId, newPluginMessage(name, repoNames, sample, asked))) dropSent(m.id, name, asked);
     } finally {
       setBusy(undefined);
       setSending((s) => (s?.sent ? s : undefined));
