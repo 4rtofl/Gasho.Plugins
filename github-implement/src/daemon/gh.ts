@@ -10,6 +10,7 @@
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { CUT_NOTE } from "../edit-was.ts";
 import type { CloseReason, GitHubItemDetail, GitHubKind, ItemSummary, WorktreeItems } from "../types.ts";
+import { WRITE_UNKNOWN } from "../unknown.ts";
 
 // ---- what comes from the browser ----
 
@@ -340,15 +341,15 @@ export const notAPull = (e: unknown): boolean => /Could not resolve to a PullReq
 /** Whether gh was stopped for its output (maxBuffer): `killed` is true then as when it took too long, and only the message tells. */
 export const tooLarge = (e: unknown): boolean => /\(output too large\)$/m.test(String((e as { message?: unknown } | null | undefined)?.message ?? ""));
 
-/** Why a gh call failed, for the person looking at the screen. */
+/** Why a gh call failed, for the person looking at the screen. `wrote`: it was one that changes GitHub (dispatch). */
 export function ghError(e: unknown): string {
-  const err = (e ?? {}) as { code?: unknown; stderr?: unknown; message?: unknown; killed?: unknown; gashoPluginError?: unknown };
+  const err = (e ?? {}) as { code?: unknown; stderr?: unknown; message?: unknown; killed?: unknown; wrote?: unknown; gashoPluginError?: unknown };
   if (err.gashoPluginError === true && typeof err.message === "string") return err.message;
   if (err.code === "ENOENT") {
     return "この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。";
   }
   if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
-  if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
+  if (err.killed === true) return err.wrote === true ? WRITE_UNKNOWN : "GitHub からの応答が遅く、読み込めませんでした。";
   const text = errorText(e);
   // Not "authentication" alone: the message has the command, and so the repository's name.
   if (/gh auth login|not logged in|authentication required/i.test(text)) {

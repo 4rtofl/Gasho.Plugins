@@ -21,11 +21,23 @@ export function opsByName(modules: Record<string, { default: Op }>): Map<string,
 
 const path = (file: string): string => file.replace(/^.*\//, "").replace(/\.ts$/, "");
 
+/** `ctx` for a change: what its gh that writes fails with says so (`wrote`), for ghError to tell it from a read's. */
+const markingWrites = (ctx: DaemonContext): DaemonContext => ({
+  ...ctx,
+  github: {
+    ...ctx.github,
+    write: (args, options) =>
+      ctx.github.write(args, options).catch((e: unknown) => {
+        throw Object.assign(e as Error, { wrote: true });
+      }),
+  },
+});
+
 /** Runs the operation a call names, when it is of the method's kind: a write never runs outside the operation log. */
 export async function dispatch(ops: Map<string, Op>, kind: Op["kind"], params: unknown, ctx: DaemonContext): Promise<unknown> {
   const p = objArg(params);
   const op = typeof p.op === "string" ? ops.get(p.op) : undefined;
   if (!op) throw new PluginError("github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。");
   if (op.kind !== kind) throw new PluginError(`操作「${String(p.op)}」は ${op.kind} で呼んでください。`);
-  return op.run(p, ctx);
+  return op.run(p, kind === "write" ? markingWrites(ctx) : ctx);
 }
