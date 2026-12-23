@@ -3,12 +3,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The keys of the boxes of an item's screen: ⌘ + Enter that sends a new comment, and Esc that closes the title's edit;
-// and what the title's edit saves and its Undo Toast puts back.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+// what the screen says when a comment was not sent, or may have been; and what the title's edit saves and its Undo Toast
+// puts back.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { CallResult } from "@gasho/plugin-sdk";
+import type { DaemonContext } from "@gasho/plugin-sdk/daemon";
 import { answerCalls, machine, respond } from "../../test/sdk.tsx";
+import { dispatch } from "../src/daemon/op.ts";
+import comment from "../src/daemon/ops/comment.ts";
 import NewComment from "../src/web/item/conversation/new-comment.tsx";
 import { ItemView } from "../src/web/item/view.tsx";
 import { detail, fill, github, renderItem, writes } from "./render.tsx";
@@ -29,6 +33,44 @@ describe("⌘ + Enter while Japanese text is being composed", () => {
 
     fireEvent.keyDown(box, { key: "Enter", metaKey: true });
     expect(writes()).toEqual([expect.objectContaining({ op: "comment", body: "LGTM" })]);
+  });
+});
+
+/** What the daemon part answers when gasho-daemon stopped the gh that sends the comment. */
+const stoppedComment = async (): Promise<string> => {
+  const write = () => Promise.reject(Object.assign(new Error("Command failed: gh … (stopped (took too long or was aborted))\n"), { killed: true, stdout: "", stderr: "" }));
+  const ctx = { github: { write }, log: () => {} } as unknown as DaemonContext;
+  return dispatch(new Map([["comment", comment]]), "write", { op: "comment", repo: "4rtofl/app", kind: "issues", number: 12, body: "LGTM" }, ctx).then(
+    () => "",
+    (e: Error) => e.message,
+  );
+};
+
+describe("a comment that did not go through", () => {
+  const send = async (answer: CallResult<unknown>) => {
+    answerCalls({ write: answer });
+    renderItem(detail(), <NewComment.UnderBody />);
+    await fill(screen.getByRole("textbox", { name: "新しいコメント" }), "LGTM");
+    await userEvent.click(screen.getByRole("button", { name: "コメントする" }));
+    expect(screen.getByRole("textbox", { name: "新しいコメント" })).toHaveProperty("value", "LGTM");
+    return screen.getByRole("alert").textContent;
+  };
+
+  it("may be on GitHub when the connection was lost or gh was stopped: the toast says to look there first, and the text stays", async () => {
+    const lost = await send({ ok: false, error: "Gasho サーバーとの接続が切れたので、結果が分かりません。", unknown: true });
+    cleanup();
+    const stopped = await send({ ok: false, error: await stoppedComment() });
+    for (const said of [lost, stopped]) {
+      expect(said).toContain("「#12 にコメントする」ができたか分かりません");
+      expect(said).toContain("もう一度行う前に、GitHub の今の内容を確かめてください。");
+      expect(said).not.toContain("できませんでした");
+    }
+  });
+
+  it("is told as failed, with why, when GitHub refused it, and the text stays", async () => {
+    const said = await send({ ok: false, error: "gh: HTTP 403" });
+    expect(said).toContain("「#12 にコメントする」ができませんでしたgh: HTTP 403");
+    expect(said).not.toContain("確かめてください");
   });
 });
 
