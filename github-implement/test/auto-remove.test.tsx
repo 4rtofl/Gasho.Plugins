@@ -59,3 +59,22 @@ it("removes one whose messages could not be sent, or go to a session elsewhere",
   const sessions = [idle(), session({ sessionId: "s1", cwd: "/work/app" })];
   expect(await round({ sessions, scheduledMessages: [message({ state: "failed", error: "x" }), message({ id: "y", sessionId: "s1" })] })).toEqual(["/work/r-feat"]);
 });
+
+it("says when each was last shown as it read it, and keeps one the working server refuses for being opened since", async () => {
+  const second: MergedWorktree = { ...merged, path: "/work/r-second", branch: "feat/8-y", number: 8, seenAt: NOW - 2 * HOUR };
+  scene.settings = { removeMergedMinutes: 1 };
+  scene.machines = [machine({ canRemoveWorktree: true })];
+  answerCalls({
+    read: { ok: true, data: { now: NOW, worktrees: [merged, second] } },
+    write: (p: { action: string; worktree: string }) => ({ ok: true, data: p.action === "claim" ? { claimed: p.worktree === merged.path } : { ok: true } }),
+  });
+  const page = render(<Shown />);
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  page.unmount();
+  expect(callsOf("write")).toEqual([
+    { op: "auto-remove", worktree: merged.path, action: "claim", seenAt: merged.seenAt },
+    { op: "auto-remove", worktree: merged.path, action: "removed" },
+    { op: "auto-remove", worktree: second.path, action: "claim", seenAt: second.seenAt },
+  ]);
+  expect(sdk.removeWorktree.mock.calls.map(([w]) => w.path)).toEqual([merged.path]);
+});

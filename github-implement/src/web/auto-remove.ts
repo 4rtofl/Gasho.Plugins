@@ -69,7 +69,7 @@ async function removeIfDue(id: string, w: MergedWorktree, now: number): Promise<
   if (removeWorktreeProblem(machine, { path: w.path, repo: w.repoDir }) !== undefined) return;
   const tell = <T>(params: Record<string, unknown>, summary: string) => row.call<T>({ machine: id, method: "write", params: { op: "auto-remove", worktree: w.path, ...params }, summary });
   const name = `マージ済みの ${w.repo}#${w.number} の worktree（${w.path}）`;
-  const claim = await tell<{ claimed: boolean }>({ action: "claim" }, `${name}を、自動で削除し始める`);
+  const claim = await tell<{ claimed: boolean }>({ action: "claim", seenAt: w.seenAt }, `${name}を、自動で削除し始める`);
   if (!claim.ok || !claim.data.claimed) return;
   const res = await row.remove({ machine: id, path: w.path, branch: w.branch, pushed: [w.head] });
   if (res.ok) await tell({ action: "removed" }, `${name}を、自動で削除した`);

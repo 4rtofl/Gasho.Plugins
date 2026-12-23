@@ -9,10 +9,12 @@ import { gh } from "../core.ts";
 import { numberArg, repoArg } from "../gh.ts";
 import type { Op } from "../op.ts";
 
-/** Logins, and teams as org/slug. */
+/** Logins (with an underscore for Enterprise Managed Users, which an organization's name never has), and teams as org/slug. */
+const REVIEWER = /^(?:[A-Za-z0-9][A-Za-z0-9_-]{0,38}|[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9][A-Za-z0-9._-]{0,99})$/;
+
 export function reviewersArg(v: unknown): string[] {
   if (v === undefined) return [];
-  if (!Array.isArray(v) || v.length > 20 || !v.every((r) => typeof r === "string" && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\/[A-Za-z0-9][A-Za-z0-9._-]{0,99})?$/.test(r))) {
+  if (!Array.isArray(v) || v.length > 20 || !v.every((r) => typeof r === "string" && REVIEWER.test(r))) {
     throw new PluginError("レビュアーの指定が正しくありません。");
   }
   return v as string[];

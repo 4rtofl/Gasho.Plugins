@@ -56,10 +56,10 @@ export function textArg(v: unknown, what: string, max: number): string {
   return v;
 }
 
-/** GitHub logins (or @me, gh's name for its own login). */
+/** GitHub logins (or @me, gh's name for its own login). Those of Enterprise Managed Users have an underscore (mona-cat_octo). */
 export function loginsArg(v: unknown): string[] {
   if (v === undefined) return [];
-  if (!Array.isArray(v) || v.length > 20 || !v.every((l) => typeof l === "string" && (l === "@me" || /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(l)))) {
+  if (!Array.isArray(v) || v.length > 20 || !v.every((l) => typeof l === "string" && (l === "@me" || /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/.test(l)))) {
     throw new PluginError("担当者の指定が正しくありません。");
   }
   return v as string[];
@@ -350,7 +350,8 @@ export function ghError(e: unknown): string {
   if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
   if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
   const text = errorText(e);
-  if (/gh auth login|not logged in|authentication/i.test(text)) {
+  // Not "authentication" alone: the message has the command, and so the repository's name.
+  if (/gh auth login|not logged in|authentication required/i.test(text)) {
     return "この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。";
   }
   if (/Could not resolve to an? (issue|pull ?request)/i.test(text)) return "この番号の Issue や Pull request は見つかりません。";

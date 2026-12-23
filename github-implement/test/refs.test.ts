@@ -22,6 +22,17 @@ test("a #number is found at any place of it, as GitHub links it", () => {
   assert.equal(refAt(text, text.indexOf("の上")), undefined);
 });
 
+test("another repository's owner may be a login with an underscore (Enterprise Managed Users)", () => {
+  const text = "mona-cat_octo/app#17 と mona-cat_octo/app@2c37208 と _x/app#18";
+  assert.deepEqual(
+    refsIn(text).map((r) => [r.repo, r.number ?? r.sha]),
+    [
+      ["mona-cat_octo/app", 17],
+      ["mona-cat_octo/app", "2c37208"],
+    ],
+  );
+});
+
 test("digits that run on or a letter right after are no #number", () => {
   assert.equal(refAt("#12abc", 1), undefined);
   assert.equal(refAt("#0 は無い", 1), undefined);

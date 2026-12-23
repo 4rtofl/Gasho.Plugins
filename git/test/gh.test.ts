@@ -46,6 +46,13 @@ test("gh's issue and pull request lists are read, and anything odd is left out",
   assert.deepEqual(parseGhItems("{}", "issues"), []);
 });
 
+test("a failure in a repository named after authentication is told as it is, not as gh being logged out", () => {
+  const failed = (stderr: string) => ghError({ message: `Command failed: gh pr list --repo o/authentication-app\n${stderr}`, stderr });
+  assert.match(failed("HTTP 502: Bad Gateway (https://api.github.com/graphql)"), /HTTP 502: Bad Gateway/);
+  assert.match(failed("GraphQL: Could not resolve to a Repository with the name 'o/authentication-app'."), /権限がないか/);
+  assert.match(failed("error: authentication required"), /ログインしていません/);
+});
+
 test("a failed gh call is explained", () => {
   assert.match(ghError(Object.assign(new Error("spawn gh ENOENT"), { code: "ENOENT" })), /GitHub CLI（gh）がありません/);
   assert.match(ghError({ stderr: "To get started with GitHub CLI, please run:  gh auth login" }), /ログインしていません/);

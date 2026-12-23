@@ -13,6 +13,9 @@ import { gh, readDetail, withTextFile, type Ctx } from "../core.ts";
 import { cmd, kindArg, labelsArg, loginsArg, numberArg, repoArg, textArg } from "../gh.ts";
 import type { Op } from "../op.ts";
 
+/** One value of a flag that gh reads as CSV: without the quotes, it refuses a name with a quote in it (bug "a"). */
+const csvValue = (v: string): string => `"${v.replaceAll('"', '""')}"`;
+
 // Values go after "=" (--title=…), so that a text starting with "-" is never taken as a flag. `bodyFile`: a file with
 // the new body (withTextFile).
 export function editArgs(repo: string, kind: GitHubKind, number: number, change: { title?: string; bodyFile?: string; addAssignees?: string[]; removeAssignees?: string[]; addLabels?: string[]; removeLabels?: string[] }): string[] {
@@ -21,8 +24,8 @@ export function editArgs(repo: string, kind: GitHubKind, number: number, change:
   if (change.bodyFile !== undefined) args.push(`--body-file=${change.bodyFile}`);
   for (const a of change.addAssignees ?? []) args.push(`--add-assignee=${a}`);
   for (const a of change.removeAssignees ?? []) args.push(`--remove-assignee=${a}`);
-  for (const l of change.addLabels ?? []) args.push(`--add-label=${l}`);
-  for (const l of change.removeLabels ?? []) args.push(`--remove-label=${l}`);
+  for (const l of change.addLabels ?? []) args.push(`--add-label=${csvValue(l)}`);
+  for (const l of change.removeLabels ?? []) args.push(`--remove-label=${csvValue(l)}`);
   return args;
 }
 

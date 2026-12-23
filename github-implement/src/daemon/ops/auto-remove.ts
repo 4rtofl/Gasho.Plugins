@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// What a page does with a worktree of the operation "merged" it removes without asking: { action, worktree, problem? }.
-// "claim" → { claimed }: it may go on, and no other page tries the same worktree for CLAIM_MS (pages open in several
-// browsers each look). "failed" with `problem`: it was not removed, which the merged section shows; it is not tried
-// again until the worktree is used after now. "removed": it is gone, and nothing of it is kept.
+// What a page does with a worktree of the operation "merged" it removes without asking: { action, worktree, seenAt?,
+// problem? }. "claim" → { claimed }: it may go on, and no other page tries the same worktree for CLAIM_MS (pages open in
+// several browsers each look). `seenAt` is the worktree's in the list the page read: one that Gasho showed after that is
+// in use, and is not claimed (a page of a version before gives none). "failed" with `problem`: it was not removed, which
+// the merged section shows; it is not tried again until the worktree is used after now. "removed": it is gone, and
+// nothing of it is kept.
 import { PluginError } from "@gasho/plugin-sdk/daemon";
 import { current } from "../core.ts";
 import { textArg, worktreeArg } from "../gh.ts";
@@ -22,7 +24,10 @@ export default {
     const worktree = worktreeArg(p.worktree);
     const now = Date.now();
     if (p.action === "claim") {
+      // Before the checks: two pages that claim at once must not both pass them.
+      await current().load();
       if ((claims.get(worktree) ?? 0) > now) return { claimed: false };
+      if (typeof p.seenAt === "number" && (current().get(worktree)?.seenAt ?? 0) > p.seenAt) return { claimed: false };
       claims.set(worktree, now + CLAIM_MS);
       return { claimed: true };
     }

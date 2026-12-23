@@ -103,7 +103,8 @@ export function ghError(e: unknown): string {
   if (tooLarge(e)) return "GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。";
   if (err.killed === true) return "GitHub からの応答が遅く、読み込めませんでした。";
   const text = [err.stderr, err.message].filter((t): t is string => typeof t === "string").join("\n");
-  if (/gh auth login|not logged in|authentication/i.test(text)) {
+  // Not "authentication" alone: the message has the command, and so the repository's name.
+  if (/gh auth login|not logged in|authentication required/i.test(text)) {
     return "この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。";
   }
   if (/Could not resolve to an? (issue|pull ?request)/i.test(text)) return "この番号の Issue や Pull request は見つかりません。";
