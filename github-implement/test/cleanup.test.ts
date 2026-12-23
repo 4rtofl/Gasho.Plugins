@@ -125,6 +125,29 @@ test("a merged worktree whose session said it goes on later by itself is not rem
   assert.equal(dueForRemoval({ seenAt: 0 }, [done], 1, 999 * min), true);
 });
 
+test("a merged worktree that was opened after a page read the list is not that page's to remove", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-claim-"));
+  const seenAt = Date.now() - 60_000;
+  const paths = ["/c-first", "/c-second", "/c-old-page"];
+  await fs.writeFile(path.join(dir, "worktrees.json"), JSON.stringify({ worktrees: Object.fromEntries(paths.map((p) => [p, { repo: "o/r", branch: "feat/7-x", seenAt, repoDir: "/r" }])) }));
+  const ctx = { github: { read: async () => ({ stdout: JSON.stringify({ data: { repository: { pulls: { nodes: [] } } } }), stderr: "" }) }, folders: () => [], log: () => undefined } as unknown as DaemonContext;
+  const claim = (worktree: string, over: object = {}) => autoRemove.run({ action: "claim", worktree, ...over });
+  begin(dir, {}, () => undefined);
+  try {
+    assert.deepEqual(await claim("/c-first", { seenAt }), { claimed: true });
+    // Another browser opens the others while the first is being removed.
+    for (const worktree of paths.slice(1)) await itemsOp.run({ repo: "o/r", branch: "feat/7-x", worktree, repoDir: "/r" }, ctx);
+    assert.deepEqual(await claim("/c-second", { seenAt }), { claimed: false });
+    // Refused, it is not claimed: a page that read the list since then may.
+    assert.deepEqual(await claim("/c-second", { seenAt: Date.now() }), { claimed: true });
+    // The page of a version before says no time.
+    assert.deepEqual(await claim("/c-old-page"), { claimed: true });
+  } finally {
+    end();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the merged worktrees are those shown in the last day whose branch's pull request is merged at their HEAD, and one page at a time removes each", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "implement-merged-"));
   const head = "a".repeat(40);

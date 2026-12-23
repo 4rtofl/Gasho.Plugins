@@ -10,13 +10,15 @@ import commits from "../src/daemon/detail/commits.ts";
 import pinned from "../src/daemon/detail/pinned.ts";
 import type { DaemonContext, GitHubReadOptions } from "@gasho/plugin-sdk/daemon";
 import { addDetailParts, askFresh, itemRead, KEEP_MAX_SECONDS, readAgain, readDetail, readItems, type Ctx } from "../src/daemon/core.ts";
-import { branchArg, detailArgs, fitDetail, ghError, itemsQueryArgs, itemVersions, parseDetail, parseItems, repoArg } from "../src/daemon/gh.ts";
+import { branchArg, detailArgs, fitDetail, ghError, itemsQueryArgs, itemVersions, loginsArg, parseDetail, parseItems, repoArg } from "../src/daemon/gh.ts";
 import { parseWorktreeList } from "../src/daemon/head.ts";
 import { parseLocked } from "../src/daemon/ops/locked.ts";
 import type { GitHubItemDetail } from "../src/types.ts";
 import { commentArgs } from "../src/daemon/ops/comment.ts";
 import edit, { editArgs } from "../src/daemon/ops/edit.ts";
 import { bodyEditParams } from "../src/edit-was.ts";
+import rerun from "../src/daemon/ops/rerun.ts";
+import reviewers, { reviewersArg } from "../src/daemon/ops/reviewers.ts";
 import { stateArgs } from "../src/daemon/ops/state.ts";
 import { branchNumber, numberFrom } from "../src/number.ts";
 
@@ -115,6 +117,14 @@ test("a label, person or reviewer gh did not find is named; a repository it did 
   assert.match(error("HTTP 404: Not Found (https://api.github.com/repos/o/r)\n"), /このリポジトリを読めませんでした/);
 });
 
+test("a failure in a repository named after authentication is told as it is, not as gh being logged out", () => {
+  const failed = (stderr: string) => ghError({ message: `Command failed: gh pr view 7 --repo o/authentication-app\n${stderr}`, stderr });
+  assert.match(failed("HTTP 502: Bad Gateway (https://api.github.com/graphql)"), /HTTP 502: Bad Gateway/);
+  assert.match(failed("GraphQL: Could not resolve to a Repository with the name 'o/authentication-app'."), /リポジトリを読めませんでした/);
+  assert.match(failed("error: authentication required"), /ログインしていません/);
+  assert.match(failed("To get started with GitHub CLI, please run:  gh auth login"), /ログインしていません/);
+});
+
 test("an answer too large to read is told apart from one that took too long, as gasho-daemon says both killed gh", () => {
   const stopped = (why: string) => ghError({ killed: true, stderr: "", message: `Command failed: gh pr view 1 (${why})\n` });
   assert.match(stopped("output too large"), /大きすぎて/);
@@ -156,9 +166,43 @@ test("what the browser sends never becomes a flag of gh", () => {
   assert.equal(branchArg("feat/4-github-almighty"), "feat/4-github-almighty");
   // Text that starts with "-" stays the value of its flag.
   assert.deepEqual(commentArgs("o/r", "issues", 3, "/tmp/c.md"), ["issue", "comment", "3", "--repo", "o/r", "--body-file=/tmp/c.md"]);
-  assert.deepEqual(editArgs("o/r", "pulls", 3, { title: "-t", addAssignees: ["@me"], removeLabels: ["bug"] }), ["pr", "edit", "3", "--repo", "o/r", "--title=-t", "--add-assignee=@me", "--remove-label=bug"]);
+  assert.deepEqual(editArgs("o/r", "pulls", 3, { title: "-t", addAssignees: ["@me"], removeLabels: ["bug"] }), ["pr", "edit", "3", "--repo", "o/r", "--title=-t", "--add-assignee=@me", '--remove-label="bug"']);
   assert.deepEqual(stateArgs("o/r", "issues", 3, "close", "not_planned"), ["issue", "close", "3", "--repo", "o/r", "--reason=not planned"]);
   assert.deepEqual(stateArgs("o/r", "pulls", 3, "close", "not_planned"), ["pr", "close", "3", "--repo", "o/r"]);
+});
+
+/** A gh that writes nothing: the arguments of each write asked of it. */
+function writer() {
+  const writes: string[][] = [];
+  const ctx = { github: { write: async (args: string[]) => (writes.push(args), { stdout: "", stderr: "" }) }, log() {} } as unknown as DaemonContext;
+  return { ctx, writes };
+}
+
+test("a person of Enterprise Managed Users, whose login has an underscore, is assigned and asked for a review, and taken off", async () => {
+  const { ctx, writes } = writer();
+  await edit.run({ repo: "o/r", kind: "pulls", number: 3, addAssignees: ["mona-cat_octo"], removeAssignees: ["hubot_octo"] }, ctx);
+  await reviewers.run({ repo: "o/r", number: 3, add: ["mona-cat_octo", "o/team_a"], remove: ["hubot_octo"] }, ctx);
+  assert.deepEqual(writes, [
+    ["pr", "edit", "3", "--repo", "o/r", "--add-assignee=mona-cat_octo", "--remove-assignee=hubot_octo"],
+    ["pr", "edit", "3", "--repo", "o/r", "--add-reviewer=mona-cat_octo", "--add-reviewer=o/team_a", "--remove-reviewer=hubot_octo"],
+  ]);
+});
+
+test("what is no login is refused as an assignee and as a reviewer", () => {
+  for (const no of ["", "-x", "--repo", "_x", "a b", "a,b", "a@b", "a.b", "a".repeat(40), 7]) {
+    assert.throws(() => loginsArg([no]), /担当者の指定/, String(no));
+    assert.throws(() => reviewersArg([no]), /レビュアーの指定/, String(no));
+  }
+  // A team is a reviewer only, and an organization's name has no underscore.
+  assert.throws(() => loginsArg(["o/team"]));
+  for (const no of ["o/", "/team", "o/-team", "o/a/b", "o_x/team"]) assert.throws(() => reviewersArg([no]), /レビュアーの指定/, no);
+  assert.deepEqual(reviewersArg(["o/team", "4rna-y"]), ["o/team", "4rna-y"]);
+});
+
+test("a label with a quote in its name goes to gh as one value of its CSV", async () => {
+  const { ctx, writes } = writer();
+  await edit.run({ repo: "o/r", kind: "issues", number: 3, addLabels: ['a"b', "good first issue"], removeLabels: ['"x"'] }, ctx);
+  assert.deepEqual(writes, [["issue", "edit", "3", "--repo", "o/r", '--add-label="a""b"', '--add-label="good first issue"', '--remove-label="""x"""']]);
 });
 
 test("a number is taken from 17, #17, or a URL of the same repository only", () => {
@@ -210,7 +254,7 @@ test("an edit that started from another title or body than GitHub's now is refus
     writes.map((w) => w.map((a) => (a.startsWith("--body-file=") ? "--body-file=…" : a))),
     [
       ["pr", "edit", "3", "--repo", "o/r", "--body-file=…"],
-      ["issue", "edit", "3", "--repo", "o/r", "--add-label=bug"],
+      ["issue", "edit", "3", "--repo", "o/r", '--add-label="bug"'],
     ],
   );
 });
@@ -447,6 +491,41 @@ test("after the reload button, the reads of the repository use only what gh read
   t.mock.timers.tick(60_000);
   await readItems(ctx, "o/fresh", "main", 55);
   assert.deepEqual(maxAges, [55, 55]);
+});
+
+test("once failed jobs run again, the checks are read as they are then, not as something read them while GitHub was still to show it", async () => {
+  // It waits a second before it looks at the jobs: both at once.
+  const rerunWhile = async (jobs: "queued" | "unreadable") => {
+    let started = false;
+    // As gasho-daemon does: an answer is kept with when gh gave it, and a write drops those of its repository.
+    const kept = new Map<string, { at: number; stdout: string }>();
+    const ctx = {
+      github: {
+        read: async (args: string[], o: GitHubReadOptions = {}) => {
+          const key = args.join(" ");
+          if (key.includes("/actions/runs/11/jobs")) {
+            started = true;
+            if (jobs === "unreadable") throw new Error("HTTP 502");
+            return { stdout: JSON.stringify({ jobs: [{ status: "queued" }] }), stderr: "" };
+          }
+          const hit = kept.get(key);
+          if (hit && Date.now() - hit.at < (o.maxAgeSeconds ?? 30) * 1000) return { stdout: hit.stdout, stderr: "" };
+          const stdout = started ? "queued" : "failed";
+          kept.set(key, { at: Date.now(), stdout });
+          return { stdout, stderr: "" };
+        },
+        write: async () => (kept.clear(), { stdout: "", stderr: "" }),
+      },
+      log: () => undefined,
+    } as unknown as DaemonContext;
+    const checksNow = async () => (await itemRead(ctx, `o/${jobs}`, 7)(["pr", "view", "7"])).stdout;
+    const done = rerun.run({ repo: `o/${jobs}`, run: 11 }, ctx);
+    await new Promise(setImmediate);
+    assert.equal(await checksNow(), "failed");
+    await done;
+    assert.equal(await checksNow(), "queued", jobs);
+  };
+  await Promise.all([rerunWhile("queued"), rerunWhile("unreadable")]);
 });
 
 test("the background reads the rest of a worktree when one of its items cannot be read", async () => {
