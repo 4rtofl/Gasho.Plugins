@@ -7,7 +7,8 @@
 // message on; a Gasho without them, or with the Beta feature just-chat-pickers Off, shows the chat box without them). Its session's process is stopped by gasho-daemon when nobody
 // uses it for a while (hibernation), and a message sent to it brings it back (`claude --resume`, Codex's thread/resume);
 // when that fails, 「もう一度再開」 asks again (useWakeSession). A chat whose session Gasho no longer lists (Claude Code
-// ended and gasho-daemon forgot it) is opened again when it is opened (useResumeSession), as a chat.
+// ended and gasho-daemon forgot it) is opened again when it is opened (useResumeSession), as a chat; not one another
+// screen is removing, whose session it ended (useChatState).
 import {
   MessageInput,
   Transcript,
@@ -23,10 +24,13 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatWithDir } from "../types.ts";
 import { AGENT_NAMES, AgentMark } from "./agents.tsx";
 import { chatTitle, type ListedChat } from "./chats.ts";
-import { freshFor, START_ERRORS, useFreshSessions, useLaunchChat, useResumeChat } from "./start.ts";
+import { freshFor, START_ERRORS, useChatState, useFreshSessions, useLaunchChat, useResumeChat } from "./start.ts";
 import { BUTTON, DANGER, ICON_BUTTON, INPUT, PRIMARY } from "./ui.ts";
 
-export function ChatView({ listed, reload }: { listed: ListedChat; reload: () => void }) {
+/** How often (ms) a chat another screen is removing is asked for again: whether it is gone, or stays after all. */
+const REMOVAL_CHECK_MS = 2_000;
+
+export function ChatView({ listed, reload, onRemoved }: { listed: ListedChat; reload: () => void; onRemoved: () => void }) {
   const { machine, chat, session } = listed;
   const nav = useNavigation();
   const call = useCall();
@@ -42,6 +46,8 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
   // A session Gasho lists no more: its conversation is opened again, once by itself when the chat is opened (again on
   // 「もう一度開く」 after it failed). One this page just started or opened again is waited for a while instead (FRESH).
   const resumeChat = useResumeChat();
+  const chatState = useChatState();
+  const [removing, setRemoving] = useState(false);
   const [fresh] = useFreshSessions();
   const [resumeError, setResumeError] = useState<string>();
   const [warning, setWarning] = useState<string>();
@@ -58,16 +64,37 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
     tried.current = sessionId;
     setBusy("resume");
     setResumeError(undefined);
-    const r = await resumeChat(machine.id, { ...chat, sessionId });
+    const now = await chatState(machine.id, chat.id);
+    setRemoving(now.ok && now.state === "removing");
+    const r = !now.ok ? now : now.state === "here" ? await resumeChat(machine.id, { ...chat, sessionId }) : { ok: false as const, lost: now.state };
     setBusy(undefined);
-    if (!r.ok) return setResumeError(r.error);
-    if (r.warning) setWarning(r.warning);
+    if (!r.ok) {
+      if ("error" in r) return setResumeError(r.error);
+      if (r.lost === "removing") return setRemoving(true);
+    } else if (r.warning) setWarning(r.warning);
     reload();
   };
+  // Listed again, maybe under the id it had: when it goes once more, that is another time.
+  useEffect(() => {
+    if (session) tried.current = undefined;
+  }, [session]);
+  // One waited for is not opened again yet, but may be gone because its chat is being removed.
+  useEffect(() => {
+    if (!gone || waitFor <= 0) return;
+    void chatState(machine.id, chat.id).then((now) => {
+      if (now.ok && now.state === "removing") setRemoving(true);
+      if (now.ok && now.state === "gone") reload();
+    });
+  }, [gone, waitFor > 0]);
   useEffect(() => {
     if (!gone || waitFor > 0 || busy !== undefined || tried.current === gone) return;
     void resume(gone);
   }, [gone, waitFor > 0, busy]);
+  useEffect(() => {
+    if (!removing || !gone || busy !== undefined) return;
+    const t = setTimeout(() => void resume(gone), REMOVAL_CHECK_MS);
+    return () => clearTimeout(t);
+  }, [removing, gone, busy]);
 
   // The session went on under another id (/clear and the like): the list keeps the one it has now.
   const keeping = useRef<string>(undefined);
@@ -93,21 +120,33 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
   const remove = async () => {
     setBusy("remove");
     setError(undefined);
-    // The session first: its agent should not go on in a folder that is gone. Its conversation stays on the working server.
-    if (session) {
-      const r = await removeSession({ machine: machine.id, sessionId: session.sessionId });
-      if (!r.ok) {
-        setBusy(undefined);
-        setConfirming(false);
-        return setError(`セッションを終了できませんでした：${r.error}`);
-      }
+    const change = (method: string, summary: string) => call({ machine: machine.id, method, params: { id: chat.id }, summary });
+    const stop = (message: string) => {
+      setBusy(undefined);
+      setConfirming(false);
+      setError(message);
+    };
+    // Told before the session ends: another screen with this chat open would open its conversation again.
+    const begun = await change("startRemove", "チャットの削除を始める");
+    if (!begun.ok) {
+      reload();
+      return stop(begun.error);
     }
-    const r = await call({ machine: machine.id, method: "remove", params: { id: chat.id }, summary: "チャットを削除する" });
-    setBusy(undefined);
-    setConfirming(false);
-    if (!r.ok) return setError(r.error);
-    reload();
-    nav.openPage("chat");
+    const giveUp = async (message: string) => {
+      await change("cancelRemove", "チャットの削除をやめる");
+      stop(message);
+    };
+    // The session first: its agent should not go on in a folder that is gone. Its conversation stays on the working
+    // server. One just started may not be listed yet, and goes on all the same.
+    const awaited = chat.sessionId && freshFor(fresh[chat.sessionId], Date.now()) > 0 ? chat.sessionId : undefined;
+    const sessionId = session?.sessionId ?? awaited;
+    if (sessionId) {
+      const r = await removeSession({ machine: machine.id, sessionId });
+      if (!r.ok) return giveUp(`セッションを終了できませんでした：${r.error}`);
+    }
+    const r = await change("remove", "チャットを削除する");
+    if (!r.ok) return giveUp(r.error);
+    onRemoved();
   };
 
   const start = async () => {
@@ -218,6 +257,8 @@ export function ChatView({ listed, reload }: { listed: ListedChat; reload: () =>
               </button>
             </div>
           </Notice>
+        ) : removing ? (
+          <Notice>このチャットは、削除の途中です。</Notice>
         ) : (
           <Notice>{waitFor > 0 && busy !== "resume" ? "セッションを待っています…" : "会話を続きから開いています…"}</Notice>
         )}

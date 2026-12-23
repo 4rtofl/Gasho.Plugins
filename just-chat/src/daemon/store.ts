@@ -20,6 +20,13 @@ const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A session id as gasho-daemon gives them (a UUID, a Codex thread id): a word, without "/" or "..". */
 const SESSION_RE = /^[\w-]{1,128}$/;
 
+/**
+ * How long (ms) a removal that began (startRemove) holds: a screen closed in the middle of it ends it neither way. Longer
+ * than the Gasho server waits for the session to end (30 s), which comes between startRemove and remove.
+ */
+const REMOVING_MS = 60_000;
+const BEING_REMOVED = "このチャットは、削除の途中です。";
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** A title as kept: trimmed, on one line, at most MAX_TITLE characters; undefined when nothing is left. */
@@ -32,7 +39,7 @@ export function cleanTitle(v: unknown): string | undefined {
 /** A chat read from the file, or undefined for one that is not right (it is dropped, not shown broken). */
 function readChat(v: unknown): Chat | undefined {
   if (!isObject(v)) return undefined;
-  const { id, title, agent, model, effort, createdAt, sessionId } = v;
+  const { id, title, agent, model, effort, createdAt, sessionId, removingAt } = v;
   if (typeof id !== "string" || !ID_RE.test(id)) return undefined;
   if (!CHAT_AGENTS.includes(agent as ChatAgent)) return undefined;
   if (typeof createdAt !== "number" || !Number.isFinite(createdAt)) return undefined;
@@ -45,6 +52,7 @@ function readChat(v: unknown): Chat | undefined {
     ...(EFFORTS.includes(effort as EffortLevel) ? { effort: effort as EffortLevel } : {}),
     createdAt,
     ...(typeof sessionId === "string" && SESSION_RE.test(sessionId) ? { sessionId } : {}),
+    ...(typeof removingAt === "number" && Number.isFinite(removingAt) ? { removingAt } : {}),
   };
 }
 
@@ -67,7 +75,15 @@ export class ChatStore {
     return path.join(this.chatsDir, id);
   }
 
-  private withDir = (c: Chat): ChatWithDir => ({ ...c, cwd: this.dirOf(c.id) });
+  private isRemoving({ removingAt }: Chat): boolean {
+    const now = this.now();
+    return removingAt !== undefined && removingAt <= now && now - removingAt < REMOVING_MS;
+  }
+
+  private withDir = (c: Chat): ChatWithDir => {
+    const { removingAt: _, ...kept } = c;
+    return { ...kept, cwd: this.dirOf(c.id), ...(this.isRemoving(c) ? { removing: true } : {}) };
+  };
 
   private async read(): Promise<Chat[]> {
     let text: string;
@@ -159,11 +175,12 @@ export class ChatStore {
     });
   }
 
-  /** Keeps the session that runs a chat: the one started for it, or the id it goes on under. */
+  /** Keeps the session that runs a chat: the one started for it, or the id it goes on under. Not while it is removed. */
   async attach(id: unknown, sessionId: unknown): Promise<ChatWithDir> {
     if (typeof sessionId !== "string" || !SESSION_RE.test(sessionId)) throw this.refuse("セッションの ID が正しくありません。");
     return this.change((chats) => {
       const c = this.find(chats, id);
+      if (this.isRemoving(c)) throw this.refuse(BEING_REMOVED);
       c.sessionId = sessionId;
       return this.withDir(c);
     });
@@ -176,6 +193,28 @@ export class ChatStore {
       const t = cleanTitle(title);
       if (t) c.title = t;
       else delete c.title;
+      return this.withDir(c);
+    });
+  }
+
+  /**
+   * Keeps that a screen began to remove a chat, before it ends the chat's session: the other screens, which see the
+   * session gone, then do not open its conversation again. It holds until remove, cancelRemove or REMOVING_MS.
+   */
+  async startRemove(id: unknown): Promise<ChatWithDir> {
+    return this.change((chats) => {
+      const c = this.find(chats, id);
+      if (this.isRemoving(c)) throw this.refuse(BEING_REMOVED);
+      c.removingAt = this.now();
+      return this.withDir(c);
+    });
+  }
+
+  /** Gives up a removal that began: the chat stays, and can be used as before. */
+  async cancelRemove(id: unknown): Promise<ChatWithDir> {
+    return this.change((chats) => {
+      const c = this.find(chats, id);
+      delete c.removingAt;
       return this.withDir(c);
     });
   }

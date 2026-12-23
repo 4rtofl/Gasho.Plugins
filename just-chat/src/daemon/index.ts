@@ -37,6 +37,10 @@ export default defineDaemonPlugin({
     attach: (params, ctx) => store(ctx).attach(field(params, "id"), field(params, "sessionId")),
     /** Names a chat ({ id, title }); an empty title takes the name away. */
     rename: (params, ctx) => store(ctx).rename(field(params, "id"), field(params, "title")),
+    /** Tells that the chat's removal begins ({ id }): the web part ends its session next, then calls remove. */
+    startRemove: (params, ctx) => store(ctx).startRemove(field(params, "id")),
+    /** Gives up a removal that began ({ id }). */
+    cancelRemove: (params, ctx) => store(ctx).cancelRemove(field(params, "id")),
     /** Takes a chat off the list and removes its folder ({ id }). */
     remove: (params, ctx) => store(ctx).remove(field(params, "id")),
   },
