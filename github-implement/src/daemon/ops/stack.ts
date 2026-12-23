@@ -40,7 +40,7 @@ export interface PullStack {
 
 /** Parents read above the one whose head is the base; past them the stack shows the branch they start from. */
 const DEPTH = 5;
-const PULL = "number title state isDraft url headRefName baseRefName isCrossRepository";
+const PULL = "number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid";
 
 /**
  * Each parent's own parents, through its base branch (null when it was deleted). A ref's associatedPullRequests are
@@ -48,7 +48,7 @@ const PULL = "number title state isDraft url headRefName baseRefName isCrossRepo
  */
 function above(depth: number): string {
   const more = depth > 0 ? ` associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { ${PULL} ${above(depth - 1)} } }` : "";
-  return `baseRef { name${more} }`;
+  return `baseRef { name target { oid }${more} }`;
 }
 
 export function stackQueryArgs(repo: string, number: number, head: string, base: string): string[] {
@@ -56,9 +56,9 @@ export function stackQueryArgs(repo: string, number: number, head: string, base:
   const query =
     "query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { " +
     "defaultBranchRef { name } " +
-    "pullRequest(number: $number) { isCrossRepository } " +
+    "pullRequest(number: $number) { isCrossRepository createdAt } " +
     // The base asked about, not the pull request's base now: a read with the base before a change keeps to that base.
-    "baseRef: ref(qualifiedName: $baseRef) { name compare(headRef: $head) { behindBy } } " +
+    "baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } " +
     `children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { ${PULL} } } ` +
     // Any state, so that a parent that was merged (and its branch deleted) is found too.
     `parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { ${PULL} ${above(DEPTH)} } } } }`;
@@ -84,11 +84,25 @@ function pull(r: Raw): StackPull | undefined {
   return { number, title, state: state === "MERGED" ? "merged" : state === "CLOSED" ? "closed" : "open", ...(r.isDraft === true ? { draft: true } : {}), url, head, base };
 }
 
-/** The pull request of this repository whose head is `branch`: an open one, else the latest merged one. */
-function parentOf(nodes: Raw[], branch: string, seen: Set<number>): { pull: StackPull; raw: Raw } | undefined {
+/**
+ * Whether the branch of `merged`, a merged pull request, was used after the merge, as a long-lived one is (develop,
+ * merged into main at each release): it moved on from the commit that was merged, or `child`, a pull request based on
+ * it, was made since. `ref` is the branch as it is now; one that was deleted is not used.
+ */
+function usedSince(merged: Raw, ref: Raw | undefined, child: Raw): boolean {
+  if (!ref) return false;
+  return str(obj(ref.target)?.oid) !== str(merged.headRefOid) || Date.parse(str(child.createdAt) ?? "") > Date.parse(str(merged.mergedAt) ?? "");
+}
+
+/**
+ * The pull request of this repository whose head is `branch`, the base of `child`: an open one, else the latest merged
+ * one, unless the branch is still used. `ref` is the branch as it is now; undefined when it was deleted.
+ */
+function parentOf(nodes: Raw[], branch: string, ref: Raw | undefined, child: Raw, seen: Set<number>): { pull: StackPull; raw: Raw } | undefined {
   const found = nodes.flatMap((raw) => {
     const p = raw.isCrossRepository === true ? undefined : pull(raw);
-    return p && p.head === branch && p.state !== "closed" && !seen.has(p.number) ? [{ pull: p, raw }] : [];
+    if (!p || p.head !== branch || p.state === "closed" || seen.has(p.number)) return [];
+    return p.state === "merged" && usedSince(raw, ref, child) ? [] : [{ pull: p, raw }];
   });
   return found.find((f) => f.pull.state === "open") ?? found[0];
 }
@@ -104,27 +118,28 @@ export function parseStack(json: string, number: number, base: string): PullStac
   const parents: StackPull[] = [];
   const seen = new Set([number]);
   let branch = base;
-  let gone = !baseRef;
+  let ref = baseRef;
+  let child = self;
   let nodes = nodesOf(repo.parent);
   while (branch !== defaultBranch && nodes) {
-    const found = parentOf(nodes, branch, seen);
+    const found = parentOf(nodes, branch, ref, child, seen);
     if (!found) break;
     parents.unshift(found.pull);
     seen.add(found.pull.number);
     branch = found.pull.base;
-    const ref = obj(found.raw.baseRef);
-    gone = !ref;
+    child = found.raw;
+    ref = obj(child.baseRef);
     nodes = nodesOf(ref?.associatedPullRequests);
   }
 
   // Past the parents that were merged: to the head of the nearest one still open, or to the root.
   let open = parents.length - 1;
   while (open >= 0 && parents[open]?.state === "merged") open--;
-  const mergedInto = open === parents.length - 1 ? undefined : open >= 0 ? parents[open]?.head : gone ? undefined : branch;
+  const mergedInto = open === parents.length - 1 ? undefined : open >= 0 ? parents[open]?.head : ref ? branch : undefined;
 
   return {
     ...(defaultBranch ? { defaultBranch } : {}),
-    root: { name: branch, ...(gone ? { gone: true } : {}) },
+    root: { name: branch, ...(ref ? {} : { gone: true }) },
     parents,
     // A head in a fork is not a branch of this repository, whatever its name.
     children: self.isCrossRepository === true ? [] : (nodesOf(repo.children) ?? []).flatMap((n) => pull(n) ?? []),
