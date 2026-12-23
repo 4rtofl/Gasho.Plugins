@@ -423,7 +423,7 @@ describe("ConversessionPage opened without choosing a meeting", () => {
       act(() =>
         set({
           events: {
-            meeting: { id: ID1, status: "discussing", paused: false, lastSeq: 1, updatedAt: NOW, activeMeetingId: ID1, revision: 1, removedCount: 0, ...over } satisfies MeetingEvent,
+            meeting: { id: ID1, status: "discussing", paused: false, lastSeq: 1, updatedAt: NOW, activeMeetingId: ID1, revision: 1, lastRemovedAt: null, ...over } satisfies MeetingEvent,
           },
         }),
       );
@@ -436,9 +436,9 @@ describe("ConversessionPage opened without choosing a meeting", () => {
     expect(sdk.reload).toHaveBeenCalledTimes(0);
 
     // The event of the removal itself was replaced by the next one of the meeting going on.
-    progress({ lastSeq: 11, revision: 12, removedCount: 1 });
+    progress({ lastSeq: 11, revision: 12, lastRemovedAt: NOW });
     expect(sdk.reload.mock.calls).toEqual([["list"]]);
-    progress({ lastSeq: 12, revision: 13, removedCount: 1 });
+    progress({ lastSeq: 12, revision: 13, lastRemovedAt: NOW });
     expect(sdk.reload).toHaveBeenCalledTimes(1);
   });
 });
@@ -614,7 +614,7 @@ describe("MeetingView", () => {
     await act(async () => {
       set({
         events: {
-          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2, removedCount: 0 } satisfies MeetingEvent,
+          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2, lastRemovedAt: null } satisfies MeetingEvent,
         },
       });
     });

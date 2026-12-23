@@ -973,10 +973,10 @@ process.stdin.on("data", (c) => {
     }
   });
 
-  it("counts the removed meetings in every event, so that a screen that missed the event of the removal still learns of it", async () => {
+  it("tells in every event when a meeting was last removed, so that a screen that missed the event of the removal still learns of it, also after a restart", async () => {
     const { ctx, events } = fakeContext({ run: meetingRun(() => undefined) });
-    const counts = () => new Set(events.splice(0).map((e) => (e.data as MeetingEvent).removedCount));
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const removedAts = () => [...new Set(events.splice(0).map((e) => (e.data as MeetingEvent).lastRemovedAt))];
+    let engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
     try {
       const run = async () => {
         const { id } = await engine.startMeeting(params(), ctx);
@@ -984,11 +984,21 @@ process.stdin.on("data", (c) => {
         return id;
       };
       const first = await run();
-      assert.deepEqual(counts(), new Set([0]));
+      const second = await run();
+      assert.deepEqual(removedAts(), [null]);
       await engine.remove({ id: first }, ctx);
-      assert.deepEqual(counts(), new Set([1]));
+      const told = removedAts();
+      assert.deepEqual(told.map((t) => typeof t), ["number"]);
       await run();
-      assert.deepEqual(counts(), new Set([1]));
+      assert.deepEqual(removedAts(), told);
+
+      // The screen reads the list again only when this changes: what it saw before the restart must not come again.
+      engine.stop();
+      engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+      await engine.remove({ id: second }, ctx);
+      const afterRestart = removedAts();
+      assert.equal(typeof afterRestart.at(-1), "number");
+      assert.ok(!afterRestart.some((t) => told.includes(t)));
     } finally {
       engine.stop();
     }
