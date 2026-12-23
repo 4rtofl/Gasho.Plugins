@@ -9,7 +9,7 @@ import { createLabelArgs, newLabelArg } from "../src/daemon/ops/create-label.ts"
 import { labelsQueryArgs, parseLabels } from "../src/daemon/ops/labels.ts";
 
 test("a new label is one that edit can put on, and its name never becomes a flag of gh", () => {
-  // gh edit --add-label splits names at ",": a label made with one could never be put on from the screen.
+  // "edit" refuses a name with ",": a label made with one could never be put on from the screen.
   assert.throws(() => newLabelArg({ name: "a,b", color: "1d76db" }));
   assert.throws(() => newLabelArg({ name: "  ", color: "1d76db" }));
   assert.throws(() => newLabelArg({ name: "a", color: "#1d76db" }));

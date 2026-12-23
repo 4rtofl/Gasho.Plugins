@@ -29,7 +29,7 @@ export const createLabelArgs = (repo: string, label: NewLabel): string[] => [
   ...(label.description ? ["-f", `description=${label.description}`] : []),
 ];
 
-/** What GitHub takes as a label (a name of 50 characters at most), and what "edit" can put on: gh splits names at ",". */
+/** What GitHub takes as a label (a name of 50 characters at most), and what "edit" can put on: labelsArg refuses ",". */
 export function newLabelArg(p: Record<string, unknown>): NewLabel {
   const name = textArg(p.name, "ラベルの名前", 50).trim();
   if (!name || /[\n\r,]/.test(name)) throw new PluginError("ラベルの名前を入れてください（「,」と改行は使えません）。");
