@@ -82,8 +82,8 @@ export interface EngineOptions {
 
 type RuntimeCtx = Pick<DaemonContext, "dataDir" | "exec" | "emit" | "log">;
 
-/** An event but for the count that sendEvent adds. */
-type EventOfMeeting = Omit<MeetingEvent, "removedCount">;
+/** An event but for what sendEvent adds. */
+type EventOfMeeting = Omit<MeetingEvent, "lastRemovedAt">;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -203,7 +203,7 @@ export class MeetingEngine {
   /** Meetings whose last save failed. */
   private unsavedIds = new Set<string>();
   private removedIds = new Set<string>();
-  private removedCount = 0;
+  private lastRemovedAt: number | null = null;
   private stopped = false;
 
   // Event throttling (at most once per second, Spec 11.1).
@@ -344,7 +344,7 @@ export class MeetingEngine {
   }
 
   private sendEvent(ev: EventOfMeeting): void {
-    this.ctx?.emit("meeting", { ...ev, removedCount: this.removedCount } satisfies MeetingEvent, { retain: true });
+    this.ctx?.emit("meeting", { ...ev, lastRemovedAt: this.lastRemovedAt } satisfies MeetingEvent, { retain: true });
   }
 
   private scheduleEmit(m: Meeting, immediate = false): void {
@@ -771,7 +771,7 @@ export class MeetingEngine {
     this.removedIds.add(m.id);
     this.clearHandRaiseTimer(m.id);
     this.meetings.delete(m.id);
-    this.removedCount += 1;
+    this.lastRemovedAt = this.now();
     if (this.activeMeetingId === m.id) {
       this.activeMeetingId = null;
     }

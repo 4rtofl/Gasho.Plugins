@@ -35,7 +35,7 @@ function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: 
     if (!ready) return;
     r.reload();
     setAsked(true);
-  }, [ev?.status, ev?.activeMeetingId, ev?.paused, ev?.removedCount, ready, r.reload]);
+  }, [ev?.status, ev?.activeMeetingId, ev?.paused, ev?.lastRemovedAt, ready, r.reload]);
 
   useEffect(() => {
     onSource(machine.id, {
