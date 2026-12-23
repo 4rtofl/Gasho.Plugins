@@ -332,7 +332,12 @@ interface PendingRpc {
  * Never retries automatically and never falls back to another model.
  */
 export async function runAgyMinutes(opts: AgyMinutesOptions): Promise<CliOutcome> {
-  await prepareAgyMinutesDir(opts.agyDir, opts.nodeBin);
+  try {
+    await prepareAgyMinutesDir(opts.agyDir, opts.nodeBin);
+  } catch (e) {
+    const err = e as NodeJS.ErrnoException;
+    return { ok: false, kind: "error", reason: `Antigravity の作業フォルダー ${opts.agyDir} を用意できませんでした（${err.code ?? err.message}）` };
+  }
   const bin = opts.agyBin ?? process.env.GASHO_AGY_BIN ?? "agy";
   const args = ["acp", "--agent", AGY_MINUTES_AGENT];
 
@@ -485,6 +490,9 @@ export async function runAgyMinutes(opts: AgyMinutesOptions): Promise<CliOutcome
       finish({ ok: false, kind: "timeout", reason: `時間切れ（${Math.round(opts.timeoutMs / 1000)}秒）` });
     }, opts.timeoutMs);
     overallTimer.unref();
+
+    // Writing to an agy that has ended fails here; "close" says why it ended.
+    child.stdin?.on("error", () => {});
 
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {

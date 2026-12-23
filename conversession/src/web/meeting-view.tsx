@@ -70,10 +70,12 @@ export function MeetingView({
   machine,
   meetingId,
   reloadList,
+  onRemoved,
 }: {
   machine: MachineInfo;
   meetingId: string;
   reloadList: () => void;
+  onRemoved?: () => void;
 }) {
   const nav = useNavigation();
   const call = useCall();
@@ -401,6 +403,7 @@ export function MeetingView({
       return;
     }
     writeDraft(machine.id, meetingId, "");
+    onRemoved?.();
     reloadList();
     nav.openPage("conversession");
   };

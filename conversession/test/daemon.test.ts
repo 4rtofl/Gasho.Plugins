@@ -9,7 +9,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { execError, fakeContext, loadDaemon, type Ran } from "../../test/daemon.ts";
 import { MeetingEngine } from "../src/daemon/engine.ts";
-import type { Meeting, MeetingListResponse, MeetingSnapshot, ModelConfig } from "../src/types.ts";
+import type { Meeting, MeetingEvent, MeetingListResponse, MeetingSnapshot, MinutesModelConfig, ModelConfig } from "../src/types.ts";
 
 const CLAUDE_OPUS: ModelConfig = { agent: "claude", model: "opus", modelLabel: "Opus", effort: "medium" };
 const CLAUDE_SONNET: ModelConfig = { agent: "claude", model: "sonnet", modelLabel: "Sonnet", effort: "medium" };
@@ -94,6 +94,29 @@ const savedMeeting = (dataDir: string, id: string): Meeting =>
 
 const systemTexts = (m: Pick<Meeting, "entries">, re: RegExp): string[] =>
   m.entries.flatMap((e) => (e.kind === "system" && re.test(e.text) ? [e.text] : []));
+
+/** A fake `agy` that answers every prompt with minutes. */
+function writeFakeAgy(dir: string): string {
+  const file = path.join(dir, "fake-agy.mjs");
+  fs.writeFileSync(
+    file,
+    `#!${process.execPath}
+import readline from "node:readline";
+const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\\n");
+readline.createInterface({ input: process.stdin }).on("line", (line) => {
+  const req = JSON.parse(line);
+  if (req.method === "session/prompt") {
+    send({ method: "session/update", params: { update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "## 合意点\\n- Antigravity 議事録" } } } });
+  }
+  send({ id: req.id, result: { protocolVersion: 1, sessionId: "s1", stopReason: "end_turn" } });
+});
+`,
+    { mode: 0o755 },
+  );
+  return file;
+}
+
+const AGY_WRITER: MinutesModelConfig = { agent: "antigravity", model: "", modelLabel: "Antigravity", effort: "" };
 
 describe("conversession daemon", () => {
   it("runs a mixed Claude Code + Codex meeting end-to-end from opening round to minutes without human intervention", async () => {
@@ -895,6 +918,87 @@ process.stdin.on("data", (c) => {
       await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
       assert.match(afterSearch, /検索できませんでした（時間切れ（60秒））/);
       assert.doesNotMatch(afterSearch, /見つかりませんでした/);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("says why the minutes cannot be written when Antigravity's folder cannot be made, and writes them on retryMinutes once it can", async () => {
+    const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
+    const agyDir = path.join(ctx.dataDir, "agy-minutes");
+    fs.writeFileSync(agyDir, "not a folder");
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
+    try {
+      const { id } = await engine.startMeeting(params({ minutesWriter: AGY_WRITER }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).minutesError !== undefined);
+      const failed = await engine.get({ id }, ctx);
+      assert.equal(failed.status, "minutes");
+      assert.equal(failed.generatingMinutes, false);
+      assert.ok(failed.minutesError?.includes(agyDir), failed.minutesError);
+      assert.match(failed.minutesError ?? "", /ENOTDIR|EEXIST/);
+      await waitUntil(() => savedMeeting(ctx.dataDir, id).minutesError === failed.minutesError);
+
+      fs.rmSync(agyDir);
+      await engine.retryMinutes({ id }, ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+      assert.match((await engine.get({ id }, ctx)).minutes ?? "", /Antigravity 議事録/);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("can write the minutes again after a failure nobody foresaw", async () => {
+    const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
+    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
+    const agyDir = engine.store.agyMinutesDir;
+    let broken = true;
+    Object.defineProperty(engine.store, "agyMinutesDir", {
+      get: () => {
+        if (broken) throw new Error("思わぬ失敗");
+        return agyDir;
+      },
+    });
+    try {
+      const { id } = await engine.startMeeting(params({ minutesWriter: AGY_WRITER }), ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).minutesError !== undefined);
+      const failed = await engine.get({ id }, ctx);
+      assert.equal(failed.generatingMinutes, false);
+      assert.match(failed.minutesError ?? "", /思わぬ失敗/);
+
+      broken = false;
+      await engine.retryMinutes({ id }, ctx);
+      await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it("tells in every event when a meeting was last removed, so that a screen that missed the event of the removal still learns of it, also after a restart", async () => {
+    const { ctx, events } = fakeContext({ run: meetingRun(() => undefined) });
+    const removedAts = () => [...new Set(events.splice(0).map((e) => (e.data as MeetingEvent).lastRemovedAt))];
+    let engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    try {
+      const run = async () => {
+        const { id } = await engine.startMeeting(params(), ctx);
+        await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
+        return id;
+      };
+      const first = await run();
+      const second = await run();
+      assert.deepEqual(removedAts(), [null]);
+      await engine.remove({ id: first }, ctx);
+      const told = removedAts();
+      assert.deepEqual(told.map((t) => typeof t), ["number"]);
+      await run();
+      assert.deepEqual(removedAts(), told);
+
+      // The screen reads the list again only when this changes: what it saw before the restart must not come again.
+      engine.stop();
+      engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+      await engine.remove({ id: second }, ctx);
+      const afterRestart = removedAts();
+      assert.equal(typeof afterRestart.at(-1), "number");
+      assert.ok(!afterRestart.some((t) => told.includes(t)));
     } finally {
       engine.stop();
     }

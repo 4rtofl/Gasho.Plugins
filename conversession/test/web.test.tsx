@@ -4,9 +4,9 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineInfo } from "@gasho/plugin-sdk";
-import { answerCalls, callsOf, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
+import { answerCalls, callsOf, changed, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
 import type { MeetingEntry, MeetingEvent, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
 import plugin from "../src/web/index.tsx";
 import { MeetingView } from "../src/web/meeting-view.tsx";
@@ -329,6 +329,120 @@ describe("ConversessionPage & NewMeeting", () => {
   });
 });
 
+describe("ConversessionPage opened without choosing a meeting", () => {
+  /** What `list` gives on each working server; undefined while it is being read for the first time. */
+  type Listed = { meetings: MeetingSummary[]; loading?: boolean } | undefined;
+  const lists = (byMachine: Record<string, Listed>) => {
+    // The same data at every draw, as in Gasho.
+    const states = new Map(
+      Object.entries(byMachine).map(([id, l]) => [id, l && { data: { meetings: l.meetings, activeMeetingId: null }, loading: l.loading ?? false }]),
+    );
+    sdk.request.mockImplementation((t) => (t.method === "list" ? states.get(t.machine) : undefined));
+    changed();
+  };
+  const m1 = server();
+  const m2 = server({ id: "m2", name: "linux" });
+  const older = summary({ id: ID1, topic: "先に開いた会議" });
+  const newer = summary({ id: ID2, topic: "ほかの端末の会議", updatedAt: NOW });
+  const openTopics = () =>
+    within(screen.getByRole("navigation", { name: "会議の一覧" }))
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page")
+      .map((a) => a.textContent);
+
+  beforeEach(() => {
+    answerCalls({
+      get: (p: { id: string }) => ({ ok: true, data: snapshot({ id: p.id }) }),
+      remove: (p: { id: string }) => ({ ok: true, data: { id: p.id } }),
+    });
+  });
+
+  it("keeps the topic being written when another working server connects and when a meeting starts elsewhere", async () => {
+    const user = userEvent.setup();
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [] } });
+    render(<ConversessionPage params={{}} />);
+    await user.type(screen.getByLabelText("議題"), "書きかけの議題");
+    const kept = () => expect(screen.getByLabelText("議題")).toHaveProperty("value", "書きかけの議題");
+
+    act(() => set({ machines: [m1, m2] })); // its list is not read yet
+    kept();
+    act(() => lists({ m1: { meetings: [] }, m2: { meetings: [newer] } }));
+    kept();
+    act(() => lists({ m1: { meetings: [older] }, m2: { meetings: [newer] } }));
+    kept();
+    expect(openTopics()).toEqual([]);
+  });
+
+  it("keeps the meeting it opened with while others become newer and other working servers connect", () => {
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [older] } });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+
+    act(() => lists({ m1: { meetings: [newer, older] } }));
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+    act(() => set({ machines: [m1, m2] }));
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+  });
+
+  it("chooses from the list read now, not from the one kept since the page was last open", () => {
+    set({ machines: [m1] });
+    // As in Gasho, the first draw gives the list kept, and says it is being read only once that was asked for.
+    lists({ m1: { meetings: [older] } });
+    sdk.reload.mockImplementation((method) => {
+      if (method === "list") lists({ m1: { meetings: [older], loading: true } });
+    });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual([]);
+    expect(screen.getByText("読み込み中…")).toBeTruthy();
+    act(() => lists({ m1: { meetings: [newer, older] } }));
+    expect(openTopics()).toEqual(["進行中ほかの端末の会議"]);
+  });
+
+  it("opens the next meeting when the person deletes the open one, but not when it is deleted elsewhere", async () => {
+    const user = userEvent.setup();
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [newer, older] } });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual(["進行中ほかの端末の会議"]);
+    await user.click(await screen.findByRole("button", { name: "会議を削除" }));
+    await user.click(screen.getByRole("button", { name: "削除する" }));
+    expect(callsOf("remove")).toEqual([{ id: ID2 }]);
+    // The list still has the deleted one until it is read again.
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+
+    const another = summary({ id: "33333333-3333-4333-8333-333333333333", topic: "別の会議" });
+    act(() => lists({ m1: { meetings: [another] } }));
+    expect(openTopics()).toEqual([]);
+    expect(screen.getByText(/この会議は見つかりません/)).toBeTruthy();
+  });
+
+  it("reads the list again when a meeting is removed elsewhere, and not for the progress of a meeting", () => {
+    const progress = (over: Partial<MeetingEvent> = {}) =>
+      act(() =>
+        set({
+          events: {
+            meeting: { id: ID1, status: "discussing", paused: false, lastSeq: 1, updatedAt: NOW, activeMeetingId: ID1, revision: 1, lastRemovedAt: null, ...over } satisfies MeetingEvent,
+          },
+        }),
+      );
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [older, newer] } });
+    render(<ConversessionPage params={{}} />);
+    progress();
+    sdk.reload.mockClear();
+    for (let i = 2; i < 10; i++) progress({ lastSeq: i, updatedAt: NOW + i, revision: i });
+    expect(sdk.reload).toHaveBeenCalledTimes(0);
+
+    // The event of the removal itself was replaced by the next one of the meeting going on.
+    progress({ lastSeq: 11, revision: 12, lastRemovedAt: NOW });
+    expect(sdk.reload.mock.calls).toEqual([["list"]]);
+    progress({ lastSeq: 12, revision: 13, lastRemovedAt: NOW });
+    expect(sdk.reload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("MeetingView", () => {
   it("renders alternating AI sides, dashed monologue, centered human card, typing/research indicators, and handles auto hand-raise + send", async () => {
     const user = userEvent.setup();
@@ -500,7 +614,7 @@ describe("MeetingView", () => {
     await act(async () => {
       set({
         events: {
-          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2 } satisfies MeetingEvent,
+          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2, lastRemovedAt: null } satisfies MeetingEvent,
         },
       });
     });

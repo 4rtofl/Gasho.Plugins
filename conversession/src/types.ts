@@ -271,6 +271,12 @@ export interface MeetingEvent {
   activeMeetingId: string | null;
   /** Incremented on every state change so clients know to refresh even without a new entry. */
   revision: number;
+  /**
+   * When a meeting was last removed; null when none was since the daemon part started. In every event: of the events
+   * within a second, gasho-daemon passes on only the last, so the one of the removal may not arrive. Not a count, which
+   * could be the same again after a restart.
+   */
+  lastRemovedAt: number | null;
 }
 
 /** Compute current elapsed ms taking runningSince into account. */

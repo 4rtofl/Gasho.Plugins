@@ -51,6 +51,7 @@ import {
   parseRouterJson,
   parseTurnJson,
   runModelCli,
+  shortReason,
   type CliOutcome,
   type ParsedTurn,
 } from "./cli.ts";
@@ -80,6 +81,9 @@ export interface EngineOptions {
 }
 
 type RuntimeCtx = Pick<DaemonContext, "dataDir" | "exec" | "emit" | "log">;
+
+/** An event but for what sendEvent adds. */
+type EventOfMeeting = Omit<MeetingEvent, "lastRemovedAt">;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -199,12 +203,13 @@ export class MeetingEngine {
   /** Meetings whose last save failed. */
   private unsavedIds = new Set<string>();
   private removedIds = new Set<string>();
+  private lastRemovedAt: number | null = null;
   private stopped = false;
 
   // Event throttling (at most once per second, Spec 11.1).
   private revision = 0;
   private lastEmitAt = 0;
-  private pendingEmitEvent?: MeetingEvent;
+  private pendingEmitEvent?: EventOfMeeting;
   private emitTimer?: NodeJS.Timeout;
 
   constructor(dataDir: string, opts: EngineOptions = {}) {
@@ -338,9 +343,13 @@ export class MeetingEngine {
     this.saveRetryTimers.set(id, timer);
   }
 
+  private sendEvent(ev: EventOfMeeting): void {
+    this.ctx?.emit("meeting", { ...ev, lastRemovedAt: this.lastRemovedAt } satisfies MeetingEvent, { retain: true });
+  }
+
   private scheduleEmit(m: Meeting, immediate = false): void {
     if (!this.ctx || this.stopped) return;
-    const ev: MeetingEvent = {
+    const ev: EventOfMeeting = {
       id: m.id,
       status: m.status,
       paused: m.paused,
@@ -357,7 +366,7 @@ export class MeetingEngine {
       }
       this.pendingEmitEvent = undefined;
       this.lastEmitAt = this.now();
-      this.ctx.emit("meeting", ev, { retain: true });
+      this.sendEvent(ev);
       return;
     }
     this.pendingEmitEvent = ev;
@@ -365,11 +374,11 @@ export class MeetingEngine {
       const wait = Math.max(1, this.emitThrottleMs - elapsed);
       this.emitTimer = setTimeout(() => {
         this.emitTimer = undefined;
-        if (this.stopped || !this.ctx || !this.pendingEmitEvent) return;
+        if (this.stopped || !this.pendingEmitEvent) return;
         const toSend = this.pendingEmitEvent;
         this.pendingEmitEvent = undefined;
         this.lastEmitAt = this.now();
-        this.ctx.emit("meeting", toSend, { retain: true });
+        this.sendEvent(toSend);
       }, wait);
       this.emitTimer.unref();
     }
@@ -762,26 +771,21 @@ export class MeetingEngine {
     this.removedIds.add(m.id);
     this.clearHandRaiseTimer(m.id);
     this.meetings.delete(m.id);
+    this.lastRemovedAt = this.now();
     if (this.activeMeetingId === m.id) {
       this.activeMeetingId = null;
     }
     this.wake(m.id);
     await this.store.remove(m.id);
-    if (this.ctx) {
-      this.ctx.emit(
-        "meeting",
-        {
-          id: m.id,
-          status: "finished",
-          paused: false,
-          lastSeq: m.entries.at(-1)?.seq ?? 0,
-          updatedAt: this.now(),
-          activeMeetingId: this.activeMeetingId,
-          revision: ++this.revision,
-        } satisfies MeetingEvent,
-        { retain: true },
-      );
-    }
+    this.sendEvent({
+      id: m.id,
+      status: "finished",
+      paused: false,
+      lastSeq: m.entries.at(-1)?.seq ?? 0,
+      updatedAt: this.now(),
+      activeMeetingId: this.activeMeetingId,
+      revision: ++this.revision,
+    });
     return { id: m.id };
   }
 
@@ -1293,31 +1297,14 @@ export class MeetingEngine {
     await this.persist(m);
     this.scheduleEmit(m, true);
 
-    const prompt = buildMinutesPrompt(m);
-    const writer = m.minutesWriter;
-    const outcome =
-      writer.agent === "antigravity"
-        ? await runAgyMinutes({
-            config: writer,
-            prompt,
-            agyDir: this.store.agyMinutesDir,
-            timeoutMs: this.minutesTimeoutMs,
-            agyBin: this.agyBin,
-          })
-        : await runModelCli(this.ctx!, {
-            config: {
-              agent: writer.agent,
-              model: writer.model,
-              modelLabel: writer.modelLabel,
-              effort: writer.effort,
-            },
-            prompt,
-            cwd: this.store.workDir,
-            timeoutMs: this.minutesTimeoutMs,
-            allowWebSearch: false,
-            claudeBin: this.claudeBin,
-            codexBin: this.codexBin,
-          });
+    let outcome: CliOutcome;
+    try {
+      outcome = await this.writeMinutes(m);
+    } catch (e) {
+      // Left as being written, the minutes could not be tried again.
+      this.ctx?.log("writing the minutes failed:", e);
+      outcome = { ok: false, kind: "error", reason: shortReason(e instanceof Error ? e.message : String(e), "思わぬ失敗が起きました") };
+    }
 
     if (this.isGone(m.id)) return;
     m.generatingMinutes = false;
@@ -1356,6 +1343,34 @@ export class MeetingEngine {
       this.activeMeetingId = null;
     }
     this.scheduleEmit(m, true);
+  }
+
+  private writeMinutes(m: Meeting): Promise<CliOutcome> {
+    const prompt = buildMinutesPrompt(m);
+    const writer = m.minutesWriter;
+    if (writer.agent === "antigravity") {
+      return runAgyMinutes({
+        config: writer,
+        prompt,
+        agyDir: this.store.agyMinutesDir,
+        timeoutMs: this.minutesTimeoutMs,
+        agyBin: this.agyBin,
+      });
+    }
+    return runModelCli(this.ctx!, {
+      config: {
+        agent: writer.agent,
+        model: writer.model,
+        modelLabel: writer.modelLabel,
+        effort: writer.effort,
+      },
+      prompt,
+      cwd: this.store.workDir,
+      timeoutMs: this.minutesTimeoutMs,
+      allowWebSearch: false,
+      claudeBin: this.claudeBin,
+      codexBin: this.codexBin,
+    });
   }
 
   /** Invoke a participant CLI once, retrying once if JSON shape is invalid (Spec 5.2). */
