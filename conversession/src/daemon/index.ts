@@ -9,6 +9,7 @@ import type { DaemonModelsResponse } from "../types.ts";
 import { readAgyModels } from "./agy.ts";
 import { readCodexModels } from "./codex-models.ts";
 import { MeetingEngine } from "./engine.ts";
+import { allEnded } from "./proc.ts";
 
 // One engine per dataDir so tests with separate temp directories stay isolated.
 const engines = new Map<string, MeetingEngine>();
@@ -35,9 +36,11 @@ export default defineDaemonPlugin({
   async start(ctx) {
     await engineFor(ctx).ensureReady(ctx);
   },
-  stop() {
+  async stop() {
     for (const e of engines.values()) e.stop();
     engines.clear();
+    // This process ends after this: what ignores SIGTERM would go on.
+    await allEnded();
   },
   methods: {
     list: (_params, ctx) => engineFor(ctx).list(ctx),
@@ -47,8 +50,8 @@ export default defineDaemonPlugin({
       const wantCodex = req.wantCodex !== false;
       const wantAntigravity = req.wantAntigravity === true;
       const [codex, antigravity] = await Promise.all([
-        wantCodex ? readCodexModels({ cwd: workDir }) : Promise.resolve([]),
-        wantAntigravity ? readAgyModels({ cwd: workDir }) : Promise.resolve(undefined),
+        wantCodex ? readCodexModels({ cwd: workDir, signal: ctx.signal }) : Promise.resolve([]),
+        wantAntigravity ? readAgyModels({ cwd: workDir, signal: ctx.signal }) : Promise.resolve(undefined),
       ]);
       return antigravity !== undefined ? { codex, antigravity } : { codex };
     },

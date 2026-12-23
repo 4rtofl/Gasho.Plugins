@@ -7,9 +7,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { exec } from "../../node_modules/@gasho/plugin-sdk/lib/exec.js";
 import { execError, fakeContext, loadDaemon, type Ran } from "../../test/daemon.ts";
 import { MeetingEngine } from "../src/daemon/engine.ts";
+import { runCommand, type RunOptions } from "../src/daemon/proc.ts";
 import type { Meeting, MeetingEvent, MeetingListResponse, MeetingSnapshot, MinutesModelConfig, ModelConfig } from "../src/types.ts";
 import { alive, hangingClis, type HangingClis, type Hung } from "./fake-cli.ts";
 
@@ -27,7 +27,7 @@ const codexJson = (text: string) =>
     JSON.stringify({ type: "turn.completed" }),
   ].join("\n");
 
-const promptArg = (ran: Ran): string => (ran.command === "claude" ? ran.args[ran.args.indexOf("-p") + 1] ?? "" : ran.args.at(-1) ?? "");
+const promptOf = (ran: Ran): string => (ran.options as RunOptions).input;
 
 async function waitUntil(pred: () => boolean | Promise<boolean>, timeoutMs = 4000): Promise<void> {
   const start = Date.now();
@@ -37,15 +37,6 @@ async function waitUntil(pred: () => boolean | Promise<boolean>, timeoutMs = 400
   }
   throw new Error("timed out waiting for condition");
 }
-
-/** A failed CLI run, rejected as gasho-daemon's ctx.exec does: the message holds the whole command, prompt included. */
-const cliFailed = (ran: Ran, out: { stdout?: string; stderr?: string }): Error =>
-  Object.assign(new Error(`Command failed: ${ran.command} ${ran.args.join(" ")} (exit code 1)\n${out.stderr ?? ""}`), {
-    code: 1,
-    killed: false,
-    stdout: out.stdout ?? "",
-    stderr: out.stderr ?? "",
-  });
 
 const codexQuota = JSON.stringify({ type: "error", message: "You've hit your usage limit." });
 
@@ -64,7 +55,7 @@ function callOf(prompt: string): Call {
 /** A meeting where every call succeeds, except those `over` answers. The router always picks p1. */
 function meetingRun(over: (call: Call, ran: Ran) => string | Error | undefined | Promise<string | Error | undefined>) {
   return async (ran: Ran): Promise<string | Error> => {
-    const call = callOf(promptArg(ran));
+    const call = callOf(promptOf(ran));
     const given = await over(call, ran);
     if (given !== undefined) return given;
     if (call === "rewrite") return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
@@ -142,10 +133,12 @@ async function withHangingClis(
   });
   const { ctx } = fake;
   const clis = hangingClis(ctx.dataDir);
-  const answer = ctx.exec;
-  ctx.exec = (command, args, opts) =>
-    callOf(promptArg({ command, args, via: "exec" })) === hangs ? exec(command === "claude" ? clis.claudeBin : clis.codexBin, args, opts) : answer(command, args, opts);
-  const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: clis.agyBin });
+  const engine = new MeetingEngine(ctx.dataDir, {
+    emitThrottleMs: 0,
+    agyBin: clis.agyBin,
+    run: (command, args, opts) =>
+      callOf(opts.input) === hangs ? runCommand(command === "claude" ? clis.claudeBin : clis.codexBin, args, opts) : ctx.exec(command, args, opts),
+  });
   try {
     await run({ ...fake, engine, clis });
   } finally {
@@ -160,7 +153,7 @@ describe("conversession daemon", () => {
     let discussionCounter = 0;
     const { ctx, calls, events } = fakeContext({
       run: (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い（賛否を問う議題向け）")) {
           return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         }
@@ -193,7 +186,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       const started = await engine.startMeeting(
         {
@@ -235,11 +228,11 @@ describe("conversession daemon", () => {
       assert.equal(closingEntries.length, 2);
 
       // Opening prompts had NO other AI's opinions and every call ran inside dataDir/work with tools disabled.
-      const openingCalls = calls.filter((c) => promptArg(c).includes("今は「最初の一巡」です"));
+      const openingCalls = calls.filter((c) => promptOf(c).includes("今は「最初の一巡」です"));
       assert.equal(openingCalls.length, 2);
       for (const c of openingCalls) {
         assert.equal((c.options as { cwd?: string })?.cwd, path.join(ctx.dataDir, "work"));
-        assert.equal(promptArg(c).includes("これまでの会話ログ"), false);
+        assert.equal(promptOf(c).includes("これまでの会話ログ"), false);
       }
 
       // Persisted on disk at dataDir/meetings/<id>.json (Spec 11.1).
@@ -271,7 +264,7 @@ describe("conversession daemon", () => {
 
     const { ctx, calls } = fakeContext({
       run: async (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         if (prompt.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p2", prompt: null }));
         if (prompt.includes("議事録担当")) return claudeJson("## 合意点\n- ok\n## 対立点・懸念点\n- none\n## 未解決の論点\n- none\n## ネクストアクション\n- go");
@@ -318,7 +311,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       const started = await engine.startMeeting(
         {
@@ -357,7 +350,7 @@ describe("conversession daemon", () => {
 
     const { ctx } = fakeContext({
       run: async (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         if (prompt.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p1", prompt: null }));
         if (prompt.includes("議事録担当")) return claudeJson("## 合意点\n- ok\n## 対立点・懸念点\n- none\n## 未解決の論点\n- none\n## ネクストアクション\n- go");
@@ -375,7 +368,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, handRaiseTimeoutMs: 60, emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, now: () => fakeNow, handRaiseTimeoutMs: 60, emitThrottleMs: 0 });
     try {
       const started = await engine.startMeeting(
         {
@@ -429,7 +422,7 @@ describe("conversession daemon", () => {
   it("departs an AI after 3 consecutive failures, immediately on Codex command violation, and finishes with remaining AIs", async () => {
     const { ctx } = fakeContext({
       run: (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         if (prompt.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p3", prompt: null }));
         if (prompt.includes("議事録担当")) return claudeJson("## 合意点\n- 残りで合意\n## 対立点・懸念点\n- なし\n## 未解決の論点\n- なし\n## ネクストアクション\n- 実行");
@@ -450,7 +443,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       // 3 participants: Opus (ok), Sonnet (fails 3x), GPT-5.4 (command violation immediately).
       const started = await engine.startMeeting(
@@ -496,7 +489,7 @@ describe("conversession daemon", () => {
 
     const { ctx } = fakeContext({
       run: async (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         if (prompt.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p1", prompt: null }));
         if (prompt.includes("議事録担当")) return claudeJson("## 合意点\n- 復帰完了\n## 対立点・懸念点\n- なし\n## 未解決の論点\n- なし\n## ネクストアクション\n- 完了");
@@ -510,7 +503,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine1 = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine1 = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     const started = await engine1.startMeeting(
       {
         topic: "再起動テスト",
@@ -527,7 +520,7 @@ describe("conversession daemon", () => {
     blockDiscussion();
 
     // New engine on the same dataDir simulates gasho-daemon restart.
-    const engine2 = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine2 = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       await engine2.ensureReady(ctx);
       const recovered = await engine2.get({ id: started.id }, ctx);
@@ -557,7 +550,7 @@ describe("conversession daemon", () => {
 
     const { ctx, calls } = fakeContext({
       run: async (ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (prompt.includes("既定の問い")) {
           return claudeJson(JSON.stringify({ rewrite: true, prompts: ["覚えやすさ重視の案は？", "意味が伝わる案は？"] }));
         }
@@ -579,7 +572,7 @@ describe("conversession daemon", () => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { handRaiseTimeoutMs: 60, emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, handRaiseTimeoutMs: 60, emitThrottleMs: 0 });
     try {
       const started = await engine.startMeeting(
         {
@@ -600,7 +593,7 @@ describe("conversession daemon", () => {
 
       await waitUntil(async () => (await engine.get({ id: started.id }, ctx)).status === "finished");
       assert.equal(sawMalformed, true);
-      const openingPromptsUsed = calls.filter((c) => promptArg(c).includes("今は「最初の一巡」です")).map(promptArg);
+      const openingPromptsUsed = calls.filter((c) => promptOf(c).includes("今は「最初の一巡」です")).map(promptOf);
       assert.ok(openingPromptsUsed.some((p) => p.includes("覚えやすさ重視の案は？")));
       assert.ok(openingPromptsUsed.some((p) => p.includes("意味が伝わる案は？")));
       assert.ok(openingPromptsUsed.some((p) => p.includes("前回の応答は指定の JSON 形式ではありませんでした")));
@@ -695,7 +688,7 @@ process.stdin.on("data", (c) => {
 
     const { ctx, calls } = fakeContext({
       run: (ran) => {
-        const p = promptArg(ran);
+        const p = promptOf(ran);
         if (p.includes("既定の問い（賛否を問う議題向け）")) return claudeJson(JSON.stringify({ rewrite: false, prompts: [] }));
         if (p.includes("ルーター（司会進行役）")) return claudeJson(JSON.stringify({ next: "p2", prompt: "続けて" }));
         if (p.includes("議事録担当")) throw new Error("minutes must not fall back to Claude/Codex");
@@ -705,7 +698,7 @@ process.stdin.on("data", (c) => {
       },
     });
 
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 10, agyBin: fakeAgy });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 10, agyBin: fakeAgy });
     try {
       const started = await engine.startMeeting(
         {
@@ -726,7 +719,7 @@ process.stdin.on("data", (c) => {
 
       // Exactly ONE call to fake agy: no automatic retry and no fallback to Claude/Codex.
       assert.equal(Number(fs.readFileSync(countFile, "utf8")), 1);
-      assert.equal(calls.filter((c) => promptArg(c).includes("議事録担当")).length, 0);
+      assert.equal(calls.filter((c) => promptOf(c).includes("議事録担当")).length, 0);
 
       // Human triggers manual retry -> 2nd call succeeds.
       await engine.retryMinutes({ id: started.id }, ctx);
@@ -745,10 +738,10 @@ process.stdin.on("data", (c) => {
     const { ctx } = fakeContext({
       run: meetingRun((call, ran) => {
         if (call === "discussing") fakeNow += 2 * 60_000; // past the time limit: the last round is next
-        return call === "closing" && ran.command === "codex" ? cliFailed(ran, { stdout: codexQuota }) : undefined;
+        return call === "closing" && ran.command === "codex" ? execError({ stdout: codexQuota }) : undefined;
       }),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, now: () => fakeNow, emitThrottleMs: 0 });
     try {
       const { id } = await engine.startMeeting(params({ durationMinutes: 1, maxTurns: 80 }), ctx);
       await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
@@ -768,10 +761,10 @@ process.stdin.on("data", (c) => {
       run: meetingRun((call, ran) => {
         if (call !== "opening" || ran.command !== "codex") return undefined;
         fakeNow += 61_000;
-        return cliFailed(ran, { stdout: codexQuota });
+        return execError({ stdout: codexQuota });
       }),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, now: () => fakeNow, emitThrottleMs: 0 });
     try {
       const { id } = await engine.startMeeting(params({ durationMinutes: 1 }), ctx);
       await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
@@ -789,7 +782,7 @@ process.stdin.on("data", (c) => {
         return undefined;
       }),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     failSaves(engine, () => {
       const fails = failNext;
       failNext = false;
@@ -810,7 +803,7 @@ process.stdin.on("data", (c) => {
   it("saves the finished meeting by itself once writing works again, with one line in the log for the whole failure", async () => {
     let failures = 3;
     const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, saveRetryMs: 10 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0, saveRetryMs: 10 });
     failSaves(engine, (m) => m.status === "finished" && failures-- > 0);
     try {
       const { id } = await engine.startMeeting(params(), ctx);
@@ -827,7 +820,7 @@ process.stdin.on("data", (c) => {
   it("keeps the finished meeting on disk when the retry of an earlier save comes due while it is being saved", async () => {
     let failed = false;
     const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, saveRetryMs: 20 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0, saveRetryMs: 20 });
     failSaves(engine, (m) => {
       const fails = m.generatingMinutes && !failed;
       failed ||= fails;
@@ -866,7 +859,7 @@ process.stdin.on("data", (c) => {
         return undefined;
       }),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     failSaves(engine, () => {
       const fails = failNext;
       failNext = false;
@@ -892,11 +885,11 @@ process.stdin.on("data", (c) => {
     const { ctx } = fakeContext({
       run: meetingRun((call, ran) =>
         call === "opening" && ran.command === "claude"
-          ? cliFailed(ran, { stdout: JSON.stringify({ type: "result", is_error: true, duration_ms: 401, result: overloaded }) })
+          ? execError({ stdout: JSON.stringify({ type: "result", is_error: true, duration_ms: 401, result: overloaded }) })
           : undefined,
       ),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       const { id } = await engine.startMeeting(params({ topic: "認証の方式と、使用量の上限をどう決めるか" }), ctx);
       await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
@@ -919,13 +912,13 @@ process.stdin.on("data", (c) => {
         return undefined;
       }),
     });
-    const engine1 = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    const engine1 = new MeetingEngine(ctx.dataDir, { run: ctx.exec, now: () => fakeNow, emitThrottleMs: 0 });
     const { id } = await engine1.startMeeting(params({ maxTurns: 80 }), ctx);
     await waitUntil(() => turns === 2);
     engine1.stop();
     fakeNow += 10 * 60_000;
 
-    const engine2 = new MeetingEngine(ctx.dataDir, { now: () => fakeNow, emitThrottleMs: 0 });
+    const engine2 = new MeetingEngine(ctx.dataDir, { run: ctx.exec, now: () => fakeNow, emitThrottleMs: 0 });
     try {
       await engine2.ensureReady(ctx);
       const recovered = await engine2.get({ id }, ctx);
@@ -940,7 +933,7 @@ process.stdin.on("data", (c) => {
     let afterSearch = "";
     const { ctx } = fakeContext({
       run: meetingRun((call, ran) => {
-        const prompt = promptArg(ran);
+        const prompt = promptOf(ran);
         if (call === "research") return execError({ killed: true });
         if (call === "opening" && ran.command === "claude") {
           return claudeJson(JSON.stringify({ speech: "ちょっと調べてみます。", monologue: null, research: "採用事例" }));
@@ -949,7 +942,7 @@ process.stdin.on("data", (c) => {
         return undefined;
       }),
     });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       const { id } = await engine.startMeeting(params({ maxTurns: 6 }), ctx);
       await waitUntil(async () => (await engine.get({ id }, ctx)).status === "finished");
@@ -964,7 +957,7 @@ process.stdin.on("data", (c) => {
     const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
     const agyDir = path.join(ctx.dataDir, "agy-minutes");
     fs.writeFileSync(agyDir, "not a folder");
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
     try {
       const { id } = await engine.startMeeting(params({ minutesWriter: AGY_WRITER }), ctx);
       await waitUntil(async () => (await engine.get({ id }, ctx)).minutesError !== undefined);
@@ -986,7 +979,7 @@ process.stdin.on("data", (c) => {
 
   it("can write the minutes again after a failure nobody foresaw", async () => {
     const { ctx } = fakeContext({ run: meetingRun(() => undefined) });
-    const engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
+    const engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0, agyBin: writeFakeAgy(ctx.dataDir) });
     const agyDir = engine.store.agyMinutesDir;
     let broken = true;
     Object.defineProperty(engine.store, "agyMinutesDir", {
@@ -1013,7 +1006,7 @@ process.stdin.on("data", (c) => {
   it("tells in every event when a meeting was last removed, so that a screen that missed the event of the removal still learns of it, also after a restart", async () => {
     const { ctx, events } = fakeContext({ run: meetingRun(() => undefined) });
     const removedAts = () => [...new Set(events.splice(0).map((e) => (e.data as MeetingEvent).lastRemovedAt))];
-    let engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+    let engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
     try {
       const run = async () => {
         const { id } = await engine.startMeeting(params(), ctx);
@@ -1031,7 +1024,7 @@ process.stdin.on("data", (c) => {
 
       // The screen reads the list again only when this changes: what it saw before the restart must not come again.
       engine.stop();
-      engine = new MeetingEngine(ctx.dataDir, { emitThrottleMs: 0 });
+      engine = new MeetingEngine(ctx.dataDir, { run: ctx.exec, emitThrottleMs: 0 });
       await engine.remove({ id: second }, ctx);
       const afterRestart = removedAts();
       assert.equal(typeof afterRestart.at(-1), "number");
@@ -1096,7 +1089,6 @@ process.stdin.on("data", (c) => {
   it("leaves nothing running when the plugin stops, not even what goes on after SIGTERM, and records no failure", async () => {
     const daemon = await loadDaemon("conversession");
     const { ctx } = fakeContext();
-    ctx.exec = exec;
     const clis = hangingClis(ctx.dataDir, { ignoresTerm: true });
     const env = { GASHO_CLAUDE_BIN: clis.claudeBin, GASHO_CODEX_BIN: clis.codexBin, GASHO_AGY_BIN: clis.agyBin, CODEX_HOME: ctx.dataDir };
     const before = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));

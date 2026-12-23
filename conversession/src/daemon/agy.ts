@@ -16,6 +16,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { CodexModelInfo, MinutesModelConfig } from "../types.ts";
 import { classifyErrorMessage, type CliOutcome } from "./cli.ts";
+import { killProcessTree } from "./proc.ts";
 
 export const AGY_MINUTES_AGENT = "conversession-minutes";
 export const AGY_MINUTES_HOOK = "conversession-minutes";
@@ -191,6 +192,8 @@ export interface ReadAgyModelsOptions {
   timeoutMs?: number;
   now?: () => number;
   skipCache?: boolean;
+  /** Stops agy once aborted. */
+  signal?: AbortSignal;
 }
 
 /** Run the non-prompt `agy models` command and parse its output. Returns `[]` on any failure. */
@@ -211,9 +214,16 @@ export async function readAgyModels(opts: ReadAgyModelsOptions = {}): Promise<Co
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onAbort);
       killProcessTree(child);
       resolve(list);
     };
+    const onAbort = () => finish([]);
+    if (opts.signal?.aborted) {
+      finish([]);
+      return;
+    }
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
       child = spawn(agyBin, ["models"], {
@@ -281,19 +291,6 @@ function selectConfigOption(configOptions: unknown, category: string): ConfigSel
   return { configId, currentValue, values };
 }
 
-function killProcessTree(child: ChildProcess | undefined): void {
-  if (!child || child.pid === undefined) return;
-  try {
-    process.kill(-child.pid, "SIGTERM");
-  } catch {
-    try {
-      child.kill("SIGTERM");
-    } catch {
-      // already exited
-    }
-  }
-}
-
 function shortErrorLine(text: string, fallback: string): string {
   const line = text
     .split("\n")
@@ -319,6 +316,8 @@ export interface AgyMinutesOptions {
   timeoutMs: number;
   agyBin?: string;
   nodeBin?: string;
+  /** Stops agy once aborted. */
+  signal?: AbortSignal;
 }
 
 interface PendingRpc {
@@ -352,6 +351,7 @@ export async function runAgyMinutes(opts: AgyMinutesOptions): Promise<CliOutcome
     let buf = "";
 
     const cleanup = () => {
+      opts.signal?.removeEventListener("abort", onAbort);
       if (overallTimer) {
         clearTimeout(overallTimer);
         overallTimer = undefined;
@@ -376,6 +376,12 @@ export async function runAgyMinutes(opts: AgyMinutesOptions): Promise<CliOutcome
       cleanup();
       resolve(outcome);
     };
+    const onAbort = () => finish({ ok: false, kind: "error", reason: "中断されました" });
+    if (opts.signal?.aborted) {
+      onAbort();
+      return;
+    }
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
 
     const send = (msg: object) => {
       if (child?.stdin?.writable) {

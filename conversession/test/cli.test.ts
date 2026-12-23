@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { exec } from "../../node_modules/@gasho/plugin-sdk/lib/exec.js";
+import { execError } from "../../test/daemon.ts";
 import { assignDisplayNames, phaseOf } from "../src/types.ts";
 import {
   claudeArgs,
@@ -26,17 +26,18 @@ import { detectMentionedParticipant } from "../src/daemon/engine.ts";
 import type { Meeting, MeetingAgent, Participant } from "../src/types.ts";
 import { writeScript } from "./fake-cli.ts";
 
-/** Runs a CLI that fails, rejected as gasho-daemon's ctx.exec does: the message holds the whole command, prompt included. */
+/** Runs a CLI that fails with this output. */
 function failedRun(agent: MeetingAgent, prompt: string, out: { stdout?: string; stderr?: string }) {
-  const { stdout = "", stderr = "" } = out;
-  return runModelCli(
-    {
-      exec: async (command, args) => {
-        throw Object.assign(new Error(`Command failed: ${command} ${args.join(" ")} (exit code 1)\n${stderr}`), { code: 1, killed: false, stdout, stderr });
-      },
+  return runModelCli({
+    config: { agent, model: "", modelLabel: "", effort: "" },
+    prompt,
+    cwd: "/",
+    timeoutMs: 60_000,
+    allowWebSearch: false,
+    run: async () => {
+      throw execError(out);
     },
-    { config: { agent, model: "", modelLabel: "", effort: "" }, prompt, cwd: "/", timeoutMs: 60_000, allowWebSearch: false },
-  );
+  });
 }
 
 /** What Claude Code 2.1.11 prints with --output-format json when a call fails (it exits with 1). */
@@ -63,7 +64,7 @@ const RECONNECTING = { type: "error", message: "Reconnecting... 1/5 (stream disc
 
 describe("CLI sandbox flags and output parsers", () => {
   it("disables all tools, MCP, hooks, and settings for Claude Code by default, and allows only WebSearch/WebFetch when researching", () => {
-    const normal = claudeArgs("hello", { model: "opus", effort: "high" }, false);
+    const normal = claudeArgs({ model: "opus", effort: "high" }, false);
     assert.ok(normal.includes("--tools"));
     assert.equal(normal[normal.indexOf("--tools") + 1], "");
     assert.ok(normal.includes("--strict-mcp-config"));
@@ -75,13 +76,13 @@ describe("CLI sandbox flags and output parsers", () => {
     assert.equal(normal[normal.indexOf("--effort") + 1], "high");
     assert.equal(normal.includes("--allowedTools"), false);
 
-    const search = claudeArgs("search this", { model: "sonnet", effort: "medium" }, true);
+    const search = claudeArgs({ model: "sonnet", effort: "medium" }, true);
     assert.equal(search[search.indexOf("--tools") + 1], "WebSearch,WebFetch");
     assert.equal(search[search.indexOf("--allowedTools") + 1], "WebSearch,WebFetch");
   });
 
   it("disables shell/file/app/plugin features and web search for Codex by default, and enables live web search only when researching", () => {
-    const normal = codexArgs("hello", { model: "gpt-5.4", effort: "medium" }, false);
+    const normal = codexArgs({ model: "gpt-5.4", effort: "medium" }, false);
     assert.equal(normal[0], "exec");
     assert.ok(normal.includes("--ephemeral"));
     assert.ok(normal.includes("--ignore-user-config"));
@@ -97,9 +98,9 @@ describe("CLI sandbox flags and output parsers", () => {
     assert.equal(normal[normal.indexOf("-m") + 1], "gpt-5.4");
     assert.ok(normal.includes('model_reasoning_effort="medium"'));
     assert.equal(normal.at(-2), "--");
-    assert.equal(normal.at(-1), "hello");
+    assert.equal(normal.at(-1), "-");
 
-    const search = codexArgs("find info", { model: "gpt-5.4", effort: "low" }, true);
+    const search = codexArgs({ model: "gpt-5.4", effort: "low" }, true);
     assert.ok(search.includes('web_search="live"'));
     // Shell and file tools stay disabled even during search!
     assert.notEqual(search.findIndex((a, i) => a === "--disable" && search[i + 1] === "shell_tool"), -1);
@@ -272,7 +273,7 @@ describe("CLI sandbox flags and output parsers", () => {
 
 /** Runs `bin` as the CLI of `agent`: a process of its own, as gasho-daemon runs the real one. */
 const runBin = (agent: MeetingAgent, bin: string, over: { prompt?: string; timeoutMs?: number } = {}) =>
-  runModelCli({ exec }, {
+  runModelCli({
     config: { agent, model: "", modelLabel: "", effort: "" },
     prompt: "ふつうの議題",
     cwd: os.tmpdir(),
