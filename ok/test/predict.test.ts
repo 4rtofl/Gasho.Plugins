@@ -184,6 +184,32 @@ test("predict gives nothing without a transcript or a reply, and says why Claude
   await assert.rejects(daemon.call("predict", { at: 5 }, failing.ctx), { message: "次の指示を予測できませんでした（Invalid API key）。" });
 });
 
+test("says why Claude Code failed in its own words, not with its JSON", async () => {
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), assistant(text("直しました。"))]);
+  const daemon = await loadDaemon("ok");
+  let fail: Error;
+  const { ctx } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => fail });
+  const says = async (o: Parameters<typeof execError>[0], message: string) => {
+    fail = execError(o);
+    await assert.rejects(daemon.call("predict", { at: 1 }, ctx), { message });
+  };
+  // As Claude Code 2.1.11 fails: exit 1, why in the JSON on stdout, nothing on stderr.
+  const failed = (result?: unknown) => ({ code: 1, stdout: `${JSON.stringify({ type: "result", subtype: "success", is_error: true, duration_ms: 330, result })}\n` });
+  await says(failed("Invalid API key · Please run /login"), "次の指示を予測できませんでした（Invalid API key · Please run /login）。");
+  await says(failed("You've hit your limit\nmore"), "次の指示を予測できませんでした（You've hit your limit）。");
+  // An error of the API is JSON inside the result.
+  const api = (error: object) => `API Error: 529 ${JSON.stringify({ type: "error", error })}`;
+  await says(failed(api({ type: "overloaded_error", message: "Overloaded" })), "次の指示を予測できませんでした（API Error: 529 Overloaded）。");
+  await says(failed("API Error: 529 {oops}\nmore"), "次の指示を予測できませんでした（API Error: 529 {oops}）。");
+  await says(failed(api({ type: "x" })), `次の指示を予測できませんでした（${api({ type: "x" })}）。`);
+  // No why to read.
+  for (const result of [undefined, "", 3]) await says(failed(result), "次の指示を予測できませんでした。");
+  await says({ stdout: "null" }, "次の指示を予測できませんでした。");
+  // What is on stderr comes first, and a stdout that is not JSON is read as it is.
+  await says({ ...failed("in the JSON"), stderr: "on stderr\nmore" }, "次の指示を予測できませんでした（on stderr）。");
+  await says({ stdout: "not json\nmore" }, "次の指示を予測できませんでした（not json）。");
+});
+
 const example = (over: Partial<Example> = {}): Example => ({ cwd: "/work/app", at: 1, reply: "直しました。", prompts: ["マージして"], sent: "マージして", picked: 1, ...over });
 
 test("records what the person sent after a reply, and the number of the suggestion, with the next prediction", async () => {
