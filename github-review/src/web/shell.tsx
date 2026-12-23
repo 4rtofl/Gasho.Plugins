@@ -14,7 +14,7 @@ import { atRest } from "../review-session.ts";
 import { readTemplates } from "../template.ts";
 import type { Listing, Place, PrRow, Removed } from "../types.ts";
 import { working } from "../verdict.ts";
-import { cleanUp, removeFinishedSession, type Actions, type ForkQuestion, type Item, type Notice, type Spot, type Tools } from "./actions";
+import { cleanUp, removeFinishedSession, type Actions, type ForkQuestion, type Item, type Notice, type Spot, type Tools, type Tried } from "./actions";
 import { holdSending, useAsked } from "./asked";
 import { batchBusy, useBatchRun } from "./batch-run";
 import { AskDialog, ForkDialog, RemoveDialog, Toast, TrustDialog } from "./dialogs";
@@ -226,23 +226,41 @@ export function useRowShell({
 const rowsOf = (listing: Listing): PrRow[] => [...listing.requested, ...listing.repos.flatMap((r) => [...r.prs, ...r.kept]), ...listing.hidden];
 
 /**
+ * Tries the work the page does by itself, each `key` once. One whose calls failed is tried again with the next list
+ * (`at`: when the list was read), so at most once a list. One that another page seems to be at after such a failure is
+ * too: that claim may be this page's own, whose answer was lost.
+ */
+function useTries(tools: Tools): (key: string, at: number | undefined, work: () => Promise<Tried>) => void {
+  const tries = useRef(new Map<string, { at: number | undefined; again: boolean }>());
+  return (key, at, work) => {
+    const last = tries.current.get(key);
+    if (last && (!last.again || last.at === at)) return;
+    const now = { at, again: false };
+    tries.current.set(key, now);
+    void work()
+      .then((tried) => {
+        now.again = tried === "failed" || (tried === "taken" && last !== undefined);
+      })
+      .catch((e: unknown) => tools.actions.notify({ text: e instanceof Error ? e.message : String(e), tone: "danger" }));
+  };
+}
+
+/**
  * Removes the review worktrees whose merge or send-back, asked with "終わったら片付ける", is done, once no session in
- * them is at work (cleanup.ts), on every working server the page lists. Each is tried once by this page; the daemon
- * part lets one page at a time remove it.
+ * them is at work (cleanup.ts), on every working server the page lists. Each ask is tried on its own, as a worktree made
+ * again has the path of the one before; the daemon part lets one page at a time remove it.
  */
 function useAutoCleanup(sources: Record<string, Source>, ready: MachineInfo[], tools: Tools): void {
-  const tried = useRef(new Set<string>());
+  const attempt = useTries(tools);
   useEffect(() => {
     for (const machine of ready) {
-      const listing = sources[machine.id]?.listing;
+      const { listing, at } = sources[machine.id] ?? {};
       if (!listing) continue;
       for (const pr of rowsOf(listing)) {
         const place = pr.place;
         if (!place || !readyToClean(machine, place)) continue;
-        const key = `${machine.id} ${pr.url} ${place.worktree?.path}`;
-        if (tried.current.has(key)) continue;
-        tried.current.add(key);
-        void cleanUp(pr, machine, place, tools).catch((e: unknown) => tools.actions.notify({ text: e instanceof Error ? e.message : String(e), tone: "danger" }));
+        const { worktree, cleanup } = place;
+        attempt(`${machine.id} ${pr.url} ${worktree?.path} ${cleanup?.kind} ${cleanup?.sha} ${cleanup?.at}`, at, () => cleanUp(pr, machine, place, tools));
       }
     }
   }, [sources, ready, tools]);
@@ -250,24 +268,23 @@ function useAutoCleanup(sources: Record<string, Source>, ready: MachineInfo[], t
 
 /**
  * Removes the sessions that have posted the review sent to them, once they are at rest, on every working server the page
- * lists. One that is gone already is forgotten. Each is tried once by this page.
+ * lists. One that is gone already is forgotten.
  */
 function useFinishedSessions(sources: Record<string, Source>, ready: MachineInfo[], tools: Tools): void {
-  const tried = useRef(new Set<string>());
+  const attempt = useTries(tools);
   useEffect(() => {
     for (const machine of ready) {
-      const listing = sources[machine.id]?.listing;
+      const { listing, at } = sources[machine.id] ?? {};
       if (!listing) continue;
       for (const pr of rowsOf(listing)) {
         for (const sessionId of pr.place?.finishedSessions ?? []) {
           const session = machine.sessions.find((s) => s.sessionId === sessionId);
-          const key = `${machine.id} ${sessionId}`;
-          if ((session && !atRest(session)) || tried.current.has(key)) continue;
-          tried.current.add(key);
-          const work = session
-            ? removeFinishedSession(pr, machine, sessionId, tools)
-            : tools.call({ machine: machine.id, method: "reviewSession", params: { action: "forget", sessionId }, summary: "無くなったレビューのセッションを忘れる" });
-          void work.catch((e: unknown) => tools.actions.notify({ text: e instanceof Error ? e.message : String(e), tone: "danger" }));
+          if (session && !atRest(session)) continue;
+          attempt(`${machine.id} ${sessionId}`, at, async () => {
+            if (session) return removeFinishedSession(pr, machine, sessionId, tools);
+            const forgotten = await tools.call({ machine: machine.id, method: "reviewSession", params: { action: "forget", sessionId }, summary: "無くなったレビューのセッションを忘れる" });
+            return forgotten.ok ? "over" : "failed";
+          });
         }
       }
     }
