@@ -378,7 +378,7 @@ export class Reviewer {
       if (!c) return undefined;
       const worktree = prWorktree(c, pr);
       const e = worktree && toClean.find((x) => sameRepo(x.repo, pr.repo) && x.number === pr.number && cleanable(x.kind, worktree, c.path));
-      const cleanup = e && { kind: e.kind, ...(e.sha ? { sha: e.sha } : {}), done: cleanupDone(e.kind, pr, e.at), ...(e.problem ? { problem: e.problem } : {}) };
+      const cleanup = e && { kind: e.kind, ...(e.sha ? { sha: e.sha } : {}), at: e.at, done: cleanupDone(e.kind, pr, e.at), ...(e.problem ? { problem: e.problem } : {}) };
       const reviews = sent.filter((x) => sameRepo(x.repo, pr.repo) && x.number === pr.number);
       const finishedSessions = reviews.filter((x) => reviewPosted(pr.mark, x)).map((x) => x.sessionId);
       return {

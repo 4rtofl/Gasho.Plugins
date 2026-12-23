@@ -1,7 +1,7 @@
 {
   "id": "github-review",
   "name": "GitHub Review",
-  "version": "1.42.3",
+  "version": "1.42.4",
   "description": "レビューする Pull request の worktree とセッションを作る",
   "genre": "workflow",
   "api": "1.15",

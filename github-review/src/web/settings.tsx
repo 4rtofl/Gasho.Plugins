@@ -33,10 +33,10 @@ export function TemplateSettings() {
   const [draft, setDraft] = useState<Template[]>(saved);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  // What another browser saved shows here, unless this one is being changed.
+  // What another browser saved shows here, unless this one is being changed or saved.
   const [base, setBase] = useState(savedJson);
   useEffect(() => {
-    if (JSON.stringify(asSaved(draft)) === base) setDraft(saved);
+    if (!saving && JSON.stringify(asSaved(draft)) === base) setDraft(saved);
     setBase(savedJson);
   }, [savedJson]);
   // A setting with what is not a template can be saved as the list shows it.
@@ -47,9 +47,12 @@ export function TemplateSettings() {
     setSaving(true);
     setError(undefined);
     const next = asSaved(draft);
+    const nextJson = JSON.stringify(next);
     try {
-      await setRaw(JSON.stringify(next));
-      setDraft(next);
+      await setRaw(nextJson);
+      // What was changed since the press stays, not saved yet, also when it is back to what was saved before.
+      setBase(nextJson);
+      setDraft((cur) => (cur === draft ? next : cur));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }

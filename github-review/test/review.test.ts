@@ -10,7 +10,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { promisify } from "node:util";
 import { batchTargets, mergeOrdered, pageItems, readListing } from "../src/items.ts";
-import { authorWords, listArgs, namesArgs, ownWanted, parseList, parseNames, requestedQuery, scopeWords, SEARCH_LIMIT, upperSearches, watchedQueries } from "../src/daemon/gh.ts";
+import { authorWords, ghError, listArgs, namesArgs, ownWanted, parseList, parseNames, requestedQuery, scopeWords, SEARCH_LIMIT, upperSearches, watchedQueries } from "../src/daemon/gh.ts";
 import { createWorktree, projectFiles, prWorktree, readClone, removeWorktree, repoName, repoOptions, ReviewError, reviewName, reviewNumbers, type Clone, type Exec, type OnGitHub } from "../src/daemon/git.ts";
 import { Reviewer, type GitHubRead } from "../src/daemon/reviewer.ts";
 import { inOrder, openWords } from "../src/search.ts";
@@ -1628,4 +1628,12 @@ test("まとめてレビューさせる: the pull requests with no worktree on a
     batchTargets(withOwn, "A").map((x) => x.item.pr.number),
     [7],
   );
+});
+
+test("ghError: says that gh is not signed in only when it is not, whatever the name of the repository in the command", () => {
+  const failed = (stderr: string) => ghError({ stderr, message: `Command failed: gh api graphql -f owner=o -f name=authentication-service\n${stderr}` });
+  assert.match(failed("To get started with GitHub CLI, please run:  gh auth login"), /ログインしていません/);
+  assert.match(failed("gh: Bad credentials (HTTP 401)"), /ログインしていません/);
+  assert.equal(failed("gh: Something went wrong (HTTP 502)"), "GitHub から読み込めませんでした：gh: Something went wrong (HTTP 502)");
+  assert.match(failed("gh: Could not resolve to a Repository with the name 'o/authentication-service'."), /このリポジトリを読めませんでした/);
 });

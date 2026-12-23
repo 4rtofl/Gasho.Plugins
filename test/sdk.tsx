@@ -101,7 +101,8 @@ export const sdk = {
   reload: vi.fn((_method: string) => {}),
   /** The function of useCall; undefined gives { ok: true, data: undefined }. */
   call: vi.fn((_target: RequestTarget & { summary?: string }): CallResult<unknown> | Promise<CallResult<unknown>> | undefined => undefined),
-  setSetting: vi.fn((_key: string, _value: unknown) => {}),
+  /** The function of useSetting; a promise holds the save until it settles. */
+  setSetting: vi.fn((_key: string, _value: unknown): void | Promise<void> => {}),
   setShared: vi.fn((_key: string, _value: unknown) => {}),
   sendInput: vi.fn((_input: SendInput): CallResult<SendInputResult> => ({ ok: true, data: { queued: false } })),
   launchSession: vi.fn((_input: LaunchSessionInput): LaunchResult => ({ ok: true, sessionId: "launched" })),
@@ -253,7 +254,8 @@ export const useSetting: GashoSdk["useSetting"] = <T,>(key: string): [T, (value:
   return [
     scene.settings[key] as T,
     async (value: T) => {
-      sdk.setSetting(key, value);
+      const held = sdk.setSetting(key, value);
+      if (held) await held;
       scene.settings[key] = value;
       changed();
     },

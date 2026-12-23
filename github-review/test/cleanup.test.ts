@@ -97,7 +97,7 @@ test("list: a merge asked from a worktree of any name is followed after the pull
   const reviewer = new Reviewer({ exec, folders: () => [primary], file, log: () => {}, cleanups });
   const listing = await reviewer.list(github, "", false);
   const rows = listing.repos.flatMap((r) => [...r.prs, ...r.kept]);
-  assert.deepEqual(rows.map((p) => [p.number, p.place?.worktree?.path, p.place?.cleanup]), [[5, path.join(root, "r", "my-work"), { kind: "merge", done: true }]]);
+  assert.deepEqual(rows.map((p) => [p.number, p.place?.worktree?.path, p.place?.cleanup]), [[5, path.join(root, "r", "my-work"), { kind: "merge", at: (await cleanups.get("o/r", 5))?.at, done: true }]]);
   // #6 was a send-back from a worktree not made for the review, #7 has no worktree: forgotten. #9 waits for an answer.
   assert.deepEqual((await cleanups.all()).map((e) => e.number), [5, 9]);
 });
@@ -220,9 +220,9 @@ test("list: a review worktree asked to be cleaned up says so, and whether it is 
   const listing = await reviewer.list(github, "", false);
   assert.deepEqual(listing.errors, []);
   const byNumber = Object.fromEntries(listing.repos.flatMap((r) => [...r.prs, ...r.kept]).map((p) => [p.number, p.place?.cleanup]));
-  assert.deepEqual(byNumber, { 5: { kind: "merge", done: true }, 6: { kind: "sendBack", sha: "abc1234", done: false }, 7: undefined });
+  assert.deepEqual(byNumber, { 5: { kind: "merge", at: asked, done: true }, 6: { kind: "sendBack", sha: "abc1234", at: asked, done: false }, 7: undefined });
   // The page's spots carry it.
-  assert.deepEqual(pageItems([{ machine: "m", listing }], "").groups[0]?.items.find((i) => i.pr.number === 5)?.spots[0]?.cleanup, { kind: "merge", done: true });
+  assert.deepEqual(pageItems([{ machine: "m", listing }], "").groups[0]?.items.find((i) => i.pr.number === 5)?.spots[0]?.cleanup, { kind: "merge", at: asked, done: true });
   // #8 has no review worktree here (removed by hand): forgotten.
   assert.deepEqual((await cleanups.all()).map((e) => e.number), [5, 6]);
 });
