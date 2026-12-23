@@ -16,7 +16,7 @@ import { readOp, useFreshReload } from "../daemon.ts";
 import { itemsTarget, OfflineContext, useRefreshOptions } from "../tabs.ts";
 import { Alert } from "../ui/alert.tsx";
 import { Button, buttonClass } from "../ui/button.tsx";
-import { INPUT, isComposing, useComposingEscape } from "../ui/input.ts";
+import { afterFailed, editOf, INPUT, isComposing, textNow, useComposingEscape, type TextEdit } from "../ui/input.ts";
 import { Skeleton, SkeletonText } from "../ui/skeleton.tsx";
 import { AnimatedTabs } from "../ui/tabs.tsx";
 import { ToastProvider } from "../ui/toast.tsx";
@@ -285,34 +285,35 @@ function Side({ children }: { children: ReactNode }) {
 
 function Title() {
   const { item, where, busy, run } = useItem();
-  // What is typed, and GitHub's title when the edit started: the daemon part refuses to save over another one. `over`:
-  // the title a save replaced, which the item read before the save still shows until it is read again.
-  const [edit, setEdit] = useDraft<{ draft: string; from: string; over?: string }>("title");
+  const [edit, setEdit] = useDraft<TextEdit>("title");
   if (edit === undefined) {
     return (
       <div className="flex items-start gap-2">
         <h2 className="min-w-0 flex-1 text-lg leading-snug font-semibold break-words">{item.title}</h2>
-        <Button variant="ghost" size="icon" onClick={() => setEdit({ draft: item.title, from: item.title })} aria-label="題を変える" title="題を変える">
+        <Button variant="ghost" size="icon" onClick={() => setEdit(editOf(item.title, item.title))} aria-label="題を変える" title="題を変える">
           <Pencil />
         </Button>
       </div>
     );
   }
   const { draft, from } = edit;
-  const changed = from !== item.title && edit.over !== item.title;
+  const changed = from !== textNow(edit, item.title);
   // `base`: GitHub's title the draft is saved over.
   const save = async (base: string) => {
     const sent = draft;
+    // GitHub may drop the spaces around it, and an Undo's `was` with them would then never be its title.
+    const title = sent.trim();
     const ok = await run({
       id: "title",
       op: "edit",
-      params: { title: sent, was: { title: base } },
+      params: { title, was: { title: base } },
       summary: `#${where.number} の題を変える`,
       done: "題を変えました",
-      undo: { op: "edit", params: { title: base }, summary: `#${where.number} の題を戻す` },
+      undo: { op: "edit", params: { title: base, was: { title } }, summary: `#${where.number} の題を戻す` },
     });
     // A title changed while it was being saved stays in the box, to be saved again over the one just saved.
-    if (ok) setEdit((e) => (!e || e.draft === sent ? undefined : { ...e, from: sent, over: base }));
+    if (ok) setEdit((e) => (!e || e.draft === sent ? undefined : { ...e, from: title, over: base }));
+    else setEdit((e) => e && afterFailed(e));
   };
   return (
     <div className="space-y-2">
@@ -337,7 +338,7 @@ function Title() {
             編集を始めたあとに、GitHub で題が「<span className="break-words">{item.title}</span>」に変わりました。このまま保存すると、その変更は消えます。
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="xs" onClick={() => setEdit({ draft: item.title, from: item.title })} disabled={busy !== undefined}>
+            <Button size="xs" onClick={() => setEdit(editOf(item.title, item.title))} disabled={busy !== undefined}>
               今の題から書き直す
             </Button>
             <Button size="xs" onClick={() => void save(item.title)} disabled={busy !== undefined || !draft.trim() || draft === item.title}>
