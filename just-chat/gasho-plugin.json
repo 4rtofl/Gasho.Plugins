@@ -1,7 +1,7 @@
 {
   "id": "just-chat",
   "name": "Just Chat",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "フォルダーを選ばずに、Claude・GPT・Gemini とチャットする",
   "genre": "other",
   "api": "1.30",
@@ -14,6 +14,8 @@
     "create": { "kind": "write", "timeoutSeconds": 15 },
     "attach": { "kind": "write", "timeoutSeconds": 15 },
     "rename": { "kind": "write", "timeoutSeconds": 15 },
+    "startRemove": { "kind": "write", "timeoutSeconds": 15 },
+    "cancelRemove": { "kind": "write", "timeoutSeconds": 15 },
     "remove": { "kind": "write", "timeoutSeconds": 30 }
   }
 }

@@ -84,6 +84,55 @@ describe("just-chat daemon", () => {
     await assert.rejects(daemon.call("open", { id: chat.id }, ctx), /見つかりません/);
   });
 
+  it("tells the other screens of a removal that began, and keeps no session for the chat meanwhile", async () => {
+    const { ctx } = fakeContext();
+    const chat = (await daemon.call("create", { agent: "claude" }, ctx)) as ChatWithDir;
+    await daemon.call("attach", { id: chat.id, sessionId: "s1" }, ctx);
+    const now = async () => ((await daemon.call("list", {}, ctx)) as ChatList).chats[0];
+    assert.equal((await now())?.removing, undefined);
+
+    await daemon.call("startRemove", { id: chat.id }, ctx);
+    assert.equal((await now())?.removing, true);
+    await assert.rejects(daemon.call("attach", { id: chat.id, sessionId: "s2" }, ctx), /削除の途中/);
+    await assert.rejects(daemon.call("startRemove", { id: chat.id }, ctx), /削除の途中/);
+    assert.equal((await now())?.sessionId, "s1");
+
+    await daemon.call("remove", { id: chat.id }, ctx);
+    assert.equal(await now(), undefined);
+    await assert.rejects(daemon.call("startRemove", { id: chat.id }, ctx), /見つかりません/);
+  });
+
+  it("lets a chat be used and removed again once its removal was given up", async () => {
+    const { ctx } = fakeContext();
+    const chat = (await daemon.call("create", { agent: "claude" }, ctx)) as ChatWithDir;
+    await daemon.call("startRemove", { id: chat.id }, ctx);
+    await daemon.call("cancelRemove", { id: chat.id }, ctx);
+    assert.deepEqual(await daemon.call("list", {}, ctx), { chats: [chat] });
+    assert.equal(((await daemon.call("attach", { id: chat.id, sessionId: "s2" }, ctx)) as ChatWithDir).sessionId, "s2");
+    await daemon.call("startRemove", { id: chat.id }, ctx);
+    await daemon.call("remove", { id: chat.id }, ctx);
+    assert.deepEqual(await daemon.call("list", {}, ctx), { chats: [] });
+  });
+
+  it("forgets after a minute a removal whose screen was closed", async () => {
+    const { ctx } = fakeContext();
+    const chat = (await daemon.call("create", { agent: "claude" }, ctx)) as ChatWithDir;
+    await daemon.call("startRemove", { id: chat.id }, ctx);
+    const file = path.join(ctx.dataDir, "chats.json");
+    const began = (ms: number) => {
+      const kept = JSON.parse(fs.readFileSync(file, "utf8"));
+      kept.chats[0].removingAt = Date.now() - ms;
+      fs.writeFileSync(file, JSON.stringify(kept));
+    };
+    // Longer than the Gasho server waits for a session to end (30 s).
+    began(40_000);
+    await assert.rejects(daemon.call("attach", { id: chat.id, sessionId: "s2" }, ctx), /削除の途中/);
+    began(61_000);
+    assert.deepEqual(await daemon.call("list", {}, ctx), { chats: [chat] });
+    assert.equal(((await daemon.call("attach", { id: chat.id, sessionId: "s2" }, ctx)) as ChatWithDir).sessionId, "s2");
+    await daemon.call("startRemove", { id: chat.id }, ctx);
+  });
+
   it("takes no id that could name a folder outside dataDir/chats", async () => {
     const { ctx } = fakeContext();
     for (const id of ["..", "../chats.json", "", 3]) {

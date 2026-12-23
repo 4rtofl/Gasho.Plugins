@@ -25,11 +25,15 @@ export interface Chat {
   createdAt: number;
   /** The session that runs its conversation. Absent until it has been started (or when starting it failed). */
   sessionId?: string;
+  /** When a screen began to remove it (ms since the epoch; `startRemove`). */
+  removingAt?: number;
 }
 
 /** A chat with the folder its session runs in (an absolute path on the working server). */
-export interface ChatWithDir extends Chat {
+export interface ChatWithDir extends Omit<Chat, "removingAt"> {
   cwd: string;
+  /** A screen is removing it, so its conversation is not to be opened again. */
+  removing?: true;
 }
 
 /** What `list` answers. */
