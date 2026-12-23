@@ -282,12 +282,13 @@ function reasonOf(stdout: string): string {
     return stdout;
   }
   if (typeof result !== "string") return "";
-  // An error of the API has its body in it: `API Error: 529 {"type":"error","error":{"message":"Overloaded",…}}`.
-  const [, status, body] = /^(API Error: \d+) (\{.*\})/s.exec(result) ?? [];
-  if (!status || !body) return result;
+  // An error of the API has its body in it, `API Error: 529 {"type":"error","error":{"message":"Overloaded",…}}`, in some
+  // versions with words before or after it: `Failed to authenticate. API Error: 401 {…}`, `API Error: 401 {…} · Please run /login`.
+  const body = /API Error: \d+ (\{.*\})/s.exec(result)?.[1];
+  if (!body) return result;
   try {
     const message = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
-    return typeof message === "string" && message.trim() ? `${status} ${message.trim()}` : result;
+    return typeof message === "string" && message.trim() ? result.replace(body, () => message.trim()) : result;
   } catch {
     return result;
   }
