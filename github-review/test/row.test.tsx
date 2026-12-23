@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallResult, LaunchResult } from "@gasho/plugin-sdk";
-import { answerCalls, callsOf, machine, respond, scene, sdk, session, set } from "../../test/sdk.tsx";
+import { answerCalls, callsOf, changed, machine, respond, scene, sdk, session, set } from "../../test/sdk.tsx";
 import { batchRun, hideBatch, startBatch } from "../src/web/batch-run.ts";
 import { ForkDialog } from "../src/web/dialogs.tsx";
 import type { Actions, ForkQuestion, Item, Tools } from "../src/web/actions.ts";
@@ -544,5 +544,92 @@ describe("what the page removes by itself", () => {
       { action: "forget", sessionId: "posted" },
     ]);
     expect(sdk.removeSession).toHaveBeenCalledTimes(1);
+  });
+
+  const lost = { ok: false as const, error: "Gasho サーバーとの接続が切れたので、結果が分かりません。", unknown: true as const };
+  const claimsOf = (method: string) => (callsOf(method) as { action?: string }[]).filter((p) => p.action === "claim");
+  /** The list read at `at`, with a row whose send-back, asked at `asked`, is done. */
+  const sentBack = (n: number, asked: number, at: number) => ({ list: { ...listed({ requested: [numbered(n, { cleanup: { kind: "sendBack", sha: "abc1234", at: asked, done: true } })] }), at } });
+  /** The page draws again with `answers`, and what it calls then is answered. */
+  const next = async (answers?: Parameters<typeof respond>[0]) => {
+    await act(async () => (answers ? respond(answers) : changed()));
+  };
+
+  it("removes a review worktree made again at the same path once the send-back asked again is done, each ask once", async () => {
+    set({ machines: withSession(49) });
+    // The daemon part does not hear that the first is gone: the next list may still hold it.
+    answerCalls({ cleanup: (p) => (p.action === "claim" ? { ok: true, data: { claimed: true } } : lost) });
+    respond(sentBack(49, 1_000, 1));
+    render(<ReviewPage params={{}} />);
+    await waitFor(() => expect(sdk.removeWorktree).toHaveBeenCalledTimes(1));
+    await next(sentBack(49, 1_000, 2));
+    expect(sdk.removeWorktree).toHaveBeenCalledTimes(1);
+    await next({ list: { ...listed({ requested: [numbered(49, { worktree: undefined })] }), at: 3 } });
+    // Asked of the same verdict: nothing was pushed since the first.
+    await next(sentBack(49, 2_000, 4));
+    await waitFor(() => expect(sdk.removeWorktree).toHaveBeenCalledTimes(2));
+    await next(sentBack(49, 2_000, 5));
+    expect(sdk.removeWorktree).toHaveBeenCalledTimes(2);
+    expect(claimsOf("cleanup")).toHaveLength(2);
+  });
+
+  it("tries a removal whose claim failed again with each newer list, once a list, also when the claim lost was kept", async () => {
+    set({ machines: withSession(50) });
+    // The third: the daemon part got the claim whose answer was lost, and holds it for a while.
+    const claims: CallResult<unknown>[] = [lost, lost, { ok: true, data: { claimed: false } }, { ok: true, data: { claimed: true } }];
+    answerCalls({ cleanup: (p) => (p.action === "claim" ? (claims.shift() ?? lost) : { ok: true, data: undefined }) });
+    respond(sentBack(50, 1_000, 1));
+    render(<ReviewPage params={{}} />);
+    await waitFor(() => expect(claimsOf("cleanup")).toHaveLength(1));
+    for (const [i, at] of [1, 2, 3, 4].entries()) {
+      await next(sentBack(50, 1_000, at));
+      await next();
+      expect(claimsOf("cleanup")).toHaveLength(i + 1);
+      expect(sdk.removeWorktree).toHaveBeenCalledTimes(at === 4 ? 1 : 0);
+    }
+    await next(sentBack(50, 1_000, 5));
+    expect(claimsOf("cleanup")).toHaveLength(4);
+  });
+
+  it("leaves a removal another page claimed first to it", async () => {
+    set({ machines: withSession(51) });
+    answerCalls({ cleanup: { ok: true, data: { claimed: false } } });
+    respond(sentBack(51, 1_000, 1));
+    render(<ReviewPage params={{}} />);
+    await waitFor(() => expect(claimsOf("cleanup")).toHaveLength(1));
+    await next(sentBack(51, 1_000, 2));
+    expect(callsOf("cleanup")).toHaveLength(1);
+    expect(sdk.removeWorktree).not.toHaveBeenCalled();
+  });
+
+  it("tries again when neither the removal nor why it failed got through, and not once the reason is kept", async () => {
+    set({ machines: withSession(52) });
+    let told: CallResult<unknown> = lost;
+    answerCalls({ cleanup: (p) => (p.action === "claim" ? { ok: true, data: { claimed: true } } : told) });
+    sdk.removeWorktree.mockReturnValue({ ok: false, error: "Gasho サーバーにつながっていません。" });
+    respond(sentBack(52, 1_000, 1));
+    render(<ReviewPage params={{}} />);
+    await waitFor(() => expect(callsOf("cleanup")).toHaveLength(2));
+    told = { ok: true, data: undefined };
+    await next(sentBack(52, 1_000, 2));
+    await waitFor(() => expect(callsOf("cleanup")).toHaveLength(4));
+    await next(sentBack(52, 1_000, 3));
+    expect(callsOf("cleanup")).toHaveLength(4);
+  });
+
+  it("tries the sessions that have posted their review again with a newer list when the calls failed", async () => {
+    set({ machines: withSession(53, { sessionId: "posted" }) });
+    const posted = (at: number) => ({ list: { ...listed({ requested: [numbered(53, { finishedSessions: ["posted", "gone"] })] }), at } });
+    answerCalls({ reviewSession: lost });
+    respond(posted(1));
+    render(<ReviewPage params={{}} />);
+    await waitFor(() => expect(callsOf("reviewSession")).toHaveLength(2));
+    await next();
+    expect(callsOf("reviewSession")).toHaveLength(2);
+    answerCalls({ reviewSession: claimed });
+    await next(posted(2));
+    await waitFor(() => expect(sdk.removeSession).toHaveBeenCalledTimes(1));
+    await next(posted(3));
+    expect((callsOf("reviewSession") as { action: string; sessionId: string }[]).map((p) => `${p.action} ${p.sessionId}`)).toEqual(["claim posted", "forget gone", "claim posted", "forget gone", "forget posted"]);
   });
 });
