@@ -5,8 +5,9 @@
 // Safe CLI runners and output parsers for Claude Code and Codex.
 // Every invocation disables file reading and command execution; Web search is enabled ONLY when
 // explicitly requested for a declared research call (Spec 11.2).
-import type { DaemonContext, ExecError } from "@gasho/plugin-sdk/daemon";
+import type { ExecError } from "@gasho/plugin-sdk/daemon";
 import { MAX_SOURCES, type ModelConfig } from "../types.ts";
+import { runCommand, type RunCommand } from "./proc.ts";
 
 /** Codex features explicitly disabled so it cannot execute shell commands, read files, or run apps/plugins. */
 export const CODEX_DISABLED_FEATURES = [
@@ -31,6 +32,10 @@ export interface CliRunOptions {
   allowWebSearch: boolean;
   claudeBin?: string;
   codexBin?: string;
+  /** Stops the CLI once aborted. */
+  signal?: AbortSignal;
+  /** Runs the CLI: runCommand unless a test gives its own. */
+  run?: RunCommand;
 }
 
 export type CliFailureKind = "command_violation" | "auth" | "quota" | "timeout" | "error";
@@ -48,11 +53,10 @@ export interface CliFailure {
 
 export type CliOutcome = CliResult | CliFailure;
 
-/** Build safe CLI arguments for Claude Code (Spec 11.2). */
-export function claudeArgs(prompt: string, config: Pick<ModelConfig, "model" | "effort">, allowWebSearch: boolean): string[] {
+/** Build safe CLI arguments for Claude Code (Spec 11.2), which reads the prompt from stdin: Linux takes no argument over 128 KB. */
+export function claudeArgs(config: Pick<ModelConfig, "model" | "effort">, allowWebSearch: boolean): string[] {
   const args: string[] = [
     "-p",
-    prompt,
     "--output-format",
     "json",
     "--strict-mcp-config",
@@ -73,8 +77,8 @@ export function claudeArgs(prompt: string, config: Pick<ModelConfig, "model" | "
   return args;
 }
 
-/** Build safe CLI arguments for Codex (Spec 11.2). */
-export function codexArgs(prompt: string, config: Pick<ModelConfig, "model" | "effort">, allowWebSearch: boolean): string[] {
+/** Build safe CLI arguments for Codex (Spec 11.2), which reads the prompt from stdin, as Claude Code does. */
+export function codexArgs(config: Pick<ModelConfig, "model" | "effort">, allowWebSearch: boolean): string[] {
   const args: string[] = [
     "exec",
     "--ephemeral",
@@ -95,7 +99,7 @@ export function codexArgs(prompt: string, config: Pick<ModelConfig, "model" | "e
   args.push("-c", `web_search=${JSON.stringify(allowWebSearch ? "live" : "disabled")}`);
   if (config.model) args.push("-m", config.model);
   if (config.effort) args.push("-c", `model_reasoning_effort=${JSON.stringify(config.effort)}`);
-  args.push("--", prompt);
+  args.push("--", "-");
   return args;
 }
 
@@ -294,24 +298,27 @@ function errorTextOf(agent: ModelConfig["agent"], stdout: string, stderr: string
   return `${stderr}\n${stdout}`;
 }
 
-/** Run Claude Code or Codex once via `ctx.exec` and parse its output safely. */
-export async function runModelCli(ctx: Pick<DaemonContext, "exec">, opts: CliRunOptions): Promise<CliOutcome> {
+/** Run Claude Code or Codex once and parse its output safely. */
+export async function runModelCli(opts: CliRunOptions): Promise<CliOutcome> {
   const bin =
     opts.config.agent === "claude"
       ? (opts.claudeBin ?? process.env.GASHO_CLAUDE_BIN ?? "claude")
       : (opts.codexBin ?? process.env.GASHO_CODEX_BIN ?? "codex");
   const args =
     opts.config.agent === "claude"
-      ? claudeArgs(opts.prompt, opts.config, opts.allowWebSearch)
-      : codexArgs(opts.prompt, opts.config, opts.allowWebSearch);
+      ? claudeArgs(opts.config, opts.allowWebSearch)
+      : codexArgs(opts.config, opts.allowWebSearch);
   try {
-    const { stdout } = await ctx.exec(bin, args, {
+    const { stdout } = await (opts.run ?? runCommand)(bin, args, {
+      input: opts.prompt,
       cwd: opts.cwd,
       timeoutMs: opts.timeoutMs,
       maxBuffer: 4 * 1024 * 1024,
+      signal: opts.signal,
     });
     return opts.config.agent === "claude" ? parseClaudeOutput(stdout) : parseCodexOutput(stdout, opts.allowWebSearch);
   } catch (e) {
+    if (opts.signal?.aborted) return { ok: false, kind: "error", reason: "中断されました" };
     const err = e as ExecError;
     // Codex may have emitted a command_execution event before failing or being killed: check stdout first.
     if (opts.config.agent === "codex" && err.stdout) {
@@ -325,7 +332,7 @@ export async function runModelCli(ctx: Pick<DaemonContext, "exec">, opts: CliRun
       const name = opts.config.agent === "claude" ? "Claude Code" : "Codex";
       return { ok: false, kind: "error", reason: `${name} が見つかりません` };
     }
-    // Not err.message: ctx.exec puts the whole command in it, so the topic and the log would be read as the reason.
+    // Not err.message, which tells of the command: the reason is what the CLI said.
     const code = err.code === undefined ? "" : typeof err.code === "number" ? `（終了コード ${err.code}）` : `（${err.code}）`;
     return failureOf(errorTextOf(opts.config.agent, err.stdout ?? "", err.stderr ?? ""), `発言の生成に失敗しました${code}`);
   }

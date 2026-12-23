@@ -12,6 +12,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { CodexModelInfo } from "../types.ts";
+import { killProcessTree } from "./proc.ts";
 
 const APP_SERVER_TIMEOUT_MS = 8_000;
 const MODEL_PAGES_MAX = 5;
@@ -107,7 +108,12 @@ export function parseAppServerModels(page: unknown): { models: CodexModelInfo[];
 }
 
 /** Query a short-lived `codex app-server` via stdio JSON-RPC (`initialize` -> `model/list`). */
-export function readCodexModelsFromAppServer(codexBin: string, cwd: string, timeoutMs = APP_SERVER_TIMEOUT_MS): Promise<CodexModelInfo[]> {
+export function readCodexModelsFromAppServer(
+  codexBin: string,
+  cwd: string,
+  timeoutMs = APP_SERVER_TIMEOUT_MS,
+  signal?: AbortSignal,
+): Promise<CodexModelInfo[]> {
   return new Promise((resolve) => {
     let settled = false;
     let child: ReturnType<typeof spawn> | undefined;
@@ -117,19 +123,16 @@ export function readCodexModelsFromAppServer(codexBin: string, cwd: string, time
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
-      if (child?.pid !== undefined) {
-        try {
-          process.kill(-child.pid, "SIGTERM");
-        } catch {
-          try {
-            child.kill("SIGTERM");
-          } catch {
-            // already exited
-          }
-        }
-      }
+      signal?.removeEventListener("abort", onAbort);
+      killProcessTree(child);
       resolve(models);
     };
+    const onAbort = () => finish([]);
+    if (signal?.aborted) {
+      finish([]);
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
       child = spawn(codexBin, ["app-server"], {
@@ -232,6 +235,8 @@ export interface ReadCodexModelsOptions {
   timeoutMs?: number;
   skipAppServer?: boolean;
   now?: () => number;
+  /** Stops `codex app-server` once aborted. */
+  signal?: AbortSignal;
 }
 
 const appServerCache = new Map<string, { at: number; models: CodexModelInfo[] }>();
@@ -264,7 +269,7 @@ export async function readCodexModels(opts: ReadCodexModelsOptions = {}): Promis
 
   const cwd = opts.cwd ?? os.tmpdir();
   await fs.mkdir(cwd, { recursive: true }).catch(() => undefined);
-  const models = await readCodexModelsFromAppServer(codexBin, cwd, opts.timeoutMs);
+  const models = await readCodexModelsFromAppServer(codexBin, cwd, opts.timeoutMs, opts.signal);
   if (models.length > 0) {
     appServerCache.set(cacheKey, { at: now(), models });
   }

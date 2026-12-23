@@ -30,6 +30,8 @@ SPDX-License-Identifier: MPL-2.0
   - Claude Code（`dataDir/work`）：`--tools ""`、`--strict-mcp-config`、`--setting-sources ""`、hooks 無効（検索時のみ `--tools`/`--allowedTools` に `WebSearch,WebFetch`）
   - Codex（`dataDir/work`）：`--ephemeral`、`--ignore-user-config`、`--ignore-rules`、`-s read-only`、`-c approval_policy="never"`、`--disable` でシェル・アプリ・プラグイン・画像表示等を無効化、`web_search="disabled"`（検索時のみ `"live"`）。万一出力にコマンド実行が現れた場合は発言を捨てて即座に退席にする
   - Antigravity（議事録担当のみ、`dataDir/agy-minutes`）：改変しない公式の `agy acp --agent conversession-minutes` で呼び出し、OAuth トークン等の認証情報は読まない。隔離ディレクトリのカスタムエージェント（`tools: []`・`inheritMcp: false`）、`PreToolUse` フック（`matcher: "*"` で全ツール拒否）、および ACP の `mcpServers: []`・権限要求／ツール呼び出し検出時の即時中断の三重で道具を止める。呼び出しは 1 会議につき 1 回だけで、自動再試行や他モデルへの自動切り替えは行わない（失敗時は人が「もう一度作る」を押す）
+- 会議のログを含む文は、どの CLI にも標準入力で渡す（Linux は、1 つの引数を 128 KB までに限る）
+- 会議を削除すると、その会議で動いている発言・調べもの・進行役・議事録の CLI を、その子のプロセスごと止める。プラグインが終わるときは、全部の会議のものと、モデルの一覧を読んでいるものを止める。SIGTERM を送り、3 秒たっても残っていれば SIGKILL を送る
 - 会議は `dataDir/meetings/<会議 ID>.json` に 1 発言ごとに保存する。保存に失敗しても会議は続け、会議のログに 1 行残し、保存できるまで 10 秒ごとに試す。gasho-daemon やプラグインが再起動すると、進行中だった会議は一時停止の状態で戻る（使った時間は、最後に保存したときまでを数える）
 - 進み具合は `ctx.emit`（1 秒に 1 回まで）で通知し、画面は `get` メソッドの `afterSeq` で増えた分のログを読む。通知には最後に会議を消した時刻も入れ、時刻が変わると、画面は会議の一覧を読み直す
 

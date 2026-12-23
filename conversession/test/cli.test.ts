@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { execError } from "../../test/daemon.ts";
 import { assignDisplayNames, phaseOf } from "../src/types.ts";
 import {
   claudeArgs,
@@ -20,18 +24,20 @@ import {
 } from "../src/daemon/cli.ts";
 import { detectMentionedParticipant } from "../src/daemon/engine.ts";
 import type { Meeting, MeetingAgent, Participant } from "../src/types.ts";
+import { writeScript } from "./fake-cli.ts";
 
-/** Runs a CLI that fails, rejected as gasho-daemon's ctx.exec does: the message holds the whole command, prompt included. */
+/** Runs a CLI that fails with this output. */
 function failedRun(agent: MeetingAgent, prompt: string, out: { stdout?: string; stderr?: string }) {
-  const { stdout = "", stderr = "" } = out;
-  return runModelCli(
-    {
-      exec: async (command, args) => {
-        throw Object.assign(new Error(`Command failed: ${command} ${args.join(" ")} (exit code 1)\n${stderr}`), { code: 1, killed: false, stdout, stderr });
-      },
+  return runModelCli({
+    config: { agent, model: "", modelLabel: "", effort: "" },
+    prompt,
+    cwd: "/",
+    timeoutMs: 60_000,
+    allowWebSearch: false,
+    run: async () => {
+      throw execError(out);
     },
-    { config: { agent, model: "", modelLabel: "", effort: "" }, prompt, cwd: "/", timeoutMs: 60_000, allowWebSearch: false },
-  );
+  });
 }
 
 /** What Claude Code 2.1.11 prints with --output-format json when a call fails (it exits with 1). */
@@ -50,6 +56,7 @@ const codexFailure = (message: string) =>
     .map((e) => JSON.stringify(e))
     .join("\n");
 
+const claudeSaid = (text: string) => JSON.stringify({ type: "result", result: text });
 const codexEvents = (...events: object[]) => [{ type: "thread.started", thread_id: "t1" }, { type: "turn.started" }, ...events].map((e) => JSON.stringify(e)).join("\n");
 const codexSaid = (text: string) => ({ type: "item.completed", item: { id: "item_0", type: "agent_message", text } });
 /** What Codex prints each time it connects again in the middle of a turn. */
@@ -57,7 +64,7 @@ const RECONNECTING = { type: "error", message: "Reconnecting... 1/5 (stream disc
 
 describe("CLI sandbox flags and output parsers", () => {
   it("disables all tools, MCP, hooks, and settings for Claude Code by default, and allows only WebSearch/WebFetch when researching", () => {
-    const normal = claudeArgs("hello", { model: "opus", effort: "high" }, false);
+    const normal = claudeArgs({ model: "opus", effort: "high" }, false);
     assert.ok(normal.includes("--tools"));
     assert.equal(normal[normal.indexOf("--tools") + 1], "");
     assert.ok(normal.includes("--strict-mcp-config"));
@@ -69,13 +76,13 @@ describe("CLI sandbox flags and output parsers", () => {
     assert.equal(normal[normal.indexOf("--effort") + 1], "high");
     assert.equal(normal.includes("--allowedTools"), false);
 
-    const search = claudeArgs("search this", { model: "sonnet", effort: "medium" }, true);
+    const search = claudeArgs({ model: "sonnet", effort: "medium" }, true);
     assert.equal(search[search.indexOf("--tools") + 1], "WebSearch,WebFetch");
     assert.equal(search[search.indexOf("--allowedTools") + 1], "WebSearch,WebFetch");
   });
 
   it("disables shell/file/app/plugin features and web search for Codex by default, and enables live web search only when researching", () => {
-    const normal = codexArgs("hello", { model: "gpt-5.4", effort: "medium" }, false);
+    const normal = codexArgs({ model: "gpt-5.4", effort: "medium" }, false);
     assert.equal(normal[0], "exec");
     assert.ok(normal.includes("--ephemeral"));
     assert.ok(normal.includes("--ignore-user-config"));
@@ -91,9 +98,9 @@ describe("CLI sandbox flags and output parsers", () => {
     assert.equal(normal[normal.indexOf("-m") + 1], "gpt-5.4");
     assert.ok(normal.includes('model_reasoning_effort="medium"'));
     assert.equal(normal.at(-2), "--");
-    assert.equal(normal.at(-1), "hello");
+    assert.equal(normal.at(-1), "-");
 
-    const search = codexArgs("find info", { model: "gpt-5.4", effort: "low" }, true);
+    const search = codexArgs({ model: "gpt-5.4", effort: "low" }, true);
     assert.ok(search.includes('web_search="live"'));
     // Shell and file tools stay disabled even during search!
     assert.notEqual(search.findIndex((a, i) => a === "--disable" && search[i + 1] === "shell_tool"), -1);
@@ -261,5 +268,89 @@ describe("CLI sandbox flags and output parsers", () => {
     } as unknown as Meeting;
     // Must match "Opus 2" rather than "Opus"!
     assert.equal(detectMentionedParticipant(meeting, participants)?.id, "p2");
+  });
+});
+
+/** Runs `bin` as the CLI of `agent`: a process of its own, as gasho-daemon runs the real one. */
+const runBin = (agent: MeetingAgent, bin: string, over: { prompt?: string; timeoutMs?: number } = {}) =>
+  runModelCli({
+    config: { agent, model: "", modelLabel: "", effort: "" },
+    prompt: "ふつうの議題",
+    cwd: os.tmpdir(),
+    timeoutMs: 60_000,
+    allowWebSearch: false,
+    claudeBin: bin,
+    codexBin: bin,
+    ...over,
+  });
+
+const AGENTS = ["claude", "codex"] as const;
+const LOG_LINE = "Opus：「認証」の\"議題\"を\\n $HOME で `考える` 😀\n";
+const LONG_PROMPT = LOG_LINE.repeat(Math.ceil((250 * 1024) / Buffer.byteLength(LOG_LINE)));
+
+describe("running claude and codex (fake ones, as processes)", () => {
+  let dir = "";
+  const script = (name: string, body: string) => writeScript(dir, name, body);
+  before(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "conv-cli-"));
+  });
+  after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("gives claude and codex a prompt of over 200 KB on stdin as it is, and nothing of it in the arguments", async () => {
+    for (const agent of AGENTS) {
+      const got = path.join(dir, `${agent}-got.json`);
+      const answer = agent === "claude" ? claudeSaid("賛成です。") : codexEvents(codexSaid("賛成です。"));
+      const bin = script(
+        `${agent}-reads`,
+        `import fs from "node:fs";
+let stdin = "";
+for await (const chunk of process.stdin.setEncoding("utf8")) stdin += chunk;
+fs.writeFileSync(${JSON.stringify(got)}, JSON.stringify({ args: process.argv.slice(2), stdin }));
+console.log(${JSON.stringify(answer)});
+`,
+      );
+      assert.deepEqual(await runBin(agent, bin, { prompt: LONG_PROMPT }), { ok: true, text: "賛成です。" });
+      const { args, stdin } = JSON.parse(fs.readFileSync(got, "utf8")) as { args: string[]; stdin: string };
+      assert.ok(stdin === LONG_PROMPT, `stdin held ${stdin.length} of ${LONG_PROMPT.length} characters`);
+      assert.ok(!args.some((a) => a.includes("認証")), "the prompt is in the arguments");
+    }
+  });
+
+  it("goes by what the CLI said, 20 times over, when it ends without reading the prompt", async () => {
+    const says = path.join(dir, "says");
+    fs.writeFileSync(says, `#!/bin/sh\nexec 0<&-\necho '${claudeSaid("読まずに答えた")}'\n`, { mode: 0o755 });
+    const fails = path.join(dir, "fails");
+    fs.writeFileSync(fails, "#!/bin/sh\necho 'Not logged in' >&2\nexit 1\n", { mode: 0o755 });
+    for (let i = 0; i < 20; i++) {
+      assert.deepEqual(await runBin("claude", says, { prompt: LONG_PROMPT }), { ok: true, text: "読まずに答えた" });
+      assert.deepEqual(await runBin("codex", fails, { prompt: LONG_PROMPT }), { ok: false, kind: "auth", reason: "ログイン切れ" });
+    }
+  });
+
+  it("tells a CLI that is not there, one that fails, one that takes too long, one that says too much and one that runs a command", async () => {
+    const hangs = script("hangs", "setInterval(() => {}, 1000);");
+    const flood = 'process.stdout.write("x".repeat(5 * 1024 * 1024));';
+    const floods = script("floods", flood);
+    const noCommand = script("no-command", "process.exit(127);");
+    const silent = script("silent", "process.exit(3);");
+    const says = script("says-why", 'console.error("network hiccup"); process.exit(1);');
+    const names = { claude: "Claude Code", codex: "Codex" };
+    await Promise.all(
+      AGENTS.map(async (agent) => {
+        const failed = (kind: string, reason: string) => ({ ok: false, kind, reason });
+        assert.deepEqual(await runBin(agent, path.join(dir, "missing")), failed("error", `${names[agent]} が見つかりません`));
+        assert.deepEqual(await runBin(agent, noCommand), failed("error", `${names[agent]} が見つかりません`));
+        assert.deepEqual(await runBin(agent, dir), failed("error", "発言の生成に失敗しました（EACCES）"));
+        assert.deepEqual(await runBin(agent, silent), failed("error", "発言の生成に失敗しました（終了コード 3）"));
+        assert.deepEqual(await runBin(agent, says), failed("error", "network hiccup"));
+        assert.deepEqual(await runBin(agent, hangs, { timeoutMs: 1_000 }), failed("timeout", "時間切れ（1秒）"));
+        assert.deepEqual(await runBin(agent, floods), failed("timeout", "時間切れ（60秒）"));
+      }),
+    );
+    const command = codexEvents({ type: "item.completed", item: { id: "item_0", type: "command_execution", command: "ls" } });
+    const violated = { ok: false, kind: "command_violation", reason: "許可されていないコマンドを実行しようとしたため退席にしました" };
+    assert.deepEqual(await runBin("codex", script("runs", `console.log(${JSON.stringify(command)});`)), violated);
+    // Stopped after it.
+    assert.deepEqual(await runBin("codex", script("runs-on", `console.log(${JSON.stringify(command)}); ${flood}`)), violated);
   });
 });

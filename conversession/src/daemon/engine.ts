@@ -53,6 +53,7 @@ import {
   runModelCli,
   shortReason,
   type CliOutcome,
+  type CliRunOptions,
   type ParsedTurn,
 } from "./cli.ts";
 import {
@@ -64,6 +65,7 @@ import {
   buildRouterPrompt,
   DEFAULT_OPENING_PROMPTS,
 } from "./prompts.ts";
+import type { RunCommand } from "./proc.ts";
 import { MeetingStore, snapshotOf, summaryOf, UUID_RE } from "./store.ts";
 
 export interface EngineOptions {
@@ -78,9 +80,11 @@ export interface EngineOptions {
   claudeBin?: string;
   codexBin?: string;
   agyBin?: string;
+  /** Runs claude and codex in the tests. */
+  run?: RunCommand;
 }
 
-type RuntimeCtx = Pick<DaemonContext, "dataDir" | "exec" | "emit" | "log">;
+type RuntimeCtx = Pick<DaemonContext, "dataDir" | "emit" | "log">;
 
 /** An event but for what sendEvent adds. */
 type EventOfMeeting = Omit<MeetingEvent, "lastRemovedAt">;
@@ -188,8 +192,7 @@ export class MeetingEngine {
   private readonly minutesTimeoutMs: number;
   private readonly emitThrottleMs: number;
   private readonly saveRetryMs: number;
-  private readonly claudeBin?: string;
-  private readonly codexBin?: string;
+  private readonly cli: Pick<CliRunOptions, "claudeBin" | "codexBin" | "run">;
   private readonly agyBin?: string;
 
   private ctx?: RuntimeCtx;
@@ -203,6 +206,8 @@ export class MeetingEngine {
   /** Meetings whose last save failed. */
   private unsavedIds = new Set<string>();
   private removedIds = new Set<string>();
+  /** Stop what runs for each meeting. */
+  private aborts = new Map<string, AbortController>();
   private lastRemovedAt: number | null = null;
   private stopped = false;
 
@@ -222,8 +227,7 @@ export class MeetingEngine {
     this.minutesTimeoutMs = opts.minutesTimeoutMs ?? MINUTES_TIMEOUT_MS;
     this.emitThrottleMs = opts.emitThrottleMs ?? 1_000;
     this.saveRetryMs = opts.saveRetryMs ?? 10_000;
-    this.claudeBin = opts.claudeBin;
-    this.codexBin = opts.codexBin;
+    this.cli = { claudeBin: opts.claudeBin, codexBin: opts.codexBin, run: opts.run };
     this.agyBin = opts.agyBin;
   }
 
@@ -280,7 +284,7 @@ export class MeetingEngine {
     }
   }
 
-  /** Stop all timers and background loops cleanly (called on daemon stop). */
+  /** Stop all timers, background loops and CLIs cleanly (called on daemon stop). */
   stop(): void {
     this.stopped = true;
     for (const timer of this.handRaiseTimers.values()) clearTimeout(timer);
@@ -292,6 +296,7 @@ export class MeetingEngine {
       this.emitTimer = undefined;
     }
     for (const id of [...this.waiters.keys()]) this.wake(id);
+    for (const abort of this.aborts.values()) abort.abort();
   }
 
   private nextSeq(m: Meeting): number {
@@ -404,6 +409,22 @@ export class MeetingEngine {
 
   private isGone(id: string): boolean {
     return this.stopped || this.removedIds.has(id) || !this.meetings.has(id);
+  }
+
+  /** Aborted once the meeting is removed or the plugin stops. */
+  private signalOf(id: string): AbortSignal {
+    if (this.isGone(id)) return AbortSignal.abort();
+    let abort = this.aborts.get(id);
+    if (!abort) {
+      abort = new AbortController();
+      this.aborts.set(id, abort);
+    }
+    return abort.signal;
+  }
+
+  /** Run Claude Code or Codex once for the meeting. */
+  private runCli(m: Meeting, opts: Pick<CliRunOptions, "config" | "prompt" | "timeoutMs"> & { allowWebSearch?: boolean }): Promise<CliOutcome> {
+    return runModelCli({ allowWebSearch: false, ...opts, ...this.cli, cwd: this.store.workDir, signal: this.signalOf(m.id) });
   }
 
   private activeParticipants(m: Meeting): Participant[] {
@@ -776,6 +797,8 @@ export class MeetingEngine {
       this.activeMeetingId = null;
     }
     this.wake(m.id);
+    this.aborts.get(m.id)?.abort();
+    this.aborts.delete(m.id);
     await this.store.remove(m.id);
     this.sendEvent({
       id: m.id,
@@ -885,14 +908,10 @@ export class MeetingEngine {
     if (Object.keys(m.openingPrompts).length === 0) {
       const count = m.participants.length;
       let prompts: string[] = DEFAULT_OPENING_PROMPTS.slice(0, count);
-      const rewriteOutcome = await runModelCli(this.ctx!, {
+      const rewriteOutcome = await this.runCli(m, {
         config: m.router,
         prompt: buildOpeningRewritePrompt(m.topic, count),
-        cwd: this.store.workDir,
         timeoutMs: this.turnTimeoutMs,
-        allowWebSearch: false,
-        claudeBin: this.claudeBin,
-        codexBin: this.codexBin,
       });
       if (this.isGone(m.id)) return;
       if (rewriteOutcome.ok) {
@@ -921,7 +940,7 @@ export class MeetingEngine {
         pending.map(async (p) => {
           const question = m.openingPrompts[p.id] ?? DEFAULT_OPENING_PROMPTS[0];
           const prompt = buildOpeningTurnPrompt(m, p, question);
-          const result = await this.invokeParticipantTurn(p, prompt);
+          const result = await this.invokeParticipantTurn(m, p, prompt);
           if (this.isGone(m.id)) return;
           m.speakingParticipantIds = m.speakingParticipantIds.filter((id) => id !== p.id);
 
@@ -1033,7 +1052,7 @@ export class MeetingEngine {
         canResearch,
       });
 
-      const result = await this.invokeParticipantTurn(speaker, prompt);
+      const result = await this.invokeParticipantTurn(m, speaker, prompt);
       if (this.isGone(m.id)) return;
       m.speakingParticipantIds = [];
 
@@ -1120,14 +1139,10 @@ export class MeetingEngine {
 
     // Rule 3: Router model selects next speaker and optional hidden 1-sentence question.
     m.mentionChainCount = 0;
-    const routerOutcome = await runModelCli(this.ctx!, {
+    const routerOutcome = await this.runCli(m, {
       config: m.router,
       prompt: buildRouterPrompt(m, pool, this.now()),
-      cwd: this.store.workDir,
       timeoutMs: this.turnTimeoutMs,
-      allowWebSearch: false,
-      claudeBin: this.claudeBin,
-      codexBin: this.codexBin,
     });
 
     if (routerOutcome.ok) {
@@ -1156,14 +1171,11 @@ export class MeetingEngine {
     this.scheduleEmit(m);
 
     void (async () => {
-      const outcome = await runModelCli(this.ctx!, {
+      const outcome = await this.runCli(m, {
         config: { agent: participant.agent, model: participant.model, modelLabel: participant.modelLabel, effort: participant.effort },
         prompt: buildResearchPrompt(m.topic, participant.name, query),
-        cwd: this.store.workDir,
         timeoutMs: this.researchTimeoutMs,
         allowWebSearch: true,
-        claudeBin: this.claudeBin,
-        codexBin: this.codexBin,
       });
 
       if (this.isGone(m.id)) return;
@@ -1234,7 +1246,7 @@ export class MeetingEngine {
         canResearch: false,
       });
 
-      const result = await this.invokeParticipantTurn(p, prompt);
+      const result = await this.invokeParticipantTurn(m, p, prompt);
       if (this.isGone(m.id)) return;
       m.speakingParticipantIds = [];
 
@@ -1355,9 +1367,10 @@ export class MeetingEngine {
         agyDir: this.store.agyMinutesDir,
         timeoutMs: this.minutesTimeoutMs,
         agyBin: this.agyBin,
+        signal: this.signalOf(m.id),
       });
     }
-    return runModelCli(this.ctx!, {
+    return this.runCli(m, {
       config: {
         agent: writer.agent,
         model: writer.model,
@@ -1365,16 +1378,13 @@ export class MeetingEngine {
         effort: writer.effort,
       },
       prompt,
-      cwd: this.store.workDir,
       timeoutMs: this.minutesTimeoutMs,
-      allowWebSearch: false,
-      claudeBin: this.claudeBin,
-      codexBin: this.codexBin,
     });
   }
 
   /** Invoke a participant CLI once, retrying once if JSON shape is invalid (Spec 5.2). */
   private async invokeParticipantTurn(
+    m: Meeting,
     participant: Participant,
     prompt: string,
   ): Promise<{ ok: true; parsed: ParsedTurn } | { ok: false; failure: Extract<CliOutcome, { ok: false }> }> {
@@ -1391,14 +1401,10 @@ export class MeetingEngine {
           ? prompt
           : `${prompt}\n\n前回の応答は指定の JSON 形式ではありませんでした。必ず {"speech": "...", "monologue": null, "research": null} の形の JSON オブジェクトのみを返してください。`;
 
-      const outcome = await runModelCli(this.ctx!, {
+      const outcome = await this.runCli(m, {
         config,
         prompt: actualPrompt,
-        cwd: this.store.workDir,
         timeoutMs: this.turnTimeoutMs,
-        allowWebSearch: false,
-        claudeBin: this.claudeBin,
-        codexBin: this.codexBin,
       });
 
       if (!outcome.ok) {
