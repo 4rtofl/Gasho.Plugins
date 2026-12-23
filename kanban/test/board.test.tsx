@@ -636,7 +636,7 @@ describe("KanbanPage", () => {
       expect(sent.text.endsWith("CI が落ちている PR のカードを「自分の番」に置く")).toBe(true);
     });
 
-    describe("what is written for a new board plugin", () => {
+    describe("what is written for a board plugin", () => {
       /** A working server that keeps the plugins' conversations as the daemon part does; `over`: other answers of its methods. */
       const working = (over: Parameters<typeof answerCalls>[0] = {}) => {
         set({ machines: [machine({ canLaunch: true })] });
@@ -744,6 +744,131 @@ describe("KanbanPage", () => {
         expect(request()).toHaveProperty("value", "CI を見る");
         expect(screen.getByRole("checkbox", { name: "4rtofl/app", checked: true })).toBeTruthy();
         expect(screen.getByRole("checkbox", { name: "見本（example）を写して始める", checked: false })).toBeTruthy();
+      });
+
+      /** Holds the next start of a session; the function answers it. */
+      const holdLaunch = () => {
+        let answer: (r: LaunchResult) => void = () => {};
+        sdk.launchSession.mockImplementationOnce(() => new Promise<LaunchResult>((resolve) => (answer = resolve)) as unknown as LaunchResult);
+        return () => act(async () => answer({ ok: true, sessionId: "launched" }));
+      };
+      /** Gasho lists the session started. */
+      const list = () => act(() => set({ machines: [machine({ canLaunch: true, sessions: [session({ sessionId: "launched", cwd: "/data/plugins" })] })] }));
+      const typeMore = (text: string) => userEvent.type(request(), `{Shift>}{Enter}{/Shift}${text}`);
+      const sentTexts = () => sdk.sendInput.mock.calls.map(([input]) => input.text);
+      const openFlow = async () => {
+        set({ pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
+        render(<KanbanPage params={{}} />);
+        await open();
+        await userEvent.type(request(), "CI を見る");
+      };
+
+      it("keeps what was typed after it while it was being sent to a plugin there is, and only that, and sends it next", async () => {
+        working();
+        const launched = holdLaunch();
+        await openFlow();
+        await send();
+        expect(await screen.findByText("セッションを起動しています…")).toBeTruthy();
+        await typeMore("Draft も見る");
+        await launched();
+        await waitFor(() => expect(request()).toHaveProperty("value", "Draft も見る"));
+        expect(sentTexts()).toEqual([expect.stringMatching(/\n\nCI を見る$/)]);
+        // Once Gasho lists the session, the box is under the conversation.
+        list();
+        expect(screen.getByRole("log", { name: "会話 m1/launched" })).toBeTruthy();
+        expect(request()).toHaveProperty("value", "Draft も見る");
+
+        await send();
+        expect(await screen.findByRole("group", { name: "入力欄 m1/launched" })).toBeTruthy();
+        expect(screen.queryByRole("textbox", { name: "頼むこと" })).toBeNull();
+        expect(sentTexts()).toHaveLength(2);
+        expect(sentTexts()[1]).toMatch(/\n\nDraft も見る$/);
+      });
+
+      it("stays as it is now when it was changed, not only added to, while it was being sent", async () => {
+        working();
+        const launched = holdLaunch();
+        await openFlow();
+        await send();
+        await userEvent.type(request(), "ラベル", { initialSelectionStart: 0, initialSelectionEnd: "CI".length });
+        await launched();
+        await waitFor(() => expect(sentTexts()).toEqual([expect.stringMatching(/\n\nCI を見る$/)]));
+        await waitFor(() => expect(screen.getByRole("button", { name: "送る" })).toHaveProperty("disabled", false));
+        expect(request()).toHaveProperty("value", "ラベル を見る");
+      });
+
+      it("stays with what was typed after it when it could not be sent to a plugin there is", async () => {
+        working();
+        sdk.sendInput.mockReturnValueOnce({ ok: false, error: "送れませんでした。" });
+        const launched = holdLaunch();
+        await openFlow();
+        await send();
+        await typeMore("Draft も見る");
+        await launched();
+        expect(await screen.findByText("送れませんでした。")).toBeTruthy();
+        expect(request()).toHaveProperty("value", "CI を見る\nDraft も見る");
+      });
+
+      it("keeps what was typed after it while the new plugin's folder was made, and does not send it as what the plugin is for", async () => {
+        let made: () => void = () => {};
+        working({ createPlugin: () => new Promise((resolve) => (made = () => resolve({ ok: true, data: undefined }))) });
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        expect(await screen.findByText("ci-flow を作っています…")).toBeTruthy();
+        await typeMore("Draft も見る");
+        await act(async () => made());
+        await waitFor(() => expect(sentTexts()).toEqual([expect.stringMatching(/を作ってください。[^]*\n\nCI を見る$/)]));
+        await waitFor(() => expect(request()).toHaveProperty("value", "Draft も見る"));
+
+        await send();
+        await waitFor(() => expect(sentTexts()).toHaveLength(2));
+        expect(sentTexts()[1]).toMatch(/「ci-flow」について頼みます。[^]*\n\nDraft も見る$/);
+      });
+
+      it("keeps what was typed after it while the new plugin's session started", async () => {
+        working();
+        const launched = holdLaunch();
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        expect(await screen.findByText("セッションを起動しています…")).toBeTruthy();
+        await typeMore("Draft も見る");
+        await launched();
+        await waitFor(() => expect(sentTexts()).toEqual([expect.stringMatching(/\n\nCI を見る$/)]));
+        await waitFor(() => expect(request()).toHaveProperty("value", "Draft も見る"));
+      });
+
+      it("stays with what was typed after it, as what the new plugin is for, when it could not be sent", async () => {
+        let made: () => void = () => {};
+        working({ createPlugin: () => new Promise((resolve) => (made = () => resolve({ ok: true, data: undefined }))) });
+        sdk.sendInput.mockReturnValueOnce({ ok: false, error: "送れませんでした。" });
+        const launched = holdLaunch();
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        await typeMore("Draft も見る");
+        await act(async () => made());
+        expect(await screen.findByText("セッションを起動しています…")).toBeTruthy();
+        await typeMore("ラベルも見る");
+        await launched();
+        expect(await screen.findByText("送れませんでした。")).toBeTruthy();
+        expect(request()).toHaveProperty("value", "CI を見る\nDraft も見る\nラベルも見る");
+
+        await send();
+        await waitFor(() => expect(sentTexts()).toHaveLength(2));
+        expect(sentTexts()[1]).toMatch(/を作ってください。[^]*\n\nCI を見る\nDraft も見る\nラベルも見る$/);
+      });
+
+      it("is gone once it was sent, when nothing was typed meanwhile", async () => {
+        working();
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        await waitFor(() => expect(sentTexts()).toHaveLength(1));
+        list();
+        expect(await screen.findByRole("group", { name: "入力欄 m1/launched" })).toBeTruthy();
+        expect(screen.queryByRole("textbox", { name: "頼むこと" })).toBeNull();
       });
     });
 
