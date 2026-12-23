@@ -187,7 +187,8 @@ describe("moving and reverting while the screen is away", () => {
     const end = await startAndLeave();
     await end(made);
     const { unmount } = show(item({ kind: "pulls", state: "merged", number: 13 }));
-    expect(screen.queryByText(NOTICE)).toBeNull();
+    // Not NOTICE: on this screen it would start with "#13".
+    expect(screen.queryByText(/Pull request #40/)).toBeNull();
     unmount();
     show(mergedPull());
     expect(screen.getByText(NOTICE)).toBeTruthy();
