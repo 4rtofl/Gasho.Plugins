@@ -135,7 +135,7 @@ export function classifyErrorMessage(message: string): "auth" | "quota" | "error
   return "error";
 }
 
-function shortReason(message: string, fallback: string): string {
+export function shortReason(message: string, fallback: string): string {
   const line = message
     .split("\n")
     .map((l) => l.trim())
@@ -220,6 +220,7 @@ interface CodexEvents {
   violated: boolean;
   lastMessage: string;
   errorText: string;
+  completed: boolean;
 }
 
 function readCodexEvents(stdout: string, allowWebSearch: boolean): CodexEvents {
@@ -227,7 +228,7 @@ function readCodexEvents(stdout: string, allowWebSearch: boolean): CodexEvents {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const events: CodexEvents = { sawJson: false, violated: false, lastMessage: "", errorText: "" };
+  const events: CodexEvents = { sawJson: false, violated: false, lastMessage: "", errorText: "", completed: false };
 
   for (const line of lines) {
     let ev: unknown;
@@ -255,6 +256,8 @@ function readCodexEvents(stdout: string, allowWebSearch: boolean): CodexEvents {
     } else if (evType === "turn.failed" && rec.error && typeof rec.error === "object") {
       const msg = (rec.error as Record<string, unknown>).message;
       if (typeof msg === "string") events.errorText = msg;
+    } else if (evType === "turn.completed") {
+      events.completed = true;
     }
   }
   return events;
@@ -266,11 +269,12 @@ function readCodexEvents(stdout: string, allowWebSearch: boolean): CodexEvents {
  * caller discards the utterance and departs the participant immediately (Spec 11.2).
  */
 export function parseCodexOutput(stdout: string, allowWebSearch: boolean): CliOutcome {
-  const { sawJson, violated, lastMessage, errorText } = readCodexEvents(stdout, allowWebSearch);
+  const { sawJson, violated, lastMessage, errorText, completed } = readCodexEvents(stdout, allowWebSearch);
   if (violated) {
     return { ok: false, kind: "command_violation", reason: "許可されていないコマンドを実行しようとしたため退席にしました" };
   }
-  if (errorText) return failureOf(errorText, "実行に失敗しました");
+  // Codex tells each reconnection as an `error` too, and goes on: a completed turn with a message did not fail.
+  if (errorText && !(completed && lastMessage)) return failureOf(errorText, "実行に失敗しました");
   if (lastMessage.trim()) return { ok: true, text: lastMessage };
   if (!sawJson && stdout.trim()) {
     return { ok: true, text: stdout.trim() };

@@ -211,6 +211,8 @@ export function readCodexModelsFromAppServer(codexBin: string, cwd: string, time
       }
     });
 
+    // Writing to a codex that has ended fails here; "close" follows.
+    child.stdin?.on("error", () => {});
     child.on("error", () => finish([]));
     child.on("close", () => finish(collected));
 
