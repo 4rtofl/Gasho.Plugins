@@ -290,6 +290,13 @@ test("git's worktree list, GitHub remotes and gh's pull requests are read, and a
   assert.match(ghError({ stderr: "To get started with GitHub CLI, please run:  gh auth login" }), /gh auth login を実行/);
 });
 
+test("a failure of gh other than its login's does not say that it is not logged in, whatever the repository is called", () => {
+  const failed = (stderr: string) => ghError({ message: `Command failed: gh pr list --repo o/authentication-app --author @me\n${stderr}`, stderr });
+  assert.equal(failed("HTTP 502: Bad Gateway (https://api.github.com/graphql)"), "GitHub から読み込めませんでした：HTTP 502: Bad Gateway (https://api.github.com/graphql)");
+  assert.match(failed("GraphQL: Could not resolve to a Repository with the name 'o/authentication-app'."), /リポジトリを読めませんでした/);
+  assert.match(failed("error: authentication required"), /ログインしていません/);
+});
+
 test("the repositories that can be watched are read from the files of .git, and git runs only where they do not tell", async () => {
   const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "kanban-repos-")));
   const main = path.join(dir, "main");

@@ -231,6 +231,45 @@ describe("KanbanPage", () => {
     expect(sdk.nav.openSession).not.toHaveBeenCalled();
   });
 
+  it("asks again whether to trust the folder when a card's session is started again after the person said no", async () => {
+    set({ machines: [machine({ canLaunch: true })] });
+    respond({ board: { data: board() } });
+    sdk.launchSession.mockReturnValue({ ok: false, error: "trust", needsTrust: true });
+    render(<KanbanPage params={{}} />);
+    for (const times of [1, 2]) {
+      await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "セッションを起動して開く" }));
+      await answerTrust(await screen.findByRole("dialog", { name: "このフォルダーを信頼しますか" }), "やめる");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(sdk.launchSession).toHaveBeenCalledTimes(times);
+    }
+  });
+
+  it("keeps the note being written for Blocked while the board cannot be read, and closes the dialog once the board has the card no more", async () => {
+    set({ machines: [machine()] });
+    respond({ board: { data: board() } });
+    render(<KanbanPage params={{}} />);
+    await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+    await userEvent.type(within(await screen.findByRole("dialog")).getByRole("textbox"), "レビューの返事");
+    const note = () => within(screen.getByRole("dialog", { name: "Blocked にする" })).getByRole("textbox");
+
+    act(() => set({ machines: [machine({ connected: false })] }));
+    expect(note()).toHaveProperty("value", "レビューの返事");
+    // Back with a daemon part that started again: it has read none of the repositories yet.
+    act(() => respond({ board: { data: board({ repos: [], checking: true }) } }));
+    act(() => set({ machines: [machine()] }));
+    expect(note()).toHaveProperty("value", "レビューの返事");
+    act(() => respond({ board: { data: board() } }));
+    expect(note()).toHaveProperty("value", "レビューの返事");
+
+    const gone = board();
+    gone.repos[0]!.worktrees = [];
+    act(() => respond({ board: { data: gone } }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(callsOf("block")).toEqual([]);
+  });
+
   describe("the cards' places", () => {
     const tokens = (n: number) => ({ input: n, output: n, cacheWrite: 0, cacheRead: n });
     /** A board whose repository uses the board plugin "flow", which the daemon part runs as `state`. */
@@ -267,6 +306,25 @@ describe("KanbanPage", () => {
       expect(within(mine).getByText("返事を待つ")).toBeTruthy();
       expect(within(mine).getByText("Claude Code 答え待ち")).toBeTruthy();
       expect(screen.queryByText("Claude Code 作業中")).toBeNull();
+    });
+
+    it("keeps the dialog and the note being written for Blocked when the card goes to another column, and puts the card in Blocked with it", async () => {
+      const at = (status: "busy" | "idle") => [machine({ sessions: [session({ cwd: "/work/issue-1-x", status })] })];
+      set({ machines: at("busy") });
+      flowBoard((card) => ({ column: card.sessions.some((s) => s.status === "busy") ? "agent" : "mine" }));
+      render(<KanbanPage params={{}} />);
+      await screen.findByRole("region", { name: "エージェント作業中：1 枚" });
+      await userEvent.click(screen.getByRole("button", { name: "issue-1-x のメニュー" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Blocked にする" }));
+      await userEvent.type(within(await screen.findByRole("dialog")).getByRole("textbox"), "レビューの返事");
+
+      await act(async () => set({ machines: at("idle") }));
+      await screen.findByRole("region", { name: "自分の番：1 枚", hidden: true });
+      const dialog = screen.getByRole("dialog", { name: "Blocked にする" });
+      expect(within(dialog).getByRole("textbox")).toHaveProperty("value", "レビューの返事");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Blocked にする" }));
+      await waitFor(() => expect(callsOf("block")).toEqual([{ primary: "/work/app", path: "/work/issue-1-x", note: "レビューの返事" }]));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
     it("shows a Gasho session's new name on its card, and the session used last first on the card's menu, without asking the board plugin again", async () => {
@@ -333,6 +391,27 @@ describe("KanbanPage", () => {
       expect(callsOf("place")[0]).toMatchObject({ version: "v1", repos: [{ path: "/work/app", plugin: "example", cards: [{ id: X, sessions: [] }, { id: Y, sessions: [{ sessionId: "s1", status: "busy" }] }] }] });
       expect(made).not.toHaveBeenCalled();
       made.mockRestore();
+    });
+
+    it("shows only the headings there are now of two clones of one repository", async () => {
+      set({ machines: [machine()] });
+      const clones = () => {
+        const watched = flowBoard({ watched: ["/work/app", "/work/app2"], plugins: { "/work/app": "flow", "/work/app2": "flow" } });
+        watched.repos.push({ ...watched.repos[0]!, primary: { path: "/work/app2", branch: "main" }, worktrees: [] });
+        return watched;
+      };
+      let headings: Record<string, string[]> = { "/work/app": ["dev1", "dev2"], "/work/app2": ["dev3", "dev4"] };
+      const flow = { state: () => ({ column: "mine" }), headings: (repo: { primary: { path: string } }) => (headings[repo.primary.path] ?? []).map((label) => ({ label })) };
+      const plugins = { data: pluginSet("v1", ["flow"]) };
+      respond({ board: { data: clones() }, plugins });
+      answerCalls({ place: placing({ v1: { flow } }, () => clones().repos) });
+      render(<KanbanPage params={{}} />);
+      const shown = () => [...screen.getByRole("group", { name: "カンバン用のプラグインの見出し" }).children].map((e) => e.textContent);
+      await waitFor(() => expect(shown()).toEqual(["dev1", "dev2", "dev3", "dev4"]));
+
+      headings = { "/work/app": ["dev1"], "/work/app2": ["dev4"] };
+      act(() => respond({ board: { data: clones() }, plugins }));
+      await waitFor(() => expect(shown()).toEqual(["dev1", "dev4"]));
     });
 
     it("drops an unknown column, a text that is no text and one that is too long, and shows the rest", async () => {
@@ -555,6 +634,117 @@ describe("KanbanPage", () => {
       expect(sent.text).toContain("見本（example/）を写してあります。");
       expect(sent.text).toContain("4rtofl/app のカードに使います。");
       expect(sent.text.endsWith("CI が落ちている PR のカードを「自分の番」に置く")).toBe(true);
+    });
+
+    describe("what is written for a new board plugin", () => {
+      /** A working server that keeps the plugins' conversations as the daemon part does; `over`: other answers of its methods. */
+      const working = (over: Parameters<typeof answerCalls>[0] = {}) => {
+        set({ machines: [machine({ canLaunch: true })] });
+        const chats: Record<string, string> = {};
+        const answers = () => respond({ board: { data: board({ pluginsVersion: "v1" }) }, plugins: { data: pluginSet("v1", ["example"]) }, chats: { data: { ...chats } } });
+        answers();
+        answerCalls({
+          chats: () => ({ ok: true, data: { ...chats } }),
+          rememberChat: ({ plugin, sessionId }: { plugin: string; sessionId: string }) => {
+            chats[plugin] = sessionId;
+            act(answers);
+            return { ok: true, data: undefined };
+          },
+          ...over,
+        });
+      };
+      const name = () => screen.getByRole("textbox", { name: "名前" });
+      const request = () => screen.getByRole("textbox", { name: "頼むこと" });
+      const send = () => userEvent.click(screen.getByRole("button", { name: "送る" }));
+      const chosen = () => screen.getByRole("combobox", { name: "プラグイン" });
+      const write = async () => {
+        await open();
+        await userEvent.type(name(), "ci-flow");
+        await userEvent.click(screen.getByRole("checkbox", { name: "4rtofl/app" }));
+        await userEvent.type(request(), "CI を見る");
+      };
+
+      it("stays in the new plugin's conversation when it could not be sent, and is sent again from there as it was", async () => {
+        working();
+        sdk.sendInput.mockReturnValueOnce({ ok: false, error: "送れませんでした。" });
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        expect(await screen.findByText("送れませんでした。")).toBeTruthy();
+        // Before Gasho lists the session started, and once it does.
+        expect(chosen()).toHaveProperty("value", JSON.stringify(["m1", "ci-flow"]));
+        expect(request()).toHaveProperty("value", "CI を見る");
+        act(() => set({ machines: [machine({ canLaunch: true, sessions: [session({ sessionId: "launched", cwd: "/data/plugins" })] })] }));
+        expect(screen.getByRole("log", { name: "会話 m1/launched" })).toBeTruthy();
+        expect(request()).toHaveProperty("value", "CI を見る");
+
+        await send();
+        await waitFor(() => expect(sdk.sendInput).toHaveBeenCalledTimes(2));
+        expect(sdk.sendInput.mock.calls[1]).toEqual(sdk.sendInput.mock.calls[0]);
+        expect(sdk.launchSession).toHaveBeenCalledTimes(1);
+        expect(callsOf("createPlugin")).toHaveLength(1);
+        // Sent: the conversation's own box takes its place, and another new plugin starts with nothing written.
+        expect(await screen.findByRole("group", { name: "入力欄 m1/launched" })).toBeTruthy();
+        expect(screen.queryByRole("textbox", { name: "頼むこと" })).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "新しく作る" }));
+        expect(name()).toHaveProperty("value", "");
+        expect(request()).toHaveProperty("value", "");
+      });
+
+      it("stays in the new plugin's conversation when no session started, and starts one when it is sent again", async () => {
+        working();
+        sdk.launchSession.mockReturnValueOnce({ ok: false, error: "trust", needsTrust: true }).mockReturnValueOnce({ ok: false, error: "claude が見つかりません" });
+        render(<KanbanPage params={{}} />);
+        await write();
+        await send();
+        await answerTrust(await screen.findByRole("dialog", { name: "このフォルダーを信頼しますか" }), "やめる");
+        await waitFor(() => expect(chosen()).toHaveProperty("value", JSON.stringify(["m1", "ci-flow"])));
+        expect(request()).toHaveProperty("value", "CI を見る");
+        await waitFor(() => expect(screen.getByRole("button", { name: "送る" })).toHaveProperty("disabled", false));
+        await send();
+        expect(await screen.findByText("claude が見つかりません")).toBeTruthy();
+        expect(request()).toHaveProperty("value", "CI を見る");
+        expect(sdk.sendInput).not.toHaveBeenCalled();
+
+        await send();
+        await waitFor(() => expect(sdk.sendInput).toHaveBeenCalledTimes(1));
+        const { text } = sdk.sendInput.mock.calls[0]![0];
+        expect(text).toContain("ci-flow/ に、カンバン用のプラグイン「ci-flow」を作ってください。");
+        expect(text).toContain("見本（example/）を写してあります。");
+        expect(text).toContain("4rtofl/app のカードに使います。");
+        expect(text.endsWith("CI を見る")).toBe(true);
+        expect(callsOf("createPlugin")).toHaveLength(1);
+        expect(callsOf("watch")).toEqual([{ paths: ["/work/app"], plugins: { "/work/app": "ci-flow" } }]);
+      });
+
+      it("starts no session, and stays as it was, when the plugin's folder cannot be made", async () => {
+        working({ createPlugin: { ok: false, error: "ci-flow を作れませんでした：EACCES" } });
+        render(<KanbanPage params={{}} />);
+        await write();
+        for (const times of [1, 2]) {
+          await send();
+          await waitFor(() => expect(callsOf("createPlugin")).toHaveLength(times));
+          expect(await screen.findByText("ci-flow を作れませんでした：EACCES")).toBeTruthy();
+          await waitFor(() => expect(screen.getByRole("button", { name: "送る" })).toHaveProperty("disabled", false));
+        }
+        expect(sdk.launchSession).not.toHaveBeenCalled();
+        expect(name()).toHaveProperty("value", "ci-flow");
+        expect(request()).toHaveProperty("value", "CI を見る");
+      });
+
+      it("is there again once the working server's connection, lost while it was written, is back", async () => {
+        working();
+        render(<KanbanPage params={{}} />);
+        await write();
+        await userEvent.click(screen.getByRole("checkbox", { name: "見本（example）を写して始める" }));
+        act(() => set({ machines: [machine({ connected: false })] }));
+        expect(screen.queryByRole("textbox", { name: "名前" })).toBeNull();
+        act(() => set({ machines: [machine({ canLaunch: true })] }));
+        expect(name()).toHaveProperty("value", "ci-flow");
+        expect(request()).toHaveProperty("value", "CI を見る");
+        expect(screen.getByRole("checkbox", { name: "4rtofl/app" }).getAttribute("aria-checked")).toBe("true");
+        expect(screen.getByRole("checkbox", { name: "見本（example）を写して始める" }).getAttribute("aria-checked")).toBe("false");
+      });
     });
 
     it("opens again the conversation a plugin had, where it was, when its Claude Code ended, and starts anew on 「新しい会話」", async () => {
