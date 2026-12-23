@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The comments, and how many older ones are left out (GitHub has them). gh's login edits its own comments (an Undo
-// Toast puts the old text back), presses their task lists' checkboxes, and deletes them once it is asked again; the
-// comments of bots can be hidden, each run of them one line that shows them again. Which comments those are, and the
-// reactions, come from conversation-meta.ts.
+// Toast puts the old text back), presses their task lists' checkboxes, and deletes them once it is asked again. One
+// comment is edited or asked about before it is deleted at a time; what was typed for the others stays. The comments of
+// bots can be hidden, each run of them one line that shows them again. Which comments those are, and the reactions,
+// come from conversation-meta.ts.
 import { Bot, EyeOff, ExternalLink, History, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn, RelativeTime, usePluginState, type TaskToggle } from "@gasho/plugin-sdk";
@@ -14,7 +15,7 @@ import type { GitHubComment } from "../../../types.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
 import { Button, buttonClass } from "../../ui/button.tsx";
-import { INPUT } from "../../ui/input.ts";
+import { afterFailed, editOf, INPUT, textNow, type TextEdit } from "../../ui/input.ts";
 import { Avatar, useAvatars } from "../avatar.tsx";
 import { BodyMarkdown } from "../body-markdown.tsx";
 import { useAfterChange, useDraft, useItem } from "../context.tsx";
@@ -22,25 +23,20 @@ import { useConversationMeta } from "../conversation-meta.ts";
 import type { ConversationEntry, ConversationPart } from "../parts.ts";
 import { Reactions } from "../reactions.tsx";
 
-/**
- * The comment being edited, with its new text and GitHub's when the edit started: the daemon part refuses to save over
- * another one. `over`: the text a save replaced, which the item read before the save still shows until it is read again.
- * One comment is edited or asked about before it is deleted at a time.
- */
-interface Editing {
-  url: string;
-  draft: string;
-  from: string;
-  over?: string;
-}
-
 function useComments(): ConversationEntry[] {
   const { item, where, now, busy, run } = useItem();
   const meta = useConversationMeta();
   useAfterChange(meta.reload);
   const avatarOf = useAvatars();
   const [hideBots, setHideBots] = usePluginState("hideBots", false);
-  const [editing, setEditing] = useDraft<Editing>("comment-edit");
+  // By the comment's url, and the url of the one whose box is open: it is closed once its text is gone too.
+  const [edits, setEdits] = useDraft<Record<string, TextEdit>>("comment-edits");
+  const [opened, setOpened] = useDraft<string>("comment-opened");
+  const setEdit = (url: string, next: (was: TextEdit | undefined) => TextEdit | undefined) =>
+    setEdits(({ [url]: was, ...others } = {}) => {
+      const e = next(was);
+      return e ? { ...others, [url]: e } : others;
+    });
   // The url of the comment asked about before it is deleted.
   const [deleting, setDeleting] = useState<string>();
   // The text a press of a checkbox saved, shown over the one it replaced until the item read after the save shows
@@ -81,11 +77,13 @@ function useComments(): ConversationEntry[] {
       return;
     }
     endHidden();
-    const editingThis = editing && editing.url === c.url ? editing : undefined;
+    const editingThis = c.url !== undefined && opened === c.url ? edits?.[c.url] : undefined;
     const deletingThis = deleting !== undefined && deleting === c.url;
     const open = editingThis !== undefined || deletingThis;
     const edit = m?.editable && !c.minimized && !c.body.endsWith(CUT_NOTE) ? m : undefined;
-    const changed = editingThis !== undefined && editingThis.from !== c.body && editingThis.over !== c.body;
+    const current = editingThis ? textNow(editingThis, c.body) : c.body;
+    const changed = editingThis !== undefined && editingThis.from !== current;
+    const change = (next: TextEdit | undefined) => c.url && setEdit(c.url, () => next);
     // `base`: GitHub's comment the text is saved over.
     const save = async (sent: string, base: string) => {
       if (!edit) return;
@@ -99,7 +97,8 @@ function useComments(): ConversationEntry[] {
         undo: { op: "comment-edit", params: { id: edit.id, ...bodyEditParams(base, sent) }, summary: `${id}を戻す` },
       });
       // A comment changed while it was being saved stays in the box, to be saved again over the one just saved.
-      if (ok) setEditing((e) => (e?.url !== edit.url ? e : e.draft === sent ? undefined : { ...e, from: sent, over: base }));
+      if (ok) setEdit(edit.url, (e) => (!e || e.draft === sent ? undefined : { ...e, from: sent, over: base }));
+      else setEdit(edit.url, (e) => e && afterFailed(e));
     };
     const shown = pressed && pressed.url === c.url && pressed.over === c.body ? pressed.text : c.body;
     const toggle = async ({ index, checked, text }: TaskToggle) => {
@@ -120,7 +119,9 @@ function useComments(): ConversationEntry[] {
     const remove = async () => {
       if (!m?.deletable) return;
       const ok = await run({ id: `comment-delete:${m.id}`, op: "comment-delete", params: { id: m.id }, summary: `#${where.number} の自分のコメントを削除する`, done: "コメントを削除しました" });
-      if (ok) setDeleting(undefined);
+      if (!ok) return;
+      setDeleting(undefined);
+      setEdit(m.url, () => undefined);
     };
     const text = c.minimized ? (
       <p className="text-sm text-muted-foreground">GitHub で非表示にされたコメントです。</p>
@@ -154,14 +155,16 @@ function useComments(): ConversationEntry[] {
           {!open && edit && (
             <Button variant="ghost" size="xs" leftIcon={<Pencil />} onClick={() => {
                 setDeleting(undefined);
-                setEditing({ url: edit.url, draft: c.body, from: c.body });
+                // Goes on from what was typed for it; a box nothing was typed in starts from the comment as it is now.
+                setEdit(edit.url, (e) => (e && e.draft !== e.from ? e : editOf(shown, c.body)));
+                setOpened(edit.url);
               }} disabled={busy !== undefined}>
               編集
             </Button>
           )}
           {!open && m?.deletable && (
             <Button variant="ghost" size="icon" onClick={() => {
-                setEditing(undefined);
+                setOpened(undefined);
                 setDeleting(m.url);
               }} disabled={busy !== undefined} aria-label="コメントを削除する" title="コメントを削除する">
               <Trash2 />
@@ -179,7 +182,7 @@ function useComments(): ConversationEntry[] {
           <div className="space-y-2">
             <textarea
               value={editingThis.draft}
-              onChange={(e) => setEditing({ ...editingThis, draft: e.target.value })}
+              onChange={(e) => change({ ...editingThis, draft: e.target.value })}
               aria-label="コメント"
               rows={Math.min(30, Math.max(6, editingThis.draft.split("\n").length + 2))}
               className={cn(INPUT, "font-mono text-xs")}
@@ -192,7 +195,7 @@ function useComments(): ConversationEntry[] {
                   <pre className="mt-1.5 max-h-60 overflow-auto rounded-md border border-border bg-surface-raised p-2 font-mono text-xs whitespace-pre-wrap break-words">{c.body}</pre>
                 </details>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button size="xs" onClick={() => setEditing({ url: editingThis.url, draft: c.body, from: c.body })} disabled={busy !== undefined}>
+                  <Button size="xs" onClick={() => change(editOf(c.body, c.body))} disabled={busy !== undefined}>
                     今のコメントから書き直す
                   </Button>
                   <Button size="xs" onClick={() => void save(editingThis.draft, c.body)} disabled={busy !== undefined || !editingThis.draft.trim() || editingThis.draft === c.body}>
@@ -207,11 +210,11 @@ function useComments(): ConversationEntry[] {
                 onClick={() => void save(editingThis.draft, editingThis.from)}
                 isLoading={busy === `comment-edit:${edit?.id}`}
                 loadingText="保存しています…"
-                disabled={busy !== undefined || changed || !editingThis.draft.trim() || editingThis.draft === c.body}
+                disabled={busy !== undefined || changed || !editingThis.draft.trim() || editingThis.draft === current}
               >
                 保存する
               </Button>
-              <Button onClick={() => setEditing(undefined)} disabled={busy !== undefined}>
+              <Button onClick={() => change(undefined)} disabled={busy !== undefined}>
                 やめる
               </Button>
             </div>

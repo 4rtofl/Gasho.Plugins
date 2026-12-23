@@ -39,7 +39,7 @@ const showTitle = () => {
 const box = () => screen.queryByRole("textbox", { name: "題" });
 
 describe("the title's edit", () => {
-  // GitHub drops the spaces around a title: with them in `was`, the Undo would always be refused.
+  // GitHub may drop the spaces around a title: with them in `was`, the Undo would then always be refused.
   it("is saved without the spaces around it, and the toast's Undo puts the old one back only over the title saved", async () => {
     showTitle();
     await userEvent.click(screen.getByRole("button", { name: "題を変える" }));

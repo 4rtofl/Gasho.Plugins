@@ -10,7 +10,7 @@ import { cn, RelativeTime, type TaskToggle } from "@gasho/plugin-sdk";
 import { bodyEditParams } from "../../../edit-was.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Button } from "../../ui/button.tsx";
-import { INPUT } from "../../ui/input.ts";
+import { afterFailed, editOf, INPUT, textNow, type TextEdit } from "../../ui/input.ts";
 import { Avatar, useAvatars } from "../avatar.tsx";
 import { BodyMarkdown } from "../body-markdown.tsx";
 import { useDraft, useItem } from "../context.tsx";
@@ -22,10 +22,9 @@ function useBody(): ConversationEntry[] {
   const { item, where, now, busy, run } = useItem();
   const meta = useConversationMeta().data;
   const avatarOf = useAvatars();
-  // What is typed, and GitHub's body when the edit started: the daemon part refuses to save over another one. `over`:
-  // the body a save replaced, which the item read before the save still shows until it is read again.
-  const [edit, setEdit] = useDraft<{ draft: string; from: string; over?: string }>("body");
-  const changed = edit !== undefined && edit.from !== item.body && edit.over !== item.body;
+  const [edit, setEdit] = useDraft<TextEdit>("body");
+  const current = edit ? textNow(edit, item.body) : item.body;
+  const changed = edit !== undefined && edit.from !== current;
   // `base`: GitHub's body the draft is saved over.
   const save = async (base: string) => {
     if (!edit) return;
@@ -36,10 +35,11 @@ function useBody(): ConversationEntry[] {
       params: bodyEditParams(sent, base),
       summary: `#${where.number} の本文を変える`,
       done: "本文を変えました",
-      undo: { op: "edit", params: { body: base }, summary: `#${where.number} の本文を戻す` },
+      undo: { op: "edit", params: bodyEditParams(base, sent), summary: `#${where.number} の本文を戻す` },
     });
     // A body changed while it was being saved stays in the box, to be saved again over the one just saved.
     if (ok) setEdit((e) => (!e || e.draft === sent ? undefined : { ...e, from: sent, over: base }));
+    else setEdit((e) => e && afterFailed(e));
   };
   // The body a press of a checkbox saved, shown over the one it replaced until the item read after the save shows
   // another. No checkbox can be pressed meanwhile, nor while a change runs: each press is saved over the body shown.
@@ -61,7 +61,10 @@ function useBody(): ConversationEntry[] {
       done: checked ? "チェックを入れました" : "チェックを外しました",
       undo: { op: "edit", params: bodyEditParams(base, text), summary: `${what}のチェックを戻す` },
     });
-    if (!ok) setPressed(undefined);
+    if (ok) return;
+    setPressed(undefined);
+    // An edit started meanwhile from the body that was not saved: the item pressed is now a change of its own.
+    setEdit((e) => (e?.from === text && e.over === base ? { draft: e.draft, from: base } : e));
   };
   return [
     {
@@ -80,7 +83,7 @@ function useBody(): ConversationEntry[] {
       time: <RelativeTime at={item.createdAt} now={now} />,
       ...(edit === undefined && {
         actions: (
-          <Button variant="ghost" size="xs" leftIcon={<Pencil />} onClick={() => setEdit({ draft: item.body, from: item.body })}>
+          <Button variant="ghost" size="xs" leftIcon={<Pencil />} onClick={() => setEdit(editOf(shown, item.body))}>
             編集
           </Button>
         ),
@@ -97,7 +100,7 @@ function useBody(): ConversationEntry[] {
                   <pre className="mt-1.5 max-h-60 overflow-auto rounded-md border border-border bg-surface-raised p-2 font-mono text-xs whitespace-pre-wrap break-words">{item.body}</pre>
                 </details>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button size="xs" onClick={() => setEdit({ draft: item.body, from: item.body })} disabled={busy !== undefined}>
+                  <Button size="xs" onClick={() => setEdit(editOf(item.body, item.body))} disabled={busy !== undefined}>
                     今の本文から書き直す
                   </Button>
                   <Button size="xs" onClick={() => void save(item.body)} disabled={busy !== undefined || edit.draft === item.body}>
@@ -107,7 +110,7 @@ function useBody(): ConversationEntry[] {
               </Alert>
             )}
             <div className="flex gap-2">
-              <Button variant="primary" onClick={() => void save(edit.from)} isLoading={busy === "body"} loadingText="保存しています…" disabled={busy !== undefined || changed || edit.draft === item.body}>
+              <Button variant="primary" onClick={() => void save(edit.from)} isLoading={busy === "body"} loadingText="保存しています…" disabled={busy !== undefined || changed || edit.draft === current}>
                 保存する
               </Button>
               <Button onClick={() => setEdit(undefined)} disabled={busy === "body"}>

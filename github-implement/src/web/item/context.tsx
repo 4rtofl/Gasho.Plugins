@@ -114,6 +114,15 @@ export function useDraft<T>(name: string): [T | undefined, (next: T | undefined 
   return [value, set];
 }
 
+/**
+ * What a part keeps for this number while the page is open, in whichever worktree it is shown, as `busy` is: the state
+ * of a change that must not be sent twice. A part that went away with its screen can still set it.
+ */
+export function useKept<T>(name: string): [T | undefined, (next: T | undefined | ((prev: T | undefined) => T | undefined)) => void] {
+  const { machine, where } = useItem();
+  return usePluginState<T | undefined>(`${name}:${machine}:${draftsAt(where)}`, undefined);
+}
+
 /** Runs the changes of one item's screen; `after` reads the item and the tabs again. `changed` reads everything again. */
 export function useChanges(machine: string, where: Where | undefined, after: () => void) {
   const write = useWriteOp();
