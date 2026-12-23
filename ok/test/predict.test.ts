@@ -198,8 +198,12 @@ test("says why Claude Code failed in its own words, not with its JSON", async ()
   await says(failed("Invalid API key · Please run /login"), "次の指示を予測できませんでした（Invalid API key · Please run /login）。");
   await says(failed("You've hit your limit\nmore"), "次の指示を予測できませんでした（You've hit your limit）。");
   // An error of the API is JSON inside the result.
-  const api = (error: object) => `API Error: 529 ${JSON.stringify({ type: "error", error })}`;
+  const api = (error: object, status = 529) => `API Error: ${status} ${JSON.stringify({ type: "error", error })}`;
   await says(failed(api({ type: "overloaded_error", message: "Overloaded" })), "次の指示を予測できませんでした（API Error: 529 Overloaded）。");
+  // With a login that expired, there are words before it (2.1.30) or after it (2.1.11).
+  const expired = api({ type: "authentication_error", message: "OAuth token has expired." }, 401);
+  await says(failed(`Failed to authenticate. ${expired}`), "次の指示を予測できませんでした（Failed to authenticate. API Error: 401 OAuth token has expired.）。");
+  await says(failed(`${expired} · Please run /login`), "次の指示を予測できませんでした（API Error: 401 OAuth token has expired. · Please run /login）。");
   await says(failed("API Error: 529 {oops}\nmore"), "次の指示を予測できませんでした（API Error: 529 {oops}）。");
   await says(failed(api({ type: "x" })), `次の指示を予測できませんでした（${api({ type: "x" })}）。`);
   // No why to read.
