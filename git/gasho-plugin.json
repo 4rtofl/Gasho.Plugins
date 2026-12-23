@@ -1,7 +1,7 @@
 {
   "id": "git",
   "name": "Git",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "リポジトリの開いている Issue と Pull request を読む",
   "genre": "integration",
   "api": "1.3",

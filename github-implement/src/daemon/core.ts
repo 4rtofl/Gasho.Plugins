@@ -62,7 +62,7 @@ export function keepSeconds(): number {
 /** How old a read may be for a call: none when the screen asks for a fresh one. */
 export const maxAge = (params: Record<string, unknown>): number => (params.fresh === true ? 0 : keepSeconds());
 
-/** When the screen last asked to read a repository again (its reload button, ops/fresh.ts), by owner/name in lower case. */
+/** When a repository was last asked to be read again (the screen's reload button, ops/fresh.ts; failed jobs run again, ops/rerun.ts), by owner/name in lower case. */
 const askedAt = new Map<string, number>();
 
 /** From now on, the reads of the repository's worktree items and of their parts use only what gh reads from now. */
@@ -70,7 +70,7 @@ export function askFresh(repo: string): void {
   askedAt.set(repo.toLowerCase(), Date.now());
 }
 
-/** `seconds`, or less: nothing read before the screen last asked to read the repository again. */
+/** `seconds`, or less: nothing read before the repository was last asked to be read again. */
 function sinceAsked(repo: string, seconds: number): number {
   const at = askedAt.get(repo.toLowerCase());
   return at === undefined ? seconds : Math.max(0, Math.min(seconds, (Date.now() - at) / 1000));

@@ -6,7 +6,7 @@
 // them at once, as GitHub runs no job of a run again while another job of it runs.
 import { setTimeout as sleep } from "node:timers/promises";
 import { PluginError } from "@gasho/plugin-sdk/daemon";
-import { gh } from "../core.ts";
+import { askFresh, gh } from "../core.ts";
 import { actionsIdArg } from "../detail/checks.ts";
 import { repoArg } from "../gh.ts";
 import type { Op } from "../op.ts";
@@ -47,6 +47,8 @@ export default {
     } catch (e) {
       ctx.log(`could not see run ${run} start again`, e);
     }
+    // What was read while it waited (by another page, or in the background) has the checks from before.
+    askFresh(repo);
     return { ok: true };
   },
 } satisfies Op;
