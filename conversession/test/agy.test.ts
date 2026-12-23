@@ -350,4 +350,33 @@ process.stdin.on("data", (c) => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("ends as a cut connection does, 20 times over, when agy ends at once or stops reading", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "conv-agy-ends-"));
+    try {
+      const run = (agyBin: string) =>
+        runAgyMinutes({
+          config: { agent: "antigravity", model: "", modelLabel: "Antigravity", effort: "" },
+          prompt: "minutes",
+          agyDir: path.join(dir, "d"),
+          timeoutMs: 10_000,
+          agyBin,
+        });
+      const endsAtOnce = path.join(dir, "ends-at-once");
+      fs.writeFileSync(endsAtOnce, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+      // Closed before the answer, so that the next request always meets a closed pipe.
+      const stopsReading = path.join(dir, "stops-reading");
+      fs.writeFileSync(
+        stopsReading,
+        `#!/bin/sh\nexec 0<&-\necho '{"jsonrpc":"2.0","id":1,"result":{}}'\nsleep 0.05\necho 'Not logged in' >&2\nexit 1\n`,
+        { mode: 0o755 },
+      );
+      for (let i = 0; i < 20; i++) {
+        assert.deepEqual(await run(endsAtOnce), { ok: false, kind: "error", reason: "Antigravity との接続が切れました" });
+        assert.deepEqual(await run(stopsReading), { ok: false, kind: "auth", reason: "ログイン切れ" });
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

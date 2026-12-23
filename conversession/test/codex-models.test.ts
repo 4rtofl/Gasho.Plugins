@@ -13,6 +13,7 @@ import {
   parseAppServerModels,
   parseModelsCache,
   readCodexModels,
+  readCodexModelsFromAppServer,
 } from "../src/daemon/codex-models.ts";
 import type { DaemonModelsResponse } from "../src/types.ts";
 
@@ -141,6 +142,28 @@ process.stdin.on("data", (chunk) => {
       ]);
     } finally {
       clearCodexModelsCache();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ends with the models read so far, 20 times over, when codex ends at once or stops reading", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codex-ends-"));
+    try {
+      const endsAtOnce = path.join(dir, "ends-at-once");
+      fs.writeFileSync(endsAtOnce, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+      // Closed before the answer, so that the next request always meets a closed pipe.
+      const stopsReading = path.join(dir, "stops-reading");
+      const page = { jsonrpc: "2.0", id: 2, result: { data: [{ model: "gpt-6.3-astra", displayName: "GPT-6.3-Astra" }], nextCursor: "c2" } };
+      fs.writeFileSync(
+        stopsReading,
+        `#!/bin/sh\nread -r a\necho '{"jsonrpc":"2.0","id":1,"result":{}}'\nread -r b\nexec 0<&-\necho '${JSON.stringify(page)}'\nsleep 0.05\n`,
+        { mode: 0o755 },
+      );
+      for (let i = 0; i < 20; i++) {
+        assert.deepEqual(await readCodexModelsFromAppServer(endsAtOnce, dir), []);
+        assert.deepEqual(await readCodexModelsFromAppServer(stopsReading, dir), [{ id: "gpt-6.3-astra", name: "GPT-6.3-Astra", efforts: [] }]);
+      }
+    } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

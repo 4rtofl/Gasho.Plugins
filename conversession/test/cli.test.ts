@@ -50,6 +50,11 @@ const codexFailure = (message: string) =>
     .map((e) => JSON.stringify(e))
     .join("\n");
 
+const codexEvents = (...events: object[]) => [{ type: "thread.started", thread_id: "t1" }, { type: "turn.started" }, ...events].map((e) => JSON.stringify(e)).join("\n");
+const codexSaid = (text: string) => ({ type: "item.completed", item: { id: "item_0", type: "agent_message", text } });
+/** What Codex prints each time it connects again in the middle of a turn. */
+const RECONNECTING = { type: "error", message: "Reconnecting... 1/5 (stream disconnected before completion: error sending request)" };
+
 describe("CLI sandbox flags and output parsers", () => {
   it("disables all tools, MCP, hooks, and settings for Claude Code by default, and allows only WebSearch/WebFetch when researching", () => {
     const normal = claudeArgs("hello", { model: "opus", effort: "high" }, false);
@@ -172,6 +177,28 @@ describe("CLI sandbox flags and output parsers", () => {
     const command = JSON.stringify({ type: "item.completed", item: { type: "command_execution", command: "ls" } });
     const violated = await failedRun("codex", "ふつうの議題", { stdout: `${warning}\n${command}\n${message}`, stderr });
     assert.equal(violated.ok ? "ok" : violated.kind, "command_violation");
+  });
+
+  it("uses what Codex said when it finished the turn after reconnecting", () => {
+    assert.deepEqual(parseCodexOutput(codexEvents(RECONNECTING, codexSaid("賛成です。"), { type: "turn.completed", usage: {} }), false), {
+      ok: true,
+      text: "賛成です。",
+    });
+  });
+
+  it("does not use what Codex said when the turn failed, never ended, or ran a command, reconnecting or not", () => {
+    const last = "stream disconnected before completion: Overloaded";
+    for (const end of [[{ type: "error", message: last }, { type: "turn.failed", error: { message: last } }], [{ type: "error", message: last }]]) {
+      assert.deepEqual(parseCodexOutput(codexEvents(RECONNECTING, codexSaid("途中まで"), ...end), false), { ok: false, kind: "error", reason: last });
+    }
+    const command = { type: "item.completed", item: { type: "command_execution", command: "ls" } };
+    const violated = parseCodexOutput(codexEvents(RECONNECTING, command, codexSaid("見ました"), { type: "turn.completed", usage: {} }), false);
+    assert.equal(violated.ok ? "ok" : violated.kind, "command_violation");
+    assert.deepEqual(parseCodexOutput(codexEvents(RECONNECTING, { type: "turn.completed", usage: {} }), false), {
+      ok: false,
+      kind: "error",
+      reason: RECONNECTING.message,
+    });
   });
 
   it("validates turn JSON, router JSON, opening rewrite JSON, and research JSON", () => {
