@@ -742,8 +742,8 @@ describe("KanbanPage", () => {
         act(() => set({ machines: [machine({ canLaunch: true })] }));
         expect(name()).toHaveProperty("value", "ci-flow");
         expect(request()).toHaveProperty("value", "CI を見る");
-        expect(screen.getByRole("checkbox", { name: "4rtofl/app" }).getAttribute("aria-checked")).toBe("true");
-        expect(screen.getByRole("checkbox", { name: "見本（example）を写して始める" }).getAttribute("aria-checked")).toBe("false");
+        expect(screen.getByRole("checkbox", { name: "4rtofl/app", checked: true })).toBeTruthy();
+        expect(screen.getByRole("checkbox", { name: "見本（example）を写して始める", checked: false })).toBeTruthy();
       });
     });
 
