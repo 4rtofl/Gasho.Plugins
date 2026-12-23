@@ -270,11 +270,36 @@ export function argsOf(prompt: string, model: string): string[] {
 
 const modelOf = (v: unknown): string => (MODELS.includes(v as (typeof MODELS)[number]) ? (v as string) : "haiku");
 
+/**
+ * Why a Claude Code that failed says it did: the `result` of its JSON on stdout, empty when there is none. A stdout that
+ * is not JSON is given as it is.
+ */
+function reasonOf(stdout: string): string {
+  let result: unknown;
+  try {
+    result = (JSON.parse(stdout) as { result?: unknown } | null)?.result;
+  } catch {
+    return stdout;
+  }
+  if (typeof result !== "string") return "";
+  // An error of the API has its body in it, `API Error: 529 {"type":"error","error":{"message":"Overloaded",…}}`, in some
+  // versions with words before or after it: `Failed to authenticate. API Error: 401 {…}`, `API Error: 401 {…} · Please run /login`.
+  const body = /API Error: \d+ (\{.*\})/s.exec(result)?.[1];
+  if (!body) return result;
+  try {
+    const message = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
+    return typeof message === "string" && message.trim() ? result.replace(body, () => message.trim()) : result;
+  } catch {
+    return result;
+  }
+}
+
 /** Why Claude Code gave no answer, for the person. */
 function failure(e: ExecError): PluginError {
   if (e.killed) return new PluginError("次の指示を、時間内に予測できませんでした。");
   if (e.code === "ENOENT" || e.code === 127) return new PluginError("Claude Code が見つかりません（gasho-daemon の GASHO_CLAUDE_BIN）。");
-  const why = (e.stderr || e.stdout || "").trim().split("\n")[0]?.slice(0, 200);
+  // Not logged in or at a usage limit, Claude Code exits with 1 and has nothing on stderr.
+  const why = (e.stderr || reasonOf(e.stdout || "")).trim().split("\n")[0]?.slice(0, 200);
   return new PluginError(why ? `次の指示を予測できませんでした（${why}）。` : "次の指示を予測できませんでした。");
 }
 
