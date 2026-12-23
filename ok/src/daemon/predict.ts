@@ -18,6 +18,8 @@ import { examplesFor, keepPending, recordSent, type Shown } from "./history.ts";
 export interface Turn {
   role: "user" | "assistant";
   text: string;
+  /** The uuid of its last line in the transcript, which tells a reply from the next one. */
+  uuid?: string;
 }
 
 /** The ranges of the settings count and maxChars (gasho-plugin.json). */
@@ -124,23 +126,28 @@ function textOf(content: unknown): string {
 /**
  * The person's messages and Claude's replies in a transcript (JSON lines), oldest first: tool calls, their results,
  * thinking, subagents' messages and what Claude Code added are left out. Claude's texts in a row are one reply.
+ *
+ * Resuming a session, Claude Code records "No response requested." as a reply of the model "<synthetic>": it answers
+ * nobody, so it is left out too. An error of the API is of that model as well, and is what the person answers.
  */
 export function turnsOf(jsonl: string): Turn[] {
   const turns: Turn[] = [];
   for (const line of jsonl.split("\n")) {
     if (!line.includes('"message"')) continue;
-    let m: { type?: unknown; isMeta?: unknown; isSidechain?: unknown; message?: { content?: unknown } };
+    let m: { type?: unknown; uuid?: unknown; isMeta?: unknown; isSidechain?: unknown; isApiErrorMessage?: unknown; message?: { model?: unknown; content?: unknown } };
     try {
       m = JSON.parse(line);
     } catch {
       continue;
     }
     if ((m.type !== "user" && m.type !== "assistant") || m.isMeta === true || m.isSidechain === true) continue;
+    if (m.message?.model === "<synthetic>" && m.isApiErrorMessage !== true) continue;
     const text = textOf(m.message?.content).replace(REMINDER, "").trim();
     if (!text || (m.type === "user" && NOT_TYPED.test(text))) continue;
+    const uuid = typeof m.uuid === "string" ? { uuid: m.uuid } : {};
     const last = turns.at(-1);
-    if (last && last.role === m.type) last.text += `\n\n${text}`;
-    else turns.push({ role: m.type, text });
+    if (last && last.role === m.type) Object.assign(last, uuid, { text: `${last.text}\n\n${text}` });
+    else turns.push({ role: m.type, text, ...uuid });
   }
   return turns;
 }
@@ -318,14 +325,18 @@ async function examplesOf(ctx: DaemonContext, session: { sessionId: string; cwd:
 }
 
 /**
- * The answers already given, by session, the time of its last activity and the settings, so that browsers share one
- * run and one made before the settings changed is not given after.
+ * The answers already given, by session, its last reply and the settings, so that browsers share one run, one made
+ * before the settings changed is not given after, and what is recorded with no new reply (how long the turn took, a
+ * command) starts no other run.
  */
 const known = new Map<string, Promise<Prediction>>();
 const KNOWN_MAX = 100;
 
-/** The prompts the person of ctx.session is likely to send next, after the reply that ended at `at`. */
-export function predict(ctx: DaemonContext, at: number, o: { base?: string; claude?: string } = {}): Promise<Prediction> {
+/**
+ * The prompts the person of ctx.session is likely to send next, after its last reply. `at`: the time of the session's
+ * last activity, which the history keeps as the reply's.
+ */
+export async function predict(ctx: DaemonContext, at: number, o: { base?: string; claude?: string } = {}): Promise<Prediction> {
   const session = ctx.session;
   if (!session) throw new PluginError("セッションが見つかりません。");
   // DaemonSession.agent (plugin API 1.16) is not in the SDK this repository builds with yet.
@@ -334,18 +345,19 @@ export function predict(ctx: DaemonContext, at: number, o: { base?: string; clau
   const model = modelOf(ctx.settings.model);
   const limits = limitsOf(ctx.settings);
   const learn = learnOf(ctx.settings);
-  const key = `${session.sessionId}@${at}:${model}:${limits.count}:${limits.chars}:${learn}`;
+  const file = await findTranscript(session.sessionId, session.cwd, o.base);
+  const turns = file ? turnsOf(await readTail(file)) : [];
+  const last = turns.at(-1);
+  // Not kept: the reply can be recorded a moment later.
+  if (last?.role !== "assistant") return { prompts: [] };
+  const reply = last.uuid ?? String(at);
+  const key = `${session.sessionId}@${reply}:${model}:${limits.count}:${limits.chars}:${learn}`;
   const had = known.get(key);
   if (had) return had;
   const run = (async (): Promise<Prediction> => {
-    const file = await findTranscript(session.sessionId, session.cwd, o.base);
-    if (!file) return { prompts: [] };
-    const turns = turnsOf(await readTail(file));
-    const reply = turns.at(-1);
-    if (reply?.role !== "assistant") return { prompts: [] };
     const examples = learn ? await examplesOf(ctx, session, at, turns) : [];
     const prompt = promptOf(turns, limits, examples);
-    if (!prompt) return { prompts: [] };
+    if (!prompt) return { prompts: [], reply };
     await fs.mkdir(ctx.dataDir, { recursive: true });
     const claude = o.claude ?? process.env.GASHO_CLAUDE_BIN ?? "claude";
     let stdout: string;
@@ -356,11 +368,11 @@ export function predict(ctx: DaemonContext, at: number, o: { base?: string; clau
     }
     const prompts = promptsOf(stdout, limits);
     if (learn) {
-      await keepPending(ctx.dataDir, session.sessionId, { cwd: session.cwd, at, reply: replyOf(reply.text), prompts }).catch((e: unknown) =>
+      await keepPending(ctx.dataDir, session.sessionId, { cwd: session.cwd, at, reply: replyOf(last.text), prompts }).catch((e: unknown) =>
         ctx.log("could not keep the suggestions in the history", e),
       );
     }
-    return { prompts };
+    return { prompts, reply };
   })();
   known.set(key, run);
   // A failure is not kept: the next showing tries again.
