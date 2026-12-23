@@ -4,7 +4,7 @@
 
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MachineInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, machine, NOW, respond, scene, sdk, session, set } from "../../test/sdk.tsx";
 import { agentProblem, agentsOf, byDay, chatMachine, chatSession, chatTitle, dayOf, listChats } from "../src/web/chats.ts";
@@ -13,7 +13,7 @@ import { NewChat } from "../src/web/new-chat.tsx";
 import { ChatPage } from "../src/web/page.tsx";
 import { Settings } from "../src/web/settings.tsx";
 import { FRESH_MS, freshFor } from "../src/web/start.ts";
-import type { ChatWithDir } from "../src/types.ts";
+import type { ChatList, ChatWithDir } from "../src/types.ts";
 
 const ID1 = "0b8e7c1a-1111-4222-8333-944445555661";
 const ID2 = "0b8e7c1a-1111-4222-8333-944445555662";
@@ -35,6 +35,9 @@ const chatServer = (over: Partial<MachineInfo> = {}): MachineInfo =>
     agents: { claude: { status: "available", canLaunch: true }, codex: { status: "available", canLaunch: true }, antigravity: AG_CHAT },
     ...over,
   });
+
+/** What the daemon part's `list` gives when it is called, rather than drawn (useRequest): the chats as they are now. */
+const listNow = (...chats: ChatWithDir[]) => ({ ok: true as const, data: { chats } });
 
 const startButton = (name: "Claude" | "GPT" | "Gemini") => screen.getByRole<HTMLButtonElement>("button", { name: `${name} でチャットを始める` });
 
@@ -121,6 +124,53 @@ describe("ChatPage", () => {
     // Neither model nor effort: the chat box starts from what the session uses (a Gasho without pickers switches nothing).
     expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.not.objectContaining({ model: expect.anything() }));
     expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.not.objectContaining({ effort: expect.anything() }));
+  });
+
+  it("keeps the chat it opened by itself, and the name being typed, when another chat is used later", async () => {
+    const s1 = session({ sessionId: "s1", title: "旅行の計画", lastActivityAt: NOW - 60_000 });
+    const s2 = session({ sessionId: "s2", title: "献立", lastActivityAt: NOW - 120_000 });
+    set({ machines: [chatServer({ sessions: [s1, s2] })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "s1" }), chat({ id: ID2, sessionId: "s2" })] } } });
+    const { rerender } = render(<ChatPage params={{}} />);
+    await userEvent.click(screen.getByRole("button", { name: "名前を変える" }));
+    const name = screen.getByLabelText<HTMLInputElement>("チャットの名前");
+    await userEvent.type(name, "夏の旅行");
+
+    act(() => set({ machines: [chatServer({ sessions: [s1, { ...s2, lastActivityAt: NOW }] })] }));
+    expect(screen.getByLabelText("チャットの名前")).toBe(name);
+    expect(name.value).toBe("夏の旅行");
+    expect(document.activeElement).toBe(name);
+    expect(sdk.transcript).toHaveBeenLastCalledWith(expect.objectContaining({ sessionId: "s1" }));
+
+    // Until the person opens another one: 「Chat」 in the sidebar then opens the chat used last again.
+    rerender(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    rerender(<ChatPage params={{}} />);
+    expect(screen.getByRole("heading", { name: "献立" })).toBeTruthy();
+  });
+
+  it("opens no other chat by itself while the working server of the one it opened is offline", () => {
+    const a = chatServer({ id: "a", name: "linux", sessions: [session({ sessionId: "s1", title: "旅行の計画", lastActivityAt: NOW })] });
+    const b = chatServer({ id: "b" });
+    set({ machines: [a, b] });
+    const lists: Record<string, { data: ChatList }> = { a: { data: { chats: [chat({ sessionId: "s1" })] } }, b: { data: { chats: [chat({ id: ID2, title: "献立" })] } } };
+    sdk.request.mockImplementation((t) => lists[t.machine]);
+    render(<ChatPage params={{}} />);
+    expect(screen.getByRole("heading", { name: "旅行の計画" })).toBeTruthy();
+    act(() => set({ machines: [{ ...a, connected: false }, b] }));
+    expect(screen.queryByRole("heading", { name: "献立" })).toBeNull();
+    expect(screen.getByText(/その working server がオフラインです/)).toBeTruthy();
+    act(() => set({ machines: [a, b] }));
+    expect(screen.getByRole("heading", { name: "旅行の計画" })).toBeTruthy();
+  });
+
+  it("says the chat it opened by itself is gone when another screen removed it, rather than opening another", () => {
+    set({ machines: [chatServer({ sessions: [session({ sessionId: "s1", title: "旅行の計画", lastActivityAt: NOW })] })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "s1" }), chat({ id: ID2, title: "献立" })] } } });
+    render(<ChatPage params={{}} />);
+    expect(screen.getByRole("heading", { name: "旅行の計画" })).toBeTruthy();
+    act(() => respond({ list: { data: { chats: [chat({ id: ID2, title: "献立" })] } } }));
+    expect(screen.getByText(/このチャットは見つかりません/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "献立" })).toBeNull();
   });
 
   it("lists the chats by day, each with its agent's icon, the open one marked", () => {
@@ -235,10 +285,31 @@ describe("ChatPage", () => {
     await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "launched" }]));
   });
 
+  it("ends the session it started when the chat was removed meanwhile, and says so", async () => {
+    set({ machines: [chatServer()] });
+    respond({ list: { data: { chats: [] } } });
+    answerCalls({ create: { ok: true, data: chat() }, attach: { ok: false, error: "このチャットは見つかりません。" }, list: listNow() });
+    render(<ChatPage params={{ new: "1" }} />);
+    await userEvent.click(startButton("Claude"));
+    expect((await screen.findByRole("alert")).textContent).toContain("チャットが削除されたので");
+    expect(sdk.removeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "launched" });
+    expect(sdk.nav.openPage).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session it started when only the list could not keep it: the chat is still there", async () => {
+    set({ machines: [chatServer()] });
+    respond({ list: { data: { chats: [chat()] } } });
+    answerCalls({ attach: { ok: false, error: "書けません" }, list: listNow(chat()) });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    await userEvent.click(screen.getByRole("button", { name: "起動する" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("書けません");
+    expect(sdk.removeSession).not.toHaveBeenCalled();
+  });
+
   it("opens again, as a chat, the conversation of a chat whose session Gasho no longer lists, and keeps the new session", async () => {
     set({ machines: [chatServer()] });
     respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
-    answerCalls({ attach: { ok: true, data: chat({ sessionId: "resumed" }) } });
+    answerCalls({ list: listNow(chat({ sessionId: "gone" })), attach: { ok: true, data: chat({ sessionId: "resumed" }) } });
     const { rerender } = render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
     expect(screen.getByText("会話を続きから開いています…")).toBeTruthy();
     await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "resumed" }]));
@@ -259,6 +330,7 @@ describe("ChatPage", () => {
   it("shows what did not happen as asked when the conversation was opened again", async () => {
     set({ machines: [chatServer()] });
     respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    answerCalls({ list: listNow(chat({ sessionId: "gone" })) });
     sdk.resumeSession.mockReturnValueOnce({ ok: true, sessionId: "resumed", warning: "モデルを切り替えられませんでした" });
     render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
     expect(await screen.findByText("モデルを切り替えられませんでした")).toBeTruthy();
@@ -267,6 +339,7 @@ describe("ChatPage", () => {
   it("says why the conversation could not be opened again, and tries again on 「もう一度開く」 or offers a new chat", async () => {
     set({ machines: [chatServer()] });
     respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    answerCalls({ list: listNow(chat({ sessionId: "gone" })) });
     sdk.resumeSession.mockReturnValueOnce({ ok: false, error: "会話の記録がありません" });
     render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
     expect(await screen.findByText("会話の記録がありません")).toBeTruthy();
@@ -279,6 +352,68 @@ describe("ChatPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "もう一度開く" }));
     await waitFor(() => expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "resumed" }]));
     expect(sdk.resumeSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not open again the conversation of a chat another screen is removing: says so until it is gone", async () => {
+    vi.useFakeTimers();
+    try {
+      const s1 = session({ sessionId: "s1", managed: true, title: "旅行の計画" });
+      set({ machines: [chatServer({ sessions: [s1] })] });
+      respond({ list: { data: { chats: [chat({ sessionId: "s1" })] } } });
+      answerCalls({ list: listNow(chat({ sessionId: "s1", removing: true })) });
+      render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+      // The other screen ended the session, and has not taken the chat off the list yet.
+      await act(async () => set({ machines: [chatServer()] }));
+      expect(screen.getByText("このチャットは、削除の途中です。")).toBeTruthy();
+      expect(sdk.reload).not.toHaveBeenCalled();
+
+      answerCalls({ list: listNow() });
+      await act(async () => vi.advanceTimersByTimeAsync(2_000));
+      expect(sdk.reload).toHaveBeenCalledWith("list");
+      act(() => respond({ list: { data: { chats: [] } } }));
+      expect(screen.getByText(/このチャットは見つかりません/)).toBeTruthy();
+      expect(sdk.resumeSession).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens the conversation again once the removal another screen began is given up", async () => {
+    vi.useFakeTimers();
+    try {
+      set({ machines: [chatServer()] });
+      respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+      answerCalls({ list: listNow(chat({ sessionId: "gone", removing: true })) });
+      render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+      await act(async () => vi.advanceTimersByTimeAsync(4_000));
+      expect(screen.getByText("このチャットは、削除の途中です。")).toBeTruthy();
+      expect(sdk.resumeSession).not.toHaveBeenCalled();
+
+      answerCalls({ list: listNow(chat({ sessionId: "gone" })), attach: { ok: true, data: chat({ sessionId: "resumed" }) } });
+      await act(async () => vi.advanceTimersByTimeAsync(2_000));
+      expect(callsOf("attach")).toEqual([{ id: ID1, sessionId: "resumed" }]);
+      expect(screen.queryByText("このチャットは、削除の途中です。")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends the session it opened again when the chat was removed meanwhile", async () => {
+    set({ machines: [chatServer()] });
+    respond({ list: { data: { chats: [chat({ sessionId: "gone" })] } } });
+    let removed = false;
+    answerCalls({
+      list: () => listNow(...(removed ? [] : [chat({ sessionId: "gone" })])),
+      attach: () => ({ ok: false, error: "このチャットは見つかりません。" }),
+    });
+    sdk.resumeSession.mockImplementationOnce(() => {
+      removed = true;
+      return { ok: true, sessionId: "resumed" };
+    });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    await waitFor(() => expect(sdk.removeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "resumed" }));
+    await waitFor(() => expect(sdk.reload).toHaveBeenCalledWith("list"));
+    expect(screen.queryByText(/覚えられませんでした/)).toBeNull();
   });
 
   it("waits for the session of a chat just started rather than opening its conversation again", async () => {
@@ -359,9 +494,36 @@ describe("ChatPage", () => {
     await waitFor(() => expect(callsOf("remove")).toEqual([{ id: ID1 }]));
     expect(sdk.removeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "s1" });
     expect(sdk.nav.openPage).toHaveBeenCalledWith("chat", undefined);
+    // The daemon part is told before the session ends: the other screens then do not open the conversation again.
+    const order = (method: string) => sdk.call.mock.invocationCallOrder[sdk.call.mock.calls.findIndex(([t]) => t.method === method)]!;
+    expect(order("startRemove")).toBeLessThan(sdk.removeSession.mock.invocationCallOrder[0]!);
+    expect(sdk.removeSession.mock.invocationCallOrder[0]).toBeLessThan(order("remove"));
   });
 
-  it("keeps the chat when its session could not be ended", async () => {
+  it("opens the chat used last after the one it opened by itself was removed here, before the list is read again", async () => {
+    set({ machines: [chatServer({ sessions: [session({ sessionId: "s1", managed: true, title: "旅行の計画", lastActivityAt: NOW })] })] });
+    respond({ list: { data: { chats: [chat({ sessionId: "s1" }), chat({ id: ID2, title: "献立" })] } } });
+    sdk.removeSession.mockImplementation(() => (set({ machines: [chatServer()] }), { ok: true }));
+    render(<ChatPage params={{}} />);
+    await userEvent.click(screen.getByRole("button", { name: "削除" }));
+    await userEvent.click(screen.getByRole("button", { name: "削除する" }));
+    expect(await screen.findByRole("heading", { name: "献立" })).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "チャット" })).getAllByRole("link")).toHaveLength(1);
+    expect(sdk.resumeSession).not.toHaveBeenCalled();
+  });
+
+  it("ends the session of a chat just started, which Gasho does not list yet, when the chat is removed", async () => {
+    set({ machines: [chatServer()], pluginState: { freshSessions: { launched: Date.now() } } });
+    respond({ list: { data: { chats: [chat({ sessionId: "launched" })] } } });
+    render(<ChatPage params={{ machine: "m1", chat: ID1 }} />);
+    expect(screen.getByText("セッションを待っています…")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "削除" }));
+    await userEvent.click(screen.getByRole("button", { name: "削除する" }));
+    await waitFor(() => expect(callsOf("remove")).toEqual([{ id: ID1 }]));
+    expect(sdk.removeSession).toHaveBeenCalledWith({ machine: "m1", sessionId: "launched" });
+  });
+
+  it("keeps the chat when its session could not be ended, and removes it when asked again", async () => {
     set({ machines: [chatServer({ sessions: [session({ sessionId: "s1", managed: true })] })] });
     respond({ list: { data: { chats: [chat({ sessionId: "s1" })] } } });
     sdk.removeSession.mockReturnValueOnce({ ok: false, error: "オフライン" });
@@ -370,6 +532,13 @@ describe("ChatPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "削除する" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "セッションを終了できませんでした：オフライン");
     expect(callsOf("remove")).toEqual([]);
+    expect(callsOf("cancelRemove")).toEqual([{ id: ID1 }]);
+    expect(within(screen.getByRole("navigation", { name: "チャット" })).getAllByRole("link")).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "削除" }));
+    await userEvent.click(screen.getByRole("button", { name: "削除する" }));
+    await waitFor(() => expect(callsOf("remove")).toEqual([{ id: ID1 }]));
+    expect(callsOf("startRemove")).toHaveLength(2);
   });
 
   it("says a chat asked for is not there when its working server is offline, rather than waiting for it", () => {
