@@ -5,7 +5,7 @@
 // The buttons above the chat box: the prompts the daemon part predicted for the session's last reply. Pressing one
 // sends it to the session, as the chat box would; so does holding the digit key of its number for the time of the
 // setting holdSeconds (hold.ts), while a ring around the number fills. They go away once one is sent, or "×" is pressed, until the next reply.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Sparkles, X } from "lucide-react";
 import { cn, usePluginState, useRequest, useSendInput, useSetting, type ConversationEndProps } from "@gasho/plugin-sdk";
 import type { Prediction } from "../types.ts";
@@ -16,15 +16,28 @@ const CHIP =
   "outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring " +
   "disabled:pointer-events-none disabled:opacity-50";
 
+/** How long a reading goes on before it is said, once suggestions were used or put away: an answer already given comes sooner. */
+const QUIET_MS = 500;
+
 export function Suggestions({ machine, session }: ConversationEndProps) {
+  // It goes on with a new reply, and also with what is recorded without one (how long the turn took, a command).
   const at = session.lastActivityAt ?? 0;
+  const of = `${machine.id}:${session.sessionId}`;
   const { data, error, loading, reload } = useRequest<Prediction>(
     { machine: machine.id, sessionId: session.sessionId, method: "predict", params: { at } },
     // A reply's prediction does not change: the daemon part keeps it too.
     { staleSeconds: 24 * 60 * 60 },
   );
-  // The reply (its `at`) whose buttons were used or put away: kept while the page is open.
-  const [doneAt, setDoneAt] = usePluginState<number | undefined>(`done:${machine.id}:${session.sessionId}`, undefined);
+  // Without `reply`: an answer of the version before, kept by the page while the plugin was updated.
+  const answer = data && { of, prompts: data.prompts, reply: data.reply ?? String(at) };
+  // While it is read again for a new `at`, what showed before stays: most often the reply is the same.
+  const before = useRef<typeof answer>(undefined);
+  useEffect(() => {
+    if (!loading) before.current = answer;
+  });
+  const shown = answer ?? (loading && before.current?.of === of ? before.current : undefined);
+  // The reply whose buttons were used or put away: kept while the page is open.
+  const [done, setDone] = usePluginState<string | undefined>(`doneReply:${of}`, undefined);
   const send = useSendInput();
   const [holdSeconds] = useSetting<number | undefined>("holdSeconds");
   const holdMs = holdMsOf(holdSeconds);
@@ -36,21 +49,27 @@ export function Suggestions({ machine, session }: ConversationEndProps) {
     setFailed(undefined);
     const r = await send({ machine: machine.id, sessionId: session.sessionId, text });
     setSending(undefined);
-    if (r.ok) setDoneAt(at);
+    if (r.ok) setDone(shown?.reply);
     else setFailed(r.error);
   };
 
-  const hidden = doneAt === at;
-  const prompts = hidden ? [] : (data?.prompts ?? []);
-  const holding = useHoldKeys(prompts.length, sending === undefined, holdMs, (i) => {
+  const hidden = shown !== undefined && shown.reply === done;
+  const prompts = hidden ? [] : (shown?.prompts ?? []);
+  // What stays from before can be of the reply before (a page that was away): none of it is sent until the answer.
+  const ready = sending === undefined && answer !== undefined;
+  const holding = useHoldKeys(prompts.length, ready, holdMs, (i) => {
     const p = prompts[i];
     if (p !== undefined) void pick(p);
   });
+  const slow = useAfter(loading, QUIET_MS);
 
   if (hidden) return null;
 
   if (prompts.length === 0) {
     if (loading) {
+      // Drawn anew (a command such as /context has the session busy for a moment), it does not know yet whether the
+      // reply is the one done with.
+      if (done !== undefined && !slow) return null;
       return (
         <div className="flex items-center gap-1.5 px-1 py-1 text-xs text-muted-foreground" role="status">
           <Sparkles className="size-3.5 animate-pulse" aria-hidden />
@@ -80,7 +99,7 @@ export function Suggestions({ machine, session }: ConversationEndProps) {
             key={p}
             type="button"
             className={cn(CHIP, "gap-1.5 pl-1", sending === p && "animate-pulse")}
-            disabled={sending !== undefined}
+            disabled={!ready}
             title={`「${p}」を送る（${i + 1} のキーを ${holdMs / 1000} 秒押し続けても送る）`}
             aria-keyshortcuts={String(i + 1)}
             onClick={() => void pick(p)}
@@ -94,7 +113,7 @@ export function Suggestions({ machine, session }: ConversationEndProps) {
           className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="候補を閉じる"
           title="候補を閉じる"
-          onClick={() => setDoneAt(at)}
+          onClick={() => setDone(shown?.reply)}
         >
           <X className="size-3.5" aria-hidden />
         </button>
@@ -106,6 +125,20 @@ export function Suggestions({ machine, session }: ConversationEndProps) {
       )}
     </div>
   );
+}
+
+/** Whether `on` has been true for `ms`. */
+function useAfter(on: boolean, ms: number): boolean {
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setPassed(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setPassed(false);
+    };
+  }, [on, ms]);
+  return on && passed;
 }
 
 /** The size of the ring and its line, in px. */

@@ -13,8 +13,9 @@ import { predict } from "./predict.ts";
 export default defineDaemonPlugin({
   methods: {
     /**
-     * Prediction for the session of the call. `at`: when its last reply ended (SessionInfo.lastActivityAt), so that a
-     * new reply is a new call while the same one shares the answer.
+     * Prediction for the last reply of the session of the call. `at`: the time of its last activity
+     * (SessionInfo.lastActivityAt), so that a new reply is a new call. It goes on without a new reply too: such a call
+     * gets the answer already given.
      */
     async predict(params, ctx) {
       const at = (params as { at?: unknown } | undefined)?.at;
