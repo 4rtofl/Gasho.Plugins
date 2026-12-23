@@ -4,7 +4,8 @@
 
 // The board's 「プラグインを作る」 panel: a conversation with Claude Code about a board plugin, in a Gasho session started in
 // the working server's board plugins' folder (where AGENTS.md tells how to write one), beside the board. A new plugin
-// gets its folder (a copy of the sample, if asked) and the repositories chosen once the first message goes. Each
+// gets its folder (a copy of the sample, if asked) and the repositories chosen once the first message goes. What is
+// written stays till it is sent: that of a new plugin whose folder was made goes on in its conversation. Each
 // plugin's last conversation is kept by the daemon part (chats.json) and shows again; one whose Claude Code ended is
 // opened again where it was (useResumeSession). While Claude works on the plugins, the panel tells the page (onHold),
 // which keeps the board as it was until the work ends. On a phone the panel takes the screen in place of the board.
@@ -65,6 +66,29 @@ export interface ChatHold {
 /** The cards a reload after Claude's work moved, shown under the conversation on a phone. */
 export interface Reloaded extends ChatHold {
   moved: { label: string; from: BoardColumn; to: BoardColumn }[];
+}
+
+/** What is written for a new board plugin of a working server. */
+interface NewDraft {
+  name: string;
+  /** The repositories to use it for, by primary checkout. */
+  repos: string[];
+  sample: boolean;
+  text: string;
+}
+const NEW_DRAFT: NewDraft = { name: "", repos: [], sample: true, text: "" };
+
+/** What is written to a board plugin there is and not sent yet, in the panel's own box. */
+interface Draft {
+  text: string;
+  /** The plugin was just made: Claude has not been told yet what it is for (newPluginMessage). */
+  made?: { repos: string[]; sample: boolean };
+}
+
+/** `all` with `value` at `key`, or without `key` when there is none. */
+function put<T>(all: Record<string, T>, key: string, value: T | undefined): Record<string, T> {
+  const { [key]: _, ...others } = all;
+  return value === undefined ? others : { ...others, [key]: value };
 }
 
 const columnLabel = (id: BoardColumn): string => BOARD_COLUMNS.find((c) => c.id === id)?.label ?? id;
@@ -204,11 +228,23 @@ export function PluginChat({
     return r.sessionId;
   };
 
+  /** Sends `text` to the session of the conversation of `name`; whether it was sent. */
+  const sendTo = async (m: MachineInfo, name: string, sessionId: string, text: string): Promise<boolean> => {
+    setBusy("送っています…");
+    const r = await send({ machine: m.id, sessionId, text });
+    if (!r.ok) {
+      setError(r.error);
+      return false;
+    }
+    setSending({ plugin: name, sent: true });
+    return true;
+  };
+
   /**
    * Sends to the conversation of `name`: the one going on, the last one opened again when its Claude Code ended, or
-   * a new one started in the folder (then `text` gets true, for a first message that says what it is about).
+   * a new one started in the folder.
    */
-  const deliver = async (m: MachineInfo, name: string, text: (first: boolean) => string): Promise<boolean> => {
+  const deliver = async (m: MachineInfo, name: string, text: string): Promise<boolean> => {
     const cwd = sources[m.id]?.pluginSet?.dir;
     if (!cwd) return false;
     setError(undefined);
@@ -218,21 +254,12 @@ export function PluginChat({
       const last = kept.ok ? kept.data[name] : undefined;
       let sessionId = chatSession(m, last)?.sessionId ?? (last && (isFresh(last) || listed[last] === false) ? last : undefined);
       if (!sessionId && last) sessionId = await reopen(m, name, last);
-      let first = false;
       if (!sessionId) {
         sessionId = await start(m, cwd);
         if (!sessionId) return false;
-        first = true;
         await remember(m.id, name, sessionId);
       }
-      setBusy("送っています…");
-      const r = await send({ machine: m.id, sessionId, text: text(first) });
-      if (!r.ok) {
-        setError(r.error);
-        return false;
-      }
-      setSending({ plugin: name, sent: true });
-      return true;
+      return await sendTo(m, name, sessionId, text);
     } finally {
       setBusy(undefined);
       setSending((s) => (s?.sent ? s : undefined));
@@ -261,10 +288,17 @@ export function PluginChat({
     const m = machines.find((x) => x.id === request.machine);
     if (!m) return;
     setTarget({ machine: m.id, plugin: request.plugin });
-    void deliver(m, request.plugin, () => fixMessage(request.plugin, request.problems));
+    void deliver(m, request.plugin, fixMessage(request.plugin, request.problems));
   }, [request?.n]);
 
-  const [text, setText] = useState("");
+  // What is written, kept while Gasho's page is open: the parts it is written in go when the connection to the working
+  // server is lost, and when the panel shows another plugin.
+  const [newDrafts, setNewDrafts] = usePluginState<Record<string, NewDraft>>("newPluginDrafts", {});
+  const [drafts, setDrafts] = usePluginState<Record<string, Draft>>("chatDrafts", {});
+  const draftKey = (m: string, name: string) => `${m}/${name}`;
+  const setNewDraft = (m: string, draft: NewDraft | undefined) => setNewDrafts((cur) => put(cur, m, draft));
+  const setDraft = (m: string, name: string, draft: Draft | undefined) => setDrafts((cur) => put(cur, draftKey(m, name), draft));
+  const draft = machine && plugin ? drafts[draftKey(machine.id, plugin)] : undefined;
   const pick = (value: string) => {
     if (!machine) return;
     setError(undefined);
@@ -283,16 +317,74 @@ export function PluginChat({
     setWarning(undefined);
     void remember(machine.id, plugin, undefined);
   };
-  const sendFirst = async () => {
-    if (!machine || !plugin || !text.trim()) return;
-    const asked = text;
-    if (await deliver(machine, plugin, () => pluginMessage(plugin, asked))) setText("");
+  const sendDraft = async () => {
+    if (!machine || !plugin || !draft?.text.trim()) return;
+    const { text: asked, made } = draft;
+    const message = made ? newPluginMessage(plugin, made.repos, made.sample, asked) : pluginMessage(plugin, asked);
+    if (await deliver(machine, plugin, message)) setDraft(machine.id, plugin, undefined);
+  };
+  /** Makes a new board plugin and uses it for the repositories chosen; then its conversation is what sends the request. */
+  const create = async (m: MachineInfo, { name, repos, sample, text: asked }: NewDraft) => {
+    const cwd = set?.dir;
+    if (!cwd || !board) return;
+    setError(undefined);
+    // The board waits from now: the new folder, and the plugin chosen for the repositories, show once the work ends.
+    setSending({ plugin: name });
+    try {
+      setBusy(`${name} を作っています…`);
+      const made = await call({ machine: m.id, method: "createPlugin", params: { name, sample }, summary: `カンバン用のプラグイン ${name} を作る` });
+      if (!made.ok) {
+        setError(made.error);
+        return;
+      }
+      const used = board.repos.filter((r) => repos.includes(r.primary.path));
+      const repoNames = used.map((r) => r.repo);
+      // The name is taken from now on, so what was written cannot be sent from 「新しく作る」 again.
+      setDraft(m.id, name, { text: asked, made: { repos: repoNames, sample } });
+      setNewDraft(m.id, undefined);
+      setTarget({ machine: m.id, plugin: name });
+      if (used.length > 0) {
+        const plugins = { ...(board.plugins ?? {}), ...Object.fromEntries(used.map((r) => [r.primary.path, name])) };
+        const w = await call({ machine: m.id, method: "watch", params: { paths: board.watched, plugins }, summary: `${used.length} 個の repo で、カンバン用のプラグイン ${name} を使う` });
+        if (!w.ok) setError(w.error);
+        source?.reload();
+      }
+      const sessionId = await start(m, cwd);
+      if (!sessionId) return;
+      await remember(m.id, name, sessionId);
+      if (await sendTo(m, name, sessionId, newPluginMessage(name, repoNames, sample, asked))) setDraft(m.id, name, undefined);
+    } finally {
+      setBusy(undefined);
+      setSending((s) => (s?.sent ? s : undefined));
+    }
   };
 
   const usedBy = plugin && board ? board.repos.filter((m) => board.plugins?.[m.primary.path] === plugin).map((m) => m.repo) : [];
   const holdHere = holding !== undefined && holding === plugin;
   const movedHere = !wide && reloaded && reloaded.machine === machine?.id && reloaded.plugin === plugin ? reloaded : undefined;
   const severalMachines = machines.length > 1;
+  // Without a session to show: why, or what is going on.
+  const note =
+    unlisted && busy === undefined ? (
+      <Note>
+        このセッションは Gasho の一覧に出ていないので、会話を出せません。Beta 機能「カンバン用のプラグインを Claude と話しながら作る」を On にすると出ます（gasho-daemon 1.57.0 から）。
+      </Note>
+    ) : busy !== undefined || (remembered && (waitFor > 0 || !resumeError)) ? (
+      <Note busy>{busy ?? (waitFor > 0 ? "セッションを待っています…" : "会話を続きから開いています…")}</Note>
+    ) : undefined;
+  // The panel's own box: before the conversation has a session, and with one till what was written in it is sent, as
+  // MessageInput takes no text from here.
+  const composer =
+    machine && plugin && (draft || (!session && !note && !resumeError)) ? (
+      <Composer
+        value={draft?.text ?? ""}
+        onChange={(text) => setDraft(machine.id, plugin, text || draft?.made ? { ...draft, text } : undefined)}
+        onSend={() => void sendDraft()}
+        disabled={!set?.dir}
+        busy={busy !== undefined}
+        wide={wide}
+      />
+    ) : undefined;
 
   return (
     <aside
@@ -373,43 +465,9 @@ export function PluginChat({
             taken={names}
             busy={busy}
             wide={wide}
-            onCreate={async ({ name, repos, sample, text: asked }) => {
-              const cwd = set?.dir;
-              if (!cwd || !board) return false;
-              setError(undefined);
-              // The board waits from now: the new folder, and the plugin chosen for the repositories, show once the work ends.
-              setSending({ plugin: name });
-              try {
-                const sessionId = await start(machine, cwd);
-                if (!sessionId) return false;
-                setBusy(`${name} を作っています…`);
-                const made = await call({ machine: machine.id, method: "createPlugin", params: { name, sample }, summary: `カンバン用のプラグイン ${name} を作る` });
-                if (!made.ok) {
-                  setError(made.error);
-                  return false;
-                }
-                if (repos.length > 0) {
-                  const plugins = { ...(board.plugins ?? {}), ...Object.fromEntries(repos.map((p) => [p, name])) };
-                  const w = await call({ machine: machine.id, method: "watch", params: { paths: board.watched, plugins }, summary: `${repos.length} 個の repo で、カンバン用のプラグイン ${name} を使う` });
-                  if (!w.ok) setError(w.error);
-                  source?.reload();
-                }
-                await remember(machine.id, name, sessionId);
-                setTarget({ machine: machine.id, plugin: name });
-                setBusy("送っています…");
-                const repoNames = board.repos.filter((m) => repos.includes(m.primary.path)).map((m) => m.repo);
-                const r = await send({ machine: machine.id, sessionId, text: newPluginMessage(name, repoNames, sample, asked) });
-                if (!r.ok) {
-                  setError(r.error);
-                  return false;
-                }
-                setSending({ plugin: name, sent: true });
-                return true;
-              } finally {
-                setBusy(undefined);
-                setSending((s) => (s?.sent ? s : undefined));
-              }
-            }}
+            draft={newDrafts[machine.id] ?? NEW_DRAFT}
+            onDraft={(d) => setNewDraft(machine.id, d)}
+            onCreate={(d) => void create(machine, d)}
           />
         ) : !machine.connected ? (
           <Note>{machine.name} はオフラインです。つながると、続きから会話できます。</Note>
@@ -421,50 +479,45 @@ export function PluginChat({
               <div className="flex flex-col gap-2 px-3 pb-3">
                 {holdHere && <WorkingNote />}
                 {movedHere && <MovedCards moved={movedHere.moved} onBoard={onBoard} />}
-                <MessageInput
-                  machine={machine.id}
-                  sessionId={session.sessionId}
-                  placeholder={PLACEHOLDER}
-                  onSent={(r) => {
-                    if (r.ok) setSending({ plugin, sent: true });
-                  }}
-                />
+                {composer ?? (
+                  <MessageInput
+                    machine={machine.id}
+                    sessionId={session.sessionId}
+                    placeholder={PLACEHOLDER}
+                    onSent={(r) => {
+                      if (r.ok) setSending({ plugin, sent: true });
+                    }}
+                  />
+                )}
               </div>
             }
           />
-        ) : unlisted && busy === undefined ? (
-          <Note>
-            このセッションは Gasho の一覧に出ていないので、会話を出せません。Beta 機能「カンバン用のプラグインを Claude と話しながら作る」を On にすると出ます（gasho-daemon 1.57.0 から）。
-          </Note>
-        ) : busy !== undefined || (remembered && (waitFor > 0 || !resumeError)) ? (
-          <Note busy>{busy ?? (waitFor > 0 ? "セッションを待っています…" : "会話を続きから開いています…")}</Note>
         ) : (
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {resumeError ? (
-                <div className="space-y-2 text-sm">
-                  <p className="text-muted-foreground">前の会話を、続きから開けませんでした。</p>
-                  <p role="alert" className="text-xs break-words text-red-400">
-                    {resumeError}
-                  </p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Button size="sm" variant="primary" onClick={() => remembered && void reopen(machine, plugin, remembered).finally(() => setBusy(undefined))}>
-                      もう一度開く
-                    </Button>
-                    <Button size="sm" onClick={newConversation}>
-                      新しい会話
-                    </Button>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto", !note && "p-4")}>
+              {note ??
+                (resumeError ? (
+                  <div className="space-y-2 text-sm">
+                    <p className="text-muted-foreground">前の会話を、続きから開けませんでした。</p>
+                    <p role="alert" className="text-xs break-words text-red-400">
+                      {resumeError}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button size="sm" variant="primary" onClick={() => remembered && void reopen(machine, plugin, remembered).finally(() => setBusy(undefined))}>
+                        もう一度開く
+                      </Button>
+                      <Button size="sm" onClick={newConversation}>
+                        新しい会話
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {plugin} の列の決め方や、カードに出すものを頼めます。Claude Code は置き場の {plugin}/ を書き換え、作業が終わるとボードを描き直します。
-                </p>
-              )}
+                ) : (
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {plugin} の列の決め方や、カードに出すものを頼めます。Claude Code は置き場の {plugin}/ を書き換え、作業が終わるとボードを描き直します。
+                  </p>
+                ))}
             </div>
-            {!resumeError && (
-              <Composer value={text} onChange={setText} onSend={() => void sendFirst()} disabled={!set?.dir} busy={busy !== undefined} wide={wide} />
-            )}
+            {composer && <div className="shrink-0 p-3">{composer}</div>}
           </>
         )}
       </div>
@@ -515,7 +568,7 @@ function Note({ children, busy = false }: { children: ReactNode; busy?: boolean 
   );
 }
 
-/** The box for a first message, before the conversation has a session (MessageInput needs one). */
+/** The box for a message in place of MessageInput, which needs a session and shows no text of the panel's. */
 function Composer({
   value,
   onChange,
@@ -536,7 +589,7 @@ function Composer({
   const off = disabled || busy || !value.trim();
   return (
     <form
-      className="m-3 flex shrink-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-2.5"
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!off) onSend();
@@ -584,6 +637,8 @@ function NewPlugin({
   taken,
   busy,
   wide,
+  draft,
+  onDraft,
   onCreate,
 }: {
   machine: MachineInfo;
@@ -594,26 +649,20 @@ function NewPlugin({
   taken: string[];
   busy: string | undefined;
   wide: boolean;
-  onCreate: (c: { name: string; repos: string[]; sample: boolean; text: string }) => Promise<boolean>;
+  draft: NewDraft;
+  onDraft: (draft: NewDraft) => void;
+  onCreate: (draft: NewDraft) => void;
 }) {
-  const [name, setName] = useState("");
-  const [repos, setRepos] = useState<string[]>([]);
-  const [sample, setSample] = useState(true);
-  const [text, setText] = useState("");
+  const { name, repos, sample, text } = draft;
+  const change = (part: Partial<NewDraft>) => onDraft({ ...draft, ...part });
   const [tried, setTried] = useState(false);
   const problem = newPluginProblem(name.trim(), taken);
   const watched = board?.repos ?? [];
   const using = watched.filter((m) => repos.includes(m.primary.path)).map((m) => m.repo.split("/").pop());
   const hint = name.trim() && !problem ? `送ると ${name.trim()} を作り${using.length > 0 ? `、${using.join("・")} で使います` : "ます"}` : undefined;
-  const create = async () => {
+  const create = () => {
     setTried(true);
-    if (problem) return;
-    if (await onCreate({ name: name.trim(), repos, sample, text })) {
-      setName("");
-      setRepos([]);
-      setText("");
-      setTried(false);
-    }
+    if (!problem) onCreate({ ...draft, name: name.trim() });
   };
   return (
     <>
@@ -640,7 +689,7 @@ function NewPlugin({
             名前
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => change({ name: e.target.value })}
               spellCheck={false}
               autoComplete="off"
               aria-invalid={tried && problem !== undefined}
@@ -663,7 +712,7 @@ function NewPlugin({
                     <DrawCheckbox
                       className="min-w-0 flex-1"
                       checked={repos.includes(m.primary.path)}
-                      onChange={(on) => setRepos((cur) => (on ? [...cur, m.primary.path] : cur.filter((p) => p !== m.primary.path)))}
+                      onChange={(on) => change({ repos: on ? [...repos, m.primary.path] : repos.filter((p) => p !== m.primary.path) })}
                       label={m.repo}
                     />
                     <span className="shrink-0 text-[11px] text-neutral-500">{now ? `今は ${now}` : "プラグインなし"}</span>
@@ -672,7 +721,7 @@ function NewPlugin({
               })
             )}
           </fieldset>
-          <DrawCheckbox checked={sample} onChange={setSample} label="見本（example）を写して始める" />
+          <DrawCheckbox checked={sample} onChange={(on) => change({ sample: on })} label="見本（example）を写して始める" />
         </section>
         <div className="flex flex-col gap-2">
           <span className="text-xs text-muted-foreground">はじめに頼むこと</span>
@@ -680,7 +729,7 @@ function NewPlugin({
             <button
               key={idea}
               type="button"
-              onClick={() => setText(idea)}
+              onClick={() => change({ text: idea })}
               className="w-full cursor-pointer rounded-xl border border-border bg-surface px-3 py-2.5 text-left text-[13px] leading-snug text-neutral-200 transition-colors hover:border-border-hover"
             >
               {idea}
@@ -689,7 +738,9 @@ function NewPlugin({
         </div>
       </div>
       {busy !== undefined && <Note busy>{busy}</Note>}
-      <Composer value={text} onChange={setText} onSend={() => void create()} disabled={!set?.dir || !board} busy={busy !== undefined} wide={wide} hint={hint} />
+      <div className="shrink-0 p-3">
+        <Composer value={text} onChange={(t) => change({ text: t })} onSend={create} disabled={!set?.dir || !board} busy={busy !== undefined} wide={wide} hint={hint} />
+      </div>
     </>
   );
 }

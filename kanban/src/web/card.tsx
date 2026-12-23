@@ -10,7 +10,7 @@
 // with a note of whom it waits for, and takes it out again; a Blocked card shows the note and how long it has waited.
 import { ExternalLink, FolderGit2, GitBranch, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Hand, Hourglass, Moon, Plus, Send, Server, Undo2, Zap, type LucideIcon } from "lucide-react";
 import { Dialog, DropdownMenu } from "radix-ui";
-import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { cn, relativeTime, useCall, useLaunchSession, useNavigation, useSendInput, type MachineInfo, type SessionInfo } from "@gasho/plugin-sdk";
 import { blockTarget, BOARD_COLUMNS, type BoardColumn, type CardAction, type KanbanCard, type PlacedCard } from "../cards.ts";
 import { BLOCKED_NOTE_MAX, type BlockedRecord, type BlockTarget } from "../types.ts";
@@ -34,8 +34,8 @@ export interface Notice {
 }
 
 /**
- * What the cards ask of the page: to show a notice, to ask the person whether Claude Code may trust a folder, and to
- * count the sessions being started.
+ * What the cards ask of the page: to show a notice, to ask the person whether Claude Code may trust a folder or whom a
+ * card waits for, and to count the sessions being started.
  */
 export interface CardActions {
   notify: (n: Notice | undefined) => void;
@@ -44,6 +44,8 @@ export interface CardActions {
   /** Asks the working server `machine` for its board again, once a card's menu changed it (Blocked). */
   reload: (machine: string) => void;
   askTrust: (q: { path: string; warnings: string[] }) => Promise<boolean>;
+  /** Opens the BlockDialog for a card: in the page, as a card is drawn anew once it goes to another column. */
+  askBlock: (row: PlacedCard) => void;
   /** Counts a session being started, its folder's question included, until the function it returns is called. */
   begin: () => () => void;
   /** How many sessions the cards are starting now. */
@@ -55,6 +57,7 @@ export const CardActionsContext = createContext<CardActions>({
   dismiss: () => undefined,
   reload: () => undefined,
   askTrust: async () => false,
+  askBlock: () => undefined,
   begin: () => () => undefined,
   starting: () => 0,
 });
@@ -308,11 +311,28 @@ function gashoSessions({ machine, card }: PlacedCard): SessionInfo[] {
   return machine.sessions.filter((s) => ids.has(s.sessionId)).sort((a, b) => lastUsed(b) - lastUsed(a));
 }
 
+/** A card's worktree on its working server. */
+const worktreeKey = ({ machine, card }: PlacedCard): string => `${machine.id}\n${card.path}`;
+/** The sessions being started, by worktree: kept here rather than in a card, which is drawn anew in another column. */
+const launches = new Map<string, Promise<string | undefined>>();
+/** The last instruction being sent, by worktree. */
+const sends = new Map<string, Promise<void>>();
+
 /**
- * Starts a session in a card's worktree; its id, or undefined (with the reason noticed) when it did not start. When
- * Claude Code asks whether to trust the folder, the person is asked first, as in a terminal.
+ * Starts a session in a card's worktree; its id, or undefined (with the reason noticed) when it did not start. Asked
+ * again before that one has started, it gives that one.
  */
-async function startSession({ machine, card }: PlacedCard, launch: ReturnType<typeof useLaunchSession>, actions: CardActions): Promise<string | undefined> {
+function startSession(row: PlacedCard, launch: ReturnType<typeof useLaunchSession>, actions: CardActions): Promise<string | undefined> {
+  const key = worktreeKey(row);
+  const under = launches.get(key);
+  if (under) return under;
+  const started = launchIn(row, launch, actions).finally(() => launches.delete(key));
+  launches.set(key, started);
+  return started;
+}
+
+/** When Claude Code asks whether to trust the folder, the person is asked first, as in a terminal. */
+async function launchIn({ machine, card }: PlacedCard, launch: ReturnType<typeof useLaunchSession>, actions: CardActions): Promise<string | undefined> {
   const cwd = card.path;
   if (!cwd) return undefined;
   const end = actions.begin();
@@ -336,7 +356,8 @@ async function startSession({ machine, card }: PlacedCard, launch: ReturnType<ty
 
 /**
  * Sends an instruction of the board plugin to the Gasho session used last in a card's worktree, or to one started there
- * when it has none. The board stays where it is: the notice opens the session.
+ * when it has none, once the instruction chosen before it there has been sent. The board stays where it is: the notice
+ * opens the session.
  */
 async function sendAction(
   row: PlacedCard,
@@ -346,11 +367,23 @@ async function sendAction(
   actions: CardActions,
 ): Promise<void> {
   const { machine, card } = row;
-  const sessionId = gashoSessions(row)[0]?.sessionId ?? (await startSession(row, launch, actions));
-  if (!sessionId) return;
-  actions.notify({ text: `${card.label} に「${action.label}」を送っています…`, busy: true });
-  const r = await send({ machine: machine.id, sessionId, text: action.text });
-  actions.notify(r.ok ? { text: `${card.label} に「${action.label}」を送りました。`, session: { machine: machine.id, sessionId } } : { text: r.error, tone: "danger" });
+  const key = worktreeKey(row);
+  const session = gashoSessions(row)[0]?.sessionId ?? startSession(row, launch, actions);
+  const before = sends.get(key);
+  const sending = (async () => {
+    const sessionId = await session;
+    await before?.catch(() => undefined);
+    if (!sessionId) return;
+    actions.notify({ text: `${card.label} に「${action.label}」を送っています…`, busy: true });
+    const r = await send({ machine: machine.id, sessionId, text: action.text });
+    actions.notify(r.ok ? { text: `${card.label} に「${action.label}」を送りました。`, session: { machine: machine.id, sessionId } } : { text: r.error, tone: "danger" });
+  })();
+  sends.set(key, sending);
+  try {
+    await sending;
+  } finally {
+    if (sends.get(key) === sending) sends.delete(key);
+  }
 }
 
 /**
@@ -389,8 +422,7 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
   const call = useCall();
   const actions = useContext(CardActionsContext);
   const [open, setOpen] = useState(false);
-  // The note's dialog, opened from the menu: the menu gives the focus back to the card only when it does not open.
-  const [asking, setAsking] = useState(false);
+  // The menu gives the focus back to the card only when it does not open the note's dialog.
   const opening = useRef(false);
   const target = blockTarget(card);
   // A touch opens the menu on a tap, not when the finger lands: a swipe over the cards must only scroll the page.
@@ -525,7 +557,7 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
                 <DropdownMenu.Item
                   onSelect={() => {
                     opening.current = true;
-                    setAsking(true);
+                    actions.askBlock(row);
                   }}
                   className={MENU_ITEM}
                 >
@@ -538,38 +570,32 @@ function CardMenu({ row, children }: { row: PlacedCard; children: ReactElement }
           </DropdownMenu.Content>
         </PortalScope>
       </DropdownMenu.Portal>
-      <BlockDialog
-        open={asking}
-        label={card.label}
-        onClose={() => setAsking(false)}
-        onBlock={async (note) => {
-          if (!target || !(await setBlocked(row, target, note, call, actions))) return;
-          setAsking(false);
-        }}
-      />
     </DropdownMenu.Root>
   );
 }
 
-/** Asks whom a card waits for, and for what, before it goes in "Blocked": a line that may be left empty. */
-function BlockDialog({ open, label, onClose, onBlock }: { open: boolean; label: string; onClose: () => void; onBlock: (note: string) => Promise<void> }) {
+/**
+ * Asks whom the card `row` waits for, and for what, before it goes in "Blocked": a line that may be left empty. The page
+ * draws one anew for each card its menu asks for, `row` being the card as it was then.
+ */
+export function BlockDialog({ row, onClose }: { row: PlacedCard | undefined; onClose: () => void }) {
+  const call = useCall();
+  const actions = useContext(CardActionsContext);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  // Empty each time it opens, for the card it opens for.
-  useEffect(() => {
-    if (open) setNote("");
-  }, [open]);
   const submit = async () => {
+    const target = row && blockTarget(row.card);
+    if (!target) return;
     setSaving(true);
     try {
-      await onBlock(note.trim());
+      if (await setBlocked(row, target, note.trim(), call, actions)) onClose();
     } finally {
       setSaving(false);
     }
   };
   return (
     <Dialog.Root
-      open={open}
+      open={row !== undefined}
       onOpenChange={(next) => !next && onClose()}
     >
       <Dialog.Portal>
@@ -579,7 +605,7 @@ function BlockDialog({ open, label, onClose, onBlock }: { open: boolean; label: 
             <div className="space-y-1.5">
               <Dialog.Title className="text-base font-semibold tracking-tight">Blocked にする</Dialog.Title>
               <Dialog.Description className="text-xs leading-relaxed text-muted-foreground">
-                {label} を「Blocked」の列に置きます。誰の何を待っているかを、一言で書いてください（空でもかまいません）。
+                {row?.card.label} を「Blocked」の列に置きます。誰の何を待っているかを、一言で書いてください（空でもかまいません）。
               </Dialog.Description>
             </div>
             <form
