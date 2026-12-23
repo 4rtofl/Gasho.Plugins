@@ -32,7 +32,9 @@ import {
 const SID = "0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f";
 const line = (m: unknown) => JSON.stringify(m);
 const user = (content: unknown, more: object = {}) => line({ type: "user", message: { role: "user", content }, ...more });
-const assistant = (...content: unknown[]) => line({ type: "assistant", message: { role: "assistant", content } });
+let replies = 0;
+const assistant = (...content: unknown[]) => line({ type: "assistant", uuid: `r${++replies}`, message: { role: "assistant", content } });
+const uuidOf = (l: string) => (JSON.parse(l) as { uuid: string }).uuid;
 const text = (t: string) => ({ type: "text", text: t });
 
 /** A transcript in a new CLAUDE_CONFIG_DIR, for /work/app. */
@@ -71,6 +73,7 @@ test("reads the end of a long transcript from the start of a line", async () => 
 });
 
 test("keeps what the person typed and Claude's texts, and leaves out tools, thinking, commands and subagents", () => {
+  const asked = assistant(text("コミットしますか？"));
   const turns = turnsOf(
     [
       line({ type: "mode", mode: "normal" }),
@@ -83,13 +86,13 @@ test("keeps what the person typed and Claude's texts, and leaves out tools, thin
       user([{ type: "tool_result", tool_use_id: "t1", content: "ok" }]),
       line({ type: "assistant", isSidechain: true, message: { content: [text("subagent")] } }),
       assistant(text("足しました。")),
-      assistant(text("コミットしますか？")),
+      asked,
       "not json",
     ].join("\n"),
   );
   assert.deepEqual(turns, [
     { role: "user", text: "テストを足して" },
-    { role: "assistant", text: "足しました。\n\nコミットしますか？" },
+    { role: "assistant", text: "足しました。\n\nコミットしますか？", uuid: uuidOf(asked) },
   ]);
 });
 
@@ -138,30 +141,73 @@ test("runs Claude Code without tools, hooks or a saved session", () => {
   assert.deepEqual(JSON.parse(args.at(-1)!), { disableAllHooks: true });
 });
 
-test("predict runs Claude Code in the plugin's folder once per reply, with the model of the settings", async () => {
-  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), assistant(text("直しました。マージしますか？"))]);
+test("predict runs Claude Code in the plugin's folder, with the model of the settings", async () => {
+  const reply = assistant(text("直しました。マージしますか？"));
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), reply]);
   const daemon = await loadDaemon("ok");
   const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, settings: { model: "sonnet" }, run: () => answer('["マージして"]') });
-  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして"] });
-  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして"] });
+  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして"], reply: uuidOf(reply) });
   assert.equal(calls.length, 1);
   assert.equal(calls[0]!.args[calls[0]!.args.indexOf("--model") + 1], "sonnet");
   assert.equal((calls[0]!.options as { cwd?: string }).cwd, ctx.dataDir);
   assert.ok(calls[0]!.args[1]!.includes("マージしますか？"));
-  await daemon.call("predict", { at: 2 }, ctx);
+});
+
+test("predict runs Claude Code once per reply, however far the time of the session's last activity goes on", async () => {
+  const lines = [user("直して"), assistant(text("直しました。マージしますか？"))];
+  process.env.CLAUDE_CONFIG_DIR = await transcript(lines);
+  const daemon = await loadDaemon("ok");
+  const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["マージして"]') });
+  // Two browsers at once, one of which has the time of the line after the reply already.
+  const answers = await Promise.all([daemon.call("predict", { at: 1 }, ctx), daemon.call("predict", { at: 2 }, ctx)]);
+  // What Claude Code records with no new reply: how long the turn took, a command, and its own words on resuming.
+  const more = [
+    line({ type: "system", subtype: "turn_duration", durationMs: 1200 }),
+    user("<command-name>/context</command-name>"),
+    user("<local-command-stdout>Context Usage</local-command-stdout>"),
+    line({ type: "assistant", uuid: "resumed", isApiErrorMessage: false, message: { model: "<synthetic>", role: "assistant", content: [text("No response requested.")] } }),
+  ];
+  for (const [i, l] of more.entries()) {
+    lines.push(l);
+    process.env.CLAUDE_CONFIG_DIR = await transcript(lines);
+    answers.push(await daemon.call("predict", { at: 3 + i }, ctx));
+  }
+  assert.equal(calls.length, 1);
+  for (const a of answers) assert.deepEqual(a, { prompts: ["マージして"], reply: uuidOf(lines[1]!) });
+  // The next reply, even of the same words, is predicted for.
+  lines.push(user("もう一度"), assistant(text("直しました。マージしますか？")));
+  process.env.CLAUDE_CONFIG_DIR = await transcript(lines);
+  assert.deepEqual(await daemon.call("predict", { at: 10 }, ctx), { prompts: ["マージして"], reply: uuidOf(lines.at(-1)!) });
   assert.equal(calls.length, 2);
+});
+
+test("predict looks again for a reply that was not in the transcript yet", async () => {
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して")]);
+  const daemon = await loadDaemon("ok");
+  const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["マージして"]') });
+  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: [] });
+  const reply = assistant(text("直しました。"));
+  process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), reply]);
+  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして"], reply: uuidOf(reply) });
+  assert.equal(calls.length, 1);
 });
 
 test("predict runs Claude Code again for the same reply once the settings changed, and keeps to them", async () => {
   process.env.CLAUDE_CONFIG_DIR = await transcript([user("直して"), assistant(text("直しました。マージしますか？"))]);
   const daemon = await loadDaemon("ok");
   const { ctx, calls } = fakeContext({ session: { cwd: "/work/app", sessionId: SID }, run: () => answer('["マージして", "テストを足して", "差分を見せて"]') });
-  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして", "テストを足して", "差分を見せて"] });
-  ctx.settings.count = 2;
-  ctx.settings.maxChars = 5;
-  assert.deepEqual(await daemon.call("predict", { at: 1 }, ctx), { prompts: ["マージして", "テストを足…"] });
-  assert.equal(calls.length, 2);
-  assert.ok(calls[1]!.args[1]!.includes("Predict the 2 messages"));
+  const prompts = async (at: number) => ((await daemon.call("predict", { at }, ctx)) as { prompts: string[] }).prompts;
+  assert.deepEqual(await prompts(1), ["マージして", "テストを足して", "差分を見せて"]);
+  for (const [i, [key, value]] of Object.entries({ model: "sonnet", count: 2, maxChars: 5, learn: false }).entries()) {
+    ctx.settings[key] = value;
+    await prompts(1);
+    assert.equal(calls.length, i + 2, key);
+    // The time going on is no change of the settings.
+    await prompts(2 + i);
+    assert.equal(calls.length, i + 2, key);
+  }
+  assert.deepEqual(await prompts(1), ["マージして", "テストを足…"]);
+  assert.ok(calls.at(-1)!.args[1]!.includes("Predict the 2 messages"));
 });
 
 test("predict gives nothing without a transcript or a reply, and says why Claude Code failed", async () => {
@@ -182,6 +228,7 @@ test("predict gives nothing without a transcript or a reply, and says why Claude
   await assert.rejects(daemon.call("predict", { at: 5 }, failing.ctx), { message: "Claude Code が見つかりません（gasho-daemon の GASHO_CLAUDE_BIN）。" });
   fail = execError({ stderr: "Invalid API key\nmore" });
   await assert.rejects(daemon.call("predict", { at: 5 }, failing.ctx), { message: "次の指示を予測できませんでした（Invalid API key）。" });
+  assert.equal(failing.calls.length, 3);
 });
 
 test("says why Claude Code failed in its own words, not with its JSON", async () => {

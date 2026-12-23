@@ -65,6 +65,109 @@ describe("Suggestions", () => {
   });
 });
 
+describe("while only the time of the session's last activity goes on", () => {
+  const prompts = ["はい、進めて", "テストも足して"];
+  const of = (reply: string, p = prompts) => respond({ predict: { data: { prompts: p, reply }, loading: false } });
+  const reading = () => respond({});
+  const at = (lastActivityAt: number, over = {}) => <Suggestions machine={machine()} session={idle({ lastActivityAt, ...over })} />;
+  const chip = (name: string) => screen.queryByRole<HTMLButtonElement>("button", { name });
+
+  it("keeps the suggestions put away with × or sent out of sight, until the next reply", async () => {
+    for (const press of ["候補を閉じる", "はい、進めて"]) {
+      set({ pluginState: {} });
+      of("r1");
+      const { container, rerender, unmount } = render(at(1000));
+      await userEvent.click(screen.getByRole("button", { name: press }));
+      // Nothing while it is read again for the new time, nor with the answer: the same reply.
+      act(reading);
+      rerender(at(2000));
+      expect(container.textContent).toBe("");
+      act(() => of("r1"));
+      expect(container.textContent).toBe("");
+      act(() => of("r2"));
+      expect(chip("はい、進めて")?.disabled).toBe(false);
+      unmount();
+    }
+  });
+
+  it("says nothing for a moment when it is drawn anew after ×, as a command such as /context has it", async () => {
+    of("r1");
+    const first = render(at(1000));
+    await userEvent.click(screen.getByRole("button", { name: "候補を閉じる" }));
+    first.unmount();
+    vi.useFakeTimers();
+    try {
+      reading();
+      const { container } = render(at(2000));
+      act(() => vi.advanceTimersByTime(499));
+      expect(container.textContent).toBe("");
+      act(() => of("r1"));
+      act(() => vi.advanceTimersByTime(5000));
+      expect(container.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says it is predicting for the reply after the one put away, once that takes longer than a moment", async () => {
+    of("r1");
+    const first = render(at(1000));
+    await userEvent.click(screen.getByRole("button", { name: "候補を閉じる" }));
+    first.unmount();
+    vi.useFakeTimers();
+    try {
+      reading();
+      render(at(2000));
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.getByRole("status").textContent).toContain("予測しています");
+      act(() => of("r2"));
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(chip("はい、進めて")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves the suggestions in place while it is read again, and sends none of them until the answer", () => {
+    vi.useFakeTimers();
+    try {
+      of("r1");
+      const { rerender } = render(at(1000));
+      act(reading);
+      rerender(at(2000));
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(chip("はい、進めて")?.disabled).toBe(true);
+      fireEvent.click(chip("はい、進めて")!);
+      fireEvent.keyDown(document.body, { key: "1" });
+      act(() => vi.advanceTimersByTime(HOLD_MS));
+      fireEvent.keyUp(document.body, { key: "1" });
+      expect(sdk.sendInput).not.toHaveBeenCalled();
+      // They were of the reply before: the answer has those of the next one.
+      act(() => of("r2", ["push して"]));
+      expect(chip("はい、進めて")).toBeNull();
+      expect(chip("push して")?.disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves none of another session's suggestions in place, nor any from before a failure", () => {
+    of("r1");
+    const { rerender } = render(at(1000));
+    act(reading);
+    rerender(at(1000, { sessionId: "s2" }));
+    expect(chip("はい、進めて")).toBeNull();
+    expect(screen.getByRole("status")).toBeTruthy();
+    act(() => of("r1"));
+    act(() => respond({ predict: { error: "次の指示を予測できませんでした。", loading: false } }));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    // "もう一度" was pressed.
+    act(reading);
+    expect(chip("はい、進めて")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("予測しています");
+  });
+});
+
 describe("holding a digit key", () => {
   const three = { prompts: ["はい", "テストも足して", "差分を見せて"] };
   beforeEach(() => vi.useFakeTimers());
