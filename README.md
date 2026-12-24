@@ -121,7 +121,7 @@ gasho-plugin = { path = "../sdk" }
 
 ### gasho-plugin.json の `wasm`
 
-2.x の部分は、`wasm` の欄にまとめる。`api` は 1.x のまま（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。
+2.x の部分は、`wasm` の欄にまとめる。1.x の部分（`web`・`daemon`）も持つあいだ、一番上の `api` は 1.x のままにする（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。一番上の `api` に `2.N` を書けるのは、`web`・`daemon`・`permissions` を持たないプラグインだけで、`wasm` があれば `wasm.api` と同じ値にする。テーマだけのプラグインも書ける。
 
 ```json
 "wasm": {
@@ -438,7 +438,7 @@ let checks = t.disclosure("チェック", [parts::checks(t, &checks)]).trailing(
 
 #### 切り替える PR ですること
 
-1. `gasho-plugin.json`：`web` と `daemon` を消し、`wasm.api` を `2.2` にして、`wasm.contributes` に場所を書く。場所の `id` と引数の名前は変えない（今のリンクがそのまま開く）。`version` を上げ、`Cargo.toml` も同じにする
+1. `gasho-plugin.json`：`web` と `daemon` を消し、`wasm.api` を `2.2` にして、`wasm.contributes` に場所を書く。画面を移し終えたら、一番上の `api` も `2.2` にする。just-chat だけは `1.30` のまま（いま配っている Gasho.GPUI の組み込みの Just Chat のため）。場所の `id` と引数の名前は変えない（今のリンクがそのまま開く）。`version` を上げ、`Cargo.toml` も同じにする
 2. `package.json`：`build` を `node ../scripts/wasm.ts build` だけにする
 3. `src/web/`、`src/daemon/index.ts`、`.test.tsx`、`tsconfig.json` など、要らなくなったものを消す
 

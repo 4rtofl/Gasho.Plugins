@@ -166,7 +166,7 @@ test("checkManifest refuses what a Gasho server refuses", () => {
   assert.deepEqual(wrong({ name: "n".repeat(41) }), ["name must be 1-40 characters"]);
   assert.deepEqual(wrong({ description: "d".repeat(301) }), ["description must be up to 300 characters"]);
   assert.deepEqual(wrong({ api: "1" }), ['api "1" is not like 1.0']);
-  assert.deepEqual(wrong({ api: "2.0" }), ["api 2.0 is not of the plugin API 1"]);
+  assert.deepEqual(wrong({ api: "2.0" }), ["web is of the plugin API 1: with it, api must be 1.N"]);
   assert.deepEqual(wrong({ permissions: ["session.read"] }), ["permissions can name only session.input, session.launch, session.remove, worktree.remove, session.notification, terminal"]);
   // The terminal: from the plugin API 1.22.
   assert.deepEqual(wrong({ api: "1.22", permissions: ["terminal"] }), []);
