@@ -9,10 +9,11 @@
 //! ([`crate::removal`]) shows here too.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gasho_plugin::PluginError;
 use gasho_plugin::daemon::host;
 use gasho_plugin::daemon::worktrees::{self, Changes, RemoveError, RemoveOptions, Removed};
 use gasho_plugin::gh::State;
@@ -38,42 +39,53 @@ pub const NOW: &str = "remove-worktree-now";
 /// With the changes in it.
 pub const FORCED: &str = "remove-worktree-forced";
 
+const CHANGED: &str = "確かめる中身が変わったので、何も消していません。もう一度確かめてください。";
+const BY_ANOTHER: &str = "ほかの画面が、この worktree を削除しています。";
+
 /// The sessions that end scroll past this height, in pixels.
 const SESSIONS_HEIGHT: u32 = 160;
 /// How long a handler waits for a removal: less than Gasho gives it.
 const WAITED: Duration = Duration::from_secs(50);
 
-/// How far the removal of a worktree got.
+/// The removal of a worktree that goes on.
+struct Removing {
+    /// The view that asked for it.
+    view: String,
+    forced: bool,
+}
+
+/// What came of the last removal that a dialog asked for: the worktree is still there.
 #[derive(Clone)]
-enum Step {
-    Removing { forced: bool },
+enum Came {
     HasChanges(Changes),
     Failed(String),
 }
 
+/// A dialog that is open.
+struct Open {
+    path: String,
+    came: Option<Came>,
+}
+
 gasho_plugin::part_static! {
-    /// By their folders: it goes on after the handler of the press, as it may take longer than one is given.
-    static STEPS: RefCell<BTreeMap<String, Step>> = RefCell::default();
-    /// The views whose dialog is open.
-    static ASKING: RefCell<BTreeSet<String>> = RefCell::default();
+    /// By their folders, for all screens: it goes on after the handler of the press, as it may take longer than one is
+    /// given.
+    static REMOVING: RefCell<BTreeMap<String, Removing>> = RefCell::default();
+    /// By their views: a screen that asks does not take from another one what that was told.
+    static OPEN: RefCell<BTreeMap<String, Open>> = RefCell::default();
 }
 
-fn step(path: &str) -> Option<Step> {
-    STEPS.with(|all| all.borrow().get(path).cloned())
+/// None while nothing removes it, else whether its changes go with it.
+fn removing(path: &str) -> Option<bool> {
+    REMOVING.with(|all| all.borrow().get(path).map(|r| r.forced))
 }
 
-fn is_removing(path: &str) -> bool {
-    matches!(step(path), Some(Step::Removing { .. }))
-}
-
-fn set_step(path: &str, step: Option<Step>) {
-    STEPS.with(|all| {
-        let mut all = all.borrow_mut();
-        match step {
-            Some(step) => all.insert(path.into(), step),
-            None => all.remove(path),
-        }
-    });
+/// What the dialog of `view` was told of the worktree.
+fn came(view: &str, path: &str) -> Option<Came> {
+    OPEN.with(|all| {
+        let all = all.borrow();
+        all.get(view).filter(|open| open.path == path)?.came.clone()
+    })
 }
 
 /// The dialog of a view, for as long as it is open.
@@ -84,21 +96,23 @@ pub struct Asking {
 
 impl Asking {
     /// What came of an earlier removal is not of this one.
-    pub fn new(view: &str, path: &str) -> Self {
-        if !is_removing(path) {
-            set_step(path, None);
-        }
-        ASKING.with(|all| all.borrow_mut().insert(view.into()));
-        Self {
+    pub fn open(this: &mut Option<Self>, view: &str, path: &str) {
+        // The one before goes first: it takes what is kept of the view with it.
+        *this = None;
+        let open = Open {
+            path: path.into(),
+            came: None,
+        };
+        OPEN.with(|all| all.borrow_mut().insert(view.into(), open));
+        *this = Some(Self {
             view: view.into(),
             deletes_branch: true,
-        }
+        });
     }
 
     /// None while the worktree is being removed: the dialog stays until that is done.
     pub fn close(this: &mut Option<Self>, path: &str) {
-        if !is_removing(path) {
-            set_step(path, None);
+        if removing(path).is_none() {
             *this = None;
         }
     }
@@ -106,15 +120,13 @@ impl Asking {
 
 impl Drop for Asking {
     fn drop(&mut self) {
-        ASKING.with(|all| all.borrow_mut().remove(&self.view));
+        OPEN.with(|all| all.borrow_mut().remove(&self.view));
     }
 }
 
 /// The dialogs name the sessions of now.
 pub fn sessions_changed() {
-    for view in ASKING.with(|all| all.borrow().clone()) {
-        gasho_plugin::invalidate(&view);
-    }
+    OPEN.with(|all| all.borrow().keys().for_each(|view| gasho_plugin::invalidate(view)));
 }
 
 /// Whether the pull request may be the one of the worktree's branch: merged, of the worktree's repository (the screen
@@ -170,8 +182,9 @@ fn of_worktree(s: &Scope<'_>, action: &str, w: &Worktree) -> String {
 }
 
 fn dialog<'t>(t: &'t Tree, s: &Scope<'_>, w: &Worktree, branch: &str, asking: &Asking) -> NodeRef<'t> {
-    let step = step(&w.path);
-    let removing = matches!(step, Some(Step::Removing { .. }));
+    let under_way = removing(&w.path);
+    let removing = under_way.is_some();
+    let came = came(&asking.view, &w.path).filter(|_| !removing);
     let machine = host::machine().name;
     let facts = [
         ("フォルダー", &*w.path),
@@ -189,22 +202,22 @@ fn dialog<'t>(t: &'t Tree, s: &Scope<'_>, w: &Worktree, branch: &str, asking: &A
         parts.push(t.scroll(t.rows(names), Some(SESSIONS_HEIGHT)));
     }
     let label = format!("ローカルのブランチ {branch} も消す");
-    let has_changes = matches!(step, Some(Step::HasChanges(_)));
+    let has_changes = matches!(came, Some(Came::HasChanges(_)));
     parts.push(
         t.checkbox("branch", label, asking.deletes_branch)
             .on_change(s.to(BRANCH))
             .when(removing || has_changes, NodeRef::disabled),
     );
-    match &step {
-        Some(Step::HasChanges(changes)) => {
+    match &came {
+        Some(Came::HasChanges(changes)) => {
             let words = "削除すると、これらは失われます。それでも消すなら「変更を捨てて削除」を押してください。";
             let lost = t.callout(Tone::Warning, words, [] as [NodeRef<'_>; 0]);
             parts.push(lost.title(changes_text(changes)));
         }
-        Some(Step::Failed(why)) => parts.push(t.callout(Tone::Danger, why, [] as [NodeRef<'_>; 0])),
+        Some(Came::Failed(why)) => parts.push(t.callout(Tone::Danger, why, [] as [NodeRef<'_>; 0])),
         _ => {}
     }
-    let forced = matches!(step, Some(Step::HasChanges(_) | Step::Removing { forced: true }));
+    let forced = has_changes || under_way == Some(true);
     let (label, action) = match forced {
         true => ("変更を捨てて削除", FORCED),
         false => ("削除する", NOW),
@@ -265,15 +278,20 @@ pub fn remove(
     (view, context): (&str, &Context),
     path: &str,
     forced: bool,
-) -> Option<Removal> {
-    let w = worktree(s, item).filter(|w| w.path == path);
-    let (w, asking) = w.zip(s.looks.removing.as_ref())?;
-    let path = w.path.clone();
-    // The second press is of the changes that were counted.
-    let is_next = matches!(step(&path), Some(Step::HasChanges(_))) == forced;
-    if is_removing(&path) || !is_next {
-        return None;
+) -> Result<Option<Removal>, PluginError> {
+    if let Some(by) = REMOVING.with(|all| all.borrow().get(path).map(|r| r.view.clone())) {
+        return match by == view {
+            true => Ok(None),
+            false => Err(PluginError::user(BY_ANOTHER)),
+        };
     }
+    let w = worktree(s, item).filter(|w| w.path == path);
+    // The second press is of the changes that this screen counted.
+    let is_next = matches!(came(view, path), Some(Came::HasChanges(_))) == forced;
+    let Some((w, asking)) = w.zip(s.looks.removing.as_ref()).filter(|_| is_next) else {
+        return Err(PluginError::user(CHANGED));
+    };
+    let path = w.path.clone();
     let options = RemoveOptions {
         branch: w.branch.clone().filter(|_| asking.deletes_branch),
         force: forced,
@@ -291,10 +309,14 @@ pub fn remove(
         gave: Rc::clone(&gave),
         ended: ended.clone(),
     };
-    set_step(&path, Some(Step::Removing { forced }));
+    let removing = Removing {
+        view: view.clone(),
+        forced,
+    };
+    REMOVING.with(|all| all.borrow_mut().insert(path.clone(), removing));
     change::redraw(&of);
     gasho_plugin::spawn(async move {
-        let next = match worktrees::remove(&path, options).await {
+        let came = match worktrees::remove(&path, options).await {
             Ok(removed) => {
                 if Rc::strong_count(&gave) > 1 {
                     gave.replace(Some(removed));
@@ -304,13 +326,19 @@ pub fn remove(
                 }
                 None
             }
-            Err(RemoveError::HasChanges(changes)) if !forced => Some(Step::HasChanges(changes)),
-            Err(RemoveError::HasChanges(changes)) => Some(Step::Failed(changes_text(&changes))),
-            Err(RemoveError::Failed(why)) => Some(Step::Failed(why)),
+            Err(RemoveError::HasChanges(changes)) if !forced => Some(Came::HasChanges(changes)),
+            Err(RemoveError::HasChanges(changes)) => Some(Came::Failed(changes_text(&changes))),
+            Err(RemoveError::Failed(why)) => Some(Came::Failed(why)),
         };
-        set_step(&path, next);
+        REMOVING.with(|all| all.borrow_mut().remove(&path));
+        OPEN.with(|all| {
+            let mut all = all.borrow_mut();
+            if let Some(open) = all.get_mut(&view).filter(|open| open.path == path) {
+                open.came = came;
+            }
+        });
         change::redraw(&of);
         ended.stop();
     });
-    Some(removal)
+    Ok(Some(removal))
 }

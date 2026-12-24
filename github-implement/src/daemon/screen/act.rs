@@ -185,9 +185,12 @@ impl ItemView {
         if [merged::NOW, merged::FORCED].contains(&asked.action) {
             let of = (&*self.instance, &self.context);
             let removal = self.scoped(|s| {
-                let item = s.page.item.value.as_deref()?;
-                merged::remove(s, item, of, asked.arg, asked.action == merged::FORCED)
+                let item = s.page.item.value.as_deref();
+                let removes = |item| merged::remove(s, item, of, asked.arg, asked.action == merged::FORCED);
+                item.map(removes).transpose().map(Option::flatten)
             });
+            // What shows is of before: it is drawn again.
+            let removal = removal.inspect_err(|_| gasho_plugin::invalidate(&self.instance))?;
             if let Some(removal) = removal {
                 removal.leave(&self.context, screen).await;
             }
@@ -322,7 +325,7 @@ impl ItemView {
             (state::NOTHING, _) => {}
             (merged::ASK, _) => {
                 let path = self.worktree_path();
-                self.look(|l| l.removing = path.map(|path| Asking::new(&self.instance, &path)));
+                self.look(|l| Asking::open(&mut l.removing, &self.instance, &path.unwrap_or_default()));
             }
             (merged::NOT, _) => {
                 let path = self.worktree_path().unwrap_or_default();
