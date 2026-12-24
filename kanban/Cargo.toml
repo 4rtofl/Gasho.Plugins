@@ -63,3 +63,13 @@ required-features = ["daemon"]
 name = "git"
 path = "test/git.rs"
 required-features = ["daemon"]
+
+[[test]]
+name = "cards"
+path = "test/cards.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "send"
+path = "test/send.rs"
+required-features = ["daemon"]
