@@ -148,7 +148,7 @@ records! {
     WorktreePlace { worktree, view, params }
     Confirmation { text, detail, button }
     Stack { direction, gap, align, spread, children }
-    Split { main, side, side_first, side_width, narrow }
+    Split { main, side, side_first, side_width, main_width, narrow }
     ScrollArea { max_height, follow_end, child }
     Section { title, icon, trailing, children }
     Card { tone, press, menu, selected, tooltip, children }
@@ -175,7 +175,7 @@ records! {
     Popover { label, icon, style, tooltip, disabled, on_open, stay_open, children }
     Tab { id, label, icon, badge, child }
     Tabs { tabs, selected, on_change }
-    Disclosure { summary, icon, trailing, open, on_toggle, children }
+    Disclosure { summary, icon, image, trailing, open, on_toggle, children }
     Dialog { title, wide, children, actions, on_close }
     Submit { label, action, style, icon, disabled, confirm }
     Form { children, submits, trailing, submit_on, disabled, busy, reset }
@@ -189,7 +189,7 @@ records! {
     Row { icon, title, wrap, subtitle, meta, trailing, children, press, menu, selected, tooltip }
     Column { label, numeric }
     Table { columns, rows }
-    BoardColumn { id, title, icon, hint, trailing, cards }
+    BoardColumn { id, title, icon, hint, count, width, trailing, cards }
     Board { columns, on_move }
     Terminal { session, on_exit }
     MessageInput { session, placeholder, pickers, autofocus, on_sent }

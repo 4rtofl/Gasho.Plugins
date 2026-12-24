@@ -48,6 +48,27 @@ pub fn draw<'t>(t: &'t Tree, _: &Scene) -> NodeRef<'t> {
             .when(first, NodeRef::side_first)
     });
 
+    let wide = t
+        .split(
+            t.card([
+                t.text("本文").strong(),
+                t.text("横に 480 とれないと、狭い場所の並びになる"),
+            ]),
+            t.card([t.text("一覧")]),
+        )
+        .side_width(160)
+        .main_width(480);
+    // Of a column that says nothing of how it aligns, what is a place of its own is as wide as it, and the rest is not.
+    let long = "とても長い題の行。".repeat(20);
+    let places = t.column([
+        t.section("見出し", [t.text("列の幅いっぱい")]),
+        t.split(t.card([t.text("本文")]), t.card([t.text("一覧")]))
+            .side_width(160),
+        t.rows([t.item(long.as_str()), t.item(long.as_str()).wrap()]),
+        t.badge("文字の幅"),
+        t.button("文字の幅", "press"),
+    ]);
+
     let lines = |n: u32| t.column((1..=n).map(|n| t.text(format!("{n} 行目")))).gap(Gap::None);
     let scrolls = t.row([
         t.scroll(lines(30), Some(120)).key("from-start"),
@@ -93,10 +114,11 @@ pub fn draw<'t>(t: &'t Tree, _: &Scene) -> NodeRef<'t> {
         t.section("横に並べる（間）", gaps),
         t.section("横に並べる（揃え方）", aligns),
         t.section("折り返す・端まで広げる", [wrapped, spread]),
-        t.section("2 つ並べる", splits),
+        t.section("2 つ並べる", splits.into_iter().chain([wide])),
+        t.section("揃え方を書かない縦の並び", [places]),
         t.section("スクロールする（始めから・終わりから）", [scrolls]),
         t.section("見出し", [section, t.divider(), t.text("線の下")]),
-        t.section("カード", [t.row(cards)]),
+        t.section("カード", [t.row(cards).align(Align::Start)]),
     ])
     .gap(Gap::Large)
 }

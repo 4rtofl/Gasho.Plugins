@@ -191,6 +191,28 @@ fn every_part_of_the_wit_is_shown() {
 }
 
 #[test]
+fn a_column_with_its_own_count_and_width_a_split_with_a_least_width_and_a_disclosure_with_a_picture_are_shown() {
+    let host = host();
+    let trees = trees(&host);
+    let has = |of: &str, key: &str| {
+        trees.iter().any(|(_, tree)| {
+            let nodes = to_json(tree);
+            let mut found = Vec::new();
+            objects(&nodes, &mut found);
+            found.iter().any(|o| o.contains_key(of) && o.contains_key(key))
+        })
+    };
+    for (of, key) in [
+        ("cards", "count"),
+        ("cards", "width"),
+        ("narrow", "mainWidth"),
+        ("summary", "image"),
+    ] {
+        assert!(has(of, key), "no {key} beside {of}");
+    }
+}
+
+#[test]
 fn every_kind_of_value_is_taken_and_what_came_is_shown() {
     let host = host();
     let field = |name: &str, v| (name.to_owned(), v);

@@ -55,7 +55,7 @@ interface ui-types {
     worktree: func() -> option<worktree>;
     /// The text the person selected in a reply (answer-selection).
     selected-text: func() -> option<string>;
-    /// The reply it was selected in (answer-selection), or the reply a part follows (reply-card-end).
+    /// The reply it was selected in (answer-selection only: to read the conversation elsewhere takes `session.read`).
     reply-text: func() -> option<string>;
     /// The text of the reply before the selected text (answer-selection only): reply-text is text-before, selected-text
     /// and text-after, one after the other. It tells which of the places a word that is there more than once was
@@ -210,7 +210,8 @@ interface ui-2 {
     constructor(instance: string, context: view-context);
     /// What it shows for changed while it shows: its params (the same page, panel or worktree view was gone to with others,
     /// by `replace-*`, `open-*`, a link or the way back: the view stays), the session or the worktree, a setting of the
-    /// app, or the screen, which became narrow or is no longer seen. `render` is asked for after it.
+    /// app, or the screen, which became narrow or is no longer seen. A session that goes on under a new id after /clear
+    /// keeps its view (`session.previous-ids` has the old one). `render` is asked for after it.
     update: func(context: view-context);
     /// What it shows now, in 5 seconds at most. It waits for nothing: data comes in `handle`, in `run` or in tasks of the
     /// plugin's own, which then ask for render again (ui-host.invalidate).
