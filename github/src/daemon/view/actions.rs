@@ -13,9 +13,9 @@ use gasho_plugin::js;
 use gasho_plugin::reads::Reads;
 use gasho_plugin::time;
 use gasho_plugin::tree::{EventValue, Icon, NodeRef, SelectOption, Tone, Tree, UiEvent};
-use gasho_plugin::view::{Screen, ViewContext};
+use gasho_plugin::view::ViewContext;
 
-use super::{Ask, Folds, Params, Place, Shown, Shows, ago, empty, small, typed};
+use super::{Ask, Folds, PanelParams, Params, Place, Shown, Shows, ago, empty, small, typed};
 use crate::data::{Job, Run, RunDetail, RunState, Runs};
 
 /// How often a panel reads again while a run it shows is going.
@@ -228,7 +228,7 @@ impl Shows for Runs {
         shown.tabbed(t, t.column(under)).key(key)
     }
 
-    fn handle(event: &UiEvent, shown: &Shown<'_, Self>, screen: &Screen) {
+    fn choose(event: &UiEvent, shown: &Shown<'_, Self>) -> Option<PanelParams> {
         let mut filters = Filters::of(&shown.context);
         match (event.action.as_str(), &event.value) {
             ("workflow", EventValue::Text(id)) => filters.workflow.clone_from(id),
@@ -237,9 +237,9 @@ impl Shows for Runs {
                 let here = shown.place.branch(&shown.context).unwrap_or_default();
                 filters.branch = if filters.branch == here { String::new() } else { here };
             }
-            _ => return,
+            _ => return None,
         }
-        screen.replace_panel("actions", &shown.place.params(&filters.params()));
+        Some(shown.place.params(&filters.params()))
     }
 }
 
@@ -340,9 +340,9 @@ impl Shows for RunDetail {
         t.column(under).key(format!("run {}", id.unwrap_or_default()))
     }
 
-    fn handle(event: &UiEvent, shown: &Shown<'_, Self>, screen: &Screen) {
+    fn choose(event: &UiEvent, shown: &Shown<'_, Self>) -> Option<PanelParams> {
         let ("attempt", EventValue::Text(attempt)) = (event.action.as_str(), &event.value) else {
-            return;
+            return None;
         };
         let latest = shown.read.value.as_deref().map(latest).unwrap_or_default().to_string();
         // The latest one is that of a link without it.
@@ -351,7 +351,7 @@ impl Shows for RunDetail {
         let filters = Filters::of(&shown.context);
         let [workflow, branch] = filters.params();
         let params = [("id", id.as_str()), ("attempt", attempt), workflow, branch];
-        screen.replace_panel(&shown.context.id, &shown.place.params(&params));
+        Some(shown.place.params(&params))
     }
 }
 
@@ -404,7 +404,6 @@ fn jobs<'t>(t: &'t Tree, jobs: &[Job], folds: &Folds) -> Vec<NodeRef<'t>> {
         room = left;
         full.insert(job.id);
     }
-    let folded = full.len() < jobs.len();
     let card = |job: &Job| {
         let inside = full.contains(&job.id);
         let under = if inside {
@@ -421,7 +420,8 @@ fn jobs<'t>(t: &'t Tree, jobs: &[Job], folds: &Folds) -> Vec<NodeRef<'t>> {
             .icon(icon(job.state))
             .trailing(took.map(|took| small(t, took)))
             .when(inside && opens(job), NodeRef::open)
-            .when(folded, |d| d.on_toggle("fold"))
+            // Also while all have room: a run that goes on may outgrow it.
+            .on_toggle("fold")
             .key(job.id.to_string())
     };
     jobs.iter().map(card).collect()
@@ -432,6 +432,7 @@ fn steps<'t>(t: &'t Tree, job: &Job) -> Vec<NodeRef<'t>> {
         let took = duration(s.started_at.as_ref(), s.completed_at.as_ref(), is_running(s.state));
         let took = took.filter(|_| s.state != RunState::Skipped);
         t.item(&s.name)
+            .wrap()
             .icon(icon(s.state))
             .trailing(took.map(|took| small(t, took)))
             .key(s.number.to_string())

@@ -52,9 +52,9 @@ impl View for Panel {
         Self { context, list, one }
     }
 
-    fn update(&self, _before: &ViewContext) {
-        self.list.update();
-        self.one.update();
+    fn update(&self, before: &ViewContext) {
+        self.list.update(before);
+        self.one.update(before);
     }
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
@@ -90,7 +90,7 @@ fn is_one(context: &ViewContext) -> bool {
 
 /// The list or one of it, as a [`Panel`] has them.
 trait Side {
-    fn update(&self);
+    fn update(&self, before: &ViewContext);
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t>;
     fn handle(&self, event: &UiEvent, screen: &Screen);
 }
@@ -109,11 +109,16 @@ trait Shows: PartialEq + Sized + 'static {
     /// The head, and what is under it.
     fn draw<'t>(t: &'t Tree, shown: &Shown<'_, Self>) -> NodeRef<'t>;
 
-    /// What is not of every panel.
-    fn handle(_event: &UiEvent, _shown: &Shown<'_, Self>, _screen: &Screen) {}
+    /// The params that a choice in it asks for, in place of those `shown` has.
+    fn choose(_event: &UiEvent, _shown: &Shown<'_, Self>) -> Option<PanelParams> {
+        None
+    }
 }
 
 type Params = Vec<(&'static str, String)>;
+
+/// Those of a panel, as its context has them.
+type PanelParams = Vec<(String, String)>;
 
 /// A read: of which repository, and the params of the method.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -142,6 +147,9 @@ struct Reading<T: Shows> {
     context: Context,
     read: Watch<Ask, T>,
     folds: RefCell<Folds>,
+    /// The params asked of the app that have not come yet, in order. What the person chooses next is chosen on top of the
+    /// last ones: they see it in the select already.
+    asked: RefCell<Vec<PanelParams>>,
 }
 
 /// The parts that the person opened (true) or closed, by their keys, the last one last.
@@ -164,6 +172,7 @@ impl<T: Shows> Reading<T> {
             context: context.clone(),
             read: T::reads().watch(instance, context, ask),
             folds: RefCell::default(),
+            asked: RefCell::default(),
         })
     }
 
@@ -178,8 +187,7 @@ impl<T: Shows> Reading<T> {
         Some(Ask { repo, params })
     }
 
-    fn with<R>(&self, f: impl FnOnce(&Shown<'_, T>) -> R) -> R {
-        let context = self.context.get();
+    fn with<R>(&self, context: Rc<ViewContext>, f: impl FnOnce(&Shown<'_, T>) -> R) -> R {
         let place = Place::of(&context);
         f(&Shown {
             params: T::params(&context, &place),
@@ -189,15 +197,52 @@ impl<T: Shows> Reading<T> {
             folds: &self.folds.borrow(),
         })
     }
+
+    fn ask_for(&self, params: PanelParams, screen: &Screen) {
+        let context = self.context.get();
+        screen.replace_panel(&context.id, &params);
+        let mut asked = self.asked.borrow_mut();
+        if same(&params, &context.params) {
+            // Back at what shows: there may be no update to wait for.
+            asked.clear();
+        } else {
+            asked.push(params);
+        }
+    }
+
+    /// What the person sees as chosen: the context with the params asked for last.
+    fn chosen(&self) -> Rc<ViewContext> {
+        let context = self.context.get();
+        match self.asked.borrow().last() {
+            Some(params) => Rc::new(ViewContext {
+                params: params.clone(),
+                ..ViewContext::clone(&context)
+            }),
+            None => context,
+        }
+    }
+}
+
+/// Whether two are the same params, in whatever order.
+fn same(a: &[(String, String)], b: &[(String, String)]) -> bool {
+    a.len() == b.len() && a.iter().all(|p| b.contains(p))
 }
 
 impl<T: Shows> Side for Reading<T> {
-    fn update(&self) {
-        self.read.update(&self.context, Self::ask(&self.context.get()));
+    fn update(&self, before: &ViewContext) {
+        let context = self.context.get();
+        if !same(&before.params, &context.params) {
+            let mut asked = self.asked.borrow_mut();
+            // Those that came, with the ones before them; all of them when the person went elsewhere.
+            let came = asked.iter().position(|params| same(params, &context.params));
+            let gone = came.map_or(asked.len(), |i| i + 1);
+            asked.drain(..gone);
+        }
+        self.read.update(&self.context, Self::ask(&context));
     }
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
-        self.with(|shown| T::draw(t, shown))
+        self.with(self.context.get(), |shown| T::draw(t, shown))
     }
 
     fn handle(&self, event: &UiEvent, screen: &Screen) {
@@ -210,9 +255,18 @@ impl<T: Shows> Side for Reading<T> {
                 invalidate(&self.instance);
             }
             ("repo", _, EventValue::Text(path)) => {
-                screen.replace_panel(&self.context.get().id, &pairs([("repo", path.as_str())]));
+                self.ask_for(pairs([("repo", path.as_str())]), screen);
             }
-            _ => self.with(|shown| T::handle(event, shown, screen)),
+            _ => {
+                let chosen = self.chosen();
+                // A choice of the tree of another repository than the one asked for since is of no use there.
+                if chosen.param("repo") != self.context.get().param("repo") {
+                    return;
+                }
+                if let Some(params) = self.with(chosen, |shown| T::choose(event, shown)) {
+                    self.ask_for(params, screen);
+                }
+            }
         }
     }
 }

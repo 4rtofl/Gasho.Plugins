@@ -10,9 +10,9 @@ use std::collections::BTreeSet;
 
 use gasho_plugin::reads::Reads;
 use gasho_plugin::tree::{BoardColumn, EventValue, Icon, NodeRef, SelectOption, Target, Tone, Tree, UiEvent};
-use gasho_plugin::view::{Screen, ViewContext};
+use gasho_plugin::view::ViewContext;
 
-use super::{Ask, Params, Place, Shown, Shows, empty, missing, small, typed, updated};
+use super::{Ask, PanelParams, Params, Place, Shown, Shows, empty, missing, small, typed, updated};
 use crate::data::{Board, BoardField, BoardItem, ProjectRef, Projects};
 
 gasho_plugin::part_static! {
@@ -151,12 +151,12 @@ impl Shows for Board {
         t.column(under).key(format!("project {}", number.unwrap_or_default()))
     }
 
-    fn handle(event: &UiEvent, shown: &Shown<'_, Self>, screen: &Screen) {
-        if let ("field", EventValue::Text(field)) = (event.action.as_str(), &event.value) {
-            let number = number(&shown.context).unwrap_or_default();
-            let params = shown.place.params(&[("number", &number), ("field", field)]);
-            screen.replace_panel(&shown.context.id, &params);
-        }
+    fn choose(event: &UiEvent, shown: &Shown<'_, Self>) -> Option<PanelParams> {
+        let ("field", EventValue::Text(field)) = (event.action.as_str(), &event.value) else {
+            return None;
+        };
+        let number = number(&shown.context).unwrap_or_default();
+        Some(shown.place.params(&[("number", &number), ("field", field)]))
     }
 }
 
