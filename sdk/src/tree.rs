@@ -1481,9 +1481,8 @@ impl<'t> NodeRef<'t> {
         edit!(self, "max", Field, p => p.max = Some(max))
     }
 
-    /// What is typed in a field stays on the device until its form is sent, by its key, which it has to have: see
-    /// [`crate::view::ViewContext::drafts`].
-    /// The draft goes by the key, so that no other field of the view that keeps one may have the same.
+    /// What is typed in a field stays on the device until its form is sent, by its key, which it has to have, and no
+    /// other field of the view that keeps its draft may have, wherever it is: see [`crate::view::ViewContext::drafts`].
     pub fn keep_draft(self) -> Self {
         edit!(self, "keep_draft", Field, p => p.keep_draft = true)
     }
