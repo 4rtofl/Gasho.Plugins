@@ -5,8 +5,9 @@
 //! What the screens read, through the operations of [`crate::ops`], and keep for all of them: one item, and by it the
 //! rest of its screen, and the issues and pull requests of a worktree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gasho_plugin::PluginError;
@@ -17,9 +18,11 @@ use gasho_plugin::view::{Context, Worktree};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use super::model::{Event, Family, Item, Items, Links, Meta, News, Projects, Stack};
+use super::ItemTab;
+use super::model::{Event, Family, File, Item, Items, Links, Log, Meta, News, Projects, Stack, Status};
+use super::news;
 use super::place::{Place, full_name};
-use crate::core::ask_fresh;
+use crate::core::{ask_fresh, refresh_seconds};
 use crate::gh::Kind;
 use crate::ops;
 
@@ -29,16 +32,27 @@ const STALE: Duration = Duration::from_secs(30);
 const IMAGE_STALE: Duration = Duration::from_secs(10 * 60);
 /// How many conversations no screen shows any more are kept: one may take 8 MB (detail.rs), of the memory of a component.
 const KEPT: usize = 6;
+/// The log of a job that finished does not change.
+const LOG_STALE: Duration = Duration::from_secs(10 * 60);
+const DAY_SECONDS: f64 = 24.0 * 60.0 * 60.0;
 /// The images of a screen that are asked for, at most.
 const IMAGES_MAX: usize = 50;
 
 /// owner/name, the number, and the kind it is, or is read as.
 type OfItem = (String, u32, Kind);
+/// owner/name, and the number of a pull request or of a job.
+type OfPlace<N> = (String, N);
 /// The same of a pull request, with its head and its base.
 type OfPull = (String, u32, String, String);
 
 gasho_plugin::part_static! {
-    static ITEM: Reads<OfItem, Item> = reads(of_item("item")).shows_time().keep(KEPT);
+    static ITEM: Reads<OfItem, Item> = reads(|key: OfItem, _| async move {
+        let repo = key.0.clone();
+        let item: Item = of_item("item")(key, false).await?;
+        // A view shows it: what is read here is what the person sees.
+        news::seen(&repo, &item);
+        Ok(item)
+    }).shows_time().keep(KEPT);
     static META: Reads<OfItem, Meta> = reads(of_item("comments")).keep(KEPT);
     static LINKS: Reads<OfItem, Links> = reads(of_item("links"));
     static EVENTS: Reads<OfItem, Vec<Event>> = reads(of_item("events"));
@@ -47,6 +61,13 @@ gasho_plugin::part_static! {
     static STACK: Reads<OfPull, Stack> = reads(|(repo, number, head, base), _| {
         ask("stack", json!({ "repo": repo, "number": number, "head": head, "base": base }))
     });
+    static FILES: Reads<OfPlace<u32>, Vec<File>> = reads(|(repo, number), _| {
+        ask("files", json!({ "repo": repo, "number": number }))
+    });
+    static LOGS: Reads<OfPlace<u64>, Log> = Reads::new(|(repo, job): OfPlace<u64>, _| {
+        ask("log", json!({ "repo": repo, "job": job }))
+    }).stale_after(LOG_STALE);
+    static STATUS: Reads<(), Status> = Reads::new(|_, _| ask("status", json!({})));
     static IMAGES: Reads<String, String> =
         Reads::new(|url: String, _| async move { github::attachment_src(&url).await.map_err(failed) }).stale_after(IMAGE_STALE);
     static TABS: Reads<OfWorktree, Items> = reads(|of: OfWorktree, _| ask("items", of.params()));
@@ -62,7 +83,28 @@ where
     V: PartialEq + 'static,
     F: Future<Output = Result<V, PluginError>> + 'static,
 {
-    Reads::new(read).stale_after(STALE)
+    Reads::new(read).stale_after(STALE).every(|_, _| every())
+}
+
+/// How often what shows is read again: the setting, None when it is off.
+fn every() -> Option<Duration> {
+    let seconds = refresh_seconds();
+    (seconds > 0.0).then(|| Duration::from_secs_f64(seconds.min(DAY_SECONDS)))
+}
+
+/// The settings changed: the interval may be another one.
+pub fn settings_changed() {
+    ITEM.with(Reads::retime);
+    META.with(Reads::retime);
+    LINKS.with(Reads::retime);
+    EVENTS.with(Reads::retime);
+    FAMILY.with(Reads::retime);
+    PROJECTS.with(Reads::retime);
+    STACK.with(Reads::retime);
+    FILES.with(Reads::retime);
+    TABS.with(Reads::retime);
+    NEWS.with(Reads::retime);
+    STATUS.with(|r| r.outdate(|()| true));
 }
 
 /// The image shows from its address then, as one that anyone may read does.
@@ -99,6 +141,10 @@ pub struct Page {
     pub stack: Latest<Stack>,
     pub family: Latest<Family>,
     pub projects: Latest<Projects>,
+    /// Read while their tab shows.
+    pub files: Latest<Vec<File>>,
+    /// Of the jobs that are open, by their numbers.
+    pub logs: BTreeMap<u64, Latest<Log>>,
     /// What shows in place of the images of its texts, by their addresses.
     pub images: BTreeMap<String, String>,
 }
@@ -112,6 +158,8 @@ pub struct Reading {
     stack: Watch<OfPull, Stack>,
     family: Watch<OfItem, Family>,
     projects: Watch<OfItem, Projects>,
+    files: Watch<OfPlace<u32>, Vec<File>>,
+    logs: WatchAll<OfPlace<u64>, Log>,
     images: WatchAll<String, String>,
 }
 
@@ -131,6 +179,8 @@ impl Reading {
             stack: STACK.with(|r| r.watch(instance, context, None)),
             family: FAMILY.with(|r| r.watch(instance, context, None)),
             projects: PROJECTS.with(|r| r.watch(instance, context, None)),
+            files: FILES.with(|r| r.watch(instance, context, None)),
+            logs: LOGS.with(|r| r.watch_all(instance, context, [])),
             images: IMAGES.with(|r| r.watch_all(instance, context, [])),
         }
     }
@@ -139,8 +189,9 @@ impl Reading {
         self.item.update(context, asked(place));
     }
 
-    /// What there is now. What it is of an item that the others are read by is known once it was read.
-    pub fn page(&self, context: &Context, place: &Place) -> Page {
+    /// What there is now, for the tab that shows and the jobs that are open. What it is of an item that the others are read
+    /// by is known once it was read.
+    pub fn page(&self, context: &Context, place: &Place, tab: ItemTab, jobs: &BTreeSet<u64>) -> Page {
         let item = self.item.latest();
         let read = item.value.as_deref().zip(place.repo.as_ref());
         let key = read.map(|(i, repo)| (repo.clone(), i.number, i.kind));
@@ -155,6 +206,15 @@ impl Reading {
             (i.kind == Kind::Pulls).then(|| (repo.clone(), i.number, head, base))
         });
         self.stack.update(context, pull);
+        let files = of(Kind::Pulls).filter(|_| tab == ItemTab::Files);
+        self.files
+            .update(context, files.map(|(repo, number, _)| (repo, number)));
+        let jobs = jobs.iter().filter(|_| tab == ItemTab::Checks);
+        let jobs: Vec<OfPlace<u64>> = read
+            .into_iter()
+            .flat_map(|(_, repo)| jobs.clone().map(|job| (repo.clone(), *job)))
+            .collect();
+        self.logs.update(context, jobs.iter().cloned());
         let meta = self.meta.latest();
         let urls = item.value.as_deref().map(|i| images_of(i, meta.value.as_deref()));
         let urls = urls.unwrap_or_default();
@@ -169,6 +229,8 @@ impl Reading {
             stack: self.stack.latest(),
             family: self.family.latest(),
             projects: self.projects.latest(),
+            files: self.files.latest(),
+            logs: jobs.iter().map(|of| (of.1, self.logs.latest(of))).collect(),
         }
     }
 
@@ -184,6 +246,19 @@ impl Reading {
         self.stack.reload();
         self.family.reload();
         self.projects.reload();
+        self.files.reload();
+    }
+
+    /// The files there are now.
+    pub fn files(&self) -> Option<Rc<Vec<File>>> {
+        self.files.latest().value
+    }
+
+    /// Reads the log of a job again.
+    pub fn reload_log(&self, place: &Place, job: u64) {
+        if let Some(repo) = &place.repo {
+            LOGS.with(|r| r.reload(&(repo.clone(), job)));
+        }
     }
 }
 
@@ -252,6 +327,16 @@ pub fn tabs(of: &OfWorktree) -> Latest<Items> {
 /// What its tabs show now.
 pub fn known_tabs(of: &OfWorktree) -> Latest<Items> {
     TABS.with(|r| r.latest(of))
+}
+
+/// What the screen of an item showed is no news of it any more.
+pub fn news_seen(repo: &str, number: u32) {
+    NEWS.with(|r| r.outdate(|(of, items)| of == repo && items.iter().any(|(_, n)| *n == number)));
+}
+
+/// What the reads in the background take, for the settings.
+pub fn status(instance: &str, context: &Context) -> Watch<(), Status> {
+    STATUS.with(|r| r.watch(instance, context, ()))
 }
 
 /// What came since the screens of these items were last open.

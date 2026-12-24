@@ -39,7 +39,7 @@ use crate::ops::Kind;
 pub struct GitHubImplement;
 
 impl DaemonPlugin for GitHubImplement {
-    type View = screen::ItemView;
+    type View = screen::Views;
 
     async fn run() -> Result<(), PluginError> {
         background::run().await;
@@ -48,6 +48,10 @@ impl DaemonPlugin for GitHubImplement {
 
     async fn stop() {
         background::stop();
+    }
+
+    fn changed(what: String, _: Option<String>) {
+        screen::changed(&what);
     }
 
     fn contributions(place: String, _: Option<Session>, worktree: Option<Worktree>) -> WitTree {

@@ -40,10 +40,23 @@ fn times(item: &Map<String, Value>) -> [Vec<&str>; 3] {
 }
 
 impl Marks {
+    /// The latest of an item's comments, of its reviews, and of the times its checks finished.
+    pub fn latest_of<'a>(
+        comments: impl Iterator<Item = &'a str>,
+        reviews: impl Iterator<Item = &'a str>,
+        checks: impl Iterator<Item = &'a str>,
+    ) -> Self {
+        Self {
+            comment: latest(comments).map(Into::into),
+            review: latest(reviews).map(Into::into),
+            check: latest(checks).map(Into::into),
+        }
+    }
+
     /// Those of the item as it is.
     pub fn of(item: &Map<String, Value>) -> Self {
-        let [comment, review, check] = times(item).map(|t| latest(t).map(Into::into));
-        Self { comment, review, check }
+        let [comments, reviews, checks] = times(item).map(Vec::into_iter);
+        Self::latest_of(comments, reviews, checks)
     }
 
     /// Those of a file.
