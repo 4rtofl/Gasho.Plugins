@@ -12,6 +12,9 @@
 //! A field is read as `gh::text(&raw["title"])`: `raw["title"]` is null for a field that is not there, and for any field
 //! of what is not an object, and never panics.
 
+#[path = "gh_parts.rs"]
+pub mod parts;
+
 use std::collections::HashMap;
 
 use serde_json::Value;
