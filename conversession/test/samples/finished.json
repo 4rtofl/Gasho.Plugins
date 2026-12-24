@@ -1,0 +1,1716 @@
+{
+  "plugin": "conversession",
+  "scene": "finished",
+  "about": "What can be done with a finished meeting, and one is removed",
+  "given": {
+    "now": 1796084100000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "meetings/0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b.json": {
+        "json": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "lastSpeakerId": "p1",
+          "consecutiveSpeakCount": 1,
+          "mentionChainCount": 0,
+          "openingDoneIds": ["p1","p2"],
+          "closingDoneIds": ["p1"],
+          "openingPrompts": {"p1":"問い"},
+          "pendingResearch": {},
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ],
+          "minutes": "## 合意点\n- 小さく試す"
+        }
+      },
+      "meetings/1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c.json": {
+        "json": {
+          "id": "1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c",
+          "topic": "別の議題",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083900000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "lastSpeakerId": "p1",
+          "consecutiveSpeakCount": 1,
+          "mentionChainCount": 0,
+          "openingDoneIds": ["p1","p2"],
+          "closingDoneIds": ["p1"],
+          "openingPrompts": {"p1":"問い"},
+          "pendingResearch": {},
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ],
+          "minutes": "## 合意点\n- 小さく試す"
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "meetings": [
+            {
+              "id": "1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c",
+              "topic": "別の議題",
+              "createdAt": 1796083200000,
+              "updatedAt": 1796083900000,
+              "finishedAt": 1796083800000,
+              "status": "finished",
+              "paused": false,
+              "durationMinutes": 15,
+              "elapsedMs": 540000,
+              "runningSince": null,
+              "aiTurnCount": 6,
+              "maxTurns": 80,
+              "participantCount": 2,
+              "entryCount": 5
+            },
+            {
+              "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+              "topic": "社内ツールを書き直すべきか",
+              "createdAt": 1796083200000,
+              "updatedAt": 1796083800000,
+              "finishedAt": 1796083800000,
+              "status": "finished",
+              "paused": false,
+              "durationMinutes": 15,
+              "elapsedMs": 540000,
+              "runningSince": null,
+              "aiTurnCount": 6,
+              "maxTurns": 80,
+              "participantCount": 2,
+              "entryCount": 5
+            }
+          ],
+          "activeMeetingId": null
+        }
+      },
+      "files": {"work/":"folder"}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":-1},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":0},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":2.9},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":5},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":"3"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","afterSeq":null},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "send",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","text":"まだある"},
+      "commands": [],
+      "result": {"error":"議事録の作成が始まったため、発言できません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {"error":"議事録の再生成は議事録作成段階でのみ行えます。"},
+      "files": {}
+    },
+    {
+      "method": "pause",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "resume",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "wrapUp",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "handRaise",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","raised":true,"source":"button"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b"},
+      "commands": [],
+      "result": {"error":"指定された参加 AI が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","participantId":"p1"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796083800000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "departed",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null,
+              "departedReason": "使用量の上限"
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 5,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b","participantId":"p2"},
+      "now": 1796084200000,
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+          "topic": "社内ツールを書き直すべきか",
+          "createdAt": 1796083200000,
+          "updatedAt": 1796084200000,
+          "finishedAt": 1796083800000,
+          "durationMinutes": 15,
+          "maxTurns": 80,
+          "participants": [
+            {
+              "id": "p1",
+              "agent": "claude",
+              "model": "opus",
+              "modelLabel": "Opus",
+              "effort": "medium",
+              "name": "Opus",
+              "colorIndex": 0,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            },
+            {
+              "id": "p2",
+              "agent": "codex",
+              "model": "gpt-5.4",
+              "modelLabel": "GPT-5.4",
+              "effort": "",
+              "name": "GPT-5.4",
+              "colorIndex": 1,
+              "status": "active",
+              "consecutiveFailures": 0,
+              "turnCount": 3,
+              "researching": null
+            }
+          ],
+          "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+          "status": "finished",
+          "phase": "mid",
+          "elapsedMs": 540000,
+          "runningSince": null,
+          "aiTurnCount": 6,
+          "maxResearch": 5,
+          "researchCount": 1,
+          "manualPaused": false,
+          "handRaised": null,
+          "paused": false,
+          "wrapUpRequested": true,
+          "speakingParticipantIds": [],
+          "generatingMinutes": false,
+          "minutes": "## 合意点\n- 小さく試す",
+          "lastSeq": 6,
+          "entries": [
+            {
+              "seq": 1,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200000,
+              "stage": "opening",
+              "phase": "early",
+              "speech": "調べます",
+              "monologue": null,
+              "researchQuery": "事例"
+            },
+            {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+            {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+            {
+              "seq": 4,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200003,
+              "stage": "discussing",
+              "phase": "mid",
+              "speech": null,
+              "monologue": "うーん",
+              "sources": ["https://a.example/"]
+            },
+            {
+              "seq": 5,
+              "kind": "ai",
+              "participantId": "p1",
+              "at": 1796083200004,
+              "stage": "closing",
+              "speech": "以上です",
+              "monologue": null
+            },
+            {"kind":"system","at":1796084200000,"text":"GPT-5.4 が会議に戻りました。","participantId":"p2","seq":6}
+          ]
+        }
+      },
+      "files": {
+        "meetings/0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b.json": {
+          "json": {
+            "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+            "topic": "社内ツールを書き直すべきか",
+            "createdAt": 1796083200000,
+            "updatedAt": 1796084200000,
+            "finishedAt": 1796083800000,
+            "durationMinutes": 15,
+            "maxTurns": 80,
+            "participants": [
+              {
+                "id": "p1",
+                "agent": "claude",
+                "model": "opus",
+                "modelLabel": "Opus",
+                "effort": "medium",
+                "name": "Opus",
+                "colorIndex": 0,
+                "status": "active",
+                "consecutiveFailures": 0,
+                "turnCount": 3,
+                "researching": null
+              },
+              {
+                "id": "p2",
+                "agent": "codex",
+                "model": "gpt-5.4",
+                "modelLabel": "GPT-5.4",
+                "effort": "",
+                "name": "GPT-5.4",
+                "colorIndex": 1,
+                "status": "active",
+                "consecutiveFailures": 0,
+                "turnCount": 3,
+                "researching": null
+              }
+            ],
+            "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+            "minutesWriter": {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""},
+            "status": "finished",
+            "elapsedMs": 540000,
+            "runningSince": null,
+            "aiTurnCount": 6,
+            "researchCount": 1,
+            "manualPaused": false,
+            "handRaised": null,
+            "paused": false,
+            "wrapUpRequested": true,
+            "speakingParticipantIds": [],
+            "generatingMinutes": false,
+            "lastSpeakerId": "p1",
+            "consecutiveSpeakCount": 1,
+            "mentionChainCount": 0,
+            "openingDoneIds": ["p1","p2"],
+            "closingDoneIds": ["p1"],
+            "openingPrompts": {"p1":"問い"},
+            "pendingResearch": {},
+            "entries": [
+              {
+                "seq": 1,
+                "kind": "ai",
+                "participantId": "p1",
+                "at": 1796083200000,
+                "stage": "opening",
+                "phase": "early",
+                "speech": "調べます",
+                "monologue": null,
+                "researchQuery": "事例"
+              },
+              {"seq":2,"kind":"system","at":1796083200001,"text":"GPT-5.4 が退席しました（使用量の上限）。","participantId":"p2"},
+              {"seq":3,"kind":"human","at":1796083200002,"text":"予算は？"},
+              {
+                "seq": 4,
+                "kind": "ai",
+                "participantId": "p1",
+                "at": 1796083200003,
+                "stage": "discussing",
+                "phase": "mid",
+                "speech": null,
+                "monologue": "うーん",
+                "sources": ["https://a.example/"]
+              },
+              {
+                "seq": 5,
+                "kind": "ai",
+                "participantId": "p1",
+                "at": 1796083200004,
+                "stage": "closing",
+                "speech": "以上です",
+                "monologue": null
+              },
+              {"kind":"system","at":1796084200000,"text":"GPT-5.4 が会議に戻りました。","participantId":"p2","seq":6}
+            ],
+            "minutes": "## 合意点\n- 小さく試す"
+          }
+        }
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "meetings": [
+            {
+              "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+              "topic": "社内ツールを書き直すべきか",
+              "createdAt": 1796083200000,
+              "updatedAt": 1796084200000,
+              "finishedAt": 1796083800000,
+              "status": "finished",
+              "paused": false,
+              "durationMinutes": 15,
+              "elapsedMs": 540000,
+              "runningSince": null,
+              "aiTurnCount": 6,
+              "maxTurns": 80,
+              "participantCount": 2,
+              "entryCount": 6
+            },
+            {
+              "id": "1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c",
+              "topic": "別の議題",
+              "createdAt": 1796083200000,
+              "updatedAt": 1796083900000,
+              "finishedAt": 1796083800000,
+              "status": "finished",
+              "paused": false,
+              "durationMinutes": 15,
+              "elapsedMs": 540000,
+              "runningSince": null,
+              "aiTurnCount": 6,
+              "maxTurns": 80,
+              "participantCount": 2,
+              "entryCount": 5
+            }
+          ],
+          "activeMeetingId": null
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c"},
+      "commands": [],
+      "result": {"answer":{"id":"1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c"}},
+      "files": {"meetings/1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c.json":null}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"1b5f2d63-9c4e-4f70-8b8c-2d3e4f5a6b7c"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "meetings": [
+            {
+              "id": "0a4f1c52-8b3d-4e6f-9a7b-1c2d3e4f5a6b",
+              "topic": "社内ツールを書き直すべきか",
+              "createdAt": 1796083200000,
+              "updatedAt": 1796084200000,
+              "finishedAt": 1796083800000,
+              "status": "finished",
+              "paused": false,
+              "durationMinutes": 15,
+              "elapsedMs": 540000,
+              "runningSince": null,
+              "aiTurnCount": 6,
+              "maxTurns": 80,
+              "participantCount": 2,
+              "entryCount": 6
+            }
+          ],
+          "activeMeetingId": null
+        }
+      },
+      "files": {}
+    }
+  ]
+}
