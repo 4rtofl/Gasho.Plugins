@@ -369,6 +369,9 @@ pub struct PlaceCleanup {
     pub sha: Option<String>,
     pub at: u64,
     pub done: bool,
+    /// It is done, and what uses the worktree still: it is removed once nothing does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
 }
@@ -389,7 +392,7 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     draft: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    author: Option<String>,
+    pub author: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -404,16 +407,16 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     pub fork: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    head_owner: Option<String>,
+    pub head_owner: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head: Option<String>,
     /// I opened it.
     #[serde(skip_serializing_if = "is_false")]
-    own: bool,
+    pub own: bool,
     #[serde(skip_serializing_if = "is_false")]
-    conflict: bool,
+    pub conflict: bool,
     #[serde(skip_serializing_if = "is_false")]
-    can_modify: bool,
+    pub can_modify: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Mark>,
     /// When I last requested changes.

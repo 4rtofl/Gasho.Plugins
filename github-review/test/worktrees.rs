@@ -19,7 +19,7 @@ use gasho_plugin::testing::{FakeHost, GithubCall};
 use gasho_plugin::{ExecError, PluginError};
 use gasho_plugin_github_review::daemon::GithubReview;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::real_git::{Temp, git_in};
 
@@ -117,6 +117,8 @@ struct Stage {
     ran: Rc<RefCell<Vec<String>>>,
     meanwhile: Rc<RefCell<Option<Meanwhile>>>,
     started: bool,
+    /// The call before was one of a method there is no more.
+    skipped: bool,
 }
 
 impl Stage {
@@ -129,6 +131,7 @@ impl Stage {
             ran: ran.clone(),
             meanwhile: meanwhile.clone(),
             started: false,
+            skipped: false,
         };
         let root = stage.temp.root().to_owned();
         stage.temp.serve(&stage.host, move |all, env, timeout| {
@@ -170,7 +173,38 @@ impl Stage {
         lines.map(|l| self.outward(l)).collect()
     }
 
-    fn call(&mut self, asked: Asked, at: &str) {
+    fn follow(&self, asked: &Value) {
+        let dir = self.host.data_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let mut entry = asked.clone();
+        entry["at"] = gasho_plugin::time::now().into();
+        fs::write(
+            Path::new(&dir).join("cleanups.json"),
+            json!({ "cleanups": [entry] }).to_string(),
+        )
+        .unwrap();
+    }
+
+    fn call(&mut self, mut asked: Asked, at: &str) {
+        match asked.call.as_str() {
+            // No method of its own any more: starting a session says them (sending.rs).
+            "projectFiles" => {
+                self.skipped = true;
+                return;
+            }
+            // What asking for a merge or a send-back keeps now.
+            "cleanup" => return self.follow(&asked.params),
+            // The address of the pull request on the screen: the one GitHub gives.
+            "create" => {
+                let answers = asked
+                    .gh
+                    .iter()
+                    .filter_map(|g| serde_json::from_str(g.stdout.as_ref()?).ok());
+                let mut urls = answers.map(|a: Value| a["data"]["repository"]["pullRequest"]["url"].clone());
+                asked.params["url"] = urls.find(Value::is_string).unwrap_or_else(|| "".into());
+            }
+            _ => {}
+        }
         let folders: Vec<String> = asked.folders.iter().map(|f| self.temp.path(f)).collect();
         self.host
             .folders(&folders.iter().map(String::as_str).collect::<Vec<_>>());
@@ -199,8 +233,15 @@ impl Stage {
             Err(e) => assert_eq!((asked.answer, asked.error), (None, None), "{at}: it failed with {e:?}"),
         }
         // The TypeScript asked twice whether a commit is here.
-        let once = |runs: Vec<String>| runs.into_iter().collect::<BTreeSet<_>>();
+        let once = |mut runs: Vec<String>| {
+            // A call left out here had read the clone.
+            if self.skipped {
+                runs.retain(|r| !r.ends_with("worktree list --porcelain"));
+            }
+            runs.into_iter().collect::<BTreeSet<_>>()
+        };
         assert_eq!(once(ran), once(asked.runs), "{at}: what git ran");
+        self.skipped = false;
         assert_eq!(left_to_ask.borrow().len(), 0, "{at}: gh was not asked all");
         assert_eq!(self.left(&asked.folders), asked.left, "{at}: what is left");
     }

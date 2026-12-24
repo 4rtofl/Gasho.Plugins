@@ -16,7 +16,7 @@ use gasho_plugin::view::Session;
 use serde_json::{Value, json};
 
 use crate::real_git::Temp;
-use crate::{ASKED, SHA, answer, ask, pull, read, write};
+use crate::{ASKED, SHA, answer, ask, in_data_dir, pull, read, write};
 
 /// A clone of o/r in app, with a review worktree of #5, and GitHub's answer about #5, which the test may change.
 pub struct Desk {
@@ -63,7 +63,10 @@ impl Desk {
 
     pub fn ask(&self, method: &str, over: Value) -> Result<Value, PluginError> {
         let mut params = json!({ "repo": "o/r", "number": 5, "url": URL });
-        params.as_object_mut().unwrap().extend(over.as_object().unwrap().clone());
+        params
+            .as_object_mut()
+            .unwrap()
+            .extend(over.as_object().unwrap().clone());
         self.host.run_until(ask(method, params))
     }
 
@@ -72,7 +75,7 @@ impl Desk {
         self.host.launches().is_empty() && self.host.inputs().is_empty()
     }
 
-    fn kept(&self, file: &str, list: &str) -> Vec<Value> {
+    pub fn kept(&self, file: &str, list: &str) -> Vec<Value> {
         let is_there = std::path::Path::new(&self.host.data_dir()).join(file).exists();
         let list = is_there.then(|| read(&self.host, file)[list].clone());
         list.and_then(|l| l.as_array().cloned()).unwrap_or_default()
@@ -84,6 +87,8 @@ fn github(call: &GithubCall, pr: Option<&Value>) -> Result<Output, gasho_plugin:
         return answer(json!({ "r0": null }));
     }
     match pr {
+        // Those of the page and of what goes by itself, by number.
+        Some(pr) if call.args[3].contains("l0: ") => answer(json!({ "l0": { "p5": pr } })),
         Some(pr) => answer(json!({ "repository": { "pullRequest": pr } })),
         None => Err(gasho_plugin::ExecError::exited(1, "", "HTTP 502")),
     }
@@ -105,7 +110,7 @@ fn got() -> InputResult {
 }
 
 /// The comment that holds the mark of my review.
-fn marked(verdict: &str, sha: &str, url: &str) -> Value {
+pub fn marked(verdict: &str, sha: &str, url: &str) -> Value {
     json!({ "nodes": [{
         "viewerDidAuthor": true, "createdAt": "2026-11-18T09:00:00Z", "url": url,
         "body": format!("よいです。\n<!-- gasho-review verdict={verdict} sha={sha} -->"),
@@ -125,7 +130,14 @@ fn user(e: Result<Value, PluginError>) -> String {
 fn what_is_sent_is_word_for_word_what_the_typescript_sent() {
     let recorded: Vec<Value> = serde_json::from_str(include_str!("instructions.json")).unwrap();
     let desk = Desk::new("texts");
-    desk.host.sessions(&[desk.session("s1")]);
+    let origin = "https://github.com/4rtofl/app.git";
+    desk.temp.git("app", &["remote", "set-url", "origin", origin]);
+    let path = desk.temp.path("review-app-5");
+    desk.temp.git("app", &["worktree", "add", "-q", "--detach", &path]);
+    desk.host.sessions(&[Session {
+        cwd: path,
+        ..desk.session("s1")
+    }]);
     for case in &recorded {
         let pr = &case["pr"];
         let kind = case["ask"].as_str();
@@ -138,8 +150,6 @@ fn what_is_sent_is_word_for_word_what_the_typescript_sent() {
             "maintainerCanModify": pr["canModify"] == true,
             "recent": marked(verdict, SHA, &format!("{url}#issuecomment-1")),
         }));
-        // The texts were recorded of another repository: its clone is this one, renamed since.
-        desk.temp.git("app", &["remote", "set-url", "origin", &format!("https://github.com/{}.git", pr["repo"].as_str().unwrap())]);
         let over = match kind {
             None => json!({ "sessionId": "s1", "template": case["body"] }),
             Some(kind) => {
@@ -149,14 +159,21 @@ fn what_is_sent_is_word_for_word_what_the_typescript_sent() {
             }
         };
         let mut params = json!({ "repo": pr["repo"], "number": 5, "url": url });
-        params.as_object_mut().unwrap().extend(over.as_object().unwrap().clone());
+        params
+            .as_object_mut()
+            .unwrap()
+            .extend(over.as_object().unwrap().clone());
         let method = if kind.is_some() { "ask" } else { "review" };
-        // The folders are listed again, for the origin's new name.
-        desk.host.now(gasho_plugin::time::now() + 10 * crate::MINUTE);
         let out = desk.host.run_until(ask(method, params));
-        assert!(out.is_ok(), "{case}: {out:?}");
+        assert!(out.is_ok(), "{out:?}: {case}");
         let sent = desk.host.inputs().pop().unwrap();
-        assert_eq!(sent.text, case["text"].as_str().unwrap(), "{} {}", case["of"], case["ask"]);
+        assert_eq!(
+            sent.text,
+            case["text"].as_str().unwrap(),
+            "{} {}",
+            case["of"],
+            case["ask"]
+        );
         // Reviewing takes a high effort, following steps no more than medium, and mending what the session has.
         let effort = match kind {
             None => Some("high"),
@@ -185,7 +202,9 @@ fn a_template_is_a_text_as_long_as_the_setting_lets_it_be() {
 fn what_the_screen_says_of_a_pull_request_never_gets_into_what_is_sent() {
     let desk = Desk::new("said");
     desk.host.sessions(&[desk.session("s1")]);
-    desk.says(json!({ "title": "GitHub の題", "recent": marked("mergeable", SHA, "https://github.com/o/r/pull/5#real") }));
+    desk.says(
+        json!({ "title": "GitHub の題", "recent": marked("mergeable", SHA, "https://github.com/o/r/pull/5#real") }),
+    );
     let said = json!({
         "sessionId": "s1", "kind": "merge", "sha": SHA, "template": "{title} {branch}", "title": "画面の題", "branch": "from-the-screen",
         "mark": { "url": "https://example.com/" }, "method": "rebase", "path": "/elsewhere",
@@ -222,7 +241,8 @@ fn nothing_is_made_started_or_sent_for_another_pull_request_than_the_one_shown()
         assert!(desk.did_nothing());
         assert_eq!(desk.temp.git("app", &["worktree", "list"]), before);
     };
-    desk.temp.git("app", &["remote", "set-url", "origin", "https://github.com/o/r.git"]);
+    desk.temp
+        .git("app", &["remote", "set-url", "origin", "https://github.com/o/r.git"]);
     desk.says(json!({ "url": "https://github.com/o/moved/pull/5" }));
     all("画面に出ているものと違うので");
     *desk.pr.borrow_mut() = None;
@@ -246,7 +266,10 @@ fn nothing_is_asked_of_a_verdict_that_is_not_the_one_shown() {
     for says in cases {
         desk.says(says.clone());
         let why = user(desk.ask("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA })));
-        assert!(why.contains("レビューの結果が、画面に出ているものから変わった"), "{says}: {why}");
+        assert!(
+            why.contains("レビューの結果が、画面に出ているものから変わった"),
+            "{says}: {why}"
+        );
     }
     assert!(desk.did_nothing());
 }
@@ -254,7 +277,10 @@ fn nothing_is_asked_of_a_verdict_that_is_not_the_one_shown() {
 #[test]
 fn a_session_elsewhere_is_sent_nothing() {
     let desk = Desk::new("elsewhere-session");
-    let at = |id: &str, cwd: String| Session { cwd, ..desk.session(id) };
+    let at = |id: &str, cwd: String| Session {
+        cwd,
+        ..desk.session(id)
+    };
     desk.host.sessions(&[
         at("primary", desk.temp.path("app")),
         at("beside", desk.temp.path("review-r-55")),
@@ -266,10 +292,16 @@ fn a_session_elsewhere_is_sent_nothing() {
     ]);
     for id in ["primary", "beside", "not-gasho", "gone"] {
         let why = user(desk.ask("review", json!({ "sessionId": id, "template": "見て" })));
-        assert_eq!(why, "このセッションは、Pull request #5 の worktree にはもうありません。");
+        assert_eq!(
+            why,
+            "このセッションは、Pull request #5 の worktree にはもうありません。"
+        );
     }
     assert!(desk.did_nothing());
-    assert!(desk.ask("review", json!({ "sessionId": "below", "template": "見て" })).is_ok());
+    assert!(
+        desk.ask("review", json!({ "sessionId": "below", "template": "見て" }))
+            .is_ok()
+    );
 }
 
 // ---- starting a session ----
@@ -365,18 +397,51 @@ fn a_session_sent_a_review_is_kept_before_it_gets_it_and_forgotten_when_it_did_n
     });
     let review = json!({ "sessionId": "s1", "template": "見て" });
     let out = desk.ask("review", review.clone()).unwrap();
-    assert_eq!(out, json!({ "queued": false, "warning": "effort を変えられませんでした。" }));
+    assert_eq!(
+        out,
+        json!({ "queued": false, "warning": "effort を変えられませんでした。" })
+    );
     assert!(had.get());
     let kept = desk.kept("session-removals.json", "sessions");
     assert_eq!(
         kept,
-        [json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "at": ASKED, "before": "https://github.com/o/r/pull/5#before" })]
+        [
+            json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "at": ASKED, "before": "https://github.com/o/r/pull/5#before" })
+        ]
     );
 
-    desk.host.on_send_input(|_| Err(PluginError::user("セッションがありません。")));
+    desk.host
+        .on_send_input(|_| Err(PluginError::user("セッションがありません。")));
     assert_eq!(user(desk.ask("review", review)), "セッションがありません。");
     assert_eq!(desk.kept("session-removals.json", "sessions"), [json!(null); 0]);
     assert_eq!(desk.kept("review-sessions.json", "sessions"), [json!(null); 0]);
+}
+
+#[test]
+fn a_review_goes_on_when_it_cannot_be_kept_but_nothing_is_sent_to_a_session_that_may_go() {
+    let desk = Desk::new("unkept");
+    desk.host.sessions(&[desk.session("s1")]);
+    desk.says(json!({ "recent": marked("mergeable", SHA, "https://github.com/o/r/pull/5#c") }));
+    let files = ["session-removals.json", "review-sessions.json", "cleanups.json"];
+    for file in files {
+        // A folder in its place: the system reads no file there, whoever runs the test.
+        std::fs::create_dir_all(in_data_dir(&desk.host, file)).unwrap();
+    }
+    assert!(
+        desk.ask("review", json!({ "sessionId": "s1", "template": "見て" }))
+            .is_ok()
+    );
+    let merge = json!({ "sessionId": "s1", "kind": "merge", "sha": SHA, "cleanup": true });
+    let refused = desk.ask("ask", merge.clone());
+    assert!(matches!(refused, Err(PluginError::Internal(_))), "{refused:?}");
+    assert_eq!(desk.host.inputs().len(), 1);
+
+    std::fs::remove_dir(in_data_dir(&desk.host, files[0])).unwrap();
+    let sent = desk.ask("ask", merge).unwrap();
+    assert_eq!(sent["unfollowed"], "覚えておくファイルに書けませんでした。");
+    for file in &files[1..] {
+        assert!(in_data_dir(&desk.host, file).is_dir(), "{file}");
+    }
 }
 
 #[test]
@@ -387,7 +452,9 @@ fn a_session_given_more_to_do_than_the_review_stays() {
     let sent = json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "at": ASKED });
     write(&desk.host, "session-removals.json", &json!({ "sessions": [sent] }));
     desk.host.on_send_input(|_| Ok(InputResult { queued: true, ..got() }));
-    let out = desk.ask("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA })).unwrap();
+    let out = desk
+        .ask("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA }))
+        .unwrap();
     assert_eq!(out, json!({ "queued": true }));
     assert_eq!(desk.kept("session-removals.json", "sessions"), [json!(null); 0]);
 }
@@ -399,8 +466,11 @@ fn an_ask_keeps_whether_to_clean_up_once_it_is_done() {
     let url = "https://github.com/o/r/pull/5#c";
     let asks = |kind: &str, cleanup: bool| {
         desk.says(json!({ "recent": marked(if kind == "merge" { "mergeable" } else { "changes" }, SHA, url) }));
-        desk.ask("ask", json!({ "sessionId": "s1", "kind": kind, "sha": SHA, "cleanup": cleanup }))
-            .unwrap();
+        desk.ask(
+            "ask",
+            json!({ "sessionId": "s1", "kind": kind, "sha": SHA, "cleanup": cleanup }),
+        )
+        .unwrap();
         desk.kept("cleanups.json", "cleanups")
     };
     let entry = |kind: &str| json!({ "repo": "o/r", "number": 5, "kind": kind, "sha": SHA, "at": ASKED });
@@ -421,14 +491,22 @@ fn an_ask_keeps_whether_to_clean_up_once_it_is_done() {
 fn a_worktree_not_made_for_the_review_is_cleaned_up_only_after_a_merge_and_the_checkout_never() {
     let desk = Desk::new("names");
     desk.temp.git("app", &["worktree", "remove", &desk.worktree()]);
-    desk.temp
-        .git("app", &["worktree", "add", "-q", "-b", "feat/5", &desk.temp.path("mine")]);
+    desk.temp.git(
+        "app",
+        &["worktree", "add", "-q", "-b", "feat/5", &desk.temp.path("mine")],
+    );
     let url = "https://github.com/o/r/pull/5#c";
     let asks = |kind: &str, cwd: String| {
-        desk.host.sessions(&[Session { cwd, ..desk.session("s1") }]);
+        desk.host.sessions(&[Session {
+            cwd,
+            ..desk.session("s1")
+        }]);
         desk.says(json!({ "recent": marked(if kind == "merge" { "mergeable" } else { "changes" }, SHA, url) }));
-        desk.ask("ask", json!({ "sessionId": "s1", "kind": kind, "sha": SHA, "cleanup": true }))
-            .unwrap();
+        desk.ask(
+            "ask",
+            json!({ "sessionId": "s1", "kind": kind, "sha": SHA, "cleanup": true }),
+        )
+        .unwrap();
         desk.kept("cleanups.json", "cleanups").len()
     };
     let mine = desk.temp.path("mine");

@@ -7,15 +7,18 @@
 //! worktrees, and the notification of a review that ended. gh runs through gasho-daemon (`github::read`); git only in the
 //! clones of those folders.
 
+mod agent;
 mod cleanups;
 mod gh;
 mod git;
+mod instructions;
 mod kept;
 mod remove;
 mod review_sessions;
 mod reviewer;
 mod session_removals;
 mod submodules;
+mod tidy;
 mod verdict;
 mod waiting;
 mod worktrees;
@@ -23,12 +26,12 @@ mod worktrees;
 use std::collections::{BTreeMap, BTreeSet};
 
 use gasho_plugin::PluginError;
-use gasho_plugin::daemon::{Call, DaemonPlugin, Notification, github, images};
+use gasho_plugin::daemon::{Call, DaemonPlugin, Notification, github};
 use gasho_plugin::gh::{number_arg, repo_arg};
 use gasho_plugin::tasks::map_concurrent;
 use gasho_plugin::text::from_json;
 use gasho_plugin::view::{NoViews, Session};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::daemon::remove::Remove;
 use crate::daemon::worktrees::Target;
@@ -42,6 +45,7 @@ impl DaemonPlugin for GithubReview {
     type View = NoViews;
 
     async fn run() -> Result<(), PluginError> {
+        tidy::watch();
         reviewer::run().await;
         Ok(())
     }
@@ -61,23 +65,26 @@ impl DaemonPlugin for GithubReview {
             "list" => json(&reviewer::list(&p["query"], fresh).await?)?,
             // What the side panel shows of { repo, number } (PrDetail).
             "detail" => json(&reviewer::detail(repo_arg(&p["repo"])?, number_arg(&p["number"])?, fresh).await?)?,
-            // { urls } → { url: data: URL }, of the images of a pull request that GitHub shows only to people signed in.
-            "images" => images::copies(&p["urls"]).await?,
-            // { urls } → { url: what an image of a view takes }, of the same images, for the hub part's panel: a view's tree
-            // has no room for the images themselves.
+            // { urls } → { url: what an image of a view takes }, of the images of a pull request that GitHub shows only to
+            // people signed in.
             "attachments" => json(&attachments(&p["urls"]).await?)?,
             // The primary checkouts watched, read without gh: the page chooses from them while it has no list.
             "watched" => reviewer::watching()?,
             // Watches { paths } (primary checkouts from `options`) from now on; returns them.
             "watch" => reviewer::watch(&p["paths"]).await?,
-            // Makes the review worktree of { repo, number }, or finds the one it has.
-            "create" => json(&worktrees::create(&target(&p).await?).await?)?,
-            // What Claude Code would read in the review worktree of { repo, number }: the page shows it before a session
-            // starts in a fork's code.
-            "projectFiles" => {
-                let clone = reviewer::known_clone(repo_arg(&p["repo"])?, None, false).await?;
-                json(&worktrees::project_files(&clone, number_arg(&p["number"])?).await?)?
-            }
+            // Of the next four, { repo, number, url } is the pull request on the screen: GitHub is read again for the rest,
+            // and nothing is done when it is another now, or cannot be read.
+            //
+            // Makes its review worktree, or finds the one it has.
+            "create" => json(&worktrees::create(&shown(&p).await?).await?)?,
+            // Starts a session in its worktree, or says what the person is asked first ({ fork, trust }: what they agreed to).
+            "start" => json(&agent::start(&shown(&p).await?, &p).await?)?,
+            // Sends the session { sessionId } in its worktree the review, by { template } (a text).
+            "review" => json(&agent::review(&shown(&p).await?, session_arg(&p["sessionId"])?, &p["template"]).await?)?,
+            // Sends that session what a button asks: { kind, sha } of the verdict on the screen, and { cleanup }.
+            "ask" => json(&agent::ask(&shown(&p).await?, session_arg(&p["sessionId"])?, &p).await?)?,
+            // How a merge is asked: { method, deleteBranch }.
+            "mergeOptions" => agent::merge_options(),
             // Removes the review worktree of { repo, number } and its local branch, when nothing in it would be lost; a
             // worktree of any other name only when "マージしてもらう" asked for it to be cleaned up. Files git does not
             // track go only with { agreed } (the `token` of an answer that listed them); { check: true } only says what
@@ -87,17 +94,9 @@ impl DaemonPlugin for GithubReview {
                 let how = Remove {
                     agreed: p["agreed"].as_str(),
                     check: p["check"] == true,
-                    any_name: cleanups::after_merge(&target.repo, target.number),
+                    any_name: cleanups::after_merge(&target.repo, target.pr.number),
                 };
                 json(&remove::remove(&target, &how).await?)?
-            }
-            "cleanup" => cleanups::act(repo_arg(&p["repo"])?, number_arg(&p["number"])?, &p)?,
-            "reviewSession" => session_removals::act(session_arg(&p["sessionId"])?, &p)?,
-            // The session { sessionId } is about to be sent the review of { repo, number }: its end is notified.
-            "trackReview" => {
-                let id = session_arg(&p["sessionId"])?;
-                review_sessions::track(id, repo_arg(&p["repo"])?, number_arg(&p["number"])?)?;
-                json!({ "ok": true })
             }
             _ => return Err(PluginError::internal(format!("no method {method}"))),
         };
@@ -107,15 +106,26 @@ impl DaemonPlugin for GithubReview {
     /// A session that was sent a review ended a turn: once the review of the head now is posted, the notification says
     /// so, once. Until then (the Agent asks something, GitHub cannot be read) Gasho's own notification goes out.
     async fn session_stopped(session: Session) -> Option<Notification> {
-        review_sessions::stopped(&session.id).await.unwrap_or_else(|e| {
+        let notification = review_sessions::stopped(&session.id).await.unwrap_or_else(|e| {
             kept::log("could not tell whether the review ended", e.message());
             None
-        })
+        });
+        tidy::soon();
+        notification
     }
 }
 
 async fn target(p: &Value) -> Result<Target, PluginError> {
-    reviewer::target(repo_arg(&p["repo"])?, number_arg(&p["number"])?).await
+    reviewer::target(repo_arg(&p["repo"])?, number_arg(&p["number"])?, None).await
+}
+
+/// The pull request on the screen, which must be the one GitHub has at that address.
+async fn shown(p: &Value) -> Result<Target, PluginError> {
+    let (repo, number) = (repo_arg(&p["repo"])?, number_arg(&p["number"])?);
+    let url = p["url"]
+        .as_str()
+        .ok_or_else(|| PluginError::user("Pull request の指定が正しくありません。"))?;
+    reviewer::target(repo, number, Some(url)).await
 }
 
 /// What an image of a view takes to show those of `urls` (a list of addresses of images pasted on GitHub) that GitHub shows

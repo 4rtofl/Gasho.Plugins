@@ -30,7 +30,7 @@ use crate::daemon::git::{
 use crate::daemon::kept::{self, log};
 use crate::daemon::waiting::{Shared, Turns};
 use crate::daemon::worktrees::Target;
-use crate::daemon::{cleanups, session_removals};
+use crate::daemon::{cleanups, session_removals, tidy};
 use crate::search::{in_order, open_words};
 
 /// Repositories watched on one working server, at most.
@@ -78,6 +78,11 @@ part_static! {
 /// Lists the folders, for the first page not to wait for all of it.
 pub async fn run() {
     let _ = repo_options_of(OPTIONS_MAX_AGE_MS, false).await;
+}
+
+/// What stops the work that goes on without calls.
+pub fn stopping() -> Stop {
+    STOP.with(Stop::clone)
 }
 
 /// Ends the listing that runs, and `run` with it.
@@ -404,8 +409,9 @@ pub async fn known_clone(repo: &str, pr: Option<PrRef<'_>>, wait: bool) -> Resul
     })
 }
 
-/// The pull request `repo`#`number` as GitHub has it now, and its clone here, to make or remove its worktree.
-pub async fn target(repo: &str, number: u32) -> Result<Target, PluginError> {
+/// The pull request `repo`#`number` as GitHub has it now, and its clone here, for what is done to its worktree or sent to
+/// a session there. `shown`: the address of the one the person pressed, when it must be that one.
+pub async fn target(repo: &str, number: u32, shown: Option<&str>) -> Result<Target, PluginError> {
     let options = ReadOptions {
         repo: Some(repo.into()),
         ..read_options(20_000, None, true)
@@ -414,14 +420,15 @@ pub async fn target(repo: &str, number: u32) -> Result<Target, PluginError> {
     let out = read.map_err(|e| PluginError::user(gh::words(&e)))?;
     let pr = gh::parse_head(&out.stdout).map_err(|e| PluginError::user(gh::unreadable(&e)))?;
     let pr = pr.ok_or_else(|| PluginError::user(format!("{repo} に Pull request #{number} はありません。")))?;
-    let of = PrRef { number, ..pr.as_ref() };
+    if number != pr.number || shown.is_some_and(|url| url != pr.url) {
+        return Err(PluginError::user(format!(
+            "GitHub から読み直した {repo} の Pull request #{number} が、画面に出ているものと違うので、何もしていません。ページを更新してから、もう一度試してください。"
+        )));
+    }
     Ok(Target {
-        clone: known_clone(repo, Some(of), true).await?,
+        clone: known_clone(repo, Some(pr.as_ref()), true).await?,
         repo: repo.into(),
-        number,
-        branch: pr.branch,
-        fork: pr.fork,
-        head: pr.head,
+        pr,
     })
 }
 
@@ -666,23 +673,8 @@ fn lookups(clones: &[RepoClone]) -> Vec<Lookup> {
                 .filter(|e| same_repo(&e.repo, &c.github))
                 .map(|e| e.number),
         );
-        if numbers.is_empty() {
-            continue;
-        }
-        let at = lookups
-            .iter()
-            .position(|l| same_repo(&l.repo, &c.github))
-            .unwrap_or_else(|| {
-                lookups.push(Lookup {
-                    repo: c.github.clone(),
-                    numbers: Vec::new(),
-                });
-                lookups.len() - 1
-            });
         for n in numbers {
-            if !lookups[at].numbers.contains(&n) {
-                lookups[at].numbers.push(n);
-            }
+            add_lookup(&mut lookups, &c.github, n);
         }
     }
     lookups
@@ -697,6 +689,49 @@ async fn read_page(ask: &Ask, fresh: bool) -> Result<String, PluginError> {
         Ok(out) => Ok(out.stdout),
         Err(e) if has_answer(&e.stdout) => Ok(e.stdout),
         Err(e) => Err(PluginError::user(gh::words(&e))),
+    }
+}
+
+/// The pull requests to tidy up after: those with a worktree to clean up, and those of `sent`, as GitHub has them now,
+/// each with where it is here.
+pub async fn followed(sent: &[session_removals::SessionRemoval]) -> Result<Vec<Pr>, PluginError> {
+    let options = named(&repo_options_of(OPTIONS_MAX_AGE_MS, true).await).await?;
+    let clones = clones(&options).await;
+    let watched = Watched::or_none().paths;
+    let cleanups = cleanups::all();
+    let waiting = cleanups.iter().filter(|c| c.waits()).map(|c| (&c.repo, c.number));
+    let mut lookups: Vec<Lookup> = Vec::new();
+    for (repo, number) in waiting.chain(sent.iter().map(|s| (&s.repo, s.number))) {
+        add_lookup(&mut lookups, repo, number);
+    }
+    let ask = Ask {
+        lookups,
+        ..Ask::default()
+    };
+    let read = Answer::parse(&read_page(&ask, true).await?, "", &ask)?.lookups;
+    forget_cleaned_up(&clones, || read.iter());
+    let places = Places {
+        clones: &clones,
+        watched: &watched,
+        cleanups: cleanups::all(),
+        sent: sent.to_vec(),
+    };
+    Ok(read.iter().map(|p| places.row(p)).collect())
+}
+
+fn add_lookup(lookups: &mut Vec<Lookup>, repo: &str, number: u32) {
+    let at = lookups
+        .iter()
+        .position(|l| same_repo(&l.repo, repo))
+        .unwrap_or_else(|| {
+            lookups.push(Lookup {
+                repo: repo.into(),
+                numbers: Vec::new(),
+            });
+            lookups.len() - 1
+        });
+    if !lookups[at].numbers.contains(&number) {
+        lookups[at].numbers.push(number);
     }
 }
 
@@ -752,6 +787,7 @@ impl Places<'_> {
                 sha: filled(&e.sha),
                 at: e.at,
                 done: e.is_done(pr),
+                waiting: tidy::why_not_yet(e).filter(|_| e.waits()),
                 problem: filled(&e.problem),
             }),
             worktree,

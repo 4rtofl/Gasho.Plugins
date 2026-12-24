@@ -213,7 +213,7 @@ async fn check_commits(t: &Target, wt: &PrWorktree, admin: &str) -> Result<(), P
     // The pull request's head counts as pushed: its branch may be gone from origin once merged. One not here is fetched
     // first: the worktree may be on a later head than the one it was made at, whose commits would be taken for the
     // reviewer's.
-    let (mut head, mut unfetched) = (commit_id(t.head.as_deref()), None);
+    let (mut head, mut unfetched) = (commit_id(t.pr.head.as_deref()), None);
     if let Some(oid) = head
         && !has_here(dir, oid).await
     {
@@ -251,7 +251,7 @@ async fn check_commits(t: &Target, wt: &PrWorktree, admin: &str) -> Result<(), P
     match (ahead, unfetched, unread) {
         (0, ..) => Ok(()),
         (_, Some(why), _) => unsure(
-            format!("Pull request #{} の head を取ってこられなかったので", t.number),
+            format!("Pull request #{} の head を取ってこられなかったので", t.pr.number),
             &why,
         ),
         (_, _, Some(why)) => unsure("GitHub を読めなかったので".into(), &why),
@@ -364,11 +364,11 @@ async fn loose(wt: &PrWorktree, submodules: &Submodules) -> Result<Loose, Plugin
 pub async fn remove(t: &Target, how: &Remove<'_>) -> Result<Removed, PluginError> {
     let clone = &t.clone;
     let may_go = |w: &PrWorktree| w.path != clone.path && (w.review || w.missing || how.any_name);
-    let Some(wt) = clone.worktree_of(t.pr()).filter(may_go) else {
+    let Some(wt) = t.worktree().filter(may_go) else {
         return refuse(format!(
             "Pull request #{} のレビュー用の worktree（{}）はありません。",
-            t.number,
-            review_name(&clone.github, t.number)
+            t.pr.number,
+            review_name(&clone.github, t.pr.number)
         ));
     };
     let admin = admin_dir(clone, &wt).await?;

@@ -7,12 +7,13 @@
 //! is checked out at its head, detached, to read and test.
 
 use gasho_plugin::daemon::files;
-use gasho_plugin::git::{is_commit_id, owned_review_path, review_name, review_path, review_paths, words};
+use gasho_plugin::git::{is_commit_id, owned_review_path, review_path, words};
 use gasho_plugin::text::{js_head, js_len};
 use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 
-use crate::daemon::git::{PrRef, RepoClone, git, is_there, real_path, step, write};
+use crate::daemon::gh::Pr;
+use crate::daemon::git::{PrWorktree, RepoClone, git, is_there, real_path, step, write};
 use crate::daemon::remove::{self, Remove};
 
 /// A pull request in the clone its worktree is made or removed in.
@@ -20,25 +21,19 @@ pub struct Target {
     pub clone: RepoClone,
     /// OWNER/REPO, as it was asked for.
     pub repo: String,
-    pub number: u32,
-    pub branch: String,
-    pub fork: bool,
-    /// The commit at its head, as GitHub has it now.
-    pub head: Option<String>,
+    /// As GitHub has it now.
+    pub pr: Pr,
 }
 
 impl Target {
-    pub fn pr(&self) -> PrRef<'_> {
-        PrRef {
-            number: self.number,
-            branch: &self.branch,
-            fork: self.fork,
-        }
+    /// Its worktree here, if it has one.
+    pub fn worktree(&self) -> Option<PrWorktree> {
+        self.clone.worktree_of(self.pr.as_ref())
     }
 
     /// Fetches its head.
     pub async fn fetch(&self, dir: &str, timeout_ms: u32) -> Result<(), ExecError> {
-        let head = format!("refs/pull/{}/head", self.number);
+        let head = format!("refs/pull/{}/head", self.pr.number);
         write(dir, &["fetch", "origin", &head], timeout_ms).await
     }
 }
@@ -115,13 +110,13 @@ async fn detached(t: &Target, dest: &str, gone: Option<&str>, failed: Option<&st
         PluginError::user(match failed {
             Some(f) => format!(
                 "origin の {} を取ってくることができませんでした：{f}（{why}）",
-                t.branch
+                t.pr.branch
             ),
             None => why,
         })
     };
-    let (dir, number) = (&t.clone.path, t.number);
-    let head = commit_id(t.head.as_deref()).ok_or_else(|| {
+    let (dir, number) = (&t.clone.path, t.pr.number);
+    let head = commit_id(t.pr.head.as_deref()).ok_or_else(|| {
         cannot(format!(
             "Pull request #{number} の head の commit が分からないので、worktree を作りません。"
         ))
@@ -168,7 +163,7 @@ async fn free_path(clone: &RepoClone, number: u32) -> Result<String, PluginError
 /// local branch has commits origin lacks (the author rewrote the branch, or they are someone's work), which stays as it
 /// is. A worktree whose folder is gone is removed first, as "片付ける" removes it, whatever its name.
 pub async fn create(t: &Target) -> Result<Created, PluginError> {
-    let found = t.clone.worktree_of(t.pr());
+    let found = t.worktree();
     if let Some(there) = found.as_ref().filter(|w| !w.missing) {
         return Ok(Created {
             path: there.path.clone(),
@@ -178,13 +173,13 @@ pub async fn create(t: &Target) -> Result<Created, PluginError> {
         });
     }
     let gone = found.as_ref().map(|w| w.path.as_str());
-    let dest = &free_path(&t.clone, t.number).await?;
-    if t.fork {
+    let dest = &free_path(&t.clone, t.pr.number).await?;
+    if t.pr.fork {
         detached(t, dest, gone, None).await?;
         return Ok(made(dest, None, None).await);
     }
 
-    let (dir, branch) = (&t.clone.path, t.branch.as_str());
+    let (dir, branch) = (&t.clone.path, t.pr.branch.as_str());
     if !is_branch_name(branch) {
         let name = js_head(branch, 100);
         return Err(PluginError::user(format!("ブランチ名「{name}」を git で扱えません。")));
@@ -242,23 +237,9 @@ pub async fn create(t: &Target) -> Result<Created, PluginError> {
 /// agents, skills…), its instructions, and its MCP servers.
 const PROJECT_FILES: [&str; 4] = [".claude/", "CLAUDE.md", "CLAUDE.local.md", ".mcp.json"];
 
-#[derive(Serialize)]
-pub struct ProjectFiles {
-    path: String,
-    files: Vec<&'static str>,
-}
-
-/// Which of PROJECT_FILES the review worktree of a pull request has at its top, as Claude Code would find them now.
-pub async fn project_files(clone: &RepoClone, number: u32) -> Result<ProjectFiles, PluginError> {
-    let paths = review_paths(&clone.path, &clone.github, number);
-    let is_worktree = |p: &String| clone.worktrees.iter().any(|w| w.path == *p);
-    let Some(path) = paths.into_iter().find(is_worktree) else {
-        let name = review_name(&clone.github, number);
-        return Err(PluginError::user(format!(
-            "Pull request #{number} のレビュー用の worktree（{name}）はありません。"
-        )));
-    };
-    if !is_there(&path).await? {
+/// Which of PROJECT_FILES a worktree has at its top, as Claude Code would find them now.
+pub async fn project_files(path: &str) -> Result<Vec<&'static str>, PluginError> {
+    if !is_there(path).await? {
         return Err(PluginError::user(format!("{path} がありません。")));
     }
     let mut files = Vec::new();
@@ -267,5 +248,5 @@ pub async fn project_files(clone: &RepoClone, number: u32) -> Result<ProjectFile
             files.push(file);
         }
     }
-    Ok(ProjectFiles { path, files })
+    Ok(files)
 }
