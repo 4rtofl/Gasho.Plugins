@@ -4,7 +4,7 @@
 
 //! What the person picks.
 
-use gasho_plugin::tree::{Gap, NodeRef, PickerOption, SelectOption, Tab, Tree};
+use gasho_plugin::tree::{Gap, NodeRef, PickerOption, SelectOption, Tab, Tone, Tree};
 
 use super::show::PICTURE;
 use crate::view::Scene;
@@ -175,6 +175,10 @@ fn folds<'t>(t: &'t Tree, s: &Scene) -> NodeRef<'t> {
                 .trailing([t.badge("2")])
                 .on_toggle("toggled")
                 .key("closed"),
+            t.disclosure("人の写真つき", [t.text("書いた人の言ったこと")])
+                .image(PICTURE)
+                .trailing([t.badge("承認").tone(Tone::Success)])
+                .key("picture"),
             t.disclosure("始めから開いているもの", [t.text("中身")])
                 .open()
                 .on_toggle("toggled")

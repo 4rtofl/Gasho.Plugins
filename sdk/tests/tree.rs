@@ -47,7 +47,7 @@ fn nodes_name_only_nodes_before_them_and_the_last_is_the_root() {
             { "part": { "tag": "text", "val": { "text": "何度行っても、1 回行ったときと結果が変わらないこと。", "style": "normal", "tone": "neutral", "selectable": true } } },
             { "part": { "tag": "button", "val": { "label": "もう一度調べる", "press": { "tag": "action", "val": "retry" }, "style": "secondary", "icon": "refresh-cw", "busy": false, "disabled": false } } },
             { "part": { "tag": "button", "val": { "label": "コピー", "press": { "tag": "action", "val": "copy" }, "style": "ghost", "icon": "copy", "busy": false, "disabled": false } } },
-            { "part": { "tag": "stack", "val": { "direction": "row", "gap": "small", "align": "start", "spread": false, "children": [1, 2] } } },
+            { "part": { "tag": "stack", "val": { "direction": "row", "gap": "small", "align": "center", "spread": false, "children": [1, 2] } } },
             { "part": { "tag": "stack", "val": { "direction": "column", "gap": "medium", "align": "start", "spread": false, "children": [0, 3] } } },
         ], "fill": false }),
     );
