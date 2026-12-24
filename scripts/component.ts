@@ -190,8 +190,8 @@ export function workspaceMembers(cargoToml: string): string[] {
  * worlds (a build has one), so no run takes the whole workspace, which would join every crate's features. A crate
  * with a gasho-plugin.json (a plugin's) is run once for each of its parts, with that part's feature alone: the parts of
  * its `wasm`, and those of PARTS that are features of the crate (a part is written before the plugin moves to it). Any
- * other crate is run once for each part of PARTS that is one of its features (the SDK), or
- * once as it is. Each run is the arguments of cargo.
+ * other crate is run once for each part of PARTS that is one of its features (the SDK), or once as it is. Each run is the
+ * arguments of cargo.
  */
 export function cargoRuns(root: string, command: string, args: string[]): string[][] {
   const members = workspaceMembers(fs.readFileSync(path.join(root, "Cargo.toml"), "utf8"));
@@ -222,9 +222,9 @@ interface WasmManifest {
  * Builds the components of the plugin in `folder` (gasho-plugin.json `wasm`) into its dist/, each from the plugin's
  * crate with the feature of its part (cargo build --release --target wasm32-wasip3), and checks each
  * (inspectComponent; without wasm-tools, it says so and checks none: a release checks them all the same). Its
- * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that
- * a Gasho server that watches the folder takes the whole build. Of a plugin with neither `web` nor `daemon`, it makes the
- * whole dist/, which has no JavaScript: gasho-plugin build has nothing to build of it. Throws when one cannot be built or is not right.
+ * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that a Gasho server that
+ * watches the folder takes the whole build. Of a plugin with neither `web` nor `daemon`, it makes the whole dist/, which
+ * has no JavaScript: gasho-plugin build has nothing to build of it. Throws when one cannot be built or is not right.
  */
 export function buildComponents(root: string, folder: string, log: (line: string) => void = () => {}): void {
   const dir = path.join(root, folder);

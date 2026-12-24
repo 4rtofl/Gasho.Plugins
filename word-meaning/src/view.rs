@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gasho_plugin::PluginError;
-use gasho_plugin::tree::{Gap, NodeRef, Tone, Tree, UiEvent};
+use gasho_plugin::tree::{Align, Gap, NodeRef, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, View};
 
 use crate::text::{CONTEXT_MAX, is_word, js_head, js_tail};
@@ -84,7 +84,7 @@ impl View for Meaning {
                 let meaning = t.text(meaning).selectable();
                 let retry = retry();
                 let copy = t.button("コピー", "copy").icon("copy").ghost();
-                let buttons = t.row([retry, copy]);
+                let buttons = t.row([retry, copy]).align(Align::Start);
                 t.column([word, meaning, buttons]).gap(Gap::Small)
             }
             State::Failed(why) => {
