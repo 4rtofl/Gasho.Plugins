@@ -20,16 +20,6 @@ pub(crate) fn ends_line(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
 }
 
-/// `text.slice(0, max)`, without half of a surrogate pair.
-pub(crate) fn head(text: &str, max: usize) -> &str {
-    let mut units = 0;
-    let end = text.char_indices().find(|(_, c)| {
-        units += c.len_utf16();
-        units > max
-    });
-    end.map_or(text, |(at, _)| &text[..at])
-}
-
 /// `Number(text)`: NaN for what is no number. "" is 0, and "0x10" 16.
 pub fn number(text: &str) -> f64 {
     let t = trim(text);

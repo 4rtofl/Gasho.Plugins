@@ -10,6 +10,7 @@
 
 use crate::error::ExecError;
 use crate::js;
+use crate::text::js_head;
 
 // ---- what git gives ----
 
@@ -272,5 +273,5 @@ pub fn words(e: &ExecError) -> String {
     let line = lines()
         .find(|l| l.starts_with("fatal:") || l.starts_with("error:"))
         .or_else(|| lines().next());
-    js::head(line.unwrap_or("原因が分かりません"), 300).into()
+    js_head(line.unwrap_or("原因が分かりません"), 300)
 }
