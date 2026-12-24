@@ -25,8 +25,7 @@ pub mod files;
 pub mod hub;
 #[path = "sessions.rs"]
 pub mod sessions;
-#[path = "shared.rs"]
-pub mod shared;
+pub use crate::shared;
 #[path = "worktrees.rs"]
 pub mod worktrees;
 
@@ -353,11 +352,12 @@ impl<P: DaemonPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
