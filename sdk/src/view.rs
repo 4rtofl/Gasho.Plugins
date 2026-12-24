@@ -422,7 +422,7 @@ impl From<Notice> for ui_types::NoticeOptions {
 }
 
 /// The screen an event came from, or that of a view ([`crate::screen_of`]), and what a plugin may do there (WIT
-/// ui-types.screen).
+/// ui-types.screen). Once the person went elsewhere since the event, the app goes nowhere for it, but does the rest.
 pub struct Screen(ScreenInner);
 
 enum ScreenInner {
