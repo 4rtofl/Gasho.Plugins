@@ -261,7 +261,7 @@ fn everything(t: &Tree) -> NodeRef<'_> {
         SplitNarrow::SideOnly,
     ] {
         let split = t.split(t.text("本文"), t.text("一覧"));
-        add(split.side_first().side_width(280).narrow(narrow));
+        add(split.side_first().side_width(280).main_width(420).narrow(narrow));
     }
     add(t.scroll(t.text("log"), Some(400)).follow_end());
     add(t
@@ -442,6 +442,7 @@ fn everything(t: &Tree) -> NodeRef<'_> {
     add(t
         .disclosure("詳しく", [t.text("中")])
         .icon("info")
+        .image("https://example.com/a.png")
         .trailing([t.badge("1")])
         .open()
         .on_toggle("toggle"));
@@ -530,6 +531,8 @@ fn everything(t: &Tree) -> NodeRef<'_> {
         .board([BoardColumn::new("todo", "これから", [t.card([t.text("a")]).key("a")])
             .icon(icon("circle"))
             .hint("まだのもの")
+            .count(12)
+            .width(320)
             .trailing([t.button("足す", "add")])])
         .on_move("move"));
 
@@ -823,6 +826,27 @@ fn a_card_of_a_board_without_a_key_fails_the_test() {
     let t = Tree::new();
     let cards = [t.card([t.text("a")]).key("a"), t.card([t.text("b")])];
     t.finish(t.board([BoardColumn::new("todo", "これから", cards)]));
+}
+
+#[test]
+fn a_row_aligns_the_middles_of_its_children_and_a_column_their_starts_until_it_is_told() {
+    let align = |draw: fn(&Tree) -> NodeRef<'_>| {
+        let t = Tree::new();
+        let root = draw(&t);
+        to_json(&t.finish(root))["nodes"].as_array().unwrap().last().unwrap()["part"]["val"]["align"].clone()
+    };
+    assert_eq!(align(|t| t.row([t.text("a")])), "center");
+    assert_eq!(align(|t| t.column([t.text("a")])), "start");
+    assert_eq!(align(|t| t.row([t.text("a")]).align(Align::Start)), "start");
+}
+
+#[test]
+#[should_panic(expected = "a board has a width of 0 pixels")]
+fn a_column_without_a_width_fails_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let cards = [t.card([t.text("a")]).key("a")];
+    t.finish(t.board([BoardColumn::new("todo", "これから", cards).width(0)]));
 }
 
 #[test]
