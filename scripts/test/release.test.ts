@@ -1033,6 +1033,15 @@ test("entryOf lists the api, permissions and commands of wasm, and nothing of it
   assert.equal("wasm" in entryOf(manifest, { sha256: "", size: 1 }), false);
 });
 
+test("the catalog says a plugin has a daemon part when it has a daemon.js or a wasm.daemon, not when it has a hub part or a theme alone", () => {
+  const daemon = (m: CheckedManifest) => entryOf(m, { sha256: "", size: 1 }).daemon;
+  assert.equal(daemon(manifest), true);
+  assert.equal(daemon(rustOnly({ hub: undefined })), true);
+  assert.equal(daemon(rustOnly()), true);
+  assert.equal(daemon(rustOnly({ daemon: undefined })), false);
+  assert.equal(daemon({ id: "dark", name: "Dark", version: "1.0.0", genre: "devtools", api: "1.6", theme: { background: "#000" } } as CheckedManifest), false);
+});
+
 test("a plugin may have components alone, and methods for its daemon part or its hub part", () => {
   const methods = { list: { kind: "read" } };
   assert.deepEqual(checkManifest(rustOnly()), []);
