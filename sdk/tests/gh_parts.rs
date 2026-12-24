@@ -218,14 +218,16 @@ fn a_post_of_a_plugins_own_has_a_link_a_badge_and_links_that_stay_in_gasho_and_f
             .look(parts::review(ReviewState::Approved));
         post.links([(url.to_owned(), "open-17")])
             .says("がレビュー")
+            .avatar(Some("https://a/b.png"))
             .foldable()
             .draw(t)
     });
     let fold = &all(&shown, "disclosure")[0];
     assert_eq!(
-        (&fold["summary"], &fold["open"]),
-        (&json!("me がレビュー"), &json!(true))
+        (&fold["summary"], &fold["open"], &fold["image"]),
+        (&json!("me がレビュー"), &json!(true), &json!("https://a/b.png"))
     );
+    assert_eq!(all(&shown, "image"), Vec::<Value>::new());
     assert_eq!(texts(&shown), Vec::<String>::new());
     assert_eq!(all(&shown, "badge")[0]["label"], "承認");
     assert_eq!(all(&shown, "button")[0]["tooltip"], "GitHub で開く");

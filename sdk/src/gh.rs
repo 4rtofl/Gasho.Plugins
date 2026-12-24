@@ -764,13 +764,14 @@ pub fn checks(rollup: &Value) -> Vec<Check> {
 
 /// The checks of GraphQL's `statusCheckRollup { contexts { nodes } }`, as github-review sums them up: all of them, named
 /// "workflow / name" where the query asks for `checkSuite { workflowRun { workflow { name } } }` (jobs of two workflows may
-/// have the same name), and by their own names otherwise; a cancelled one has failed, and an outcome that is not known is [`CheckState::Neutral`].
+/// have the same name), and by their own names otherwise. A cancelled one is [`CheckState::Cancelled`], as in
+/// [`check_state`]: whether a pull request may be merged with one is the plugin's to say. An outcome that is not known is
+/// [`CheckState::Neutral`].
 pub fn context_checks(nodes: &Value) -> Vec<Check> {
     let outcome = |v: &Value| match text(v) {
         Some("SUCCESS") => CheckState::Success,
-        Some("FAILURE" | "TIMED_OUT" | "CANCELLED" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => {
-            CheckState::Failure
-        }
+        Some("FAILURE" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => CheckState::Failure,
+        Some("CANCELLED") => CheckState::Cancelled,
         Some("SKIPPED") => CheckState::Skipped,
         Some("PENDING" | "EXPECTED") => CheckState::Pending,
         _ => CheckState::Neutral,

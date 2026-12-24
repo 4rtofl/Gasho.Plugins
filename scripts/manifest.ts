@@ -18,7 +18,9 @@ export const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 export const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const API_RE = /^(\d+)\.(\d+)$/;
 const KEY_RE = /^[A-Za-z][\w-]{0,63}$/;
-const API_MAJOR = 1;
+/** 2.N is of a plugin without what only the plugin API 1 has (OLD_FIELDS). */
+const API_MAJORS = [1, 2];
+const OLD_FIELDS = ["web", "daemon"] as const;
 /** The plugin API that brought themes. */
 const THEME_API_MINOR = 6;
 /** The plugin API that brought the permission terminal. */
@@ -338,7 +340,14 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   // Which minor version of the plugin API is the newest is up to the Gasho server: it says when it is older.
   const a = typeof api === "string" ? API_RE.exec(api) : null;
   if (!a) problems.push(`api ${JSON.stringify(api)} is not like 1.0`);
-  else if (Number(a[1]) !== API_MAJOR) problems.push(`api ${String(api)} is not of the plugin API ${API_MAJOR}`);
+  else if (!API_MAJORS.includes(Number(a[1]))) problems.push(`api ${String(api)} is not of the plugin API ${API_MAJORS.join(" or ")}`);
+  const isApi2 = a !== null && Number(a[1]) === 2;
+  if (isApi2) {
+    for (const f of OLD_FIELDS) if (raw[f] !== undefined) problems.push(`${f} is of the plugin API 1: with it, api must be 1.N`);
+    if (isRecord(wasm) && wasm.api !== api) problems.push(`api ${String(api)} must be that of wasm (${String(wasm.api)})`);
+  }
+  /** Whether api is older than the minor version of the plugin API 1. */
+  const isBefore = (minor: number) => a !== null && !isApi2 && Number(a[2]) < minor;
 
   const file = (v: unknown, what: string, ext?: string) => {
     const rel = safeRelative(v);
@@ -355,7 +364,7 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     if (part === "web" && value.css !== undefined) file(value.css, "web.css");
   }
   if (theme !== undefined) {
-    if (a && Number(a[2]) < THEME_API_MINOR) problems.push(`theme needs api 1.${THEME_API_MINOR} or later`);
+    if (isBefore(THEME_API_MINOR)) problems.push(`theme needs api 1.${THEME_API_MINOR} or later`);
     const wrong = themeProblem(theme);
     if (wrong) problems.push(wrong);
   }
@@ -381,10 +390,10 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   }
   if (permissions !== undefined && (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && Object.hasOwn(PERMISSIONS, p)))) {
     problems.push(`permissions can name only ${Object.keys(PERMISSIONS).join(", ")}`);
-  } else if (permissions?.includes("terminal") && a && Number(a[2]) < TERMINAL_API_MINOR) {
+  } else if (permissions?.includes("terminal") && isBefore(TERMINAL_API_MINOR)) {
     problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
-  // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the plugin's api stays 1.x meanwhile.
+  // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the api of a plugin that has a web.js or a daemon.js too stays 1.x.
   if (wasm !== undefined) problems.push(...wasmProblems(wasm, file, settings));
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");
