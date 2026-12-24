@@ -6,13 +6,13 @@
 //! second press sends nothing. What it changed is then read again, and a message says that it was done, with a button
 //! that puts it back when that can be.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
 use gasho_plugin::PluginError;
 use serde_json::{Value, json};
 
-use super::model::MadeAt;
+use super::model::{Item, MadeAt};
 use crate::gh::Kind;
 use crate::{core, ops};
 
@@ -100,13 +100,24 @@ pub enum Made {
 /// How long the screen says where what was made is.
 const MADE_MS: u64 = 60 * 60_000;
 
+#[derive(Clone, Debug)]
+struct Saved {
+    text: String,
+    /// The one it was saved over: that is what the item read before still has.
+    over: String,
+    /// When: of the turns that [`turn`] gives.
+    at: u64,
+    /// When the item last changed, as it was read before.
+    updated_at: String,
+}
+
 /// What goes on with an item.
 #[derive(Clone, Debug, Default)]
 pub struct Doing {
     /// The id of the change that runs.
     pub busy: Option<String>,
-    /// The texts a change saved, each with the one it was saved over: that is what the item read before still has.
-    saved: BTreeMap<What, (String, String)>,
+    /// The texts a change saved, until the item is read after it.
+    saved: BTreeMap<What, Saved>,
     made: Option<(Made, u64)>,
     /// The views of it.
     views: BTreeSet<String>,
@@ -115,13 +126,13 @@ pub struct Doing {
 impl Doing {
     /// GitHub's text now, as far as the screen knows: `read` is what the item read last has.
     pub fn text<'a>(&'a self, what: &What, read: &'a str) -> &'a str {
-        let saved = self.saved.get(what).filter(|(_, over)| over == read);
-        saved.map_or(read, |(text, _)| text)
+        let saved = self.saved.get(what).filter(|s| s.over == read);
+        saved.map_or(read, |s| &s.text)
     }
 
     /// A change saved it, and the item was not read since.
     pub fn is_ahead(&self, what: &What, read: &str) -> bool {
-        self.saved.get(what).is_some_and(|(_, over)| over == read)
+        self.saved.get(what).is_some_and(|s| s.over == read)
     }
 
     pub fn made(&self) -> Option<&Made> {
@@ -135,6 +146,7 @@ type Key = (String, u32);
 
 gasho_plugin::part_static! {
     static DOING: RefCell<BTreeMap<Key, Doing>> = RefCell::default();
+    static TURN: Cell<u64> = Cell::default();
 }
 
 fn key(repo: &str, number: u32) -> Key {
@@ -165,8 +177,34 @@ fn update<T>(key: &Key, change: impl FnOnce(&mut Doing) -> T) -> T {
 }
 
 /// `text` is saved over `over`, or was.
-pub fn saved(of: &Of, what: What, text: String, over: String) {
-    update(&key(&of.repo, of.number), |d| d.saved.insert(what, (text, over)));
+pub fn saved(of: &Of, item: &Item, what: &What, text: &str, over: &str) {
+    let saved = Saved {
+        text: text.into(),
+        over: over.into(),
+        at: turn(),
+        updated_at: item.updated_at.clone(),
+    };
+    update(&key(&of.repo, of.number), |d| d.saved.insert(what.clone(), saved));
+}
+
+/// Later than all before it: which of a save and a read of the item came first.
+pub fn turn() -> u64 {
+    TURN.with(|t| {
+        t.set(t.get() + 1);
+        t.get()
+    })
+}
+
+/// The item was read, from `since` on. What was saved before that is no longer shown over it: GitHub has it now, or
+/// somebody changed it again, also back to what it was. An answer from before the save, which GitHub may still give for a
+/// moment, says that the item did not change since.
+pub fn read(repo: &str, item: &Item, since: u64) {
+    let key = key(repo, item.number);
+    if DOING.with(|all| all.borrow().contains_key(&key)) {
+        update(&key, |d| {
+            d.saved.retain(|_, s| s.at > since || s.updated_at == item.updated_at)
+        });
+    }
 }
 
 /// What was saved of the item was not, or was put back: it is as it was read.

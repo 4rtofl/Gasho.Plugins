@@ -140,6 +140,8 @@ struct Looks {
     lists: BTreeSet<List>,
     search: Option<Search>,
     new_label: Option<NewLabel>,
+    /// The labels the item had as their list opened: what the person changes there is told from them.
+    labels_had: Option<Vec<String>>,
     /// How the button closes an issue.
     reason: CloseReason,
     /// The repository to move the issue to, once the person says so again.
@@ -159,6 +161,7 @@ impl Default for Looks {
             lists: BTreeSet::new(),
             search: None,
             new_label: None,
+            labels_had: None,
             reason: CloseReason::Completed,
             moving: None,
         }
@@ -259,7 +262,7 @@ impl View for ItemView {
 
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let place = self.place();
-        let Some(event) = act::of_here(event, &place, &screen) else {
+        let Some(event) = act::of_here(event, &place)? else {
             return Ok(());
         };
         match (event.action.as_str(), &event.value) {

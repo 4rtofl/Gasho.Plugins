@@ -162,6 +162,13 @@ fn done(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> WitTree 
     settled(host, view)
 }
 
+/// Does it, which fails: why.
+fn failed(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> String {
+    let why = words(view.handle(event(host, view, does)).unwrap_err());
+    settled(host, view);
+    why
+}
+
 /// A message: its words, how it looks, the second line, and the button with its action.
 type Notified = (String, NoticeTone, Option<String>, Option<(String, String)>);
 
@@ -832,25 +839,28 @@ fn a_change_that_failed_says_why_and_shows_what_github_has() {
     let github = busy_issue();
     let (host, view) = opened(&github, ISSUE);
     github.fails("change", "通信できません");
-    let tree = done(&host, &view, &Does::TakeOff("amane"));
-    let (words, tone, why, action) = notices(&view).pop().unwrap();
-    assert_eq!(
-        (&*words, tone, action),
+    // Of a × and of a list alike: the app has the list as it was, once its handler fails.
+    for (does, what) in [
+        (Does::TakeOff("amane"), "「#12 の担当から amane を外す」"),
+        (Does::Pick("担当を足す", "mona"), "「#12 の担当に mona を足す」"),
         (
-            "「#12 の担当から amane を外す」ができませんでした",
-            NoticeTone::Error,
-            None
-        )
-    );
-    assert!(why.as_ref().unwrap().contains("通信できません"), "{why:?}");
-    badge(&tree, "amane");
+            Does::Check("ラベルを付け外しする", &["bug", "ui"]),
+            "「#12 のラベルを変える（「ui」を付ける）」",
+        ),
+    ] {
+        let why = failed(&host, &view, &does);
+        assert!(why.starts_with(&format!("{what}ができませんでした：")), "{why}");
+        assert!(why.contains("通信できません"), "{why}");
+        assert!(notices(&view).is_empty());
+    }
+    badge(&view.render(), "amane");
     // It can be tried again.
     github.answers("change", json!({}));
     done(&host, &view, &Does::TakeOff("amane"));
     assert_eq!(last_words(&view), "担当から amane を外しました");
     github.fails("change", "通信できません");
-    view.handle(undo(&view)).unwrap();
-    assert_eq!(last_words(&view), "元に戻せませんでした");
+    let why = words(view.handle(undo(&view)).unwrap_err());
+    assert!(why.contains("（取り消し）」ができませんでした："), "{why}");
 }
 
 #[test]
@@ -885,25 +895,83 @@ fn field<'t>(tree: &'t WitTree, label: &str) -> &'t gasho_plugin::bindings::part
 }
 
 #[test]
-fn what_failed_after_the_screen_was_left_is_said_in_a_message() {
+fn what_failed_after_the_screen_was_left_is_an_error_that_the_app_says() {
     let github = busy_issue();
     let (host, view) = opened(&github, ISSUE);
     github.fails("change", "通信できません");
     host.answers_after(Duration::from_secs(2));
-    let sent = view.start(event(
-        &host,
-        &view,
-        &Does::Send("コメントする", &[("text", "直しました")]),
-    ));
+    let does = Does::Send("コメントする", &[("text", "直しました")]);
+    let sent = view.start(event(&host, &view, &does));
     let instance = view.instance().to_owned();
     drop(view);
     host.advance(Duration::from_secs(3));
-    assert_eq!(sent.take(), Some(Ok(())));
-    let messages = host.screen_actions_of(&instance);
-    let said = messages.iter().any(
-        |a| matches!(a, ScreenAction::Notify { message, .. } if message == "「#12 にコメントする」ができませんでした"),
-    );
-    assert!(said, "{messages:?}");
+    // As done, the app would forget what was typed.
+    let why = words(sent.take().unwrap().unwrap_err());
+    assert!(why.starts_with("「#12 にコメントする」ができませんでした："), "{why}");
+    assert!(host.screen_actions_of(&instance).is_empty());
+}
+
+#[test]
+fn a_text_that_could_not_be_saved_shows_on_no_screen() {
+    let github = busy_issue();
+    let host = host(&github);
+    let (view, other) = (host.view(at(ISSUE)), host.view(at(ISSUE)));
+    settled(&host, &view);
+    settled(&host, &other);
+    github.fails("change", "通信できません");
+    done(&host, &view, &Does::Press("題を変える"));
+    failed(&host, &view, &Does::Send("保存する", &[("text", "新しい題")]));
+    failed(&host, &view, &Does::Task("書く", 0, true));
+    let tree = settled(&host, &other);
+    assert!(said(&tree).starts_with("テストを足す "), "{}", said(&tree));
+    assert_eq!(markdown(&tree, "書く").text, "- [ ] 書く\n- [x] 読む\n");
+}
+
+#[test]
+fn a_text_put_back_on_github_after_it_was_saved_here_shows_as_it_is_there() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    done(&host, &view, &Does::Press("題を変える"));
+    let tree = done(&host, &view, &Does::Send("保存する", &[("text", "新しい題")]));
+    // What GitHub still has of before the save does not show.
+    assert!(said(&tree).starts_with("新しい題 "), "{}", said(&tree));
+    github.item(issue(json!({ "updatedAt": "2026-11-19T10:00:00Z" })));
+    let tree = press(&host, &view, "reload");
+    assert!(said(&tree).starts_with("テストを足す "), "{}", said(&tree));
+}
+
+#[test]
+fn a_label_that_came_while_the_list_was_open_stays() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    let pick = event(&host, &view, &Does::Check("ラベルを付け外しする", &["ui"]));
+    let label = |name: &str| json!({ "name": name, "color": "0075ca" });
+    github.item(issue(json!({ "labels": [label("bug"), label("docs")] })));
+    press(&host, &view, "reload");
+    view.handle(pick).unwrap();
+    let made = changes(&github);
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0].0, "#12 のラベルを変える（「ui」を付ける、「bug」を外す）");
+}
+
+#[test]
+fn what_cannot_be_put_back_yet_can_be_once_the_other_change_is_done() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    done(&host, &view, &Does::TakeOff("amane"));
+    let back = undo(&view);
+    host.answers_after(Duration::from_secs(2));
+    let close = view.start(event(&host, &view, &Does::Press("ピン留めする")));
+    view.handle(back).unwrap();
+    let (what, _, why, _) = notices(&view).pop().unwrap();
+    assert_eq!(what, "元に戻せませんでした");
+    assert!(why.unwrap().contains("ほかの変更を GitHub に送っています。"));
+    let again = undo(&view);
+    host.advance(Duration::from_secs(10));
+    assert!(close.is_done());
+    host.answers_after(Duration::ZERO);
+    view.handle(again).unwrap();
+    assert_eq!(last_words(&view), "元に戻しました");
 }
 
 // ---- 3: once ----
@@ -973,9 +1041,10 @@ fn a_press_of_the_item_that_showed_before_does_nothing_to_the_one_that_shows_now
     view.change(|c| c.params = vec![("kind".into(), "issues".into()), ("number".into(), "15".into())]);
     settled(&host, &view);
     for old in &sent {
-        view.handle(old.clone()).unwrap();
+        // As done, the app would forget what was typed.
+        let why = words(view.handle(old.clone()).unwrap_err());
+        assert_eq!(why, "画面が別の番号に変わったので、何も送っていません。");
         settled(&host, &view);
-        assert_eq!(last_words(&view), "4rtofl/app#12 には、何もしていません");
     }
     assert!(changes(&github).is_empty(), "{:?}", changes(&github));
     // Of the one that shows, the same goes through.
@@ -1087,6 +1156,7 @@ fn a_title_changed_on_github_meanwhile_is_started_from_or_written_over() {
     let edit = ("#12 の題を変える".to_owned(), format!("{EDIT} --title=自分の題"));
     assert_eq!(changes(&github), [edit]);
     assert!(said(&tree).starts_with("自分の題 ［題を変える］"), "{}", said(&tree));
+    github.item(issue(json!({ "title": "自分の題" })));
     view.handle(undo(&view)).unwrap_or_else(|e| panic!("{e}"));
 
     let (host, view) = opened(&github, ISSUE);
@@ -1228,8 +1298,8 @@ fn a_text_is_put_back_only_over_the_one_saved_here() {
     save("もっと新しい題");
     let sent = changes(&github).len();
     github.item(issue(json!({ "title": "よそで変えた" })));
-    view.handle(undo(&view)).unwrap();
-    assert_eq!(last_words(&view), "元に戻せませんでした");
+    let why = words(view.handle(undo(&view)).unwrap_err());
+    assert!(why.contains("GitHub で題が変わりました。保存していません。"), "{why}");
     assert_eq!(changes(&github).len(), sent);
 }
 
@@ -1289,13 +1359,12 @@ fn a_checkbox_of_a_text_changed_on_github_saves_nothing_and_says_so() {
     let (host, view) = opened(&github, ISSUE);
     let press = event(&host, &view, &Does::Task("書く", 0, true));
     github.item(issue(json!({ "body": "- [ ] よそで足した\n- [ ] 書く\n" })));
-    view.handle(press).unwrap();
+    let why = words(view.handle(press).unwrap_err());
     let tree = settled(&host, &view);
     assert!(changes(&github).is_empty());
-    let (words, tone, why, _) = notices(&view).pop().unwrap();
-    let says = "「#12 の本文の 1 番目の項目にチェックを入れる」ができませんでした";
-    assert_eq!((&*words, tone), (says, NoticeTone::Error));
-    assert!(why.unwrap().contains("GitHub で本文が変わりました。保存していません。"));
+    let says = "「#12 の本文の 1 番目の項目にチェックを入れる」ができませんでした：";
+    assert!(why.starts_with(says), "{why}");
+    assert!(why.contains("GitHub で本文が変わりました。保存していません。"));
     assert_eq!(markdown(&tree, "書く").text, "- [ ] よそで足した\n- [ ] 書く\n");
 }
 
@@ -1775,11 +1844,10 @@ fn without_the_scope_of_projects_the_command_that_gives_it_is_said() {
     let github = busy_issue();
     let (host, view) = opened(&github, ISSUE);
     github.fails("change", &scope.replace("read:project", "project"));
-    done(&host, &view, &Does::Pick("Project に足す", "ほかの"));
-    let why = notices(&view).pop().unwrap().2.unwrap();
+    let why = failed(&host, &view, &Does::Pick("Project に足す", "ほかの"));
     assert_eq!(
         why,
-        "gh のログインに Projects の権限がありません。working server で gh auth refresh -s project を実行し、ブラウザーで許可してください。"
+        "「#12 を Project「ほかの」に足す」ができませんでした：gh のログインに Projects の権限がありません。working server で gh auth refresh -s project を実行し、ブラウザーで許可してください。"
     );
 }
 

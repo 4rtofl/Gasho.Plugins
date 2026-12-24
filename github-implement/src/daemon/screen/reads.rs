@@ -19,7 +19,7 @@ use gasho_plugin::view::{Context, Worktree};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use super::change::Of;
+use super::change::{self, Of};
 use super::model::{
     Event, Family, File, Item, Items, Links, Lock, Log, Merge, Meta, Milestone, News, Projects, RepoMeta, Stack, Status,
 };
@@ -53,8 +53,9 @@ type OfPull = (String, u32, String, String);
 
 gasho_plugin::part_static! {
     static ITEM: Reads<OfItem, Item> = reads(|key: OfItem, _| async move {
-        let repo = key.0.clone();
+        let (repo, since) = (key.0.clone(), change::turn());
         let item: Item = of_item("item")(key, false).await?;
+        change::read(&repo, &item, since);
         // A view shows it: what is read here is what the person sees.
         news::seen(&repo, &item);
         Ok(item)
