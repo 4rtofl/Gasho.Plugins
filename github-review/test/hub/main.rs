@@ -8,6 +8,7 @@
 mod drawn;
 mod listing;
 mod page;
+mod panel;
 mod progress;
 mod repos;
 mod review;

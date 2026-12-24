@@ -19,6 +19,7 @@ use crate::hub::page::{self, Page};
 use crate::hub::repos::{self, Repos};
 use crate::hub::servers::Servers;
 use crate::hub::told::{self, Told};
+use crate::hub::work::WORK;
 
 /// The id of the page, in gasho-plugin.json.
 pub const ID: &str = "review";
@@ -39,11 +40,12 @@ struct Shown {
 /// The search words: the page's argument `q`, so that a link and the way back keep them; or, opened without it, those
 /// searched for last in this app.
 fn query_of(context: &ViewContext) -> String {
-    let kept = || context.app.kept(KEPT_QUERY);
-    context
-        .param(page::QUERY)
-        .or_else(kept)
-        .unwrap_or_else(|| DEFAULT_QUERY.into())
+    context.param(page::QUERY).unwrap_or_else(|| kept_query(context))
+}
+
+/// The search words of the review page in this app, for the panel beside it.
+pub fn kept_query(context: &ViewContext) -> String {
+    context.app.kept(KEPT_QUERY).unwrap_or_else(|| DEFAULT_QUERY.into())
 }
 
 fn keys(context: &Context) -> Vec<Key> {
@@ -88,7 +90,7 @@ impl Told for Shown {
                 self.draw_again();
             }
             // Where a review is goes by the sessions at work.
-            "sessions" => self.draw_again(),
+            "sessions" | WORK => self.draw_again(),
             _ => {}
         }
     }
