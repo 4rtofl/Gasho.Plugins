@@ -165,6 +165,7 @@ gasho-plugin = { path = "../sdk" }
 - `view`：view の trait（`new`・`update`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む。`spawn` はどこから呼んでもよい（`new`・`update`・`render`・`changed`・`init` も）。渡した仕事は、部分が止まるときに終わる。そのあとの画面への頼み（知らせ・ページの移動など）は、`gasho_plugin::screen_of(instance)` の画面にする（どの画面も view を出していなければ `None`）
   - view が出ているあいだに、引数（`params`）・セッション・設定・画面の幅・見えているか・下書きが変わると、`new` で受けた `Context` の中身が新しくなり、`update` が呼ばれてから `render` が呼ばれる。`render` のたびに `context.get()` を読む view は、`update` を書かなくてよい。読み直すものがある view だけが書く
 - `reads`：画面が読むものの入れ物。同じものを見る画面がいくつあっても 1 回だけ読む（使い方は下の「画面を Rust に移す」）
+- 待てない関数（`init`・`changed`・`contributions` と、view の `new`・`update`・`render`）の中では、ファイルを読まない・書かない（`std::fs` も `gasho_plugin::files` も）。host が部分を丸ごと止める。`gasho_plugin::spawn` に渡した仕事の中に移す。偽の host では、view の 3 つの関数の中で `files` を使うと試験が落ちる（`std::fs` と、ほかの 3 つの関数では落ちない）
 - `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、自分の hub の部分を呼ぶ `hub`
   - 2.1 で足したもの：GitHub に付けた画像を読む `github::read_attachment`、git のリポジトリのファイルを読む `files`（`stat`・`read_folder`・`read_text`・`real_path`。data-dir のファイルは、下の crate の根の `files`）、会話の終わりを読む `sessions::messages`、セッションの写しに 1 回聞く `sessions::ask_copy`（聞けるかは `can_ask_copy`。答えの前に `Asked` を捨てると、写しも止まる）、GitHub に貼った画像を画面に渡す `data:` の URL にする `images::copies`（`read_attachment` を使う）
   - 2.2 で足したもの：操作の記録に、コマンドの代わりに出す文を付けて GitHub を変える `github::write_noted`、GitHub の画像を view に出すための `github::attachment_src`（`Attachment` の `src`）、うまくいかなかったことも返す `sessions::start`、使っていない worktree だけを消す `worktrees::remove_unused`
@@ -184,7 +185,7 @@ gasho-plugin = { path = "../sdk" }
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
 - `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
 - `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かし、残っている数を `pending_tasks` で見る。`stop` は、部分が止まるときと同じに、残った仕事を終わらせる。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
-  - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る）。捨てると、画面が閉じたことになる
+  - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る。`handle` で頼んだものは、終わったときに入り、`Err` を返すと入らない）。一覧の操作（`contribution_event`）は `FakeHost::contribution_event` で動かす。捨てると、画面が閉じたことになる
   - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`、木の中で同じ `key` の下書きの欄、幅が 0 の画像・列・`split`
 
 ```rust
@@ -425,6 +426,33 @@ impl View for ItemView {
 - 書いたあとは、`handle` の中で `read_again().await`（待つ）か `reload()`（待たない）で読み直す。先に見せるなら `edit` で手元の中身を変える。ほかのキーが古くなったときは `outdate` を呼ぶ。これらの読み直しでは、読む関数の `fresh` が `true` になる。gh の覚えている答えを使わずに読む（`max_age_seconds` を 0 にする）
 - 見る view が無くなった中身は、最後に見た 32 個だけ残す（`keep` で変える）
 - 読む関数は途中でやめることがある。書くものは `handle` の中で待つ
+
+#### 変える操作の相手
+
+消す・送る・閉じるなど、何かを変える操作の相手は、木に書いた `action`（か `key`）から取る。`handle` の中で `context` から取らない。view は引数やセッションが替わっても同じもののまま続くので、前の木で押した操作が、`update` のあとに届くことがある。確認のダイアログも、同じ操作のボタンが木にあるあいだは残る。
+
+```rust
+t.button("削除", format!("remove {}", item.number))   // フォームの送信とメニューの項目も同じ
+
+// handle の中
+if let Some(number) = event.action.strip_prefix("remove ").and_then(|n| n.parse().ok()) {
+    remove(number).await?;
+}
+```
+
+#### 失敗の返し方
+
+- 失敗は `Err` で返す。`Ok` は「受け取った」という意味で、アプリは書きかけの文（`keep_draft`）を消し、選んだ値をそのままにする。失敗を `notify` だけで知らせて `Ok` で返すと、打った文が無くなる
+- `Err` のわけは、アプリが、押した部品のそばに出す。部品がもう無ければ、知らせに出す
+- `handle` と `contribution_event` が `screen` に頼んだことは、`Ok` で終わったときにまとめてアプリに届く。`Err` を返すと、host が捨てる（偽の host も同じ）
+
+#### 狭い所での見せ方
+
+`app.narrow` は、アプリのウィンドウが狭いかどうかである。`split` が横に並ぶかは、置かれた所の幅で決まる。`main-only`・`side-only` で片方だけを見せるときは、`narrow` が `false` なら `main-width` を小さくして、いつも並ぶようにする。そうしないと、戻るボタンも一覧も無い幅ができる。
+
+#### いまのブランチ
+
+`session.branch` は、会話の記録にあるブランチである。セッションのフォルダーがいまいるブランチは、`daemon::worktrees::all` の、そのセッションを持つ worktree の `branch` で見る。
 
 #### GitHub の部品（`gasho_plugin::gh::parts`）
 
