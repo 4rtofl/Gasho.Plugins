@@ -1,0 +1,1832 @@
+{
+  "plugin": "github",
+  "scene": "package-install",
+  "about": "The command that installs the newest version, by the type of the package; what is odd in the versions is left out.",
+  "given": {"now":1767225600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"sdk"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "npm",
+                "name": "sdk",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "1.9.0",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "npm",
+            "name": "sdk",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "1.9.0",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "npm install @o/sdk@1.9.0 --registry=https://npm.pkg.github.com"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"sdk"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "npm",
+                "name": "sdk",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "npm",
+            "name": "sdk",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [],
+          "truncated": false,
+          "install": "npm install @o/sdk --registry=https://npm.pkg.github.com"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"Awaver-Backend"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/Awaver-Backend"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "Awaver-Backend",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/Awaver-Backend/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "sha256:ab",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1",
+                  "metadata": {"package_type":"container","container":{"tags":["v1","latest"]}}
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "Awaver-Backend",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "sha256:ab",
+              "tags": ["v1","latest"],
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/awaver-backend:latest"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 3,
+                  "name": "sha256:cd",
+                  "created_at": "2026-11-01T00:00:03Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/3",
+                  "metadata": {"package_type":"container","container":{"tags":[]}}
+                },
+                {
+                  "id": 2,
+                  "name": "sha256:ab",
+                  "created_at": "2026-11-01T00:00:02Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/2",
+                  "metadata": {"package_type":"container","container":{"tags":["v2","v1"]}}
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 3,
+              "name": "sha256:cd",
+              "tags": [],
+              "createdAt": "2026-11-01T00:00:03Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/3"
+            },
+            {
+              "id": 2,
+              "name": "sha256:ab",
+              "tags": ["v2","v1"],
+              "createdAt": "2026-11-01T00:00:02Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/2"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app:v2"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 3,
+                  "name": "sha256:cd",
+                  "created_at": "2026-11-01T00:00:03Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/3",
+                  "metadata": {
+                    "package_type": "container",
+                    "container": {
+                      "tags": ["sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a","sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.sig"]
+                    }
+                  }
+                },
+                {
+                  "id": 2,
+                  "name": "sha256:ab",
+                  "created_at": "2026-11-01T00:00:02Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/2",
+                  "metadata": {"package_type":"container","container":{"tags":[]}}
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 3,
+              "name": "sha256:cd",
+              "tags": ["sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a","sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.sig"],
+              "createdAt": "2026-11-01T00:00:03Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/3"
+            },
+            {
+              "id": 2,
+              "name": "sha256:ab",
+              "tags": [],
+              "createdAt": "2026-11-01T00:00:02Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/2"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app@sha256:ab"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 3,
+                  "name": "sha256:cd",
+                  "created_at": "2026-11-01T00:00:03Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/3",
+                  "metadata": {
+                    "package_type": "container",
+                    "container": {"tags":["sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.a.b"]}
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 3,
+              "name": "sha256:cd",
+              "tags": ["sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.a.b"],
+              "createdAt": "2026-11-01T00:00:03Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/3"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app:sha256-0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a.a.b"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 3,
+                  "name": "sha256:cd",
+                  "created_at": "2026-11-01T00:00:03Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/3",
+                  "metadata": {
+                    "package_type": "container",
+                    "container": {"tags":["sha256-0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A"]}
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 3,
+              "name": "sha256:cd",
+              "tags": ["sha256-0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A"],
+              "createdAt": "2026-11-01T00:00:03Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/3"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app:sha256-0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "sha256:ef",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "sha256:ef",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app@sha256:ef"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "other",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "other",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"container","name":"app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "container",
+                "name": "app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/container/app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "container",
+            "name": "app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [],
+          "truncated": false,
+          "install": "docker pull ghcr.io/o/app"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"rubygems","name":"gem"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/rubygems/gem"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "rubygems",
+                "name": "gem",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/rubygems/gem/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "1.0",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "rubygems",
+            "name": "gem",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "1.0",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "gem install gem --version 1.0 --source https://rubygems.pkg.github.com/o"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"rubygems","name":"gem"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/rubygems/gem"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "rubygems",
+                "name": "gem",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/rubygems/gem/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "rubygems",
+            "name": "gem",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [],
+          "truncated": false,
+          "install": "gem install gem --source https://rubygems.pkg.github.com/o"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"nuget","name":"Pkg"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/nuget/Pkg"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "nuget",
+                "name": "Pkg",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/nuget/Pkg/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "1.0",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "nuget",
+            "name": "Pkg",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "1.0",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "dotnet add package Pkg --version 1.0 --source https://nuget.pkg.github.com/o/index.json"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"nuget","name":"Pkg"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/nuget/Pkg"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "nuget",
+                "name": "Pkg",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/nuget/Pkg/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "nuget",
+            "name": "Pkg",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [],
+          "truncated": false,
+          "install": "dotnet add package Pkg --source https://nuget.pkg.github.com/o/index.json"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"docker","name":"img"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/docker/img"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "docker",
+                "name": "img",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/docker/img/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "1.0",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "docker",
+            "name": "img",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "1.0",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false,
+          "install": "docker pull docker.pkg.github.com/o/x/img:1.0"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"docker","name":"img"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/docker/img"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "docker",
+                "name": "img",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/docker/img/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "docker",
+            "name": "img",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [],
+          "truncated": false,
+          "install": "docker pull docker.pkg.github.com/o/x/img"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"maven","name":"com.example.app"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/maven/com.example.app"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "maven",
+                "name": "com.example.app",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/maven/com.example.app/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "1.0",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "maven",
+            "name": "com.example.app",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 1,
+              "name": "1.0",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"sdk"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=O","-f","name=X"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "O/X",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"O/X","owner":{"__typename":"Organization","login":"O"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "package_type": "npm",
+                "name": "sdk",
+                "html_url": "https://github.com/orgs/O/packages/x",
+                "visibility": "private",
+                "version_count": 2,
+                "created_at": "2026-11-14T12:20:33Z",
+                "repository": {"full_name":"O/X"}
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/O/packages/npm/sdk/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "O/X",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "old",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                },
+                {"id":2,"name":"new","created_at":"2026-11-01T00:00:02Z","html_url":"https://example.com/"},
+                {"id":3,"name":"no time"},
+                {"id":4,"name":"none","created_at":""},
+                {
+                  "id": 0,
+                  "name": "zero",
+                  "created_at": "2026-11-01T00:00:00Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/0"
+                },
+                {
+                  "id": 5,
+                  "name": "",
+                  "created_at": "2026-11-01T00:00:05Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/5"
+                },
+                null,
+                {
+                  "id": 6,
+                  "name": "tags",
+                  "created_at": "2026-11-01T00:00:06Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/6",
+                  "metadata": {"package_type":"container","container":{"tags":["",3,"t"]}}
+                },
+                {
+                  "id": 7,
+                  "name": "no list",
+                  "created_at": "2026-11-01T00:00:07Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/7",
+                  "metadata": {"package_type":"container","container":{"tags":null}}
+                },
+                {
+                  "id": 8,
+                  "name": "no container",
+                  "created_at": "2026-11-01T00:00:08Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/8",
+                  "metadata": {"container":[]}
+                },
+                {
+                  "id": 9,
+                  "name": "same time a",
+                  "created_at": "2026-10-01T00:00:00Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/9"
+                },
+                {
+                  "id": 10,
+                  "name": "same time b",
+                  "created_at": "2026-10-01T00:00:00Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/10"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"X","url":"https://github.com/O/X"},
+          "package": {
+            "type": "npm",
+            "name": "sdk",
+            "visibility": "private",
+            "versions": 2,
+            "createdAt": "2026-11-14T12:20:33Z",
+            "url": "https://github.com/orgs/O/packages/x"
+          },
+          "versions": [
+            {
+              "id": 8,
+              "name": "no container",
+              "createdAt": "2026-11-01T00:00:08Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/8"
+            },
+            {
+              "id": 7,
+              "name": "no list",
+              "tags": [],
+              "createdAt": "2026-11-01T00:00:07Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/7"
+            },
+            {
+              "id": 6,
+              "name": "tags",
+              "tags": ["t"],
+              "createdAt": "2026-11-01T00:00:06Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/6"
+            },
+            {"id":2,"name":"new","createdAt":"2026-11-01T00:00:02Z"},
+            {
+              "id": 1,
+              "name": "old",
+              "createdAt": "2026-11-01T00:00:01Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+            },
+            {
+              "id": 9,
+              "name": "same time a",
+              "createdAt": "2026-10-01T00:00:00Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/9"
+            },
+            {
+              "id": 10,
+              "name": "same time b",
+              "createdAt": "2026-10-01T00:00:00Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/x/10"
+            },
+            {"id":3,"name":"no time"},
+            {"id":4,"name":"none"}
+          ],
+          "truncated": false,
+          "install": "npm install @o/sdk@no container --registry=https://npm.pkg.github.com"
+        }
+      },
+      "files": {}
+    }
+  ]
+}
