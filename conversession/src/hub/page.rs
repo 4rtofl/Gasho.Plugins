@@ -265,6 +265,7 @@ impl Page {
             server,
             is_reading: chosen.value.is_none() && chosen.error.is_none(),
             active,
+            is_narrow: self.context.get().app.narrow,
         }
     }
 

@@ -263,6 +263,8 @@ pub struct Place<'a> {
     pub is_reading: bool,
     /// The meeting that goes on there: no other can be started.
     pub active: Option<MeetingRef>,
+    /// The screen has no room for an AI's selects beside its name.
+    pub is_narrow: bool,
 }
 
 impl Place<'_> {
@@ -382,7 +384,15 @@ impl NewMeeting {
             draft.turns.draw(t, DEFAULT_MAX_TURNS),
         ]);
         let form = t
-            .form([topic, numbers, participants(t, draft), others(t, draft)], [submit])
+            .form(
+                [
+                    topic,
+                    numbers,
+                    participants(t, draft, place.is_narrow),
+                    others(t, draft, place.is_narrow),
+                ],
+                [submit],
+            )
             .key("form")
             .when(draft.is_starting, |f| f.busy().disabled());
         shown.push(form);
@@ -463,7 +473,7 @@ async fn start(machine: String, params: &str) -> Result<MeetingRef, PluginError>
     })
 }
 
-fn participants<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
+fn participants<'t>(t: &'t Tree, draft: &Draft, is_narrow: bool) -> NodeRef<'t> {
     let configs: Vec<ModelConfig> = draft.participants.iter().map(|(_, c)| c.clone()).collect();
     let names = display_names(&configs);
     let is_least = configs.len() <= MIN_PARTICIPANTS;
@@ -480,10 +490,13 @@ fn participants<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
                 .tooltip(format!("{name} を外す"))
                 .key(format!("remove {}", role.key()))
                 .when(is_least, NodeRef::disabled);
-            let mut row = vec![t.badge(format!("{sign} {name}")).color(color)];
-            row.extend(picks(t, draft, role, &format!("参加 AI {}（{name}）", at + 1), config));
-            row.push(remove);
-            t.card([t.row(row)]).key(role.key())
+            let badge = t.badge(format!("{sign} {name}")).color(color);
+            let picks = picks(t, draft, role, &format!("参加 AI {}（{name}）", at + 1), config);
+            let card = match is_narrow {
+                true => t.card([t.row([badge, remove]).spread(), t.row(picks)]),
+                false => t.card([t.row([badge].into_iter().chain(picks).chain([remove]))]),
+            };
+            card.key(role.key())
         });
     let is_most = configs.len() >= MAX_PARTICIPANTS || draft.offers.talking.is_empty();
     let add = t
@@ -496,7 +509,7 @@ fn participants<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
 }
 
 /// The two that run the meeting.
-fn others<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
+fn others<'t>(t: &'t Tree, draft: &Draft, is_narrow: bool) -> NodeRef<'t> {
     let mut shown = Vec::new();
     let both = [
         ("ルーター", Role::Router, &draft.router),
@@ -504,9 +517,13 @@ fn others<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
     ];
     for (label, role, config) in both {
         if let Some(config) = config {
-            let mut row = vec![t.text(label)];
-            row.extend(picks(t, draft, role, label, config));
-            shown.push(t.row(row).key(role.key()));
+            let name = t.text(label);
+            let picks = picks(t, draft, role, label, config);
+            let row = match is_narrow {
+                true => t.column([name, t.row(picks)]).gap(Gap::Small),
+                false => t.row([name].into_iter().chain(picks)),
+            };
+            shown.push(row.key(role.key()));
         }
     }
     if draft
