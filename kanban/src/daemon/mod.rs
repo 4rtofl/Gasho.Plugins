@@ -109,15 +109,16 @@ impl DaemonPlugin for Kanban {
         if what != "sessions" {
             return;
         }
-        chats::follow();
-        // The board plugins as they are when the work begins, also while no one looks at the board.
-        if chats::working().is_some() {
-            gasho_plugin::spawn(async {
+        // In a task: nothing can be waited for here, and in a component a file is.
+        gasho_plugin::spawn(async {
+            chats::follow();
+            // The board plugins as they are when the work begins, also while no one looks at the board.
+            if chats::working().is_some() {
                 STARTED.with(Stop::clone).stopped().await;
                 look().await;
                 hold::look();
-            });
-        }
+            }
+        });
     }
 
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
