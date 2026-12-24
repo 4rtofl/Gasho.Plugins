@@ -560,6 +560,28 @@ fn the_first_message_to_a_plugin_begins_its_conversation() {
 }
 
 #[test]
+fn what_was_pressed_before_another_plugin_showed_is_done_to_the_one_it_was_pressed_for() {
+    let mut now = desk(&["flow", "other"], None);
+    now = with_chat(now, "flow", "c1", ChatState::Listed);
+    let (host, daemons, view) = flow(&now);
+    host.sessions(&[session("m1", "c1", "c1", NOW)]);
+    let forget = button(&view, "新しい会話");
+    let other =
+        |c: &mut ViewContext| c.params = vec![("server".into(), "m1".into()), ("plugin".into(), "other".into())];
+    view.change(other);
+    let to_other = message(&view, "CI を見る");
+    daemons.give("m1", "forget", Ok(json!({})));
+    wait(&host, &view, forget).unwrap();
+    assert_eq!(asked(&host, "forget")[0]["plugin"], "flow");
+
+    view.change(|c| c.params = FLOW.iter().map(|(n, v)| ((*n).into(), (*v).into())).collect());
+    view.render();
+    wait(&host, &view, to_other).unwrap();
+    let told = asked(&host, "tell");
+    assert_eq!((told.len(), &told[0]["plugin"]), (1, &json!("other")));
+}
+
+#[test]
 fn the_box_stays_while_its_message_is_sent_and_says_why_it_was_not() {
     let (host, daemons, view) = flow(&desk(&["flow"], None));
     host.answers_after(3 * SECOND);

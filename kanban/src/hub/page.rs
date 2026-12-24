@@ -82,7 +82,9 @@ pub enum Action {
     AskBlock {
         card: Id,
     },
-    Block,
+    Block {
+        card: Id,
+    },
     CancelBlock,
     Unblock {
         server: String,
@@ -237,7 +239,7 @@ impl View for Page {
             Action::Start { server, path, label } => self.work((server, path), label, What::Start),
             Action::OpenSession { server, session } => screen.open_session(&server, &session),
             Action::AskBlock { card } => *self.blocking.borrow_mut() = self.blocking_of(card),
-            Action::Block => return self.block(&event.value, &screen).await,
+            Action::Block { card } => return self.block(card, &event.value, &screen).await,
             Action::CancelBlock => *self.blocking.borrow_mut() = None,
             Action::Unblock { server, label, target } => {
                 call_block(&server, "unblock", json!(target), format!("{label} の Blocked を外す")).await?;
@@ -312,9 +314,11 @@ impl Page {
         })
     }
 
-    async fn block(&self, value: &EventValue, screen: &Screen) -> Result<(), PluginError> {
-        let Some(blocking) = self.blocking.borrow().clone() else {
-            return Ok(());
+    /// Puts `card` in Blocked: the one the dialog was of, though another one's may show by now.
+    async fn block(&self, card: Id, value: &EventValue, screen: &Screen) -> Result<(), PluginError> {
+        let shown = self.blocking.borrow().clone().filter(|b| b.card == card);
+        let Some(blocking) = shown.or_else(|| self.blocking_of(card)) else {
+            return Err(PluginError::user("このカードは、もうボードにありません。"));
         };
         let note = match value {
             EventValue::Form(fields) => fields.iter().find_map(|(name, v)| match v {
@@ -333,7 +337,7 @@ impl Page {
             format!("{label} を Blocked にする"),
         )
         .await?;
-        *self.blocking.borrow_mut() = None;
+        self.blocking.borrow_mut().take_if(|b| b.card == blocking.card);
         screen.toast(&format!("{label} を Blocked にしました。"));
         gasho_plugin::invalidate(&self.instance);
         Ok(())
@@ -560,7 +564,7 @@ impl Page {
             .max_length(NOTE_MAX)
             .autofocus()
             .key("note");
-        let submit = Submit::new("Blocked にする", Action::Block.to_string());
+        let submit = Submit::new("Blocked にする", Action::Block { card: b.card.clone() }.to_string());
         let submit = submit.style(ButtonStyle::Primary).icon("hourglass");
         let cancel = Action::CancelBlock.to_string();
         let form = t

@@ -608,7 +608,7 @@ fn a_question_asked_in_a_board_that_was_left_shows_once_a_board_is_open_again() 
 
 // ---- 10: Blocked ----
 
-fn write_note(view: &FakeView<Views>, note: &str) -> Result<(), PluginError> {
+fn noted(view: &FakeView<Views>, note: &str) -> UiEvent {
     let (tree, _) = dialog(view).unwrap();
     let submit = tree.nodes.iter().find_map(|n| match &n.part {
         Part::Form(f) => Some(f.submits[0].clone()),
@@ -616,10 +616,38 @@ fn write_note(view: &FakeView<Views>, note: &str) -> Result<(), PluginError> {
     });
     let submit = submit.unwrap();
     assert_eq!(submit.label, "Blocked にする");
-    view.handle(UiEvent {
+    UiEvent {
         value: EventValue::Form(vec![("note".into(), FieldValue::Text(note.into()))]),
         ..action(submit.action)
-    })
+    }
+}
+
+fn write_note(view: &FakeView<Views>, note: &str) -> Result<(), PluginError> {
+    view.handle(noted(view, note))
+}
+
+#[test]
+fn a_note_goes_to_the_card_its_dialog_was_of_also_once_another_one_s_shows() {
+    let (host, daemons, view) = shown(board(vec![card("a", Column::Mine), card("b", Column::Mine)]));
+    daemons.give("m1", "block", Ok(json!({})));
+    pick(&view, "a", "Blocked にする");
+    let of_a = noted(&view, "x");
+    pick(&view, "b", "Blocked にする");
+    view.handle(of_a.clone()).unwrap();
+    let paths = || {
+        let calls = host.daemon_calls().into_iter().filter(|c| c.method == "block");
+        let params = calls.map(|c| serde_json::from_str::<Value>(&c.params).unwrap()["path"].clone());
+        params.collect::<Vec<_>>()
+    };
+    assert_eq!(paths(), ["/r/a"]);
+    let (tree, at) = dialog(&view).expect("the dialog of b stays");
+    assert!(said(&tree, at)[1].starts_with("b を"));
+    // Gone from the board, it is not put anywhere.
+    daemons.board("m1", &board(vec![card("b", Column::Mine)]));
+    host.advance(Duration::from_secs(61));
+    let gone = view.handle(of_a).unwrap_err();
+    assert_eq!(gone.message(), "このカードは、もうボードにありません。");
+    assert_eq!(paths().len(), 1);
 }
 
 #[test]
