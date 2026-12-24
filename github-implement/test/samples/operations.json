@@ -1,0 +1,129 @@
+{
+  "plugin": "github-implement",
+  "scene": "operations",
+  "about": "an operation there is not, and one called through the method of the other kind",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": "items",
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": ["items"],
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"missing"},
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":3},
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"items"},
+      "commands": [],
+      "result": {"error":"操作「items」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"item"},
+      "commands": [],
+      "result": {"error":"操作「item」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"fresh"},
+      "commands": [],
+      "result": {"error":"操作「fresh」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"status"},
+      "commands": [],
+      "result": {"error":"操作「status」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"news"},
+      "commands": [],
+      "result": {"error":"操作「news」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"seen"},
+      "commands": [],
+      "result": {"error":"操作「seen」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merged"},
+      "commands": [],
+      "result": {"error":"操作「merged」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"card"},
+      "commands": [],
+      "result": {"error":"操作「card」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"images"},
+      "commands": [],
+      "result": {"error":"操作「images」は read で呼んでください。"},
+      "files": {}
+    }
+  ]
+}
