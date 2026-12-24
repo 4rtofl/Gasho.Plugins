@@ -304,11 +304,11 @@ impl<'a> Post<'a> {
     pub fn draw(self, t: &Tree) -> NodeRef<'_> {
         let author = self.author.unwrap_or("不明");
         let mut head: Vec<NodeId> = Vec::new();
-        if let Some(src) = self.avatar {
-            head.push(t.image(src, author).round().max_width(20).into());
-        }
-        // Folded, the summary says it.
+        // Folded, the summary has it.
         if !self.is_foldable {
+            if let Some(src) = self.avatar {
+                head.push(t.image(src, author).round().max_width(20).into());
+            }
             head.push(t.text(author).strong().into());
             if !self.says.is_empty() {
                 head.push(t.text(self.says).muted().into());
@@ -328,6 +328,7 @@ impl<'a> Post<'a> {
         let card = if self.is_foldable {
             let summary = [author, self.says].join(" ");
             let fold = t.disclosure(summary.trim_end(), under).open();
+            let fold = fold.when_some(self.avatar, NodeRef::image);
             t.card([fold.trailing(head.into_iter().chain(end))])
         } else {
             let head = t.row(head);
