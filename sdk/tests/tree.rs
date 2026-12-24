@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The trees the builder makes: each node names only nodes before it, by their index, the last node is the root, and a
-// node is held at most once (WIT parts).
+// node is held at most once (WIT parts-2).
 
 use gasho_plugin::tree::{Part, Tone, Tree, WitTree, children, to_json};
 use serde_json::json;
 
-/// Whether the tree is as WIT parts says: what gasho-daemon checks before it sends one.
+/// Whether the tree is as WIT parts-2 says: what gasho-daemon checks before it sends one.
 fn assert_well_formed(tree: &WitTree) {
     assert!(!tree.nodes.is_empty(), "a tree has a root");
     let mut held = vec![0; tree.nodes.len()];
@@ -45,11 +45,11 @@ fn nodes_name_only_nodes_before_them_and_the_last_is_the_root() {
         to_json(&tree),
         json!({ "nodes": [
             { "part": { "tag": "text", "val": { "text": "何度行っても、1 回行ったときと結果が変わらないこと。", "style": "normal", "tone": "neutral", "selectable": true } } },
-            { "part": { "tag": "button", "val": { "label": "もう一度調べる", "action": "retry", "style": "secondary", "icon": "refresh-cw", "disabled": false } } },
-            { "part": { "tag": "button", "val": { "label": "コピー", "action": "copy", "style": "ghost", "icon": "copy", "disabled": false } } },
+            { "part": { "tag": "button", "val": { "label": "もう一度調べる", "press": { "tag": "action", "val": "retry" }, "style": "secondary", "icon": "refresh-cw", "busy": false, "disabled": false } } },
+            { "part": { "tag": "button", "val": { "label": "コピー", "press": { "tag": "action", "val": "copy" }, "style": "ghost", "icon": "copy", "busy": false, "disabled": false } } },
             { "part": { "tag": "stack", "val": { "direction": "row", "gap": "small", "align": "start", "spread": false, "children": [1, 2] } } },
             { "part": { "tag": "stack", "val": { "direction": "column", "gap": "medium", "align": "start", "spread": false, "children": [0, 3] } } },
-        ] }),
+        ], "fill": false }),
     );
 }
 

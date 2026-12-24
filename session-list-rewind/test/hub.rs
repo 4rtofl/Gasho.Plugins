@@ -22,7 +22,7 @@ fn server(id: &str) -> WorkingServer {
             name: id.into(),
         },
         online: true,
-        plugin_version: None,
+        ..Default::default()
     }
 }
 
@@ -77,6 +77,11 @@ fn session_item(machine: &str, id: &str) -> Value {
     json!({ "part": { "tag": "session-item", "val": { "machine": machine, "sessionId": id } } })
 }
 
+/// A tree, as it was in revision 1 (plugin API 2.0 and 2.1), in revision 2: these parts are the same in both.
+fn tree(nodes: Value) -> Value {
+    json!({ "nodes": nodes, "fill": false })
+}
+
 /// A category of the sidebar: a group, which holds the session items before it.
 fn group(id: &str, title: &str, children: &[u32]) -> Value {
     json!({ "part": { "tag": "group", "val": { "id": id, "title": title, "collapsed": false, "children": children } } })
@@ -86,10 +91,10 @@ fn group(id: &str, title: &str, children: &[u32]) -> Value {
 fn the_session_categories_of_several_working_servers_are_groups_of_their_session_items_in_the_order_web_js_gives() {
     // With two working servers, a heading tells its server's name after it, as web.js's dimmer text does.
     let _host = host();
-    let tree = SessionListRewind::contributions("session-categories".into(), None, None);
+    let list = SessionListRewind::contributions("session-categories".into(), None, None);
     assert_eq!(
-        to_json(&tree),
-        json!({ "nodes": [
+        to_json(&list),
+        tree(json!([
             session_item("ubuntu", "u1"),
             group("ubuntu\u{1f}/repos/Gasho", "Gasho · ubuntu", &[0]),
             session_item("mac", "m1"),
@@ -98,7 +103,7 @@ fn the_session_categories_of_several_working_servers_are_groups_of_their_session
             session_item("mac", "m3"),
             group("mac\u{1f}/repos/Gasho", "Gasho · mac", &[4, 5]),
             { "part": { "tag": "rows", "val": [1, 3, 6] } },
-        ] })
+        ]))
     );
 }
 
@@ -118,12 +123,12 @@ fn a_heading_tells_its_folder_only_when_another_on_its_working_server_has_its_na
         worktree("mac", "/repos/GashoPlugins", "/repos/GashoPlugins", "main", &["c"]),
     ]);
     let titles = || {
-        let tree = to_json(&SessionListRewind::contributions(
+        let list = to_json(&SessionListRewind::contributions(
             "session-categories".into(),
             None,
             None,
         ));
-        tree["nodes"]
+        list["nodes"]
             .as_array()
             .unwrap()
             .iter()
@@ -158,7 +163,7 @@ fn with_no_session_it_gives_an_empty_list() {
             None,
             None
         )),
-        json!({ "nodes": [{ "part": { "tag": "rows", "val": [] } }] })
+        tree(json!([{ "part": { "tag": "rows", "val": [] } }]))
     );
 }
 
@@ -191,14 +196,14 @@ fn when_the_sessions_the_worktrees_or_the_working_servers_change_it_asks_the_app
             None,
             None
         )),
-        json!({ "nodes": [
+        tree(json!([
             session_item("mac", "m4"),
             session_item("mac", "m1"),
             group("mac\u{1f}/repos/GashoPlugins", "GashoPlugins · mac", &[0, 1]),
             session_item("ubuntu", "u1"),
             group("ubuntu\u{1f}/repos/Gasho", "Gasho · ubuntu", &[3]),
             { "part": { "tag": "rows", "val": [2, 4] } },
-        ] })
+        ]))
     );
     SessionListRewind::changed("worktrees".into(), None);
     SessionListRewind::changed("machines".into(), None);

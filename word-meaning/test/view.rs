@@ -16,7 +16,7 @@ use gasho_plugin_word_meaning::view::Meaning;
 use serde_json::{Value, json};
 
 mod trees;
-use trees::{answered, before_pressed, failed, looking_up};
+use trees::{answered, before_pressed, failed, looking_up, revision_2};
 
 const INSTANCE: &str = "view-1";
 
@@ -52,7 +52,7 @@ fn render_gives_the_button_then_the_lookup_then_the_meaning_and_retry_looks_it_u
     let host = FakeHost::new();
     host.settings(json!({ "contextChars": 1000 }))
         .on_run(|_| answer("同じ操作を何度繰り返しても、結果が最初の 1 回と同じになる性質のこと。"));
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
 
     // Before it is pressed: nothing is asked of Claude Code.
     assert_eq!(tree(&view), before_pressed());
@@ -100,7 +100,7 @@ fn render_gives_the_button_then_the_lookup_then_the_meaning_and_retry_looks_it_u
 fn render_gives_why_it_failed_and_retry_looks_it_up_again() {
     let host = FakeHost::new();
     host.on_run(|_| Err(ExecError::killed("claude")));
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
     handle(&view, &host, "ask").unwrap();
     host.run_tasks();
     assert_eq!(tree(&view), failed("意味を、時間内に調べられませんでした。"));
@@ -117,7 +117,7 @@ fn render_gives_why_it_failed_and_retry_looks_it_up_again() {
 fn pressing_again_while_it_looks_up_does_not_ask_twice() {
     let host = FakeHost::new();
     host.on_run(|_| answer("意味。"));
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
     handle(&view, &host, "ask").unwrap();
     handle(&view, &host, "retry").unwrap();
     host.run_tasks();
@@ -127,10 +127,12 @@ fn pressing_again_while_it_looks_up_does_not_ask_twice() {
 #[test]
 fn a_selection_that_is_not_a_word_is_not_looked_up() {
     let host = FakeHost::new();
-    let view = Meaning::new(INSTANCE.into(), selection("一行目\n二行目"));
+    let view = Meaning::new(INSTANCE.into(), selection("一行目\n二行目").into());
     assert_eq!(
         tree(&view),
-        json!({ "nodes": [{ "part": { "tag": "text", "val": { "text": "40 字までの、改行の無い語を選ぶと、意味を調べられます。", "style": "muted", "tone": "neutral", "selectable": false } } }] }),
+        revision_2(
+            json!({ "nodes": [{ "part": { "tag": "text", "val": { "text": "40 字までの、改行の無い語を選ぶと、意味を調べられます。", "style": "muted", "tone": "neutral", "selectable": false } } }] })
+        ),
     );
     handle(&view, &host, "ask").unwrap();
     host.run_tasks();
