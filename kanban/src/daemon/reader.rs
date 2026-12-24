@@ -288,21 +288,23 @@ pub fn refresh() -> Value {
 
 /// The repositories to choose from ("表示するリポジトリ"): what git could tell of.
 pub async fn shown() -> Vec<RepoOption> {
-    options(OPTIONS_SHOWN_AGE_MS, true).await.repos
+    options(OPTIONS_SHOWN_AGE_MS, &[]).await.0.repos
 }
 
-/// The repositories that can be watched, listed again when the folders changed or the list is older than `max_age`; one
-/// that git failed to make whole is taken only `in_part`.
-async fn options(max_age: u64, in_part: bool) -> RepoList {
+/// The repositories that can be watched, and whether they were listed just now: listed again when the folders changed, the
+/// list is older than `max_age`, or git failed to make it whole and it lacks one of those `wanted`. A folder that never
+/// answers (a mount that is gone) does not have the others listed each time.
+async fn options(max_age: u64, wanted: &[String]) -> (RepoList, bool) {
     let _listing = LISTING.with(Lock::clone).lock().await;
     let folders = host::folders();
     let kept = with(|r| {
         let o = r.options.as_ref()?;
         let takes = o.folders == folders && now().saturating_sub(o.at) < max_age;
-        (takes && (in_part || o.list.failed.is_empty())).then(|| o.list.clone())
+        let has = |path: &String| o.list.repos.iter().any(|o| o.path == *path);
+        (takes && (o.list.failed.is_empty() || wanted.iter().all(has))).then(|| o.list.clone())
     });
     if let Some(list) = kept {
-        return list;
+        return (list, false);
     }
     let list = repo_options(folders.clone()).await;
     for (dir, why) in &list.failed {
@@ -314,7 +316,21 @@ async fn options(max_age: u64, in_part: bool) -> RepoList {
         list: list.clone(),
     };
     with(|r| r.options = Some(options));
-    list
+    (list, true)
+}
+
+/// Whether each of `paths` is a repository on GitHub that is `offered`; or why not.
+fn choosable(offered: &RepoList, paths: &[String]) -> Result<(), String> {
+    let mut bad: Vec<&str> = Vec::new();
+    for path in paths {
+        if offered.find(path)?.is_none_or(|option| option.github.is_none()) {
+            bad.push(path);
+        }
+    }
+    if bad.is_empty() {
+        return Ok(());
+    }
+    Err(format!("選べない repo です：{}", bad.join("、")))
 }
 
 /// Watches { paths } from now on, with the board plugins { plugins } ({ path: name }; the ones chosen before when it is
@@ -349,24 +365,14 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     let added: Vec<String> = with(|r| next.iter().filter(|p| !r.watched.contains(p)).cloned().collect());
     if !added.is_empty() {
         // Those the dialog was offered are in the list it got, kept a while; it is made again only for others.
-        let not_offered = async |max_age| {
-            let offered = options(max_age, false).await;
-            let mut bad: Vec<String> = Vec::new();
-            for path in &added {
-                match offered.find(path) {
-                    Ok(Some(option)) if option.github.is_some() => {}
-                    Ok(_) => bad.push(path.clone()),
-                    Err(why) => return Err(PluginError::user(why)),
-                }
+        for max_age in [OPTIONS_MAX_AGE_MS, OPTIONS_SHOWN_AGE_MS] {
+            let (offered, now) = options(max_age, &added).await;
+            match choosable(&offered, &added) {
+                Ok(()) => break,
+                // Listed again, it would be the same, after as long a wait for a folder that does not answer.
+                Err(why) if now || max_age == OPTIONS_SHOWN_AGE_MS => return Err(PluginError::user(why)),
+                Err(_) => {}
             }
-            Ok(bad)
-        };
-        let mut bad = not_offered(OPTIONS_MAX_AGE_MS).await?;
-        if !bad.is_empty() {
-            bad = not_offered(OPTIONS_SHOWN_AGE_MS).await?;
-        }
-        if !bad.is_empty() {
-            return Err(PluginError::user(format!("選べない repo です：{}", bad.join("、"))));
         }
     }
     let (chosen, moved, to_fetch, differs) = with(|r| {
@@ -555,7 +561,8 @@ fn read(fresh: bool) {
 
 async fn read_all(fresh: bool) {
     dates::refresh().await;
-    let options = options(OPTIONS_MAX_AGE_MS, false).await;
+    let watched = with(|r| r.watched.clone());
+    let (options, _) = options(OPTIONS_MAX_AGE_MS, &watched).await;
     let due = with(|r| r.watched.iter().any(|p| r.fetch_due(p, fresh)));
     let fetching = due && fetch_allowed().await;
     let watched = with(|r| r.watched.clone());
