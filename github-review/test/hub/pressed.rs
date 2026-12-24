@@ -7,7 +7,7 @@
 
 use gasho_plugin::hub::HubPlugin;
 use gasho_plugin::testing::FakeHost;
-use gasho_plugin::tree::{Press, action};
+use gasho_plugin::tree::{Press, WitTree, action};
 use gasho_plugin_github_review::hub::Hub;
 use serde_json::{Value, json};
 
@@ -735,6 +735,47 @@ fn the_panel_asks_the_agent_as_the_row_does() {
     panel.draw();
     panel.press("修正してもらう");
     assert_eq!(d.calls("ask").len(), 1);
+}
+
+/// The panel stays the same view when it goes to another pull request (a link in it, the browser's back).
+#[test]
+fn a_press_in_a_panel_that_went_on_to_another_pull_request_is_not_about_that_one() {
+    let other = with(
+        mergeable(json!({})),
+        json!({ "number": 8, "url": url(8), "title": "ほかの" }),
+    );
+    let d = Desk::new(vec![mergeable(json!({})), other]);
+    d.gives(
+        "detail",
+        json!({ "pr": mergeable(json!({})), "body": "", "comments": [], "commentsMore": 0, "checks": [] }),
+    );
+    let panel = d.panel();
+    let ask = |tree: &WitTree| match all(tree).presses("マージしてもらう")[..] {
+        [Press::Action(name)] => action(name.as_str()),
+        ref other => panic!("{other:?}"),
+    };
+    let to = |n: &str| {
+        let params = vec![("repo".into(), "4rtofl/app".into()), ("number".into(), n.into())];
+        panel.view.change(|c| c.params = params);
+        d.host.run_tasks();
+    };
+    let old = ask(&panel.draw());
+    to("8");
+    let now = ask(&panel.draw());
+    panel.send(old.clone());
+    let gone = "画面に出ているものから変わったので、何もしていません。もう一度試してください。";
+    assert_eq!((panel.said().as_str(), panel.dialogs().len()), (gone, 0));
+
+    // A question asked before is still about what it says.
+    panel.send(now);
+    to("7");
+    assert!(all(&panel.draw()).mentions("#8「ほかの」"));
+    panel.press("マージを頼む");
+    let asked = d.calls("ask");
+    assert_eq!(
+        (asked.len(), &asked[0]["number"], &asked[0]["url"]),
+        (1, &json!(8), &json!(url(8)))
+    );
 }
 
 // ---- what goes by itself ----

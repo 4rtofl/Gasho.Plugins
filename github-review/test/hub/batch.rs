@@ -4,7 +4,7 @@
 
 // "まとめてレビューさせる": which pull requests it does, how each goes, and that it goes on without its page.
 
-use gasho_plugin::tree::action;
+use gasho_plugin::tree::{Press, UiEvent, action};
 use serde_json::{Value, json};
 
 use crate::desk::{Desk, Shows, apart, placed, pr, server, url, with};
@@ -32,6 +32,21 @@ fn trust(n: u32, warnings: Value) -> Result<Value, String> {
     Ok(json!({ "trust": { "path": dir(n), "warnings": warnings } }))
 }
 
+/// The press that starts what is chosen in the dialog that shows.
+fn starts(page: &Shows) -> UiEvent {
+    let tree = page.draw();
+    let shown = all(&tree);
+    let label = shown
+        .texts()
+        .into_iter()
+        .find(|t| t.ends_with(" 件のレビューを始める"))
+        .unwrap();
+    match shown.presses(&label)[..] {
+        [Press::Action(name)] => action(name.as_str()),
+        ref other => panic!("{other:?}"),
+    }
+}
+
 /// #1 to #n, none with a worktree.
 fn desk(n: u32) -> Desk {
     let d = Desk::new((1..=n).map(pr).collect());
@@ -46,7 +61,7 @@ fn pick(page: &Shows) {
 
 fn start(page: &Shows) {
     pick(page);
-    page.send(action("batch-start"));
+    page.send(starts(page));
 }
 
 /// How each of them went, as the dialog of the run says it: the hint of its icon, and what is under it.
@@ -82,7 +97,7 @@ fn it_does_the_open_ones_with_no_worktree_anywhere_and_not_those_of_forks() {
     let dialog = all(&tree).dialog(CHOICE).unwrap();
     let boxes: Vec<_> = dialog.boxes().into_iter().map(|b| (b.0, b.2)).collect();
     assert_eq!(boxes, [("4rtofl/app#1 直す 1", true), ("4rtofl/app#5 直す 5", true)]);
-    page.tick("batch-tick", Some(&url(1)), false);
+    page.tick("batch-tick 1", Some(&url(1)), false);
     page.press("1 件のレビューを始める");
     assert_eq!(d.calls("create").len(), 1);
     assert_eq!(d.calls("create")[0]["number"], 5);
@@ -252,12 +267,29 @@ fn started_on_two_screens_it_runs_once() {
     let (page, other) = (d.page(), d.page());
     pick(&page);
     pick(&other);
-    page.view.handle(action("batch-start")).unwrap();
-    other.view.handle(action("batch-start")).unwrap();
+    let (one, two) = (starts(&page), starts(&other));
+    page.view.handle(one).unwrap();
+    other.view.handle(two).unwrap();
     d.host.run_tasks();
     assert_eq!(d.calls("create").len(), 2);
     assert_eq!(
         (page.dialogs(), other.dialogs()),
         (vec![ENDED.into()], vec![ENDED.into()])
     );
+}
+
+#[test]
+fn a_press_in_a_dialog_that_is_gone_does_nothing_to_the_one_in_its_place() {
+    let d = desk(2);
+    let page = d.page();
+    pick(&page);
+    let old = starts(&page);
+    page.press("やめる");
+    page.send(action("batch-pick m1 速く 見る"));
+    page.tick("batch-tick 1", Some(&url(1)), false);
+    page.send(old);
+    page.send(action("batch-close 1"));
+    assert_eq!((page.dialogs(), d.calls("create").len()), (vec![CHOICE.to_owned()], 0));
+    page.press("2 件のレビューを始める");
+    assert_eq!(d.calls("create").len(), 2);
 }
