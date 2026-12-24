@@ -4,10 +4,9 @@
 
 //! The hub part's exports: the tree of the sidebar's session list, and the refresh when what it is made of changes.
 
-use gasho_plugin::bindings::parts;
 use gasho_plugin::daemons;
 use gasho_plugin::hub::HubPlugin;
-use gasho_plugin::tree::Tree;
+use gasho_plugin::tree::{self, Tree, WitTree};
 use gasho_plugin::view::{NoViews, Session, Worktree};
 
 use crate::categories::categories;
@@ -28,9 +27,9 @@ impl HubPlugin for SessionListRewind {
         }
     }
 
-    fn contributions(place: String, _session: Option<Session>, _worktree: Option<Worktree>) -> parts::Tree {
+    fn contributions(place: String, _session: Option<Session>, _worktree: Option<Worktree>) -> WitTree {
         if place != SESSION_CATEGORIES {
-            return parts::Tree { nodes: Vec::new() };
+            return tree::nothing();
         }
         let machines: Vec<_> = daemons::all().into_iter().map(|w| w.machine).collect();
         let (sessions, worktrees) = (daemons::sessions(), daemons::worktrees());

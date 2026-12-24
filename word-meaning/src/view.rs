@@ -17,7 +17,7 @@ use std::rc::Rc;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::tree::{Gap, NodeRef, Tone, Tree, UiEvent};
-use gasho_plugin::view::{Screen, View, ViewContext};
+use gasho_plugin::view::{Context, Screen, View};
 
 use crate::text::{CONTEXT_MAX, is_word, js_head, js_tail};
 
@@ -44,13 +44,14 @@ pub struct Meaning {
 }
 
 impl View for Meaning {
-    fn new(instance: String, context: ViewContext) -> Self {
-        let selected = context.selected_text.unwrap_or_default();
+    fn new(instance: String, context: Context) -> Self {
+        let context = context.get();
+        let selected = context.selected_text.clone().unwrap_or_default();
         let word = selected.trim();
         // The text around the selection: from the app (text-before and text-after), or the reply around the word's
         // first place in it.
-        let (before, after) = match (context.text_before, context.text_after, context.reply_text) {
-            (Some(before), Some(after), _) => (before, after),
+        let (before, after) = match (&context.text_before, &context.text_after, &context.reply_text) {
+            (Some(before), Some(after), _) => (before.clone(), after.clone()),
             (_, _, Some(reply)) => match reply.find(word).filter(|_| !word.is_empty()) {
                 Some(at) => (reply[..at].to_owned(), reply[at + word.len()..].to_owned()),
                 None => (String::new(), String::new()),
@@ -63,7 +64,7 @@ impl View for Meaning {
             before: js_tail(&before, CONTEXT_MAX),
             after: js_head(&after, CONTEXT_MAX),
             #[cfg(feature = "app")]
-            machine: context.session.map(|s| s.machine),
+            machine: context.session.as_ref().map(|s| s.machine.clone()),
             state: Rc::new(RefCell::new(State::Idle)),
         }
     }

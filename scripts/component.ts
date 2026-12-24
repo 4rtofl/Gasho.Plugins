@@ -61,7 +61,7 @@ function endOfItem(wit: string, at: number): number {
       if (line < 0) break;
       i = line;
     } else if (wit[i] === "{") depth++;
-    else if (wit[i] === "}" && --depth === 0) return i + 1;
+    else if (wit[i] === "}" && --depth === 0) return wit[i + 1] === ";" ? i + 2 : i + 1; // `use types.{…};`
     else if (wit[i] === ";" && depth === 0) return i + 1;
   }
   return wit.length;
@@ -70,6 +70,8 @@ function endOfItem(wit: string, at: number): number {
 /** `wit` without the items that came after gasho:plugin 2.`minor` (`@since(version = 2.N.0)`), as that version. */
 function textAt(wit: string, minor: number): string {
   let text = wit.replace(/^package gasho:plugin@2\.\d+\.\d+;/m, `package gasho:plugin@2.${minor}.0;`);
+  // The one thing of 2.0 that a later version took away: the views of a world are those of ui-2 from 2.2 on.
+  if (minor < 2) text = text.replace(/^(\s*)export ui-2;/gm, "$1export ui;");
   const since = /@since\(version = 2\.(\d+)\.\d+\)/g;
   for (let m = since.exec(text); m; m = since.exec(text)) {
     if (Number(m[1]) <= minor) continue;
@@ -140,7 +142,10 @@ export function inspectComponent(file: string, part: PartKind, api: string, wit:
   if (versions.length === 0) return { problem: "it is not a component of a plugin: it imports and exports nothing of gasho:plugin" };
   const allowed = Number(/^2\.(\d+)$/.exec(api)?.[1] ?? -1);
   const wrong = versions.find((v) => v.major !== 2 || v.minor > allowed);
-  if (wrong) return { problem: `it is of the plugin API ${wrong.major}.${wrong.minor}, not of wasm.api ${api} or before` };
+  if (wrong) {
+    const version = `${wrong.major}.${wrong.minor}`;
+    return { problem: `${version} の component です（wasm.api は ${api}）。wasm.api を ${version} 以上にしてください。` };
+  }
   const world = `gasho:plugin/${WORLDS[part]}`;
   const minor = Math.max(...versions.map((v) => v.minor));
   const at = witAt(wit, minor);

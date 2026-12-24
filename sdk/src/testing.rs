@@ -27,6 +27,7 @@
 //! ```
 
 use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
@@ -40,7 +41,9 @@ use serde_json::Value;
 use crate::bindings::types::{LogLevel, MachineInfo};
 #[cfg(feature = "daemon")]
 use crate::error::ExecError;
-use crate::view::{Screen, ScreenAction};
+use crate::error::PluginError;
+use crate::tree::{UiEvent, WitTree};
+use crate::view::{self, Kept, Screen, ScreenAction, View, ViewContext};
 
 #[cfg(feature = "daemon")]
 use crate::daemon::{github, process};
@@ -67,6 +70,8 @@ pub struct GithubCall {
     pub max_age_seconds: Option<u32>,
     pub timeout_ms: Option<u32>,
     pub max_output: Option<u32>,
+    /// What the operations log says of it (github.write_noted).
+    pub summary: Option<String>,
 }
 
 /// What an import was asked, and what the test answers.
@@ -90,7 +95,6 @@ impl<A, R> Default for Asked<A, R> {
 }
 
 /// What gasho-daemon says when gasho-plugin.json has no permission for what is asked.
-#[cfg(feature = "daemon")]
 pub(crate) fn not_permitted(permission: &str) -> String {
     let what = match permission {
         "github.read" => "GitHub を読む権限",
@@ -101,6 +105,9 @@ pub(crate) fn not_permitted(permission: &str) -> String {
     };
     format!("このプラグインには、{what}（{permission}）がありません。")
 }
+
+/// What was asked of a screen.
+type Actions = Rc<RefCell<Vec<ScreenAction>>>;
 
 type Task = Pin<Box<dyn Future<Output = ()>>>;
 
@@ -123,7 +130,15 @@ pub(crate) struct State {
     started: Vec<Task>,
     /// A task is being polled: what it calls does not poll others.
     polling: bool,
-    screen: Rc<RefCell<Vec<ScreenAction>>>,
+    screen: Actions,
+    /// How many views were made, what was asked of the screen of each, and those that show now.
+    views: u32,
+    view_screens: BTreeMap<String, Actions>,
+    shown: BTreeSet<String>,
+    /// What the plugin kept in the app (screen.keep).
+    kept: BTreeMap<String, String>,
+    denied: BTreeSet<String>,
+    pub(crate) operations: Vec<String>,
     #[cfg(feature = "daemon")]
     delay: Duration,
     #[cfg(feature = "daemon")]
@@ -146,6 +161,8 @@ pub(crate) struct State {
     pub(crate) hub: crate::daemon::hub::Fake,
     #[cfg(any(feature = "hub", feature = "app"))]
     pub(crate) daemons: crate::daemons::Fake,
+    #[cfg(feature = "hub")]
+    pub(crate) settings_set: crate::hub::FakeSettings,
 }
 
 thread_local! {
@@ -179,7 +196,7 @@ impl Default for FakeHost {
 
 impl FakeHost {
     /// A host in place of the real one on this thread, until another is made: the plugin "plugin" 0.0.0 on the working
-    /// server "machine-1", with plugin API 2.1, no settings, and a data-dir of its own in the system's temporary folder.
+    /// server "machine-1", with plugin API 2.2, no settings, and a data-dir of its own in the system's temporary folder.
     /// A command or a gh the plugin runs fails as not found until [`FakeHost::on_run`] or [`FakeHost::on_github`].
     pub fn new() -> Self {
         static NEXT: AtomicU32 = AtomicU32::new(0);
@@ -194,7 +211,7 @@ impl FakeHost {
         let state = Rc::new(RefCell::new(State {
             id: "plugin".into(),
             version: "0.0.0".into(),
-            api: "2.1".into(),
+            api: "2.2".into(),
             machine: MachineInfo {
                 id: "machine-1".into(),
                 name: "machine".into(),
@@ -211,6 +228,12 @@ impl FakeHost {
             started: Vec::new(),
             polling: false,
             screen: Rc::default(),
+            views: 0,
+            view_screens: BTreeMap::new(),
+            shown: BTreeSet::new(),
+            kept: BTreeMap::new(),
+            denied: BTreeSet::new(),
+            operations: Vec::new(),
             #[cfg(feature = "daemon")]
             delay: Duration::ZERO,
             #[cfg(feature = "daemon")]
@@ -233,6 +256,8 @@ impl FakeHost {
             hub: Default::default(),
             #[cfg(any(feature = "hub", feature = "app"))]
             daemons: Default::default(),
+            #[cfg(feature = "hub")]
+            settings_set: Default::default(),
         }));
         #[cfg(target_family = "wasm")]
         let state = std::mem::ManuallyDrop::new(state);
@@ -255,6 +280,11 @@ impl FakeHost {
         self
     }
 
+    #[cfg(feature = "hub")]
+    pub(crate) fn set_setting_value(&self, name: &str, value: &Value) {
+        self.0.borrow_mut().settings[name] = value.clone();
+    }
+
     pub fn folders(&self, folders: &[&str]) -> &Self {
         self.0.borrow_mut().folders = folders.iter().map(|f| (*f).to_owned()).collect();
         self
@@ -275,7 +305,7 @@ impl FakeHost {
         format!("00000000-0000-4000-8000-{:012}", s.uuids)
     }
 
-    /// The plugin API the host serves ("2.1").
+    /// The plugin API the host serves ("2.2").
     pub fn api(&self, api: &str) -> &Self {
         self.0.borrow_mut().api = api.into();
         self
@@ -355,6 +385,72 @@ impl FakeHost {
     /// What handlers asked of the screens of [`FakeHost::screen`], in order.
     pub fn screen_actions(&self) -> Vec<ScreenAction> {
         self.0.borrow().screen.borrow().clone()
+    }
+
+    /// What was asked of the screen of the view `instance`, in its handle and by [`crate::screen_of`], in order: also when
+    /// no app shows it any more.
+    pub fn screen_actions_of(&self, instance: &str) -> Vec<ScreenAction> {
+        let s = self.0.borrow();
+        s.view_screens
+            .get(instance)
+            .map(|a| a.borrow().clone())
+            .unwrap_or_default()
+    }
+
+    /// A view `V` that an app shows for `context`, until it is dropped.
+    pub fn view<V: View>(&self, mut context: ViewContext) -> FakeView<V> {
+        let instance = {
+            let mut s = self.0.borrow_mut();
+            s.views += 1;
+            let instance = format!("view-{}", s.views);
+            s.view_screens.insert(instance.clone(), Rc::default());
+            s.shown.insert(instance.clone());
+            s.kept.extend(context.app.kept.in_test());
+            context.app.kept = Kept::of_test(s.kept.clone());
+            instance
+        };
+        let context = view::Context::from(context);
+        FakeView {
+            host: self.clone(),
+            view: Rc::new(V::new(instance.clone(), context.clone())),
+            instance,
+            context,
+        }
+    }
+
+    /// gasho-plugin.json has not this permission: what a view asks of its screen with it fails
+    /// ([`Screen::end_terminal`], [`Screen::send_input`]). What the other imports need one for fails until the test
+    /// answers it.
+    pub fn without_permission(&self, permission: &str) -> &Self {
+        self.0.borrow_mut().denied.insert(permission.into());
+        self
+    }
+
+    /// What the operations log has of the plugin, in order: each change of GitHub, and each call of the daemon part that
+    /// says what it does, in the words given, or a command as it is.
+    pub fn operations(&self) -> Vec<String> {
+        self.0.borrow().operations.clone()
+    }
+
+    pub(crate) fn screen_of(&self, instance: &str) -> Option<Screen> {
+        let s = self.0.borrow();
+        s.shown.get(instance)?;
+        s.view_screens.get(instance).cloned().map(Screen::fake)
+    }
+
+    /// Why a screen does not take `action`, and what it does with it here.
+    pub(crate) fn before_screen_action(&self, action: &ScreenAction) -> Result<(), String> {
+        let mut s = self.0.borrow_mut();
+        if let Some(needs) = view::permission_of(action).filter(|p| s.denied.contains(*p)) {
+            return Err(not_permitted(needs));
+        }
+        if let ScreenAction::Keep { name, value } = action {
+            match value {
+                Some(v) => s.kept.insert(name.clone(), v.clone()),
+                None => s.kept.remove(name),
+            };
+        }
+        Ok(())
     }
 
     /// The tasks the plugin started ([`crate::spawn`]) that have not run yet.
@@ -510,6 +606,11 @@ impl FakeHost {
 
     #[cfg(feature = "daemon")]
     pub(crate) async fn gh(&self, call: GithubCall) -> Result<github::Output, ExecError> {
+        if call.write {
+            let command = || format!("gh {}", call.args.join(" "));
+            let operation = call.summary.clone().unwrap_or_else(command);
+            self.0.borrow_mut().operations.push(operation);
+        }
         self.asked(|s| &mut s.github, call, |_| Err(ExecError::not_found("gh")))
             .await
     }
@@ -565,6 +666,79 @@ impl FakeHost {
         let out = answer(call);
         of(&mut self.0.borrow_mut()).on.get_or_insert(answer);
         Some(out)
+    }
+}
+
+/// A view that an app shows ([`FakeHost::view`]), until it is dropped: [`crate::screen_of`] then gives none for it.
+pub struct FakeView<V> {
+    host: FakeHost,
+    instance: String,
+    view: Rc<V>,
+    context: view::Context,
+}
+
+impl<V: View> FakeView<V> {
+    /// Its id, as the view was given it.
+    pub fn instance(&self) -> &str {
+        &self.instance
+    }
+
+    /// The view itself.
+    pub fn view(&self) -> &V {
+        &self.view
+    }
+
+    /// What it shows for.
+    pub fn context(&self) -> view::Context {
+        self.context.clone()
+    }
+
+    /// What it shows now. A tree with something that an app would not draw as it was meant panics
+    /// ([`crate::tree`]).
+    pub fn render(&self) -> WitTree {
+        self.change(|_| {});
+        view::render(&*self.view)
+    }
+
+    /// Changes what it shows for (its params, the app's settings, …): the view is told ([`View::update`]) when that is
+    /// another than before, as it is of what was kept in the app meanwhile ([`Screen::keep`]).
+    pub fn change(&self, change: impl FnOnce(&mut ViewContext)) {
+        let before = self.context.get();
+        let mut context = ViewContext::clone(&before);
+        let kept = self.host.0.borrow().kept.clone();
+        context.app.kept = Kept::of_test(kept);
+        change(&mut context);
+        self.host.0.borrow_mut().kept = context.app.kept.in_test();
+        if context != *before {
+            view::update(&*self.view, &self.context, context);
+        }
+    }
+
+    /// Something the person does in it, to the end of its handle. What the handle started ([`crate::spawn`]) waits for
+    /// [`FakeHost::run_tasks`] or [`FakeHost::advance`].
+    pub fn handle(&self, event: UiEvent) -> Result<(), PluginError> {
+        block_on(self.view.handle(event, self.screen()))
+    }
+
+    /// Starts a handle that waits for something: see [`FakeHost::start`].
+    pub fn start(&self, event: UiEvent) -> Started<Result<(), PluginError>> {
+        let (view, screen) = (self.view.clone(), self.screen());
+        self.host.start(async move { view.handle(event, screen).await })
+    }
+
+    /// What was asked of its screen, in order.
+    pub fn screen_actions(&self) -> Vec<ScreenAction> {
+        self.host.screen_actions_of(&self.instance)
+    }
+
+    fn screen(&self) -> Screen {
+        self.host.screen_of(&self.instance).expect("the view shows")
+    }
+}
+
+impl<V> Drop for FakeView<V> {
+    fn drop(&mut self) {
+        self.host.0.borrow_mut().shown.remove(&self.instance);
     }
 }
 

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The SDK of Gasho's plugins of plugin API 2.x (WIT package gasho:plugin@2.1.0, in wit/): a plugin's part is a
+//! The SDK of Gasho's plugins of plugin API 2.x (WIT package gasho:plugin@2.2.0, in wit/): a plugin's part is a
 //! WebAssembly component (wasm32-wasip3), made from a crate that depends on this one with the feature of its world.
 //!
 //! - feature `daemon`: the daemon part (daemon.wasm), run by gasho-daemon on every working server. [`daemon`] has what
@@ -27,8 +27,8 @@
 //!
 //! [`gh`] and [`git`] read what gh and git answer, for the plugins that use them.
 //!
-//! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
-//! starts work that goes on after an event's handle returns. [`time`] waits and tells the time, [`tasks`] does several
+//! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, [`spawn`]
+//! starts work that goes on after an event's handle returns, and [`screen_of`] is the view's screen for what comes of it. [`time`] waits and tells the time, [`tasks`] does several
 //! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake
 //! host, to test the parts on this machine's CPU with `cargo test`.
 
@@ -106,6 +106,18 @@ pub fn refresh() {
         None => ui_host::refresh(),
         #[cfg(not(any(feature = "daemon", feature = "hub", feature = "app")))]
         None => panic!("gasho-plugin: refresh needs a world: one of the features daemon, hub and app"),
+    }
+}
+
+/// The screen of the view `instance`, for what comes after its handle returned (ui-host.screen-of): none once no app shows
+/// the view.
+pub fn screen_of(instance: &str) -> Option<view::Screen> {
+    match testing::current() {
+        Some(f) => f.screen_of(instance),
+        #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
+        None => ui_host::screen_of(instance).map(Into::into),
+        #[cfg(not(any(feature = "daemon", feature = "hub", feature = "app")))]
+        None => panic!("gasho-plugin: screen_of needs a world: one of the features daemon, hub and app"),
     }
 }
 

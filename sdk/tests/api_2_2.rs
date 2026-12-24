@@ -8,7 +8,6 @@
 
 use std::time::Duration;
 
-use gasho_plugin::PluginError;
 use gasho_plugin::testing::{FakeHost, block_on};
 use gasho_plugin::view::Session;
 
@@ -64,7 +63,7 @@ mod daemon {
         assert_eq!(started.warning.as_deref(), Some("モデル none はありません。"));
         // launch is start without the warning: both are kept in one list.
         assert_eq!(block_on(sessions::launch(LaunchOptions::new("/r"))), Ok("s1".into()));
-        assert_eq!(host.launched(), [options, LaunchOptions::new("/r")]);
+        assert_eq!(host.launches(), [options, LaunchOptions::new("/r")]);
         let _host = FakeHost::new();
         let refused = block_on(sessions::start(LaunchOptions::new("/r")));
         assert!(matches!(refused, Err(LaunchError::Failed(why)) if why.contains("session.launch")));
@@ -96,22 +95,25 @@ mod daemon {
     fn a_change_of_github_says_what_it_is_in_the_operations_log() {
         let host = FakeHost::new();
         host.on_github(|call| match call.args[2].as_str() {
-            "17" => Ok(github::Output::default()),
+            "17" => Ok(github::Output {
+                stdout: String::new(),
+                stderr: String::new(),
+            }),
             _ => Err(ExecError::exited(1, "", "not found")),
         });
         let edit = |n: &str| ["issue", "edit", n, "--add-label", "bug"].map(str::to_owned).to_vec();
         block_on(github::write_noted(
             "#17 のラベルを変える",
             edit("17"),
-            WriteOptions::default(),
+            WriteOptions::repo("o/r"),
         ))
         .unwrap();
-        block_on(github::write(edit("17"), WriteOptions::default())).unwrap();
+        block_on(github::write(edit("17"), WriteOptions::repo("o/r"))).unwrap();
         assert!(
             block_on(github::write_noted(
                 "#18 のラベルを変える",
                 edit("18"),
-                WriteOptions::default()
+                WriteOptions::repo("o/r")
             ))
             .is_err()
         );
@@ -156,6 +158,7 @@ mod daemon {
 #[cfg(feature = "hub")]
 mod hub {
     use super::*;
+    use gasho_plugin::PluginError;
     use gasho_plugin::daemons::{self, Agent, AgentModel, CallOptions, WorkingServer};
     use gasho_plugin::hub::host;
     use serde_json::json;

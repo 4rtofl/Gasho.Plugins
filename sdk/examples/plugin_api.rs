@@ -84,7 +84,7 @@ impl View for Page {
         screen.keep("sort", Some("new"));
         let number = event.key.unwrap_or_default();
         let args = ["issue", "edit", &number, "--add-label", "bug"].map(str::to_owned);
-        let written = github::write_noted("ラベルを足す", args, github::WriteOptions::default()).await;
+        let written = github::write_noted("ラベルを足す", args, github::WriteOptions::repo("o/r")).await;
         written.map_err(|e| PluginError::user(e.message))?;
         let instance = self.instance.clone();
         gasho_plugin::spawn(async move {

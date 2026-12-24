@@ -19,7 +19,7 @@ pub use ask_copy::{Answer, AskCall, AskOptions, Asked, FakeCopy, ask_copy, can_a
 
 use crate::bindings::types::Timestamp;
 pub use crate::view::Session;
-pub use wit::{InputResult, LaunchError, Resumed, RunningTool, SessionActivity};
+pub use wit::{InputResult, LaunchError, Resumed, RunningTool, SessionActivity, Started};
 
 // The bindings derive no Default.
 #[allow(clippy::derivable_impls)]
@@ -81,6 +81,8 @@ pub struct LaunchOptions {
     pub effort: Option<String>,
     /// "chat": a conversation that belongs to no folder, with only searching and reading the Web.
     pub profile: Option<String>,
+    /// The agent is told that Gasho draws tables and charts in its answers, as for the sessions the person starts.
+    pub tables: bool,
 }
 
 impl LaunchOptions {
@@ -96,6 +98,7 @@ impl From<LaunchOptions> for wit::LaunchOptions {
     fn from(o: LaunchOptions) -> Self {
         let out = Self::new(&o.cwd);
         out.set_trust(o.trust);
+        out.set_tables(o.tables);
         if let Some(v) = o.name {
             out.set_name(&v);
         }
@@ -159,18 +162,20 @@ pub async fn send_input(id: &str, text: &str, options: InputOptions) -> Result<I
     }
 }
 
-/// Starts a session (needs "session.launch"): its id. It is in [`all`] a little later.
+/// Starts a session (needs "session.launch"): its id. It is in [`all`] a little later. A model or an effort level that is
+/// none is the one the person picked in Gasho's settings.
 pub async fn launch(options: LaunchOptions) -> Result<String, LaunchError> {
     match current() {
-        Some(f) => {
-            f.asked(
-                |s| &mut s.sessions.launches,
-                options,
-                |_| Err(LaunchError::Failed(not_permitted("session.launch"))),
-            )
-            .await
-        }
+        Some(f) => f.launched(options).await.map(|s| s.id),
         None => wit::launch(options.into()).await,
+    }
+}
+
+/// [`launch`], which also tells what did not work on the way ([`Started::warning`]). Since plugin API 2.2.
+pub async fn start(options: LaunchOptions) -> Result<Started, LaunchError> {
+    match current() {
+        Some(f) => f.launched(options).await,
+        None => wit::start(options.into()).await,
     }
 }
 
@@ -289,7 +294,7 @@ pub(crate) struct Fake {
     all: Vec<Session>,
     activity: HashMap<String, SessionActivity>,
     inputs: testing::Asked<InputCall, Result<InputResult, PluginError>>,
-    launches: testing::Asked<LaunchOptions, Result<String, LaunchError>>,
+    launches: testing::Asked<LaunchOptions, Result<Started, LaunchError>>,
     resumes: testing::Asked<String, Result<Resumed, PluginError>>,
     wakes: testing::Asked<String, Result<(), PluginError>>,
     removes: testing::Asked<String, Result<(), PluginError>>,
@@ -317,10 +322,24 @@ impl FakeHost {
         self
     }
 
-    /// What starting a session gives ([`launch`]). It does not put the session in [`all`].
-    pub fn on_launch(&self, f: impl FnMut(&LaunchOptions) -> Result<String, LaunchError> + 'static) -> &Self {
+    /// What starting a session gives ([`start`], and [`launch`] its id). It does not put the session in [`all`].
+    pub fn on_start(&self, f: impl FnMut(&LaunchOptions) -> Result<Started, LaunchError> + 'static) -> &Self {
         self.0.borrow_mut().sessions.launches.on = Some(Box::new(f));
         self
+    }
+
+    /// [`FakeHost::on_start`] with the id alone.
+    pub fn on_launch(&self, mut f: impl FnMut(&LaunchOptions) -> Result<String, LaunchError> + 'static) -> &Self {
+        self.on_start(move |o| f(o).map(|id| Started { id, warning: None }))
+    }
+
+    async fn launched(&self, options: LaunchOptions) -> Result<Started, LaunchError> {
+        self.asked(
+            |s| &mut s.sessions.launches,
+            options,
+            |_| Err(LaunchError::Failed(not_permitted("session.launch"))),
+        )
+        .await
     }
 
     /// What opening the conversation of a session again gives ([`resume`]).

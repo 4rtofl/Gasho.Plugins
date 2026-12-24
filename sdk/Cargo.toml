@@ -4,7 +4,7 @@
 
 [package]
 name = "gasho-plugin"
-version = "2.1.0"
+version = "2.2.0"
 description = "The SDK of Gasho's plugins (plugin API 2.x): the bindings of wit/, a builder of views' trees, and a fake host for tests"
 edition.workspace = true
 rust-version.workspace = true
