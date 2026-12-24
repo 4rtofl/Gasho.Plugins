@@ -30,6 +30,7 @@ use crate::git::{
 use crate::kept::{self, log};
 use crate::search::{in_order, open_words};
 use crate::waiting::{Shared, Turns};
+use crate::worktrees::Target;
 use crate::{cleanups, session_removals};
 
 /// Repositories watched on one working server, at most.
@@ -369,20 +370,59 @@ async fn clones(options: &[RepoOption]) -> Vec<RepoClone> {
 
 /// The clone of `repo` to use: the one with the pull request's worktree, else the watched one, else the first by path.
 /// The page and the making of a worktree choose alike, so that a worktree is made where the page looks for it.
-fn choose<'a>(clones: &'a [RepoClone], watched: &[String], repo: &str, pr: PrRef) -> Option<&'a RepoClone> {
+fn choose<'a>(clones: &'a [RepoClone], watched: &[String], repo: &str, pr: Option<PrRef>) -> Option<&'a RepoClone> {
     let mut all: Vec<&RepoClone> = clones.iter().filter(|c| same_repo(&c.github, repo)).collect();
     all.sort_by(|a, b| js::locale_compare(&a.path, &b.path));
-    let of_pr = all.iter().find(|c| c.worktree_of(pr).is_some());
+    let of_pr = all.iter().find(|c| pr.is_some_and(|pr| c.worktree_of(pr).is_some()));
     let chosen = of_pr.or_else(|| all.iter().find(|c| watched.contains(&c.path)));
     chosen.or(all.first()).copied()
 }
 
-/// The clone of `repo` (the name GitHub has now) as it is now, for `pr`.
-async fn clone_of(repo: &str, pr: PrRef<'_>) -> Result<Option<RepoClone>, PluginError> {
+/// The clone of `repo` (the name GitHub has now) as it is now, for `pr`. `wait`: when the list of the folders has no clone
+/// of it, it is listed again first (a clone trusted since), as making or removing a worktree may wait for that.
+async fn clone_of(repo: &str, pr: Option<PrRef<'_>>, wait: bool) -> Result<Option<RepoClone>, PluginError> {
     let watched = Watched::or_none().paths;
-    let mut options = named(&repo_options_of(OPTIONS_MAX_AGE_MS, true).await).await?;
-    options.retain(|o| o.github.as_deref().is_some_and(|g| same_repo(g, repo)));
+    let of = async |max_age, stale| {
+        let mut options = named(&repo_options_of(max_age, stale).await).await?;
+        options.retain(|o| o.github.as_deref().is_some_and(|g| same_repo(g, repo)));
+        Ok::<_, PluginError>(options)
+    };
+    let mut options = of(OPTIONS_MAX_AGE_MS, true).await?;
+    if options.is_empty() && wait {
+        options = of(OFFERED_MAX_AGE_MS, false).await?;
+    }
     Ok(choose(&clones(&options).await, &watched, repo, pr).cloned())
+}
+
+/// The clone of `repo` here, for a worktree of it.
+pub async fn known_clone(repo: &str, pr: Option<PrRef<'_>>, wait: bool) -> Result<RepoClone, PluginError> {
+    let clone = clone_of(repo, pr, wait).await?;
+    clone.ok_or_else(|| {
+        PluginError::user(format!(
+            "この working server の、Claude Code が信頼しているフォルダーに、{repo} の clone がありません。"
+        ))
+    })
+}
+
+/// The pull request `repo`#`number` as GitHub has it now, and its clone here, to make or remove its worktree.
+pub async fn target(repo: &str, number: u32) -> Result<Target, PluginError> {
+    let options = ReadOptions {
+        repo: Some(repo.into()),
+        ..read_options(20_000, None, true)
+    };
+    let read = github::read(gh::head_args(repo, number), options).await;
+    let out = read.map_err(|e| PluginError::user(gh::words(&e)))?;
+    let pr = gh::parse_head(&out.stdout).map_err(|e| PluginError::user(gh::unreadable(&e)))?;
+    let pr = pr.ok_or_else(|| PluginError::user(format!("{repo} に Pull request #{number} はありません。")))?;
+    let of = PrRef { number, ..pr.as_ref() };
+    Ok(Target {
+        clone: known_clone(repo, Some(of), true).await?,
+        repo: repo.into(),
+        number,
+        branch: pr.branch,
+        fork: pr.fork,
+        head: pr.head,
+    })
 }
 
 // ---- the side panel ----
@@ -396,7 +436,7 @@ pub async fn detail(repo: &str, number: u32, fresh: bool) -> Result<Detail, Plug
     let mut detail = gh::parse_detail(&out.stdout)?
         .ok_or_else(|| PluginError::user(format!("{repo} に Pull request #{number} はありません。")))?;
     let pr = &detail.pr;
-    let clone = clone_of(&pr.repo, pr.as_ref()).await.unwrap_or_else(|e| {
+    let clone = clone_of(&pr.repo, Some(pr.as_ref()), false).await.unwrap_or_else(|e| {
         log(&format!("could not read the clone of {}", pr.repo), e.message());
         None
     });
@@ -693,7 +733,7 @@ impl Places<'_> {
     }
 
     fn of(&self, pr: &Pr) -> Option<Place> {
-        let clone = choose(self.clones, self.watched, &pr.repo, pr.as_ref())?;
+        let clone = choose(self.clones, self.watched, &pr.repo, Some(pr.as_ref()))?;
         let is_of = |repo: &str, number| number == pr.number && same_repo(repo, &pr.repo);
         let worktree = clone.worktree_of(pr.as_ref());
         let cleanup = worktree.as_ref().and_then(|w| {

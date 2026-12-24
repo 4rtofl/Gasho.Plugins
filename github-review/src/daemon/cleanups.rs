@@ -6,13 +6,14 @@
 //! "差し戻す", asked with "終わったら片付ける".
 
 use gasho_plugin::PluginError;
-use gasho_plugin::js;
+use gasho_plugin::text::js_head;
+use gasho_plugin::{js, part_static};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::gh::Pr;
 use crate::git::{PrWorktree, same_repo};
-use crate::kept::{self, Entry, given};
+use crate::kept::{self, Claims, Entry, given};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -72,6 +73,78 @@ impl Cleanup {
             Kind::SendBack => came_after(pr.changes_requested_at.as_deref(), self.at),
         }
     }
+}
+
+part_static! {
+    static CLAIMS: Claims = Claims::default();
+}
+
+fn key(repo: &str, number: u32) -> String {
+    format!("{}#{number}", repo.to_lowercase())
+}
+
+fn sha_arg(v: &Value) -> Result<String, PluginError> {
+    let sha = v
+        .as_str()
+        .filter(|s| (7..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit()));
+    sha.map(str::to_ascii_lowercase)
+        .ok_or_else(|| PluginError::user("判定の commit の指定が正しくありません。"))
+}
+
+/// The review worktree of `repo`#`number` once what was asked of its Agent is done, by `action`:
+///
+/// - "follow" { kind, sha }: remove it once `kind` ("merge" or "sendBack") is done, asked of the verdict on `sha` (the
+///   head its mark names, by which the page tells the ask is of the verdict it shows); asked again, it starts over
+/// - "forget": not to be removed (it was, or the person no longer wants it)
+/// - "claim": a page is about to remove it ({ claimed }: false when another page is at it, or it failed before)
+/// - "fail" { problem }: it could not be removed, and why, on its row; it is not tried again
+pub fn act(repo: &str, number: u32, p: &Value) -> Result<Value, PluginError> {
+    let is_it = |e: &Cleanup| e.number == number && same_repo(&e.repo, repo);
+    let drop_claim = || CLAIMS.with(|c| c.drop(&key(repo, number)));
+    match p["action"].as_str() {
+        Some("follow") => {
+            let kind = Kind::deserialize(&p["kind"]);
+            let entry = Cleanup {
+                repo: repo.into(),
+                number,
+                kind: kind.map_err(|_| PluginError::user("頼んだことの指定が正しくありません。"))?,
+                sha: p.get("sha").map(sha_arg).transpose()?,
+                at: gasho_plugin::time::now(),
+                problem: None,
+                rest: Map::new(),
+            };
+            drop_claim();
+            kept::keep(entry)?;
+        }
+        Some("forget") => {
+            drop_claim();
+            kept::forget(is_it)?;
+        }
+        Some("claim") => {
+            let waits = all()
+                .iter()
+                .any(|e| is_it(e) && e.problem.as_deref().unwrap_or_default().is_empty());
+            let claimed = waits && CLAIMS.with(|c| c.take(&key(repo, number)));
+            return Ok(json!({ "claimed": claimed }));
+        }
+        Some("fail") => {
+            let problem = p["problem"].as_str().map(js::trim).filter(|p| !p.is_empty());
+            let problem = js_head(problem.unwrap_or("片付けられませんでした。"), 500);
+            drop_claim();
+            kept::change(|all| {
+                let entry = all.iter_mut().find(|e| is_it(e));
+                entry.map(|e| e.problem = Some(problem)).is_some()
+            })?;
+        }
+        _ => return Err(PluginError::user("片付けの指定が正しくありません。")),
+    }
+    Ok(json!({ "ok": true }))
+}
+
+/// Whether "マージしてもらう" asked for the worktree to be cleaned up.
+pub fn after_merge(repo: &str, number: u32) -> bool {
+    let asked = |e: &Cleanup| e.number == number && same_repo(&e.repo, repo) && e.kind == Kind::Merge;
+    all().iter().any(asked)
 }
 
 pub fn all() -> Vec<Cleanup> {

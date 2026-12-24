@@ -43,6 +43,18 @@ const MAX_AGE_MS: u64 = 7 * 24 * 60 * 60_000;
 /// Gasho's own notification waits for no more than this.
 const READ_MS: u32 = 4_000;
 
+/// The session `id` is about to be sent the review of `repo`#`number`: its end is notified. A review sent to it before is
+/// not waited for any more.
+pub fn track(id: &str, repo: &str, number: u32) -> Result<(), PluginError> {
+    kept::keep(ReviewSession {
+        session_id: id.into(),
+        repo: repo.into(),
+        number,
+        at: gasho_plugin::time::now(),
+        rest: Map::new(),
+    })
+}
+
 /// The notification of a finished review: when the latest mark names the head now and was posted after the review was
 /// asked for (an older mark on the same head is an earlier review's).
 fn finished(pr: &Pr, review: &ReviewSession) -> Option<Notification> {

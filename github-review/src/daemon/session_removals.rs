@@ -4,11 +4,14 @@
 
 //! The sessions a review was sent to, until the review is posted and the page removes them (../review-session.ts).
 
+use gasho_plugin::gh::{number_arg, repo_arg};
+use gasho_plugin::text::js_len;
+use gasho_plugin::{PluginError, part_static};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::cleanups::came_after;
-use crate::kept::{self, Entry, given, log};
+use crate::kept::{self, Claims, Entry, given, log};
 use crate::verdict::Mark;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -48,6 +51,52 @@ impl SessionRemoval {
     pub fn is_posted(&self, mark: Option<&Mark>) -> bool {
         mark.is_some_and(|m| Some(&m.url) != self.before.as_ref() && came_after(m.at.as_deref(), self.at))
     }
+}
+
+part_static! {
+    static CLAIMS: Claims = Claims::default();
+}
+
+/// The session `id` a review is sent to, by `action`:
+///
+/// - "track" { repo, number, before? }: remove it once the review is posted; `before`: the comment of the latest verdict
+///   until now
+/// - "forget": not to be removed: it was, it is gone, or it was given other work
+/// - "claim": a page is about to remove it ({ claimed }: false when another page is at it)
+pub fn act(id: &str, p: &Value) -> Result<Value, PluginError> {
+    let is_it = |e: &SessionRemoval| e.session_id == id;
+    let drop_claim = || CLAIMS.with(|c| c.drop(id));
+    match p["action"].as_str() {
+        Some("track") => {
+            let before = match p.get("before") {
+                None => None,
+                Some(Value::String(url)) if js_len(url) <= 500 => Some(url.clone()).filter(|u| !u.is_empty()),
+                Some(_) => {
+                    return Err(PluginError::user("レビューの結果のコメントの指定が正しくありません。"));
+                }
+            };
+            let entry = SessionRemoval {
+                session_id: id.into(),
+                repo: repo_arg(&p["repo"])?.into(),
+                number: number_arg(&p["number"])?,
+                at: gasho_plugin::time::now(),
+                before,
+                rest: Map::new(),
+            };
+            drop_claim();
+            kept::keep(entry)?;
+        }
+        Some("forget") => {
+            drop_claim();
+            kept::forget(is_it)?;
+        }
+        Some("claim") => {
+            let tracked = kept::entries_or_none().iter().any(is_it);
+            return Ok(json!({ "claimed": tracked && CLAIMS.with(|c| c.take(id)) }));
+        }
+        _ => return Err(PluginError::user("セッションの削除の指定が正しくありません。")),
+    }
+    Ok(json!({ "ok": true }))
 }
 
 /// Those still waited for, the oldest first; the ones too old are forgotten.
