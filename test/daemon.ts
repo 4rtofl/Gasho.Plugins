@@ -27,6 +27,8 @@
 // A daemon part is loaded once per test file (node --test runs each file in a process of its own), so what its
 // modules keep (caches, what `start` made) stays between calls; load it with loadDaemon, not a static import, so that
 // its import.meta.glob is expanded.
+//
+// test/samples.ts records what a daemon part answers with these, for the same part in Rust to be checked against.
 import fs from "node:fs";
 import { registerHooks } from "node:module";
 import os from "node:os";
@@ -67,11 +69,15 @@ export type Answer = string | Partial<ExecResult> | Error;
 /** Answers each command; may also throw. */
 export type Run = (ran: Ran) => Answer | Promise<Answer>;
 
-/** What exec and ctx.github throw for a command that failed: `code` is 1 unless given. */
-export function execError(o: { code?: number | string; stdout?: string; stderr?: string; killed?: boolean } = {}): ExecError {
-  return Object.assign(new Error(`Command failed (${o.killed ? "stopped" : `exit code ${o.code ?? 1}`})\n${o.stderr ?? ""}`), {
+/**
+ * What exec and ctx.github throw for a command that failed: `code` is 1 unless given. `killed`: it took too long;
+ * `tooLarge`: it wrote more than maxBuffer, which gasho-daemon tells from the former by the message alone.
+ */
+export function execError(o: { code?: number | string; stdout?: string; stderr?: string; killed?: boolean; tooLarge?: boolean } = {}): ExecError {
+  const why = o.tooLarge ? "output too large" : o.killed ? "stopped" : `exit code ${o.code ?? 1}`;
+  return Object.assign(new Error(`Command failed (${why})\n${o.stderr ?? ""}`), {
     code: o.code ?? 1,
-    killed: o.killed ?? false,
+    killed: o.killed ?? o.tooLarge ?? false,
     stdout: o.stdout ?? "",
     stderr: o.stderr ?? "",
   });
@@ -215,13 +221,14 @@ const readOnly = (github: DaemonGitHub): DaemonGitHub => ({ read: github.read, w
 
 /**
  * The daemon part (src/daemon/index.ts) of the plugin in `folder`: its id, or a path from the root of the repository.
- * Throws when it does not define the methods its gasho-plugin.json lists.
+ * Throws when it does not define the methods its gasho-plugin.json lists. With `fresh`, a name not used before, its
+ * modules are loaded anew, apart from those loaded before: what they keep starts empty, as in a new process.
  */
-export async function loadDaemon(folder: string): Promise<Daemon> {
+export async function loadDaemon(folder: string, fresh?: string): Promise<Daemon> {
   const dir = path.resolve(ROOT, folder);
   const id = path.basename(dir);
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "gasho-plugin.json"), "utf8")) as { methods?: Record<string, { kind?: unknown }> };
-  const mod = (await import(pathToFileURL(path.join(dir, "src", "daemon", "index.ts")).href)) as { default?: DaemonPluginDefinition };
+  const mod = (await import(pathToFileURL(path.join(dir, "src", "daemon", "index.ts")).href + (fresh === undefined ? "" : `?${FRESH}=${encodeURIComponent(fresh)}`))) as { default?: DaemonPluginDefinition };
   const definition = mod.default;
   if (!definition || typeof definition.methods !== "object") throw new Error(`${id}: src/daemon/index.ts does not export defineDaemonPlugin({ methods }) as default`);
   const kinds: Record<string, "read" | "write"> = {};
@@ -289,7 +296,17 @@ function expandGlobs(source: string, file: string): string {
   return `${out}\n${imports.join("\n")}\n`;
 }
 
+/** The query that marks the modules of a daemon part loaded anew (loadDaemon's `fresh`). */
+const FRESH = "fresh";
+
 registerHooks({
+  // The modules of the repository that a module loaded anew imports are loaded anew with it.
+  resolve(specifier, context, nextResolve) {
+    const found = nextResolve(specifier, context);
+    const fresh = context.parentURL?.startsWith("file:") ? new URL(context.parentURL).searchParams.get(FRESH) : null;
+    if (fresh === null || !found.url.startsWith("file:") || found.url.includes("/node_modules/") || found.url.includes("?")) return found;
+    return { ...found, url: `${found.url}?${FRESH}=${encodeURIComponent(fresh)}` };
+  },
   load(url, context, nextLoad) {
     const loaded = nextLoad(url, context);
     if (!url.startsWith("file:") || url.includes("/node_modules/") || loaded.source == null) return loaded;

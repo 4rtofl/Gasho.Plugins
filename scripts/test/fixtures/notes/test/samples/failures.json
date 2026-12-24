@@ -1,0 +1,86 @@
+{
+  "plugin": "notes",
+  "scene": "failures",
+  "about": "What the person is told, and what only the log is: no text, no session, a file that is not JSON, gh that fails, a write in a method that reads.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","branch":"dev"}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {"notes.json":"{ broken"}
+  },
+  "calls": [
+    {"method":"add","kind":"write","params":{"text":""},"commands":[],"result":{"error":"本文がありません。"},"files":{}},
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [
+        {"command":"gh","args":["api","rate_limit"],"via":"github.read","timeoutMs":20000,"answer":{"stdout":"4999\n"}},
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/app",
+          "maxBuffer": 2048,
+          "answer": {"stdout":{"json":{"login":"ama","id":1}}}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","HEAD"],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 1024,
+          "answer": {"stdout":"0123abc\n"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "close",
+      "kind": "write",
+      "params": null,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","close","7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "timeoutMs": 9000,
+          "answer": {"exitCode":1,"stderr":"HTTP 404: Not Found\n"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "sneak",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"GitHub を変える操作（ctx.github.write）は、gasho-plugin.json の kind が write のメソッドの中でだけできます。"},
+      "files": {}
+    }
+  ]
+}

@@ -18,6 +18,7 @@ hub = []
 app = []
 
 [dependencies]
+serde = { workspace = true }
 serde_json = { workspace = true }
 # async-spawn: spawn, for work that goes on after an export returns.
 wit-bindgen = { workspace = true, features = ["async-spawn"] }

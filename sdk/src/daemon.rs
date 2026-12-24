@@ -154,6 +154,9 @@ pub mod github {
                 args,
                 write: false,
                 repo: options.repo,
+                max_age_seconds: options.max_age_seconds,
+                timeout_ms: options.timeout_ms,
+                max_output: options.max_output,
             }),
             None => wit::read(args, options).await,
         }
@@ -170,6 +173,9 @@ pub mod github {
                 args,
                 write: true,
                 repo: Some(options.repo),
+                max_age_seconds: None,
+                timeout_ms: options.timeout_ms,
+                max_output: options.max_output,
             }),
             None => wit::write(args, options).await,
         }
