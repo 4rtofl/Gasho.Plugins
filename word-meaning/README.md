@@ -37,7 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 
 Claude Code は 50 秒まで待つ。過ぎたとき、Claude Code が見つからないとき（gasho-daemon の `GASHO_CLAUDE_BIN`）、Claude Code が失敗したとき（Claude Code が答えた理由を添える。無ければ標準エラーの 1 行目）、答えが空のときは、それぞれの理由を画面に出す。Claude Code が `/login` を求めたとき（ログインしていない、API キーが正しくない）は、英語の理由の代わりに、このマシンの Claude Code にログインしてから調べ直すよう出す。
 
-## プラグインの API 2.0 の部分（`daemon.wasm`・`app.wasm`）
+## プラグインの API 2 の部分（`daemon.wasm`・`app.wasm`）
 
 1.x の部分（`web.js`・`daemon.js`）のほかに、Rust で書いた component を 2 つ持つ（`src/*.rs`、`gasho-plugin.json` の `wasm`）。gasho-daemon は daemon の部分を、wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は app の部分を、こちらで動かす。crate は part ごとに feature を 1 つだけ選んでビルドする。
 

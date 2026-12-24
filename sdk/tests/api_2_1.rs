@@ -550,10 +550,9 @@ fn a_question_is_refused_or_takes_too_long() {
         host.advance(secs(limit - 1));
         assert!(!answer.is_done(), "{timeout_ms:?}");
         host.advance(secs(1));
-        assert!(
-            matches!(answer.take(), Some(Err(PluginError::User(_)))),
-            "{timeout_ms:?}"
-        );
+        // As gasho-daemon says it.
+        let late = format!("{limit} 秒のうちに答えが返らなかったので、止めました。");
+        assert_eq!(answer.take(), Some(Err(PluginError::User(late))));
     }
 }
 
