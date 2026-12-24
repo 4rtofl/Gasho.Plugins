@@ -26,7 +26,8 @@ use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
 use crate::board::{
-    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoOption, blocked_of, is_plugin_name, note_of, target_of,
+    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, RepoOption, blocked_of, is_plugin_name, note_of,
+    target_of,
 };
 use crate::code::{PluginCode, hash_of};
 use crate::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
@@ -43,7 +44,7 @@ const PARALLEL: usize = 4;
 /// The repositories that can be watched are listed again when the folders change, or when the list is this old.
 const OPTIONS_MAX_AGE_MS: u64 = 5 * 60_000;
 /// The same for the dialog that shows them.
-pub const OPTIONS_SHOWN_AGE_MS: u64 = 30_000;
+const OPTIONS_SHOWN_AGE_MS: u64 = 30_000;
 /// The name GitHub has for a watched repository is read again when this old.
 const NAMES_MAX_AGE_MS: u64 = 60 * 60_000;
 /// A board plugin's `fetch` runs in a reading when it last ran this long ago: every other reading, as they are a minute
@@ -94,7 +95,7 @@ struct Reader {
 struct Options {
     at: u64,
     folders: Vec<String>,
-    list: Vec<RepoOption>,
+    list: RepoList,
 }
 
 type Version = (String, String);
@@ -215,7 +216,7 @@ impl Reader {
     fn label(&self, path: &str) -> String {
         let listed = || {
             let list = &self.options.as_ref()?.list;
-            list.iter().find(|o| o.path == path)?.github.clone()
+            list.repos.iter().find(|o| o.path == path)?.github.clone()
         };
         let read = self.material.get(path).map(|m| m.repo.clone());
         read.or_else(listed).unwrap_or_else(|| folder_name(path))
@@ -285,18 +286,28 @@ pub fn refresh() -> Value {
     snapshot()
 }
 
-/// The repositories that can be watched, listed again when the folders changed or the list is older than `max_age`.
-pub async fn options(max_age: u64) -> Vec<RepoOption> {
+/// The repositories to choose from ("表示するリポジトリ"): what git could tell of.
+pub async fn shown() -> Vec<RepoOption> {
+    options(OPTIONS_SHOWN_AGE_MS, true).await.repos
+}
+
+/// The repositories that can be watched, listed again when the folders changed or the list is older than `max_age`; one
+/// that git failed to make whole is taken only `in_part`.
+async fn options(max_age: u64, in_part: bool) -> RepoList {
     let _listing = LISTING.with(Lock::clone).lock().await;
     let folders = host::folders();
     let kept = with(|r| {
         let o = r.options.as_ref()?;
-        (o.folders == folders && now().saturating_sub(o.at) < max_age).then(|| o.list.clone())
+        let takes = o.folders == folders && now().saturating_sub(o.at) < max_age;
+        (takes && (in_part || o.list.failed.is_empty())).then(|| o.list.clone())
     });
     if let Some(list) = kept {
         return list;
     }
     let list = repo_options(folders.clone()).await;
+    for (dir, why) in &list.failed {
+        log(&format!("could not list the repository of {dir}"), why);
+    }
     let options = Options {
         at: now(),
         folders,
@@ -339,13 +350,20 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     if !added.is_empty() {
         // Those the dialog was offered are in the list it got, kept a while; it is made again only for others.
         let not_offered = async |max_age| {
-            let offered = options(max_age).await;
-            let on_github = |p: &&String| offered.iter().any(|o| o.path == **p && o.github.is_some());
-            added.iter().filter(|p| !on_github(p)).cloned().collect::<Vec<String>>()
+            let offered = options(max_age, false).await;
+            let mut bad: Vec<String> = Vec::new();
+            for path in &added {
+                match offered.find(path) {
+                    Ok(Some(option)) if option.github.is_some() => {}
+                    Ok(_) => bad.push(path.clone()),
+                    Err(why) => return Err(PluginError::user(why)),
+                }
+            }
+            Ok(bad)
         };
-        let mut bad = not_offered(OPTIONS_MAX_AGE_MS).await;
+        let mut bad = not_offered(OPTIONS_MAX_AGE_MS).await?;
         if !bad.is_empty() {
-            bad = not_offered(OPTIONS_SHOWN_AGE_MS).await;
+            bad = not_offered(OPTIONS_SHOWN_AGE_MS).await?;
         }
         if !bad.is_empty() {
             return Err(PluginError::user(format!("選べない repo です：{}", bad.join("、"))));
@@ -537,12 +555,12 @@ fn read(fresh: bool) {
 
 async fn read_all(fresh: bool) {
     dates::refresh().await;
-    let options = options(OPTIONS_MAX_AGE_MS).await;
+    let options = options(OPTIONS_MAX_AGE_MS, false).await;
     let due = with(|r| r.watched.iter().any(|p| r.fetch_due(p, fresh)));
     let fetching = due && fetch_allowed().await;
     let watched = with(|r| r.watched.clone());
     let read = map_concurrent(watched, PARALLEL, |path| {
-        let option = options.iter().find(|o| o.path == path).cloned();
+        let option = options.find(&path).map(|o| o.cloned());
         async move {
             let read = read_one(option, fresh).await;
             let Some(material) = with(|r| r.keep_read(&path, read)) else {
@@ -564,8 +582,8 @@ fn max_age(fresh: bool) -> Option<u32> {
     fresh.then_some(0)
 }
 
-async fn read_one(option: Option<RepoOption>, fresh: bool) -> Result<Material, String> {
-    let option = option.ok_or("Claude Code が信頼しているフォルダーの repo ではないので、見られません。")?;
+async fn read_one(option: Result<Option<RepoOption>, String>, fresh: bool) -> Result<Material, String> {
+    let option = option?.ok_or("Claude Code が信頼しているフォルダーの repo ではないので、見られません。")?;
     let github = option.github.filter(|g| !g.is_empty());
     let github = github.ok_or("origin が GitHub の repo ではないので、見られません。")?;
     let repo = name_of(&github).await?;
@@ -597,10 +615,13 @@ impl Reader {
 
     /// Drops the Blocked cards of `m` that it no longer has, or whose pull request was merged or closed.
     fn drop_done(&mut self, m: &Material) {
-        let before = self.blocked.len();
-        self.blocked
-            .retain(|b| b.target.primary != m.primary.path || m.blockable(&b.target));
-        if self.blocked.len() < before {
+        let stays = |b: &BlockedRecord| b.target.primary != m.primary.path || m.blockable(&b.target);
+        if !self.blocked.iter().all(stays) {
+            // The daemon part before this one may have written since: only what is done goes.
+            if let Some(v) = read_file(&data("blocked.json"), "could not read the Blocked cards") {
+                self.blocked = blocked_of(&v);
+            }
+            self.blocked.retain(stays);
             let all = json!({ "blocked": self.blocked });
             if let Err(e) = write_json(data("blocked.json"), &all) {
                 log("could not save the Blocked cards", &e);

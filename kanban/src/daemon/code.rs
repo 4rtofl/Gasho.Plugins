@@ -89,6 +89,11 @@ struct Reader<'a> {
     modules: Vec<(String, ModuleCode)>,
 }
 
+/// What a link leads to outside of the data-dir is not there for a component.
+const LINKED: &str = "リンクの先を読めません。カンバンのデータのフォルダーの外へのシンボリックリンクは使えないので、ファイルを置き場に写してください。";
+
+const DEEP: &str = "入れ子が深すぎるので読み込めません。かっこや関数の中の一部を、変数や別の関数に分けてください。";
+
 fn problem(file: &str, line: Option<usize>, error: String) -> Problem {
     Problem {
         error,
@@ -102,6 +107,12 @@ impl Reader<'_> {
         self.modules.iter().position(|(f, _)| f == file)
     }
 
+    /// Whether `file` is reached through a link, of its own or of a folder.
+    fn linked(&self, file: &str) -> bool {
+        let paths = Path::new(file).ancestors().filter(|p| !p.as_os_str().is_empty());
+        paths.into_iter().any(|p| self.dir.join(p).is_symlink())
+    }
+
     /// Reads `file` and then the files it imports, in their order.
     fn visit(&mut self, file: &str) -> Result<(), Problem> {
         if self.at(file).is_some() {
@@ -109,12 +120,17 @@ impl Reader<'_> {
         }
         let bytes = std::fs::read(self.dir.join(file)).map_err(|e| {
             let error = match e.kind() {
+                _ if self.linked(file) => LINKED.into(),
                 ErrorKind::NotFound => "ファイルがありません。".into(),
                 _ => format!("TypeScript として読めません：{e}"),
             };
             problem(file, None, error)
         })?;
-        let code = source::strip(file, &String::from_utf8_lossy(&bytes)).map_err(|e| {
+        let source = String::from_utf8_lossy(&bytes);
+        if let Some(line) = source::too_open(&source) {
+            return Err(problem(file, Some(line), DEEP.into()));
+        }
+        let code = source::strip(file, &source).map_err(|e| {
             let what = if e.unsupported {
                 "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）"
             } else {
@@ -123,6 +139,9 @@ impl Reader<'_> {
             problem(file, e.line, format!("{what}：{}", e.message))
         })?;
         let parsed = source::parse(&code).map_err(|e| problem(file, None, format!("読み込めません：{e}")))?;
+        if parsed.deep.is_some() {
+            return Err(problem(file, parsed.deep, DEEP.into()));
+        }
         let imports = parsed.imports.clone();
         let at = self.modules.len();
         self.modules.push((
@@ -150,7 +169,7 @@ impl Reader<'_> {
             if !target.ends_with(".ts") {
                 return odd(format!("{spec}：拡張子 .ts を付けて import します。"));
             }
-            if !self.dir.join(&target).exists() {
+            if !self.dir.join(&target).exists() && !self.linked(&target) {
                 return odd(format!("{spec} がありません。"));
             }
             self.modules[at].1.targets.push(target.clone());

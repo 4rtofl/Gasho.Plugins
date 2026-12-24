@@ -496,6 +496,31 @@ fn slow_git(host: &FakeHost, fails: &Rc<RefCell<Vec<&'static str>>>) {
     });
 }
 
+fn told_and_listed_again(fails: &'static str) {
+    let host = server(&[("a/index.ts", STATE)]);
+    watch(&host, "a");
+    let failing = Rc::new(RefCell::new(vec![fails]));
+    slow_git(&host, &failing);
+    let read = || {
+        call(&host, "board", Value::Null).unwrap();
+        host.run_tasks();
+        call(&host, "board", Value::Null).unwrap()
+    };
+    // The list kept is older than 5 minutes.
+    host.advance(Duration::from_secs(400));
+    let board = read();
+    assert_eq!(
+        board["errors"][0]["error"], "Git の情報を読めませんでした：git が時間内に終わりませんでした。",
+        "{fails}: {board}"
+    );
+    // What was read before stays on the board.
+    assert_eq!(board["repos"][0]["repo"], "o/r");
+
+    failing.borrow_mut().clear();
+    host.advance(Duration::from_secs(60));
+    assert_eq!(read()["errors"], json!([]), "{fails}");
+}
+
 #[test]
 fn a_git_that_fails_while_the_repositories_are_listed_is_told_and_they_are_listed_again() {
     for fails in [
@@ -503,31 +528,9 @@ fn a_git_that_fails_while_the_repositories_are_listed_is_told_and_they_are_liste
         "worktree list --porcelain",
         "remote get-url",
     ] {
-        let host = server(&[("a/index.ts", STATE)]);
-        watch(&host, "a");
-        let failing = Rc::new(RefCell::new(vec![fails]));
-        slow_git(&host, &failing);
-        // The list kept is older than 5 minutes.
-        host.advance(Duration::from_secs(400));
-        call(&host, "board", Value::Null).unwrap();
-        host.run_tasks();
-        let board = call(&host, "board", Value::Null).unwrap();
-        let error = board["errors"][0]["error"]
-            .as_str()
-            .unwrap_or_else(|| panic!("{fails}: {board}"));
-        assert_eq!(
-            error, "Git の情報を読めませんでした：git が時間内に終わりませんでした。",
-            "{fails}"
-        );
-        // What was read before stays on the board.
-        assert_eq!(board["repos"][0]["repo"], "o/r");
-
-        failing.borrow_mut().clear();
-        host.advance(Duration::from_secs(60));
-        call(&host, "board", Value::Null).unwrap();
-        host.run_tasks();
-        let board = call(&host, "board", Value::Null).unwrap();
-        assert_eq!(board["errors"], json!([]), "{fails}");
+        // A thread is a daemon part of its own.
+        let told = std::thread::spawn(move || told_and_listed_again(fails)).join();
+        told.unwrap_or_else(|why| std::panic::resume_unwind(why));
     }
 }
 
@@ -709,19 +712,49 @@ fn a_board_plugin_whose_file_is_a_link_that_leads_nowhere_is_told_not_left_out()
     assert_eq!(told, [[&json!("a/b.ts"), &error], [&json!("linked/index.ts"), &error]]);
 }
 
+/// The build of the tests takes far more of the stack than the component, whose own is for the released gasho-daemon to
+/// tell of.
 #[test]
 fn a_file_nested_too_deep_is_a_problem_of_that_board_plugin() {
-    let nested = |n: usize| format!("{STATE}\nexport const deep = {}1{};", "[".repeat(n), "]".repeat(n));
+    let thread = std::thread::Builder::new().stack_size(256 * 1024 * 1024);
+    let told = thread.spawn(nested_too_deep).unwrap().join();
+    told.unwrap_or_else(|why| std::panic::resume_unwind(why));
+}
+
+fn nested_too_deep() {
+    let nested = |open: &str, close: &str, n: usize| {
+        format!("{STATE}\nexport const deep = {}1{};", open.repeat(n), close.repeat(n))
+    };
+    // Unclosed brackets that are none: in texts, comments and regular expressions.
+    let texts = "const t = [\"(((\", '[[[', `{{{${1}`, /[(]\\(\"/]; // (((\n".repeat(100);
+    let texts = format!("{STATE}\n{}", texts.replace("const t", "var t"));
     let host = server(&[
-        ("a/index.ts", &nested(5000)),
-        ("b/index.ts", &nested(100)),
-        ("c/index.ts", STATE),
+        ("few/index.ts", &nested("[", "]", 40)),
+        ("many/index.ts", &nested("1 + ", "", 400)),
+        ("texts/index.ts", &texts),
+        ("x-lists/index.ts", &nested("[", "]", 5000)),
+        ("x-more/index.ts", &nested("1 + ", "", 1000)),
+        ("x-objects/index.ts", &nested("{a:", "}", 100)),
+        ("x-texts/index.ts", &nested("`${", "}`", 100)),
     ]);
     let set = call(&host, "plugins", Value::Null).unwrap();
     let problems = set["problems"].as_array().unwrap();
-    assert_eq!(problems.len(), 1, "{set}");
-    assert_eq!(problems[0]["file"], "a/index.ts");
-    assert!(problems[0]["error"].as_str().unwrap().contains("入れ子"), "{set}");
-    watch(&host, "b");
-    assert_eq!(place(&host, "b", "x")["column"], "agent");
+    let files: Vec<&Value> = problems.iter().map(|p| &p["file"]).collect();
+    let deep = [
+        "x-lists/index.ts",
+        "x-more/index.ts",
+        "x-objects/index.ts",
+        "x-texts/index.ts",
+    ];
+    assert_eq!(files, deep, "{set}");
+    for p in problems {
+        assert!(
+            p["error"].as_str().unwrap().contains("入れ子が深すぎる") && p["line"] == 2,
+            "{p}"
+        );
+    }
+    for name in ["few", "many", "texts"] {
+        watch(&host, name);
+        assert_eq!(place(&host, name, "x")["column"], "agent", "{name}");
+    }
 }

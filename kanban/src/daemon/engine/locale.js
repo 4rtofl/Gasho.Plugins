@@ -4,8 +4,9 @@
 
 // toLocaleString of dates and numbers for the board plugins, in Japanese and English as Node.js writes them: the engine
 // has no Intl (its data is larger than the rest of the component). What this does not write throws, rather than giving
-// another text than Node.js. test/locale.test.ts compares it with Node.js. The hours are those of Date's own getters,
-// which js.rs gives the working server's time zone.
+// another text than Node.js. The hours are those of Date's own getters, which js.rs gives the working server's time zone.
+// And the times that Node.js reads beside the ISO forms: those that git, ps and people write. test/locale.test.ts compares
+// all of it with Node.js.
 (function () {
   "use strict";
   const LONG = {
@@ -151,12 +152,43 @@
     return `${day}${o.month === "long" ? " at" : ","} ${clock}`;
   }
 
+  // ---- a time that is read ----
+
+  const DAY = "(?:(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*,?\\s+)?";
+  const MONTH = `(?<name>${LONG.en.month.map((m) => m.slice(0, 3)).join("|")})[a-z]*`;
+  const CLOCK = "(?<hour>\\d{1,2}):(?<minute>\\d{2})(?::(?<second>\\d{2})(?:\\.(?<ms>\\d{1,3})\\d*)?)?";
+  const ZONE = "(?:\\s*(?:Z|UTC|GMT|(?<sign>[+-])(?<east>\\d{2}):?(?<and>\\d{2})))";
+  const YEAR = "(?<year>\\d{4})";
+  const DATE_ONLY = "(?<day>\\d{1,2})";
+  const FORMS = [
+    // git log --format=%ci, and 2026/12/24
+    `${YEAR}[-/](?<month>\\d{1,2})[-/]${DATE_ONLY}(?:[T\\s]\\s*${CLOCK}(?<zone>${ZONE})?)?`,
+    // ps -o lstart=, git log --format=%cd
+    `${DAY}${MONTH}\\s+${DATE_ONLY}\\s+${CLOCK}\\s+${YEAR}(?<zone>${ZONE})?`,
+    `${DAY}${MONTH}\\s+${DATE_ONLY},?\\s+${YEAR}(?:\\s+${CLOCK}(?<zone>${ZONE})?)?`,
+    `${DAY}${DATE_ONLY}\\s+${MONTH}\\s+${YEAR}(?:\\s+${CLOCK}(?<zone>${ZONE})?)?`,
+  ].map((form) => new RegExp(`^\\s*${form}\\s*$`, "i"));
+
+  /** The time `text` tells, in milliseconds: in the working server's time zone when it names none; NaN when it is no time. */
+  function when(text) {
+    const found = FORMS.map((form) => form.exec(text)?.groups).find((g) => g !== undefined);
+    if (found === undefined) return Number.NaN;
+    const [year, day, hour, minute, second] = [found.year, found.day, found.hour ?? 0, found.minute ?? 0, found.second ?? 0].map(Number);
+    const month = found.name === undefined ? Number(found.month) - 1 : LONG.en.month.findIndex((m) => m.slice(0, 3).toLowerCase() === found.name.toLowerCase());
+    if (month < 0 || month > 11 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return Number.NaN;
+    const fields = [year, month, day, hour, minute, second, Number((found.ms ?? "0").padEnd(3, "0"))];
+    if (found.zone === undefined) return new Date(...fields).getTime();
+    const east = found.sign === undefined ? 0 : (Number(found.east) * 60 + Number(found.and)) * (found.sign === "-" ? -1 : 1);
+    return Date.UTC(...fields) - east * 60_000;
+  }
+
   const ALL = ["year", "month", "day", ...TIME];
 
   return {
     dateTime: (d, locales, options) => date(d, locales, options, [...DATE, ...TIME], ALL),
     day: (d, locales, options) => date(d, locales, options, DATE, ["year", "month", "day"]),
     clock: (d, locales, options) => date(d, locales, options, TIME, TIME),
+    when,
     /** Grouped by thousands, with up to 3 digits after the point: the same in both languages. */
     number(n, locales, options) {
       localeOf(locales);

@@ -27,6 +27,28 @@ pub struct RepoOption {
     pub github: Option<String>,
 }
 
+/// The repositories that can be watched, as git told them.
+#[derive(Clone, Debug, Default)]
+pub struct RepoList {
+    pub repos: Vec<RepoOption>,
+    /// The folders that git failed to tell of, and why: their repositories are not among `repos`.
+    pub failed: Vec<(String, String)>,
+}
+
+impl RepoList {
+    /// The repository whose primary checkout is `path`; none, or why git could not tell.
+    pub fn find(&self, path: &str) -> Result<Option<&RepoOption>, String> {
+        let found = self.repos.iter().find(|o| o.path == path);
+        let of = self.failed.iter().find(|(dir, _)| dir == path);
+        match (found, of, self.failed.first()) {
+            (Some(_), ..) | (None, None, None) => Ok(found),
+            (None, Some((_, why)), _) => Err(why.clone()),
+            // It may be a worktree of this repository.
+            (None, None, Some((dir, why))) => Err(format!("{why}（{dir}）")),
+        }
+    }
+}
+
 fn no(b: &bool) -> bool {
     !b
 }

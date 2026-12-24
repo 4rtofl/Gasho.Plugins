@@ -17,15 +17,25 @@ use swc_common::errors::{DiagnosticBuilder, DiagnosticId, Emitter, HANDLER, Hand
 use swc_common::sync::Lrc;
 use swc_common::{BytePos, FileName, SourceMap, Span, Spanned};
 use swc_ecma_ast::{
-    ArrowExpr, BlockStmt, BlockStmtOrExpr, CallExpr, Callee, Constructor, Decl, DefaultDecl, DoWhileStmt, EsVersion,
-    ForInStmt, ForOfStmt, ForStmt, Function, GetterProp, ImportSpecifier, Module, ModuleDecl, ModuleExportName,
-    ModuleItem, ObjectPatProp, Pat, SetterProp, Stmt, Str, VarDeclKind, WhileStmt,
+    ArrowExpr, BlockStmt, BlockStmtOrExpr, CallExpr, Callee, Class, ComputedPropName, Constructor, Decl, DefaultDecl,
+    DoWhileStmt, EsVersion, Expr, ExprOrSpread, ForInStmt, ForOfStmt, ForStmt, Function, GetterProp, ImportSpecifier,
+    Module, ModuleDecl, ModuleExportName, ModuleItem, ObjectPatProp, ParenExpr, Pat, PropOrSpread, SetterProp, Stmt,
+    Str, Tpl, VarDeclKind, WhileStmt,
 };
 use swc_ecma_parser::{EsSyntax, Syntax, parse_file_as_module};
 use swc_ecma_visit::{Visit, VisitWith};
 
 /// What the file calls at every turn; the engine has it as a global.
 pub const TICK: &str = "__tick";
+
+/// How many brackets may be open at once in a file that swc reads. It and Boa read by recursion, and a component that
+/// runs out of the stack stops as a whole: gasho-daemon gives it 512 KB of calls, however large its own stack is.
+const OPEN: usize = 200;
+/// How deep a file may be that Boa reads, as [`Reader::deeper`] counts: about 55 lists, or 500 operators, in each other.
+/// It stopped at 90 and at 1000.
+const DEEP: usize = 500;
+/// What a whole expression in another costs: Boa goes through every kind of operator for it.
+const WHOLE: usize = 8;
 
 /// Why a file's types could not be taken out.
 pub struct StripError {
@@ -42,6 +52,87 @@ fn line_at(code: &str, at: usize) -> usize {
         .filter(|b| **b == b'\n')
         .count()
         + 1
+}
+
+/// The line where more than [`OPEN`] brackets are open. Those in texts, comments and regular expressions do not count.
+pub fn too_open(source: &str) -> Option<usize> {
+    let code = source.as_bytes();
+    // `{` of a `${` as `$`: its `}` goes on with the text.
+    let mut open: Vec<u8> = Vec::new();
+    let mut at = 0;
+    let skip = |from: usize, end: &[u8]| {
+        let rest = &code[from.min(code.len())..];
+        let found = rest.windows(end.len()).position(|w| w == end);
+        found.map_or(code.len(), |n| from + n + end.len())
+    };
+    // The end of what is quoted from `from` on; a template also stops after a `${`.
+    let text = |mut from: usize, quote: u8| {
+        while let Some(&b) = code.get(from) {
+            from += 1;
+            match b {
+                b'\\' => from += 1,
+                b'$' if quote == b'`' && code.get(from) == Some(&b'{') => return (from + 1, true),
+                b'\n' if quote != b'`' => break,
+                b if b == quote => break,
+                _ => {}
+            }
+        }
+        (from, false)
+    };
+    // A `/` after what ends a value divides; after anything else it starts a regular expression.
+    let divides = |at: usize| {
+        let before = code[..at].trim_ascii_end();
+        let ends = |b: &u8| b.is_ascii_alphanumeric() || b"_$)]}'\"`".contains(b) || !b.is_ascii();
+        before.last().is_some_and(ends) && !before.ends_with(b"return")
+    };
+    let regex = |mut from: usize| {
+        let mut class = false;
+        while let Some(&b) = code.get(from) {
+            from += 1;
+            match b {
+                b'\\' => from += 1,
+                b'[' => class = true,
+                b']' => class = false,
+                b'\n' => break,
+                b'/' if !class => break,
+                _ => {}
+            }
+        }
+        from
+    };
+    while let Some(&b) = code.get(at) {
+        if open.len() > OPEN {
+            return Some(line_at(source, at));
+        }
+        at += 1;
+        let quote = match (b, code.get(at)) {
+            (b'/', Some(b'/')) => {
+                at = skip(at, b"\n");
+                continue;
+            }
+            (b'/', Some(b'*')) => {
+                at = skip(at + 1, b"*/");
+                continue;
+            }
+            (b'/', _) if !divides(at - 1) => {
+                at = regex(at);
+                continue;
+            }
+            (b'\'' | b'"' | b'`', _) => b,
+            (b'(' | b'[' | b'{', _) => {
+                open.push(b);
+                continue;
+            }
+            (b')' | b']' | b'}', _) if open.pop() == Some(b'$') => b'`',
+            _ => continue,
+        };
+        let (end, more) = text(at, quote);
+        at = end;
+        if more {
+            open.push(b'$');
+        }
+    }
+    None
 }
 
 type Told = Arc<Mutex<Vec<(String, Option<BytePos>, bool)>>>;
@@ -112,6 +203,8 @@ pub struct Parsed {
     pub exports: BTreeSet<String>,
     /// A name it declares twice, which only running the file would tell.
     pub twice: Option<String>,
+    /// The line where it is too deep for Boa.
+    pub deep: Option<usize>,
     /// What to put in, by the byte it goes before.
     ticks: Vec<(usize, &'static str)>,
 }
@@ -130,6 +223,7 @@ pub fn parse(code: &str) -> Result<Parsed, String> {
     let mut reader = Reader {
         code,
         start: file.start_pos,
+        depth: 0,
         found: Parsed::default(),
     };
     module.visit_with(&mut reader);
@@ -144,6 +238,7 @@ pub fn parse(code: &str) -> Result<Parsed, String> {
 struct Reader<'a> {
     code: &'a str,
     start: BytePos,
+    depth: usize,
     found: Parsed,
 }
 
@@ -302,6 +397,20 @@ impl Reader<'_> {
         self.put(block.lo + BytePos(1), "__tick();");
     }
 
+    /// Reads what is in `node`, `by` deeper than what it is in; nothing more once the file is too deep.
+    fn deeper<N: Spanned + VisitWith<Self>>(&mut self, node: &N, by: usize) {
+        if self.found.deep.is_some() {
+            return;
+        }
+        self.depth += by;
+        if self.depth > DEEP {
+            self.found.deep = Some(self.line(node.span().lo));
+        } else {
+            node.visit_children_with(self);
+        }
+        self.depth -= by;
+    }
+
     /// The body of a function.
     fn body(&mut self, body: Option<&BlockStmt>) {
         if let Some(body) = body {
@@ -323,9 +432,45 @@ impl Reader<'_> {
 }
 
 impl Visit for Reader<'_> {
+    fn visit_expr(&mut self, e: &Expr) {
+        self.deeper(e, 1);
+    }
+
+    fn visit_stmt(&mut self, s: &Stmt) {
+        self.deeper(s, 1);
+    }
+
+    fn visit_expr_or_spread(&mut self, e: &ExprOrSpread) {
+        self.deeper(e, WHOLE);
+    }
+
+    fn visit_prop_or_spread(&mut self, p: &PropOrSpread) {
+        self.deeper(p, WHOLE);
+    }
+
+    fn visit_paren_expr(&mut self, p: &ParenExpr) {
+        self.deeper(p, WHOLE);
+    }
+
+    fn visit_tpl(&mut self, t: &Tpl) {
+        self.deeper(t, WHOLE);
+    }
+
+    fn visit_computed_prop_name(&mut self, name: &ComputedPropName) {
+        self.deeper(name, WHOLE);
+    }
+
+    fn visit_class(&mut self, c: &Class) {
+        self.deeper(c, WHOLE);
+    }
+
+    fn visit_pat(&mut self, p: &Pat) {
+        self.deeper(p, WHOLE);
+    }
+
     fn visit_function(&mut self, f: &Function) {
         self.body(f.body.as_ref());
-        f.visit_children_with(self);
+        self.deeper(f, WHOLE);
     }
 
     fn visit_constructor(&mut self, c: &Constructor) {
@@ -352,7 +497,7 @@ impl Visit for Reader<'_> {
             }
             BlockStmtOrExpr::Expr(e) => {
                 self.put(e.span().lo, "(__tick(),");
-                e.visit_with(self);
+                self.deeper(e, WHOLE);
                 self.put(e.span().hi, ")");
             }
         }

@@ -11,7 +11,7 @@
 //! JavaScript cannot catch. The engine is then [`Broken`], and is dropped.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -24,7 +24,10 @@ use boa_engine::module::{Module, ModuleLoader, ModuleRequest, Referrer};
 use boa_engine::object::builtins::JsPromise;
 use boa_engine::object::{JsObject, ObjectInitializer};
 use boa_engine::realm::Realm;
-use boa_engine::{Context, JsArgs, JsError, JsNativeError, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{
+    Context, Finalize, JsArgs, JsError, JsNativeError, JsResult, JsString, JsValue, NativeFunction, Source, Trace,
+};
+use gasho_plugin::text::from_json;
 use serde::Deserialize;
 
 use super::memory;
@@ -32,6 +35,7 @@ use super::source::{self, TICK};
 use super::text::compare;
 use crate::code::PluginCode;
 use crate::dates;
+use crate::read::json_error;
 
 /// How long one turn may take: `state` for all the cards of a repository, `headings`, or `fetch` until it waits. The
 /// host stops the whole part after 5 seconds.
@@ -120,7 +124,6 @@ struct Host {
     broken: RefCell<Option<Broken>>,
     next: Cell<u32>,
     asked: RefCell<Vec<Request>>,
-    keeps: RefCell<BTreeMap<u32, Keep>>,
     done: RefCell<Vec<(u32, Fetched)>>,
 }
 
@@ -204,14 +207,30 @@ fn log(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue
     Ok(JsValue::undefined())
 }
 
-fn keep(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
-    let call = args.get_or_undefined(0).to_u32(context)?;
-    let json = json(args, 1, context)?;
-    let keep = host(context)?.keeps.borrow().get(&call).cloned();
-    Ok(match keep.map(|keep| keep(json.as_deref())) {
-        Some(Err(why)) => text(&why),
-        _ => JsValue::undefined(),
-    })
+/// JSON.parse, but for its reviver: Boa's own runs the text as a script, whose names and texts stay in the context for as
+/// long as it is there. Its words for a text that is no JSON are those of Node.js.
+fn parse(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+    let json = string(args, 0, context)?;
+    let read = from_json(&json).map_err(|e| JsNativeError::syntax().with_message(json_error(&json, &e)))?;
+    JsValue::from_json(&read, context)
+}
+
+/// What puts a value of a store in its file; it goes when the store does.
+struct Keeps(Keep);
+
+impl Finalize for Keeps {}
+
+// SAFETY: a Keep holds nothing of the garbage collector.
+unsafe impl Trace for Keeps {
+    boa_engine::gc::empty_trace!();
+}
+
+fn keeps(keep: Keep) -> NativeFunction {
+    let puts = |_: &JsValue, args: &[JsValue], keep: &Keeps, context: &mut Context| {
+        let json = json(args, 0, context)?;
+        Ok((keep.0)(json.as_deref()).map_or_else(|why| text(&why), |()| JsValue::undefined()))
+    };
+    NativeFunction::from_copy_closure_with_captures(puts, Keeps(keep))
 }
 
 fn compared(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
@@ -419,9 +438,9 @@ impl Engine {
 
     /// Calls `fetch` as the call `id`: what it gives is in [`Engine::ended`], maybe after a few turns.
     pub fn fetch(&mut self, id: u32, repo: &str, fresh: bool, kept: Option<&str>, keep: Keep) -> Result<(), Broken> {
-        self.host.keeps.borrow_mut().insert(id, keep);
         let kept = kept.map_or_else(JsValue::undefined, text);
-        self.call("fetch", &[id.into(), text(repo), fresh.into(), kept])
+        let keep = keeps(keep).to_js_function(self.context.realm());
+        self.call("fetch", &[id.into(), text(repo), fresh.into(), kept, keep.into()])
             .map(drop)
     }
 
@@ -435,20 +454,20 @@ impl Engine {
         self.call("settle", &[id.into(), ok.into(), json]).map(drop)
     }
 
-    /// Gives the cards and the headings of one repository what `fetch` gave for it.
-    pub fn open(&mut self, repo: &str, fetched: Option<&str>) -> Result<(), Broken> {
+    /// Has what `fetch` gave for one repository for its cards and then its headings, as `id`.
+    pub fn open(&mut self, id: u32, repo: &str, fetched: Option<&str>) -> Result<(), Broken> {
         let fetched = fetched.map_or_else(JsValue::undefined, text);
-        self.call("open", &[text(repo), fetched]).map(drop)
+        self.call("open", &[id.into(), text(repo), fetched]).map(drop)
     }
 
     /// Where `state` puts each of `cards`: JSON, a list of { id, column, … } or { id, error }.
-    pub fn cards(&mut self, cards: &str) -> Result<String, Broken> {
-        Ok(self.call("cards", &[text(cards)])?.unwrap_or_default())
+    pub fn cards(&mut self, id: u32, cards: &str) -> Result<String, Broken> {
+        Ok(self.call("cards", &[id.into(), text(cards)])?.unwrap_or_default())
     }
 
-    /// What `headings` gives: JSON, { headings, error }; none without it.
-    pub fn headings(&mut self) -> Result<Option<String>, Broken> {
-        self.call("headings", &[])
+    /// What `headings` gives: JSON, { headings, error }; none without it. The last of `id`.
+    pub fn headings(&mut self, id: u32) -> Result<Option<String>, Broken> {
+        self.call("headings", &[id.into()])
     }
 
     /// What the plugin asked the host for since the last time.
@@ -458,10 +477,7 @@ impl Engine {
 
     /// The calls of `fetch` that ended since the last time.
     pub fn ended(&self) -> Vec<(u32, Fetched)> {
-        let done = self.host.done.take();
-        let mut keeps = self.host.keeps.borrow_mut();
-        done.iter().for_each(|(id, _)| drop(keeps.remove(id)));
-        done
+        self.host.done.take()
     }
 }
 
@@ -483,7 +499,7 @@ fn driver(context: &mut Context) -> JsResult<JsObject> {
         ("done", done),
         ("fits", fits),
         ("log", log),
-        ("keep", keep),
+        ("parse", parse),
         ("compare", compared),
     ];
     let mut host = ObjectInitializer::new(context);

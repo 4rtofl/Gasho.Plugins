@@ -177,15 +177,16 @@ export interface FetchContext<K = unknown> {
   /**
    * gh of the working server, run by gasho-daemon for every plugin (ctx.github.read of Gasho's plugin SDK): give gh's
    * arguments without "gh", and name the repository with --repo (or with `{ repo }` for `gh api graphql`). gasho-daemon
-   * answers the same arguments from what gh said within 30 seconds (`maxAgeSeconds`).
+   * answers the same arguments from what gh said within 30 seconds (`maxAgeSeconds`). Only what reads: AGENTS.md has the
+   * commands.
    */
   github: {
     read(args: string[], options?: { maxAgeSeconds?: number; repo?: string; timeoutMs?: number; maxBuffer?: number }): Promise<ExecResult>;
   };
   /**
    * Runs git, gasho-daemon, ps or lsof on the working server, and no other command: no shell, no terminal, stopped after
-   * 30 seconds by default. `cwd`: a folder Gasho can start sessions in or one inside it, a session's, or the kanban's. It
-   * throws when the command fails, with `code`, `stdout` and `stderr`. Use `github` for gh.
+   * 30 seconds by default. `cwd`: a folder Gasho can start sessions in or one inside it, a session's, or the kanban's. `env`:
+   * GIT_OPTIONAL_LOCKS, LC_ALL, LANG and NO_COLOR, and no other. It throws when the command fails, with `code`, `stdout` and `stderr`. Use `github` for gh.
    */
   exec(command: string, args: string[], options?: { cwd?: string; timeoutMs?: number; maxBuffer?: number; env?: Record<string, string> }): Promise<ExecResult>;
   store: FetchStore<K>;

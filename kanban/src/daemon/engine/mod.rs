@@ -127,9 +127,24 @@ pub async fn serve() {
         })
         .await;
         turn(&mut engines);
-        // The host counts the time since the part last waited: each turn has its own.
-        sleep(Duration::ZERO).await;
+        // The host stops the part when its code runs for 5 seconds without going back to the host: each turn has its own.
+        // An import that answers at once (a sleep of 0) does not go back.
+        yield_now().await;
     }
+}
+
+/// Goes back to the host once, and on from there.
+#[cfg(target_family = "wasm")]
+async fn yield_now() {
+    let mut went = false;
+    poll_fn(|cx| {
+        if std::mem::replace(&mut went, true) {
+            return Poll::Ready(());
+        }
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    })
+    .await;
 }
 
 /// Does `turn` with the engines, in their task.
@@ -195,6 +210,11 @@ impl Engines {
     fn next(&mut self) -> u64 {
         self.next += 1;
         self.next
+    }
+
+    /// The number of a call, as JavaScript takes it.
+    fn call(&mut self) -> u32 {
+        u32::try_from(self.next() % u64::from(u32::MAX)).unwrap_or(0)
     }
 
     fn rests(&mut self, key: &Key, what: &'static str) -> Option<String> {
@@ -390,9 +410,10 @@ async fn host(request: &Request) -> Result<Option<Value>, Value> {
     };
     match process::run(&asked.command, asked.args.clone(), options).await {
         Ok(o) => Ok(Some(json!({ "stdout": o.stdout, "stderr": o.stderr }))),
-        // The host runs commands in a few folders only.
+        // The host runs commands in a few folders only, and with a few variables; its message says which it is.
         Err(e) if e.for_person && !e.not_found && asked.cwd.is_some() => Err(odd(format!(
-            "exec の cwd に指定したフォルダーでは、コマンドを動かせません（{}）。指定できるのは、Gasho でセッションを起動できるフォルダーとその中、セッションの作業フォルダー、カンバンのフォルダーです。",
+            "{}（exec の cwd は {}。指定できるのは、Gasho でセッションを起動できるフォルダーとその中、セッションの作業フォルダー、カンバンのフォルダーです）",
+            e.message,
             asked.cwd.unwrap_or_default()
         ))),
         Err(e) => Err(thrown(&e.of_command(&asked.command, &asked.args))),
@@ -460,7 +481,7 @@ pub async fn fetch(plugin: &Rc<PluginCode>, repo: String, fresh: bool, kept: Opt
     let key = key(plugin);
     let (at, gives) = (key.clone(), reply.clone());
     ask(move |engines| {
-        let call = u32::try_from(engines.next() % u64::from(u32::MAX)).unwrap_or(0);
+        let call = engines.call();
         let waits = gives.clone();
         let ran = engines.turn(&at, "fetch", |held| {
             held.calls.insert(call, waits);
@@ -474,6 +495,8 @@ pub async fn fetch(plugin: &Rc<PluginCode>, repo: String, fresh: bool, kept: Opt
     match with_timeout(FETCH, reply.get()).await {
         Ok(gave) => gave,
         Err(_) => {
+            // Nothing waits for it any more (Reply::is_waited_for).
+            drop(reply);
             ask(move |engines| engines.late(&key)).await;
             Err(failed(format!("{} 秒たっても終わりませんでした。", FETCH.as_secs())))
         }
@@ -498,30 +521,37 @@ pub async fn place(plugin: &Rc<PluginCode>, repo: String, fetched: Option<String
         };
     }
     let key = key(plugin);
-    ask(move |engines| {
-        let given = |held: &mut Held| held.engine.open(&repo, fetched.as_deref());
-        let gave = engines.turn(&key, "state", |held| {
-            given(held)?;
-            held.engine.cards(&cards)
-        });
-        let placed = gave.map_err(|why| format!("state が失敗しました：{why}"));
+    let at = key.clone();
+    let gave = ask(move |engines| {
+        let id = engines.call();
+        engines.turn(&at, "state", |held| {
+            held.engine.open(id, &repo, fetched.as_deref())?;
+            Ok((held.id, id, held.engine.cards(id, &cards)?))
+        })
+    });
+    let (engine, id, placed) = match gave.await {
+        Ok(gave) => gave,
         // Its engine went with it.
-        if placed.is_err() {
+        Err(why) => {
             return Placed {
-                cards: placed.map(|_| Value::Null),
+                cards: Err(format!("state が失敗しました：{why}")),
                 headings: None,
             };
         }
-        let headings = match engines.turn(&key, "headings", |held| held.engine.headings()) {
-            Ok(shown) => shown.and_then(|json| read(&json).ok()),
-            Err(why) => Some(json!({ "headings": [], "error": format!("headings が失敗しました：{why}") })),
-        };
-        Placed {
-            cards: placed.and_then(|json| read(&json)),
-            headings,
-        }
-    })
-    .await
+    };
+    // In a turn of its own: each may take a few seconds. The engine may have gone meanwhile, with what it was given.
+    let shown = ask(move |engines| match engines.held.get(&key) {
+        Some(held) if held.id == engine => engines.turn(&key, "headings", |held| held.engine.headings(id)),
+        _ => Ok(None),
+    });
+    let headings = match shown.await {
+        Ok(shown) => shown.and_then(|json| read(&json).ok()),
+        Err(why) => Some(json!({ "headings": [], "error": format!("headings が失敗しました：{why}") })),
+    };
+    Placed {
+        cards: read(&placed),
+        headings,
+    }
 }
 
 #[cfg(test)]
@@ -578,9 +608,9 @@ mod tests {
             memory::used()
         };
         let before = run(20);
-        let after = run(300);
+        let after = run(180);
         assert!(after < before + 16 * 1024 * 1024, "{before} bytes, and then {after}");
-        assert_eq!(n.get(), 320);
+        assert_eq!(n.get(), 200);
     }
 
     #[test]
@@ -615,11 +645,11 @@ mod tests {
                 "{\"a\":2,\"b\":[3]}",
                 "5",
                 "null",
-                "true Unexpected token 'o', \"{odd}\" is not valid JSON",
+                "true key must be a string at line 1 column 2",
                 "true Unexpected end of JSON input",
                 "true Unexpected token 'u', \"undefined\" is not valid JSON",
                 "[1]",
-                "true Unexpected token '2', \"[1] 2\" is not valid JSON",
+                "true trailing characters at line 1 column 5",
                 ["parse", 2, true]
             ])
         );

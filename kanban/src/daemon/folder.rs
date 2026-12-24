@@ -288,7 +288,8 @@ fn folders(dir: &Path) -> io::Result<Vec<String>> {
             continue;
         };
         let plugin = entry.file_type()?.is_dir() && !name.starts_with('.') && name != SKIP;
-        if plugin && entry.path().join("index.ts").exists() {
+        // A link that leads nowhere is told as the plugin's problem (code.rs).
+        if plugin && fs::symlink_metadata(entry.path().join("index.ts")).is_ok() {
             names.push(name);
         }
     }

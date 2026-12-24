@@ -4,10 +4,11 @@
 
 // What runs beside a board plugin in the engine: the few globals of Node.js that a plugin may use, and the calls of its
 // `fetch`, `state` and `headings`. What each gets and gives crosses to js.rs as JSON. `host` is js.rs's (its functions
-// ask, done, fits, log, keep, doing and compare); `locale` is locale.js's.
+// ask, done, fits, log, parse and compare); `locale` is locale.js's.
 (function (host, locale) {
   "use strict";
-  const { stringify, parse } = JSON;
+  const { stringify, parse: revive } = JSON;
+  const { parse } = host;
   const later = Promise.prototype.then;
   const why = (e) => {
     try {
@@ -32,6 +33,30 @@
   };
   const print = (...args) => host.log(args.map(shown).join(" "));
   define(globalThis, "console", { log: print, info: print, warn: print, error: print, debug: print });
+
+  // The engine's own reads the text as a script, and keeps every name and text of it for as long as the engine is there.
+  define(JSON, "parse", function parse(text, reviver) {
+    return typeof reviver === "function" ? revive(text, reviver) : host.parse(text);
+  });
+
+  // The engine's own reads little but the ISO forms, and gives an invalid date for the others without a word.
+  const EngineDate = Date;
+  const { parse: timeOf } = EngineDate;
+  const when = (text) => {
+    const time = timeOf(text);
+    return Number.isNaN(time) ? locale.when(text) : time;
+  };
+  define(EngineDate, "parse", function parse(text) {
+    return when(String(text));
+  });
+  define(
+    globalThis,
+    "Date",
+    new Proxy(EngineDate, {
+      construct: (target, args, made) => Reflect.construct(target, args.length === 1 && typeof args[0] === "string" ? [when(args[0])] : args, made),
+    }),
+  );
+  define(EngineDate.prototype, "constructor", Date);
 
   /** What waits for the host, by the number it gave: the functions that settle it. */
   const waiting = new Map();
@@ -122,7 +147,7 @@
     return args;
   };
 
-  const contextOf = (call, fresh, kept) => {
+  const contextOf = (fresh, kept, keep) => {
     let value = kept === undefined ? undefined : parse(kept);
     return {
       github: { read: async (args, options) => ask("read", "gh", { args: words(args, "github.read"), ...(fresh ? { maxAgeSeconds: 0 } : {}), ...options }) },
@@ -135,7 +160,7 @@
         get: () => (value === undefined ? undefined : structuredClone(value)),
         set: async (next) => {
           const json = stringify(next);
-          const failed = host.keep(call, json);
+          const failed = keep(json);
           if (failed !== undefined) throw new Error(failed);
           value = json === undefined ? undefined : parse(json);
         },
@@ -147,8 +172,11 @@
 
   let plugin;
   let helpers;
-  /** What the cards and the headings of one repository get: what a plugin changes in it, its next card sees too. */
-  let given;
+  /**
+   * What the cards and then the headings of one repository get, by the number of the asking: what a plugin changes in it,
+   * its next card sees too.
+   */
+  const given = new Map();
 
   return {
     /** The modules once they ran: what is odd in what the plugin exports, or nothing. */
@@ -163,9 +191,10 @@
     /** An error as JSON: its message, and its stack for the file and the line. */
     told: (e) => stringify({ message: why(e), stack: e instanceof Error && typeof e.stack === "string" ? e.stack : "" }),
 
-    fetch(call, repo, fresh, kept) {
+    /** `keep` puts a value of the store in its file, for as long as the plugin has the store. */
+    fetch(call, repo, fresh, kept, keep) {
       const { fetch } = plugin;
-      const ran = new Promise((resolve) => resolve(fetch(parse(repo), contextOf(call, fresh, kept))));
+      const ran = new Promise((resolve) => resolve(fetch(parse(repo), contextOf(fresh, kept, keep))));
       const done = later.call(ran, (value) => {
         const json = stringify(value);
         if (json !== undefined && !host.fits(json)) throw new Error("返した値が大きすぎます（JSON で 256KB まで）。");
@@ -191,21 +220,21 @@
       }
     },
 
-    open(repo, fetched) {
-      given = { repo: parse(repo), fetched: fetched === undefined ? undefined : parse(fetched) };
-    },
-    cards: (cards) =>
+    open: (n, repo, fetched) => void given.set(n, { repo: parse(repo), fetched: fetched === undefined ? undefined : parse(fetched) }),
+    cards: (n, cards) =>
       stringify(
         parse(cards).map((card) => {
           const { id } = card;
-          const { reason, ...placed } = helpers.placeWith(plugin.state, card, given.fetched);
+          const { reason, ...placed } = helpers.placeWith(plugin.state, card, given.get(n).fetched);
           return { id, ...placed, ...(reason ? { reason: { text: reason } } : {}) };
         }),
       ),
-    /** undefined without `headings`. */
-    headings() {
+    /** undefined without `headings`. What was opened as `n` is not asked for after this. */
+    headings(n) {
+      const { repo, fetched } = given.get(n);
+      given.delete(n);
       if (typeof plugin.headings !== "function") return undefined;
-      const shown = helpers.headingsWith(plugin.headings, given.repo, given.fetched);
+      const shown = helpers.headingsWith(plugin.headings, repo, fetched);
       return stringify("error" in shown ? { headings: [], error: shown.error } : { headings: shown });
     },
   };

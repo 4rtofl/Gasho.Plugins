@@ -89,7 +89,7 @@ impl DaemonPlugin for Kanban {
         STARTED.with(Stop::clone).stopped().await;
         let answer = match method.as_str() {
             // The repositories that can be watched (RepoOption[] of src/types.ts).
-            "options" => json!(reader::options(reader::OPTIONS_SHOWN_AGE_MS).await),
+            "options" => json!(reader::shown().await),
             // The board as last read (Board); starts the next reading when one is due.
             "board" => {
                 look().await;

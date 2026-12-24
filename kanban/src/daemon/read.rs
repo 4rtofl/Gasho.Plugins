@@ -15,7 +15,7 @@ use gasho_plugin::text::{from_json, js_head, js_len, js_tail};
 use gasho_plugin::{ExecError, js};
 use serde_json::Value;
 
-use crate::board::{Material, RepoOption, ReviewPr, Worktree, parse_closed, parse_prs, parse_reviews};
+use crate::board::{Material, RepoList, RepoOption, ReviewPr, Worktree, parse_closed, parse_prs, parse_reviews};
 use crate::engine::text::locale_compare;
 
 const PR_LIMIT: &str = "100";
@@ -120,61 +120,102 @@ async fn git<const N: usize>(dir: &str, args: [&str; N]) -> Result<String, ExecE
     git::run(dir, args, Options::default()).await
 }
 
+/// What git said: none when it said no itself (a folder of no repository, a name that is not there), which is an answer
+/// too; or why it did not come to an answer, for the person looking at the board.
+async fn told<const N: usize>(dir: &str, args: [&str; N]) -> Result<Option<String>, Told> {
+    match git(dir, args).await {
+        Ok(out) => Ok(Some(out)),
+        Err(e) if e.exit_code.is_some() => Ok(None),
+        Err(e) => Err(failure(&e)),
+    }
+}
+
+/// Why git did not tell of a repository.
+fn failure(e: &ExecError) -> Told {
+    let why = match e {
+        e if e.killed => "git が時間内に終わりませんでした。".into(),
+        e if e.not_found => "working server に git がありません。".into(),
+        e => first_line(e),
+    };
+    format!("Git の情報を読めませんでした：{why}")
+}
+
+fn first_line(e: &ExecError) -> String {
+    e.message.split('\n').next().unwrap_or_default().into()
+}
+
 /// The primary checkout as git says it, in the folder `dir` of the repository whose common git folder is `common`; none
 /// for a bare repository. Git gives a submodule's git folder itself, whose core.worktree says the folder.
-async fn primary_of(dir: &str, common: &str) -> Option<String> {
-    let listed = git(dir, ["worktree", "list", "--porcelain"]).await.ok()?;
-    let primary = parse_worktrees(&listed).into_iter().next().filter(|p| !p.bare)?.path;
+async fn primary_of(dir: &str, common: &str) -> Result<Option<String>, Told> {
+    let listed = git(dir, ["worktree", "list", "--porcelain"]).await;
+    let listed = listed.map_err(|e| failure(&e))?;
+    let primary = parse_worktrees(&listed).into_iter().next().filter(|p| !p.bare);
+    let Some(primary) = primary.map(|p| p.path) else {
+        return Ok(None);
+    };
     if primary != common {
-        return Some(primary);
+        return Ok(Some(primary));
     }
     match git(dir, ["--git-dir", common, "config", "--get", "core.worktree"]).await {
-        Ok(set) if !js::trim(&set).is_empty() => Some(resolve(common, js::trim(&set))),
+        Ok(set) if !js::trim(&set).is_empty() => Ok(Some(resolve(common, js::trim(&set)))),
         // Not set.
-        Err(e) if e.exit_code != Some(1) => None,
-        _ => Some(primary),
+        Err(e) if e.exit_code != Some(1) => Err(failure(&e)),
+        _ => Ok(Some(primary)),
     }
 }
 
 /// OWNER/REPO of the origin of the repository at `primary`.
-async fn github_of(primary: &str) -> Option<String> {
-    let url = git(primary, ["remote", "get-url", "origin"]).await.ok()?;
-    match parse_github_url(&url) {
-        Some(github) => Some(github),
-        // With another host that the person's config has in place of github.com (insteadOf): the URL as it is written.
-        None => {
-            let url = git(primary, ["config", "--get", "remote.origin.url"]).await.ok()?;
-            parse_github_url(&url)
-        }
+async fn github_of(primary: &str) -> Result<Option<String>, Told> {
+    let Some(url) = told(primary, ["remote", "get-url", "origin"]).await? else {
+        return Ok(None);
+    };
+    if let Some(github) = parse_github_url(&url) {
+        return Ok(Some(github));
     }
+    // With another host that the person's config has in place of github.com (insteadOf): the URL as it is written.
+    let url = told(primary, ["config", "--get", "remote.origin.url"]).await?;
+    Ok(url.and_then(|url| parse_github_url(&url)))
 }
 
 /// The repositories in `folders` (those Gasho can start sessions in), one per repository however many of its worktrees
 /// are there, by their primary checkout; those on GitHub first, as the others cannot be watched. Folders that are not in
 /// a repository and bare repositories are left out. Only these can be watched: git runs in a repository's folder, so
 /// never in one a browser made up.
-pub async fn repo_options(folders: Vec<String>) -> Vec<RepoOption> {
+pub async fn repo_options(folders: Vec<String>) -> RepoList {
     let commons = map_concurrent(folders, PARALLEL_GIT, |dir| async move {
-        let common = git(&dir, ["rev-parse", "--git-common-dir"]).await.ok()?;
-        Some((resolve(&dir, js::trim(&common)), dir))
+        match told(&dir, ["rev-parse", "--git-common-dir"]).await {
+            Ok(common) => Ok(common.map(|common| (resolve(&dir, js::trim(&common)), dir))),
+            Err(why) => Err((dir, why)),
+        }
     });
+    let mut failed = Vec::new();
     let mut repos: Vec<(String, String)> = Vec::new();
-    for (common, dir) in commons.await.into_iter().flatten() {
-        if !repos.iter().any(|(c, _)| *c == common) {
-            repos.push((common, dir));
+    for common in commons.await {
+        match common {
+            Ok(Some((common, dir))) if !repos.iter().any(|(c, _)| *c == common) => repos.push((common, dir)),
+            Ok(_) => {}
+            Err(why) => failed.push(why),
         }
     }
     let found = map_concurrent(repos, PARALLEL_GIT, |(common, dir)| async move {
-        let path = primary_of(&dir, &common).await?;
-        let github = github_of(&path).await;
-        Some(RepoOption { path, github })
+        let path = match primary_of(&dir, &common).await {
+            Ok(path) => path?,
+            Err(why) => return Some(Err((dir, why))),
+        };
+        Some(match github_of(&path).await {
+            Ok(github) => Ok(RepoOption { path, github }),
+            Err(why) => Err((path, why)),
+        })
     });
     let mut options: Vec<RepoOption> = Vec::new();
     for option in found.await.into_iter().flatten() {
-        // One per primary checkout: a folder reached through a symbolic link names its .git folder by another path.
-        match options.iter_mut().find(|o| o.path == option.path) {
-            Some(same) => *same = option,
-            None => options.push(option),
+        match option {
+            // One per primary checkout: a folder reached through a symbolic link names its .git folder by another path.
+            Ok(option) => match options.iter_mut().find(|o| o.path == option.path) {
+                Some(same) => *same = option,
+                None => options.push(option),
+            },
+            Err(why) => failed.push(why),
         }
     }
     let name = |o: &RepoOption| o.github.clone().unwrap_or_else(|| o.path.clone());
@@ -182,7 +223,7 @@ pub async fn repo_options(folders: Vec<String>) -> Vec<RepoOption> {
         let last = a.github.is_none().cmp(&b.github.is_none());
         last.then_with(|| locale_compare(&name(a), &name(b)))
     });
-    options
+    RepoList { repos: options, failed }
 }
 
 // ---- one repository ----
@@ -192,9 +233,13 @@ pub async fn repo_options(folders: Vec<String>) -> Vec<RepoOption> {
 async fn rebasing(dir: &str) -> Option<String> {
     // Not in a folder that git does not take for a worktree of its own.
     git(dir, ["rev-parse", "--absolute-git-dir"]).await.ok()?;
-    let listed = git(dir, ["branch", "--points-at", "HEAD", "--format=%(refname)"])
-        .await
-        .ok()?;
+    // One a line, whatever the person's config says (column.ui).
+    let listed = git(
+        dir,
+        ["branch", "--no-column", "--points-at", "HEAD", "--format=%(refname)"],
+    )
+    .await
+    .ok()?;
     let branch = listed
         .lines()
         .find_map(|l| l.strip_prefix("(no branch, rebasing ")?.strip_suffix(')'))?;
@@ -272,10 +317,9 @@ async fn read_pulls(repo: &str, state: &str, fields: &str, max_age: Option<u32>)
 /// Reads one watched repository, `repo` on GitHub, whose primary checkout is `path`: its worktrees, my open and closed
 /// pull requests, and those of its review worktrees. `max_age`: of what gasho-daemon kept of gh (none: its default).
 pub async fn read_repo(path: &str, repo: &str, max_age: Option<u32>) -> Result<Material, Told> {
-    let listed = git(path, ["worktree", "list", "--porcelain"]).await.map_err(|e| {
-        let first = e.message.split('\n').next().unwrap_or_default();
-        format!("Git の情報を読めませんでした：{first}")
-    })?;
+    let listed = git(path, ["worktree", "list", "--porcelain"])
+        .await
+        .map_err(|e| format!("Git の情報を読めませんでした：{}", first_line(&e)))?;
     let mut worktrees = parse_worktrees(&listed).into_iter();
     let primary = worktrees.next().ok_or("worktree の一覧を読めませんでした。")?;
     // By its folder: git gives a submodule's git folder there (primary_of).

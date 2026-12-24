@@ -157,7 +157,8 @@ function BoardSource({
   // Once the work ends, the board plugins are asked for the board as it is now; it shows when they have answered.
   const { shown: plugins, error: placeError } = useBoardPlugins(machine, on, set.data, hold ? board : r.data);
   const latest = told?.version ?? r.data?.pluginsVersion;
-  const readSince = held?.ended !== undefined && (folder.at ?? 0) >= held.ended;
+  // One asked for before the work ended may be answered after it: the question from after it is then still open.
+  const readSince = held?.ended !== undefined && !folder.loading && (folder.at ?? 0) >= held.ended;
   useEffect(() => {
     if (hold || !held) return;
     if (set.error || folder.error || (readSince && (!latest || plugins?.version === latest))) {
