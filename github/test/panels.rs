@@ -1215,8 +1215,7 @@ fn lacks(id: &str, params: Params, what: &str, scope: &'static str) {
         .collect();
     assert_eq!(callouts, [(Tone::Warning, Some(why))], "{id}");
     let command = format!("gh auth refresh -h github.com -s {scope}");
-    assert!(says(&tree, &command));
-    assert_eq!(button(&tree, "コピー").unwrap().press, Press::Copy(command));
+    assert_eq!(code_blocks(&tree), [format!("```sh\n{command}\n```")]);
     // And nothing that looks as if it had been read.
     assert!(rows(&tree).is_empty());
     for not in [
@@ -1640,6 +1639,16 @@ fn a_package(kind: &'static str, versions: Value) -> WitTree {
     panel(&host, in_app(), "package", &[("type", kind), ("name", "app")]).render()
 }
 
+/// The blocks of code, which have a button of the app's that copies what is in them.
+fn code_blocks(tree: &WitTree) -> Vec<&str> {
+    let all = nodes(tree).into_iter();
+    all.filter_map(|n| match &n.part {
+        Part::Markdown(m) => Some(m.text.as_str()),
+        _ => None,
+    })
+    .collect()
+}
+
 fn sections(tree: &WitTree) -> Vec<String> {
     let all = nodes(tree).into_iter();
     all.filter_map(|n| match &n.part {
@@ -1676,16 +1685,28 @@ fn shows_a_containers_versions_by_their_tags_an_image_without_tags_as_such_and_i
             ("タグなし", "sha256:fedcba987654…", 1)
         ]
     );
-    let command = "docker pull ghcr.io/4rtofl/app:latest";
-    assert_eq!(button(&tree, "コピー").unwrap().press, Press::Copy(command.into()));
+    assert_eq!(
+        code_blocks(&tree),
+        ["```sh\ndocker pull ghcr.io/4rtofl/app:latest\n```"]
+    );
+}
+
+#[test]
+fn a_command_with_backticks_stays_in_its_block() {
+    for (version_of, fence) in [("1`2``3", "```"), ("1```2", "````"), ("`````", "``````")] {
+        let tree = a_package("npm", json!([version(1, version_of)]));
+        let command = format!("npm install @4rtofl/app@{version_of} --registry=https://npm.pkg.github.com");
+        assert_eq!(code_blocks(&tree), [format!("{fence}sh\n{command}\n{fence}")]);
+    }
 }
 
 #[test]
 fn shows_the_command_that_installs_the_newest_npm_version_with_what_github_packages_needs_for_it() {
     let tree = a_package("npm", json!([version(1, "1.2.0")]));
-    let command = "npm install @4rtofl/app@1.2.0 --registry=https://npm.pkg.github.com";
-    assert!(says(&tree, command));
-    assert_eq!(button(&tree, "コピー").unwrap().press, Press::Copy(command.into()));
+    assert_eq!(
+        code_blocks(&tree),
+        ["```sh\nnpm install @4rtofl/app@1.2.0 --registry=https://npm.pkg.github.com\n```"]
+    );
     let token = "GitHub Packages から入れるには、read:packages の権限のあるトークンを ~/.npmrc に書いておきます。";
     assert!(says(&tree, token));
     assert_eq!(sections(&tree), ["新しい版を入れる", "版"]);
@@ -1698,7 +1719,7 @@ fn shows_the_command_that_installs_the_newest_npm_version_with_what_github_packa
 fn a_package_whose_command_its_name_does_not_tell_shows_its_versions_alone() {
     let tree = a_package("maven", json!([]));
     assert_eq!(sections(&tree), ["版"]);
-    assert!(says(&tree, "版はありません。") && button(&tree, "コピー").is_none());
+    assert!(says(&tree, "版はありません。") && code_blocks(&tree).is_empty());
 }
 
 #[test]
