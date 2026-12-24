@@ -216,6 +216,26 @@ impl View for Meaning {
 - `form` は `submits`（`Submit` の並び）を、`menu` は `MenuItem` の並び（見出しや線も入れるなら `MenuEntry`）を受ける。`callout` の文は空でもよく、`empty` のボタンは `actions` で並べる
 - `View::new` が受けるのは、`ViewContext` ではなく `Context`。中身は `context.get()` で読む
 
+##### 部品の見本（`sdk/gallery/`）
+
+部品をすべて並べたプラグインで、画面の作り（Gasho.Web・Gasho.GPUI）を確かめるのに使う。部品の種類ごとに画面を分け、押す・選ぶ・打つ・動かすと、届いた操作の中身をその画面に JSON で出す。画面への頼み（`Screen`）も、ボタンで 1 つずつ試せる。書き方の例にもなる（`sdk/gallery/src/kinds/`）。
+
+リリースもカタログへの登録もしない（`package.json` の `workspaces` のうち、ほかのフォルダーの中にあるプラグインは、確かめてビルドするだけで公開しない）。使うときは、開発中のプラグインとして Gasho サーバーにつなぐ。プラグインの API 2.2 に対応した Gasho サーバー・gasho-daemon・画面が要る。
+
+```bash
+npm run build -w sdk/gallery                      # sdk/gallery/dist/ に daemon.wasm と hub.wasm を書く
+gasho-hub plugin add --link sdk/gallery/dist      # Gasho サーバーを動かすマシンで、最初に 1 回。直したらビルドし直すだけでよい
+gasho-hub plugin remove gallery                   # 外す
+```
+
+出る場所：
+
+- ページ「部品の見本」と、その横のパネル、画面いっぱいのページ、ホームのタイル 2 つ（hub の部分）
+- セッションのヘッダーのボタン「見本」と、それが開くパネル。worktree のタブと、その画面（daemon の部分）
+- サイドバーのセッションと worktree の一覧の分け方（いま・あとで・済んだもの）。別の見出しへ動かすと、届いた操作が「Gasho のもの」の画面に出る。つないでいるあいだは、サイドバーの一覧がこの分け方になる
+
+「画面への頼み」と「Gasho のもの」には、選んだセッションに本当に文を送る・ターミナルを終えるものがある。頼む前に、どのセッションかを出して確かめる。
+
 コマンドと話し、結果をファイルに残す：
 
 ```rust

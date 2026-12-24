@@ -63,7 +63,7 @@ fn session(id: &str) -> Session {
         status: "idle".into(),
         github: Some(GithubRepo {
             owner: "o".into(),
-            repo: "r".into(),
+            name: "r".into(),
         }),
         ..Session::default()
     }
@@ -411,7 +411,10 @@ fn a_failed_action_says_why_and_a_long_one_goes_on_after_it() {
     assert_eq!(failed, gasho_plugin::PluginError::user("わざと失敗させました。"));
 
     view.handle(action("work")).unwrap();
-    let busy = |tree: &WitTree| tree.nodes.iter().any(|n| matches!(&n.part, Part::Button(b) if b.busy));
+    let busy = |tree: &WitTree| {
+        let work = tree.nodes.iter().find(|n| n.key.as_deref() == Some("work"));
+        matches!(&work.unwrap().part, Part::Button(b) if b.busy)
+    };
     assert!(busy(&view.render()));
     host.advance(Duration::from_secs(3));
     assert!(!busy(&view.render()));
@@ -468,8 +471,8 @@ fn every_screen_is_within_what_a_tree_may_be() {
     for (slot, id) in VIEWS {
         for kind in KINDS {
             let view: FakeView<Gallery> = host.view(at(slot, id, kind.id));
-            // Also with all the events it keeps.
-            for n in 0..100 {
+            // Also with long events, more of them than it keeps.
+            for n in 0..12 {
                 let text = "長".repeat(20_000) + &n.to_string();
                 view.handle(event("changed", None, EventValue::Text(text))).unwrap();
             }
