@@ -8,7 +8,7 @@
   "permissions": ["session.input", "session.launch", "session.remove", "worktree.remove", "session.notification"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.1", "daemon": "daemon.wasm", "permissions": ["process", "github.read", "files.read"], "commands": ["git"] },
+  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "permissions": ["process", "github.read", "files.read"], "commands": ["git"] },
   "methods": {
     "options": { "kind": "read", "timeoutSeconds": 60 },
     "list": { "kind": "read", "timeoutSeconds": 60 },
