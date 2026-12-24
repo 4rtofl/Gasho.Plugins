@@ -62,7 +62,7 @@ fn thread<'t>(t: &'t Tree, s: &Scope<'_>, of: &Thread) -> NodeRef<'t> {
     });
     let mut parts = Vec::new();
     if !of.diff.is_empty() {
-        s.room.take(of.diff.iter().map(|l| l.text.len()).sum());
+        of.diff.iter().for_each(|l| s.room.take_text(&l.text));
         parts.push(diff(t, &of.diff));
     }
     let shown = of.comments.iter().take_while(|_| s.room.is_left(t));

@@ -6,6 +6,7 @@
 //! and the Markdown of a body.
 
 use std::cell::Cell;
+use std::collections::BTreeSet;
 
 use gasho_plugin::gh::parts::{self, Look, Post};
 use gasho_plugin::gh::{CloseReason, State, cut};
@@ -20,6 +21,11 @@ use crate::gh::Kind;
 
 /// A title beside others in a line, in characters: the tooltip has the whole one.
 const TITLE_MAX: usize = 24;
+/// How many of the numbers in one text open here: anyone may write thousands of them, each of which is a link of the
+/// tree. The others go to GitHub.
+const LINKS_MAX: usize = 100;
+/// About what a link has in the tree besides its addresses, in bytes.
+const LINK_BYTES: usize = 200;
 
 /// The parts and the bytes of text that the tree of a screen still takes: Gasho shows none of more than 10,000 parts, or
 /// of more than 4 MiB as JSON.
@@ -40,9 +46,20 @@ impl Room {
         self.0.get() > 0 && t.len() < PARTS_MAX
     }
 
-    /// A text of so many bytes is in it.
-    pub fn take(&self, bytes: usize) {
+    /// So many bytes of JSON are in it.
+    fn take(&self, bytes: usize) {
         self.0.set(self.0.get().saturating_sub(bytes));
+    }
+
+    /// `text` is in it.
+    pub fn take_text(&self, text: &str) {
+        let escaped = |b: u8| match b {
+            b'"' | b'\\' | b'\n' | b'\r' | b'\t' => 1,
+            // \u0001
+            0..=0x1f => 5,
+            _ => 0,
+        };
+        self.take(text.len() + text.bytes().map(escaped).sum::<usize>());
     }
 }
 
@@ -77,23 +94,33 @@ impl<'a> Scope<'a> {
     /// What someone wrote, with what its numbers of issues and pull requests open here, and its commits on GitHub.
     pub fn text(&self, body: &str) -> Text {
         let mut links: Vec<(String, Target)> = Vec::new();
+        let mut found = BTreeSet::new();
         let body = replace_refs(body, |r| {
             let repo = r.repo.unwrap_or(self.repo());
             let url = match r.named {
                 Named::Commit(sha) => format!("https://github.com/{repo}/commit/{sha}"),
                 Named::Number(number) => {
+                    let page = format!("https://github.com/{repo}/issues/{number}");
                     // Not the address alone: one written out in the text goes to GitHub, as it says.
-                    let url = format!("https://github.com/{repo}/issues/{number}#ref");
-                    let target = self.place.home.target(repo, self.kind_of(repo, number), number);
-                    if !links.iter().any(|(u, _)| *u == url) {
+                    let url = format!("{page}#ref");
+                    if found.contains(&url) {
+                        url
+                    } else if links.len() < LINKS_MAX {
+                        let target = self.place.home.target(repo, self.kind_of(repo, number), number);
                         links.push((url.clone(), target));
+                        found.insert(url.clone());
+                        url
+                    } else {
+                        page
                     }
-                    url
                 }
             };
             Some(format!("[{}]({url})", r.text))
         });
-        self.room.take(body.len());
+        self.room.take_text(&body);
+        let home = &self.place.home;
+        let each = LINK_BYTES + home.machine.len() + home.path.len();
+        self.room.take(links.iter().map(|(url, _)| each + 2 * url.len()).sum());
         Text { body, links }
     }
 
