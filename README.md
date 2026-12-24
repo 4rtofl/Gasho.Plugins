@@ -117,11 +117,11 @@ app = ["gasho-plugin/app"]
 gasho-plugin = { path = "../sdk" }
 ```
 
-`package.json` の `build` は、`gasho-plugin build && node ../scripts/wasm.ts build` にする。`scripts/wasm.ts` は、`gasho-plugin.json` の `wasm` の part ごとに `cargo build --release --target wasm32-wasip3 --no-default-features --features <part>` で component を作って `dist/` に置き、world を確かめる（wasm-tools が無ければ、確かめずにそう言う）。
+`package.json` の `build` は、`gasho-plugin build && node ../scripts/wasm.ts build` にする。`web` も `daemon` も無いプラグイン（下の「画面を Rust に移す」）は、`node ../scripts/wasm.ts build` だけにする。`scripts/wasm.ts` は、`gasho-plugin.json` の `wasm` の part ごとに `cargo build --release --target wasm32-wasip3 --no-default-features --features <part>` で component を作って `dist/` に置き、world を確かめる（wasm-tools が無ければ、確かめずにそう言う）。
 
 ### gasho-plugin.json の `wasm`
 
-2.x の部分は、`wasm` の欄にまとめる。`api` は 1.x のまま（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。
+2.x の部分は、`wasm` の欄にまとめる。1.x の部分（`web`・`daemon`）も持つあいだ、一番上の `api` は 1.x のままにする（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。一番上の `api` に `2.N` を書けるのは、`web`・`daemon`・`permissions` を持たないプラグインだけで、`wasm` があれば `wasm.api` と同じ値にする。テーマだけのプラグインも書ける。
 
 ```json
 "wasm": {
@@ -149,10 +149,12 @@ gasho-plugin = { path = "../sdk" }
 - `contributes` の `sessionCategories`・`worktreeGroupings`・`sidebarBadges`：Gasho の一覧（サイドバーのセッション・worktree の一覧、サイドバーのバッジ）に hub の部分が足すもの。項目は 1 つで、`id` は場所の名前（`session-categories` など）。書いた場所だけ、画面が hub の部分の `ui.contributions` を求める。`sessionCategories` の `hideSessionTabs: true` は、1.x の同じ名前の値と同じく、一覧を出すあいだセッション画面の上のセッションのタブを隠す
 - `contributes` に、`api` が `2.2` 以上のときだけ書けるもの：
   - 場所 `sessionHeader`（`id` は `session-header`。会話の上のヘッダーに足すボタン）と `worktreeTabs`（`worktree-tabs`。worktree のタブの行に足すタブ）。daemon の部分が `contributions` で返す
-  - `sessionPanel` の `order`（ヘッダーのボタンの順。既定は 500）・`title`（ボタンの説明）・`when: "github"`（GitHub のリポジトリのセッションだけに出す）・`opens`（そのパネルが開いているあいだ、このボタンも押してある印にする、同じプラグインのパネルの `id`）
+  - `sessionPanel` の `order`（ヘッダーのボタンの順。既定は 500）・`title`（ボタンの説明）・`when: "github"`（GitHub のリポジトリのセッションだけに出す）・`agents`（`["claude"]` のように書いたエージェントのセッションだけに出す）・`opens`（そのパネルが開いているあいだ、このボタンも押してある印にする、同じプラグインのパネルの `id`）
   - `page` の `layout: "full"`（余白と幅の限りなしで、画面の高さいっぱいに出す）
   - `homeTile` の `after`（このタイルのあとに置く、ホームのタイルの `id`）・`size`（`stat`・`small`・`medium`・`large`）・`tall`（縦に長い）
 - `settings`：scope `hub` の設定（Gasho サーバーに 1 つ。hub の部分が `hub-host.settings` で読む）。形は上の `settings` と同じで、scope は `hub` だけ。上の `settings` には `hub` を書けない（1.x の Gasho サーバーが知らない scope で断るため）
+
+`wasm` があれば、`web`・`daemon`・`theme` は無くてよい。`methods` は、`daemon`・`wasm.daemon`・`wasm.hub` のどれかがあれば書ける。
 
 規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
 
@@ -160,15 +162,18 @@ gasho-plugin = { path = "../sdk" }
 
 - `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
 - `tree`：view の木を組む builder（部品の一覧は下の「画面の部品」）。`render` が返した node が根になり、根と見出しが持たない node は外れる
-- `view`：view の trait（`new`・`update`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む。そのあとの画面への頼み（知らせ・ページの移動など）は、`gasho_plugin::screen_of(instance)` の画面にする（どの画面も view を出していなければ `None`）
+- `view`：view の trait（`new`・`update`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む。`spawn` はどこから呼んでもよい（`new`・`update`・`render`・`changed`・`init` も）。渡した仕事は、部分が止まるときに終わる。そのあとの画面への頼み（知らせ・ページの移動など）は、`gasho_plugin::screen_of(instance)` の画面にする（どの画面も view を出していなければ `None`）
   - view が出ているあいだに、引数（`params`）・セッション・設定・画面の幅・見えているか・下書きが変わると、`new` で受けた `Context` の中身が新しくなり、`update` が呼ばれてから `render` が呼ばれる。`render` のたびに `context.get()` を読む view は、`update` を書かなくてよい。読み直すものがある view だけが書く
-- `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、gasho-hub と分け合う値の `shared`、自分の hub の部分を呼ぶ `hub`
+- `reads`：画面が読むものの入れ物。同じものを見る画面がいくつあっても 1 回だけ読む（使い方は下の「画面を Rust に移す」）
+- `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、自分の hub の部分を呼ぶ `hub`
   - 2.1 で足したもの：GitHub に付けた画像を読む `github::read_attachment`、git のリポジトリのファイルを読む `files`（`stat`・`read_folder`・`read_text`・`real_path`。data-dir のファイルは、下の crate の根の `files`）、会話の終わりを読む `sessions::messages`、セッションの写しに 1 回聞く `sessions::ask_copy`（聞けるかは `can_ask_copy`。答えの前に `Asked` を捨てると、写しも止まる）
   - 2.2 で足したもの：操作の記録に、コマンドの代わりに出す文を付けて GitHub を変える `github::write_noted`、GitHub の画像を view に出すための `github::attachment_src`（`Attachment` の `src`）、うまくいかなかったことも返す `sessions::start`、使っていない worktree だけを消す `worktrees::remove_unused`
 - `hub`：hub の部分の host（`host`。設定は scope `hub` で、`host::set_setting` で変えられる）と、`HubPlugin` を export する `hub_plugin!`。コマンドも gh も無い。hub の部分の `daemons::sessions` は最後に使った順で、`daemons::worktrees` はセッションのものと、登録したリポジトリのほかの worktree（gasho-hub が約束する）
 - `app`：app の部分の host（`host`）と、`AppPlugin` を export する `app_plugin!`。app の部分はコマンドを動かさず、仕事は daemon の部分のメソッドを `daemons::call` で呼ぶ
+- `shared`：Gasho サーバーがプラグインごとに持つ値（`get`・`set` など）。hub の部分、どの working server の daemon の部分、app の部分からも、同じ値が見える
 - `daemons`：hub と app の部分から見た working server（`all`・`sessions`・`worktrees`）と、その daemon の部分のメソッドを呼ぶ `call`・`call_with`（操作の記録に出す文と、待つ時間を付ける）。`all` は、入っているエージェントとそのモデルも言う
 - `gh`・`git`：gh と git の答えの読み方。gh の失敗の種類（`gh::failure`。見分けるものは `Tell` で選び、文は `Failure::message` か、違う所だけ呼ぶ側で足す）、JSON の項目、番号と `owner/name` の確かめ、長い文の切り詰め、コメント・レビュー・チェック、worktree の一覧、レビュー用の worktree の名前（`review-<リポジトリ>-<番号>`）。daemon の部分では、`git::run` が git を動かす。TypeScript と同じ答えになることを、録った表（`sdk/tests/fixtures/github.json`）で確かめる
+- `gh::parts`：GitHub のものを見せる部品。状態（`issue`・`pull`・`decision`・`review`・`check`）、ラベル（`labels`）、コメントとレビューの 1 件（`Post`）、チェックの一覧（`checks`・`check_counts`）。言葉と図は、どのプラグインでも同じにする
 - `js`：JavaScript の `trim`・`Number`・`Date.parse` の写し
 - `time`：今の時刻（`now`）・`sleep`・時間の上限（`with_timeout`）
 - `tasks`：いくつかを同時に動かす `map_concurrent`（同時に動かす数を決める）、外から止める `Stop`、動いているあいだ持ち続ける値の `part_static!`。もっと細かく待つときは、crate `futures-util` を `gasho_plugin::futures` で使える
@@ -178,9 +183,9 @@ gasho-plugin = { path = "../sdk" }
 - 待っているものや `Child` は、async の関数の中で捨てる。`init`・`changed`・`render`・`contributions` の中で捨てると、host がその部分を止める。そこからは `Stop` で伝える
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
 - `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
-- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かし、残っている数を `pending_tasks` で見る。`stop` は、部分が止まるときと同じに、残った仕事を終わらせる。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
   - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る）。捨てると、画面が閉じたことになる
-  - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`、木の中で同じ `key` の下書きの欄
+  - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`、木の中で同じ `key` の下書きの欄、幅が 0 の画像・列・`split`
 
 ```rust
 impl View for Meaning {
@@ -207,7 +212,7 @@ impl View for Meaning {
 | 一覧 | `rows`・`item`・`table`・`board` |
 | Gasho のもの | `terminal`・`transcript`・`message_input`・`group`・`session_item`・`worktree_item`・`worktree_tab` |
 
-省ける項目は、返ってきた node に続けて書く（`t.button("消す", "remove").icon("trash-2").danger().confirm("消しますか")`）。条件のあるものは `when`・`when_some` で書く。部品に無い項目を書くと panic するので、試験で分かる。図の名前は `tree::ICONS` にある。
+省ける項目は、返ってきた node に続けて書く（`t.button("消す", "remove").icon("trash-2").danger().confirm("消しますか")`）。条件のあるものは `when`・`when_some` で書く。部品に無い項目を書くと panic するので、試験で分かる。`row` は子の中央を、`column` は子の始めをそろえる（`align` で変える）。`column` の中でも、`section`・`card`・`rows`・`field` など場所になる部品は、いつも列の幅いっぱいに出る。図の名前は `tree::ICONS` にある。
 
 2.1 までの SDK との違い：
 
@@ -352,6 +357,92 @@ fn it_answers_as_the_typescript_did() {
 - 覚えておく値は `gasho_plugin::part_static!`（4rtofl/Gasho.Plugins#442）に置く。`thread_local!` は、component では呼び出しごとに別の値になり、次の呼び出しに残らない。`cargo test` では残るので、この間違いは見本との突き合わせでも見つからない
 - 見本ごとに別のスレッドで動かすので、`part_static!` の値は見本ごとに始めに戻る。`static` に直に置いた値は、見本の間で残る
 - TypeScript が data-dir の外のファイルを直に読んでいた所を git などに替えたときは、`Samples::allow` で、見本に無いコマンドに答える。答えたものは、違いに数えない
+
+### 画面を Rust に移す
+
+1.x の画面の部分（`src/web/`、React）を、view（`render` が返す木）に書き直す。移し終えたプラグインは `web` も `daemon` も持たず、`dist/` に JavaScript が無い（4rtofl/Gasho.Epic#1677）。セッションのパネルと worktree の画面は daemon の部分が、ページとホームのタイルは daemon か hub の部分が描く。working server をまたいで見せるものは、hub の部分が描く。
+
+#### ファイルの置き方
+
+| 場所 | 中身 |
+|---|---|
+| `src/lib.rs` | crate の根。`#[cfg(feature = "daemon")] mod daemon;` のように、feature で部分を分ける |
+| `src/*.rs` | 両方の部分が使うもの（GitHub の問い合わせ、判断、文） |
+| `src/daemon/**` | daemon の部分。view もここに置く |
+| `src/hub/**` | hub の部分 |
+
+`.ael/system.k` には、どのファイルにも持ち主を 1 つだけ書く。`src/daemon/**` は、もう `daemon_side` が持つ。ほかの 2 つは、ファイルを初めて置く PR で足す（当たるファイルの無い glob は `bind/broken-anchor` で落ちるので、先には書けない）。
+
+```python
+# hub_side の owns に 1 行。最初の 1 つのプラグインだけが足せば、あとのプラグインにも当たる
+        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
+
+# shared_rust の下に。2 つめのプラグインからは、owns に 1 行ずつ足す（*/src/*.rs は sdk/src/*.rs にも当たるので使わない）
+impl.Bind(ref.component("shared_rust")) {
+    owns = [
+        impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
+    ]
+}
+```
+
+部分が 1 つだけのプラグインは、いまの `src/daemon/lib.rs` のままでよい。hub の部分を足すときに、`Cargo.toml` の `[lib]` を `path = "src/lib.rs"` にし、feature `hub` を足す。
+
+#### 読むもの（`gasho_plugin::reads`）
+
+`render` は待てないので、読むものは `Reads` に置き、view は見たいキーを `watch` で言う。
+
+```rust
+part_static! {
+    static ITEMS: Reads<(String, u32), Item> = Reads::new(read_item)
+        .stale_after(Duration::from_secs(30))   // view が来たとき、これより古ければ読む
+        .every(|_, item| item.is_some_and(|i| i.running).then_some(Duration::from_secs(15)));
+}
+
+impl View for ItemView {
+    fn new(instance: String, context: Context) -> Self {
+        let item = ITEMS.with(|r| r.watch(&instance, &context, key_of(&context.get())));
+        Self { context, item }
+    }
+
+    fn update(&self, _before: &ViewContext) {
+        self.item.update(&self.context, key_of(&self.context.get()));
+    }
+
+    fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
+        let item = self.item.latest();
+        let mut parts = vec![item.reload_button(t, "reload")];
+        parts.extend(item.status(t));           // 読んでいる途中か、読めなかったわけ
+        parts.extend(item.value.as_deref().map(|i| t.text(&i.title)));
+        t.column(parts)
+    }
+    // …
+}
+```
+
+- 同じキーは、見る view がいくつあっても 1 回だけ読む。中身が変わったら、そのキーを見る view だけを描き直す
+- 読み直しに失敗しても、前の中身は残る。`Latest` が、わけ（`error`）と最後に読めた時刻（`at`）を持つ
+- 間隔の読み直し（`every`）は、見えている view があるあいだだけ動く。また見えたときに間隔より古ければ、すぐ読む。見る view が無くなると、途中の読みもやめる
+- 書いたあとは、`handle` の中で `read_again().await`（待つ）か `reload()`（待たない）で読み直す。先に見せるなら `edit` で手元の中身を変える。ほかのキーが古くなったときは `outdate` を呼ぶ。これらの読み直しでは、読む関数の `fresh` が `true` になる。gh の覚えている答えを使わずに読む（`max_age_seconds` を 0 にする）
+- 見る view が無くなった中身は、最後に見た 32 個だけ残す（`keep` で変える）
+- 読む関数は途中でやめることがある。書くものは `handle` の中で待つ
+
+#### GitHub の部品（`gasho_plugin::gh::parts`）
+
+```rust
+let row = t.item(&pr.title).icon(parts::pull(pr.state, pr.is_draft).icon()).meta(parts::labels(t, &pr.labels));
+let posts = comments.iter().map(|c| parts::Post::comment(c).images(&images).draw(t));
+let checks = t.disclosure("チェック", [parts::checks(t, &checks)]).trailing(parts::check_counts(t, &checks));
+```
+
+チェックの一覧は、名前ごとに最後の実行だけを、落ちたもの・動いているものから順に出す。名前は「workflow / 名前」で分ける。GraphQL で読むときは、`checkSuite { workflowRun { workflow { name } } }` も問い合わせる（無いと、別の workflow の同じ名前の job が 1 つにまとまる）。「マージしてよいか」のような判断は、部品ではなくプラグインに書く。
+
+#### 切り替える PR ですること
+
+1. `gasho-plugin.json`：`web` と `daemon` を消し、`wasm.api` を `2.2` にして、`wasm.contributes` に場所を書く。画面を移し終えたら、一番上の `api` も `2.2` にする。just-chat だけは `1.30` のまま（いま配っている Gasho.GPUI の組み込みの Just Chat のため）。場所の `id` と引数の名前は変えない（今のリンクがそのまま開く）。`version` を上げ、`Cargo.toml` も同じにする
+2. `package.json`：`build` を `node ../scripts/wasm.ts build` だけにする
+3. `src/web/`、`src/daemon/index.ts`、`.test.tsx`、`tsconfig.json` など、要らなくなったものを消す
+
+`npm run build` は、`dist/` を作り直して、`gasho-plugin.json` と component を書く。`npm run check` と、公開の前の確かめ（`release.ts`）は、JavaScript の無いプラグインも同じに見る。
 
 #### 古い gasho-daemon のための `daemon.js`
 

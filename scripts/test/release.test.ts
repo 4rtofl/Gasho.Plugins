@@ -166,7 +166,7 @@ test("checkManifest refuses what a Gasho server refuses", () => {
   assert.deepEqual(wrong({ name: "n".repeat(41) }), ["name must be 1-40 characters"]);
   assert.deepEqual(wrong({ description: "d".repeat(301) }), ["description must be up to 300 characters"]);
   assert.deepEqual(wrong({ api: "1" }), ['api "1" is not like 1.0']);
-  assert.deepEqual(wrong({ api: "2.0" }), ["api 2.0 is not of the plugin API 1"]);
+  assert.deepEqual(wrong({ api: "2.0" }), ["web is of the plugin API 1: with it, api must be 1.N"]);
   assert.deepEqual(wrong({ permissions: ["session.read"] }), ["permissions can name only session.input, session.launch, session.remove, worktree.remove, session.notification, terminal"]);
   // The terminal: from the plugin API 1.22.
   assert.deepEqual(wrong({ api: "1.22", permissions: ["terminal"] }), []);
@@ -1043,6 +1043,22 @@ test("a plugin may have components alone, and methods for its daemon part or its
   // There is no TypeScript in it, and so no types to check.
   fs.writeFileSync(path.join(root, "word-meaning", "package.json"), JSON.stringify({ scripts: { build: "node ../scripts/wasm.ts build" } }));
   assert.deepEqual(problems(root), []);
+});
+
+test("the api of a plugin without a web.js or a daemon.js may be 2.N: that of its wasm, or any of a theme's; the catalog has the same", () => {
+  const rust = (api: string, more: object = {}) => checkManifest({ ...rustOnly({ api: "2.2" }), api, ...more });
+  assert.deepEqual(rust("2.2"), []);
+  assert.deepEqual(rust("1.30"), []);
+  assert.deepEqual(rust("2.2", { methods: { list: { kind: "read" } } }), []);
+  for (const other of ["2.1", "2.3"]) assert.deepEqual(rust(other), [`api ${other} must be that of wasm (2.2)`]);
+  assert.deepEqual(rust("3.0"), ["api 3.0 is not of the plugin API 1 or 2"]);
+  const old = { web: { js: "web.js" }, daemon: { js: "daemon.js" }, permissions: ["terminal"] };
+  for (const [name, value] of Object.entries(old)) assert.deepEqual(rust("2.2", { [name]: value }), [`${name} is of the plugin API 1: with it, api must be 1.N`]);
+  // A theme alone: 2.0 is later than 1.6, which brought themes.
+  const theme = { id: "dark", name: "Dark", version: "1.0.0", api: "2.0", theme: { background: "#000" } };
+  assert.deepEqual(checkManifest(theme), []);
+  assert.deepEqual(checkManifest({ ...theme, theme: undefined }), ["give web, daemon, theme or wasm (or several)"]);
+  assert.equal(entryOf({ ...rustOnly({ api: "2.2" }), api: "2.2" } as CheckedManifest, { sha256: "", size: 1 }).api, "2.2");
 });
 
 test("npm run build makes the dist/ of a plugin with components alone by itself, without a .js, and it passes the checks of a release", () => {
