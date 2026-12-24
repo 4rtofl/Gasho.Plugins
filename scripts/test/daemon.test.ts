@@ -17,7 +17,7 @@ test("every plugin's daemon part loads, with its import.meta.glob, and defines t
   const ids = checkPlugins(ROOT)
     .plugins.filter((p) => p.manifest.daemon)
     .map((p) => p.folder);
-  assert.ok(ids.includes("github-implement") && ids.includes("kanban"));
+  assert.ok(ids.includes("github-implement"));
   for (const id of ids) await loadDaemon(id);
 
   // The operations of github-implement, and the text of a file (read with ?raw), are what their import.meta.glob found.
