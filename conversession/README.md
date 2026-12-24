@@ -37,11 +37,18 @@ SPDX-License-Identifier: MPL-2.0
 
 ## daemon の部分
 
-Rust で書いてある（`src/daemon/lib.rs`）。答え・誤りの文・CLI の呼び出し方・ファイルの形は、TypeScript で書いていた 1.0.4 までと同じにしている。
+Rust で書いてある（`src/daemon/`）。crate は 1 つ（`src/lib.rs`）で、feature `daemon`・`hub` で部分を選ぶ。会議の型（`src/types.rs`）は、両方の部分が使う。答え・誤りの文・CLI の呼び出し方・ファイルの形は、TypeScript で書いていた 1.0.4 までと同じにしている。
 
 - `engine.rs`：会議を進める部分と 12 のメソッド。`prompts.rs`：AI に渡す文。`cli.rs`：Claude Code と Codex の引数と、出力の読み取り。`agy.rs`：Antigravity。`codex_models.rs`：Codex のモデルの一覧（`codex app-server` に聞く）。`store.rs`：会議のファイル
 - `src/daemon/index.ts`（`daemon.js`）は、古い gasho-daemon に更新を促すだけのもの
 - 試験は、偽の CLI の台本で動き、AI は呼ばない。`test/samples/`・`test/fixtures/` は 1.0.4 の答えを録ったもの。`fixtures/table.json` は引数・出力の読み取り・AI に渡す文の表（`table.rs`）、`fixtures/meetings/` は会議の始めから終わりまでのコマンド・答え・ファイル（`meetings.rs`）
+
+## hub の部分
+
+会議の一覧・新しい会議・設定を、Rust で書いている（`src/hub/`）。会議の画面を書き終えるまでは、画面には `web.js` を使い、`gasho-plugin.json` の `contributes` には何も書かない（4rtofl/Gasho.Epic#1686）。
+
+- `page.rs`：ページ。引数と、読んだ一覧から、出すものを決める。`meetings.rs`：すべての working server の会議の一覧。`new_meeting.rs`：新しい会議のフォーム。`models.rs`：選べるモデルと、最初に選んでおくもの。`servers.rs`：新しい会議を進める working server。`settings.rs`：設定の欄
+- 一覧は、見ている画面が何枚あっても 1 回だけ、8 秒ごとに読む。見える画面が無くなると読まない
 
 ## 設定
 
