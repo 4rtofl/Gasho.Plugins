@@ -192,6 +192,9 @@ const failsWith =
 const list = (query: unknown, over: Partial<SceneCall> = {}): SceneCall => ({ method: "list", params: { query }, ...over });
 const start: SceneStart = { start: true };
 
+const cleanup = (number: number, action: string, more: object = {}, over: Partial<SceneCall> = {}): SceneCall => ({ method: "cleanup", params: { repo: "o/r", number, action, ...more }, ...over });
+const session = (action: string, more: object = {}, over: Partial<SceneCall> = {}): SceneCall => ({ method: "reviewSession", params: { sessionId: "s1", action, ...more }, ...over });
+
 // ---- the scenes ----
 
 const APP = "/w/app";
@@ -815,6 +818,83 @@ const scenes: Scene[] = [
         { method: "detail", run: at },
       ];
     })(),
+  },
+  {
+    name: "cleanup",
+    about: "a review worktree to remove once what was asked is done: asked, claimed by one page at a time, failed, asked again, forgotten",
+    now: NOW,
+    calls: [
+      start,
+      ...[null, {}, { repo: "o/r" }, { repo: "o/r", number: 1 }, { repo: "o/r", number: 1, action: "x" }, { repo: "o/r", number: 1, action: "follow" }, { repo: "o/r", number: 1, action: "follow", kind: "mend" }].map((params) => ({ method: "cleanup", params })),
+      ...[null, 5, "", "0123456g", "012345", "0".repeat(41)].map((sha) => cleanup(1, "follow", { kind: "merge", sha })),
+      cleanup(1, "claim"),
+      cleanup(1, "follow", { kind: "merge", sha: SHA.slice(0, 7).toUpperCase() }),
+      cleanup(2, "follow", { kind: "sendBack", sha: SHA }, { now: NOW + 1 }),
+      cleanup(3, "follow", { kind: "sendBack" }),
+      cleanup(1, "claim", { repo: "O/R" }),
+      cleanup(1, "claim", {}, { now: NOW + 2 * MINUTE }),
+      cleanup(1, "claim", {}, { now: NOW + 2 * MINUTE + 1 }),
+      // Its claim is over, and so is that of one asked again.
+      cleanup(1, "fail", { problem: "  片付けられない  " }),
+      cleanup(1, "claim"),
+      cleanup(1, "follow", { repo: "O/R", kind: "sendBack" }, { now: NOW + 3 * MINUTE }),
+      cleanup(1, "claim"),
+      cleanup(2, "claim"),
+      cleanup(2, "follow", { kind: "merge" }),
+      cleanup(2, "claim"),
+      ...[undefined, 5, "  ", `${"長い".repeat(249)}😀い`].map((problem) => cleanup(3, "fail", { problem })),
+      cleanup(9, "fail", { problem: "x" }),
+      cleanup(9, "forget"),
+      cleanup(3, "forget"),
+      cleanup(3, "claim"),
+    ],
+  },
+  {
+    name: "cleanup-most",
+    about: "the oldest is left out past 200; what is not right in the file too",
+    now: NOW,
+    files: { "cleanups.json": { cleanups: [...allNumbers(200, 200).map((number) => ({ repo: "o/r", number, kind: "merge", at: NOW })), { repo: "o/r", number: 300 }, null] } },
+    calls: [start, cleanup(201, "follow", { kind: "merge" }), cleanup(200, "claim"), cleanup(199, "claim"), cleanup(198, "follow", { kind: "merge" })],
+  },
+  {
+    name: "cleanup-broken",
+    files: { "cleanups.json": "{ broken", "session-removals.json": "[", "review-sessions.json": "" },
+    calls: [start, cleanup(1, "claim"), cleanup(1, "follow", { kind: "merge" }), session("track", { repo: "o/r", number: 1 }), { method: "trackReview", params: { sessionId: "s1", repo: "o/r", number: 1 } }],
+  },
+  {
+    name: "review-session",
+    about: "a session to remove once its review is posted: tracked, claimed by one page at a time, forgotten",
+    now: NOW,
+    calls: [
+      start,
+      ...[null, {}, { sessionId: 5 }, { sessionId: "" }, { sessionId: "a b" }, { sessionId: "a".repeat(101) }, { sessionId: "s1" }, { sessionId: "s1", action: "x" }].map((params) => ({ method: "reviewSession", params })),
+      ...[{}, { before: null }, { before: 5 }, { before: "u".repeat(501) }, { repo: "o/r" }, { repo: "o", number: 1 }].map((params) => session("track", params)),
+      session("claim"),
+      session("track", { repo: "o/r", number: 5, before: "https://github.com/o/r/pull/5#c" }),
+      session("track", { sessionId: "s-_2".repeat(25), repo: "O/R", number: 6, before: "" }, { now: NOW + 1 }),
+      session("track", { sessionId: "s3", repo: "o/r", number: 5, before: "u".repeat(500) }),
+      session("claim"),
+      session("claim", {}, { now: NOW + 2 * MINUTE }),
+      session("claim", {}, { now: NOW + 2 * MINUTE + 1 }),
+      session("track", { repo: "o/r", number: 7 }),
+      session("claim"),
+      session("forget", { sessionId: "s4" }),
+      session("forget"),
+      session("claim"),
+    ],
+  },
+  {
+    name: "review-session-most",
+    now: NOW,
+    files: { "session-removals.json": { sessions: allNumbers(200, 200).map((n) => ({ sessionId: `s${n}`, repo: "o/r", number: n, at: NOW })) } },
+    calls: [start, session("track", { repo: "o/r", number: 1 }), session("claim", { sessionId: "s200" }), session("track", { sessionId: "s9", repo: "o/r", number: 9 })],
+  },
+  {
+    name: "track-review",
+    about: "a session whose end of the review is notified",
+    now: NOW,
+    files: { "review-sessions.json": { sessions: allNumbers(200, 200).map((n) => ({ sessionId: `s${n}`, repo: "o/r", number: n, at: NOW })) } },
+    calls: [start, ...[null, { sessionId: "a b", repo: "o/r", number: 1 }, { sessionId: "s1", repo: "o/r" }, { sessionId: "s1", number: 1 }, { sessionId: "s1", repo: "o/r", number: 1 }, { sessionId: "new", repo: "o/r", number: 1 }].map((params) => ({ method: "trackReview", params }))],
   },
   {
     name: "images",
