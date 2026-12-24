@@ -32,6 +32,9 @@ use crate::gh::Kind;
 const RELOAD: &str = "reload";
 /// What the app keeps: the comments of bots do not show.
 const BOTS_HIDDEN: &str = "hide-bots";
+/// The right column's width, and the least of the left one beside it, in pixels.
+const SIDE_WIDTH: u32 = 288;
+const MAIN_WIDTH: u32 = 656;
 
 pub struct ItemView {
     instance: String,
@@ -204,6 +207,8 @@ fn two_columns<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: Shown) -> Nod
     parts.push(tabs_of(t, s, item, shown));
     parts.extend(s.page.item.loaded_at(t));
     t.split(t.column(parts), side)
+        .side_width(SIDE_WIDTH)
+        .main_width(MAIN_WIDTH)
 }
 
 fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: Shown) -> NodeRef<'t> {

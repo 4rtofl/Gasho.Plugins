@@ -10,7 +10,7 @@ use std::cell::Cell;
 use gasho_plugin::gh::parts::{self, Look, Post};
 use gasho_plugin::gh::{CloseReason, State, cut};
 use gasho_plugin::js;
-use gasho_plugin::tree::{Align, NodeRef, Target, TimeFormat, Tree};
+use gasho_plugin::tree::{NodeRef, Target, TimeFormat, Tree};
 
 use super::model::Summary;
 use super::place::{Place, is_same_repo};
@@ -149,7 +149,7 @@ pub fn picture<'t>(t: &'t Tree, src: Option<&str>) -> Option<NodeRef<'t>> {
 
 /// Words and what is among them in one line.
 pub fn line<'t>(t: &'t Tree, parts: impl IntoIterator<Item = NodeRef<'t>>) -> NodeRef<'t> {
-    t.row(parts).align(Align::Center)
+    t.row(parts)
 }
 
 /// `n` with a comma between each three digits.
