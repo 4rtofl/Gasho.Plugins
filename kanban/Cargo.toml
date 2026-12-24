@@ -6,6 +6,8 @@
 [package]
 name = "gasho-plugin-kanban"
 version = "1.4.0"
+# Among the sources, which .ael/ has an owner for.
+build = "src/daemon/build.rs"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
