@@ -13,6 +13,7 @@ members = [
     "github",
     "just-chat",
     "kanban",
+    "remote-control-shell",
     "sdk",
     "sdk/gallery",
     "session-list-rewind",

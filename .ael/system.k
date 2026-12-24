@@ -86,7 +86,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 11）"
+    title = "画面の部分（github-implement のほかの 10）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -110,7 +110,6 @@ impl.Bind(ref.component("web_side")) {
         impl.glob("kaimami/src/web/**")
         impl.glob("kanban/src/web/**")
         impl.glob("ok/src/web/**")
-        impl.glob("remote-control-shell/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
     ]
