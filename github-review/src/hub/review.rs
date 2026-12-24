@@ -13,12 +13,16 @@ use gasho_plugin::tree::{EventValue, FieldValue, NodeRef, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use gasho_plugin::{PluginError, daemons, js};
 
-use crate::hub::listing::{Listing, MAX_QUERY};
+use crate::hub::actions;
+use crate::hub::batch::Batch;
+use crate::hub::listing::{Item, Listing, MAX_QUERY};
 use crate::hub::lists::{DEFAULT_QUERY, Key, LISTS, source};
 use crate::hub::page::{self, Page};
+use crate::hub::questions;
 use crate::hub::repos::{self, Repos};
 use crate::hub::servers::Servers;
-use crate::hub::told::{self, Told};
+use crate::hub::templates;
+use crate::hub::told::{self, Board, Told};
 use crate::hub::work::WORK;
 
 /// The id of the page, in gasho-plugin.json.
@@ -35,6 +39,7 @@ struct Shown {
     lists: WatchAll<Key, Listing>,
     /// The dialog that chooses the repositories, while it is open.
     repos: RefCell<Option<Rc<Repos>>>,
+    batch: Batch,
 }
 
 /// The search words: the page's argument `q`, so that a link and the way back keep them; or, opened without it, those
@@ -72,6 +77,28 @@ impl Shown {
         open.ask(&Servers::now().ready, move || gasho_plugin::invalidate(&instance));
     }
 
+    /// What there is to show now.
+    fn page(&self) -> Page {
+        let context = self.context.get();
+        let query = query_of(&context);
+        let servers = Servers::now();
+        Page {
+            sources: servers.ready.iter().map(|s| source(s, &query)).collect(),
+            servers,
+            sessions: daemons::sessions(),
+            templates: templates::now(),
+            query,
+            now: gasho_plugin::time::now() as i64,
+            utc_offset: context.app.utc_offset,
+        }
+    }
+
+    fn item(&self, url: &str) -> Option<Item> {
+        let page = self.page().items();
+        let below = page.groups.into_iter().flat_map(|g| g.items);
+        page.requested.into_iter().chain(below).find(|i| i.pr.url == url)
+    }
+
     fn search(&self, words: &str, screen: &Screen) {
         let words = js_head(js::trim(words), MAX_QUERY);
         if words != query_of(&self.context.get()) {
@@ -90,9 +117,16 @@ impl Told for Shown {
                 self.draw_again();
             }
             // Where a review is goes by the sessions at work.
-            "sessions" | WORK => self.draw_again(),
+            "sessions" | "settings" | WORK => self.draw_again(),
             _ => {}
         }
+    }
+
+    fn board(&self) -> Option<Board> {
+        Some(Board {
+            instance: self.instance.clone(),
+            is_page: true,
+        })
     }
 }
 
@@ -104,6 +138,7 @@ impl View for Review {
             context,
             lists,
             repos: RefCell::default(),
+            batch: Batch::default(),
         });
         told::add(&shown);
         Self(shown)
@@ -114,25 +149,29 @@ impl View for Review {
     }
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
-        let context = self.0.context.get();
-        let query = query_of(&context);
-        let servers = Servers::now();
-        let page = Page {
-            sources: servers.ready.iter().map(|s| source(s, &query)).collect(),
-            servers,
-            sessions: daemons::sessions(),
-            query,
-            now: gasho_plugin::time::now() as i64,
-            utc_offset: context.app.utc_offset,
-        };
+        let page = self.0.page();
         let shown = page.draw(t);
         let repos = self.0.repos.borrow();
         let dialog = repos.as_ref().map(|r| r.draw(t, &page.servers.ready));
-        t.column([Some(shown), dialog].into_iter().flatten())
+        // The last one shows: a question goes before what the person is choosing.
+        let parts = [
+            Some(shown),
+            dialog,
+            self.0.batch.draw(t),
+            questions::draw(t, &page.sessions),
+        ];
+        t.column(parts.into_iter().flatten())
     }
 
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let shown = &self.0;
+        let requested = || shown.page().items().requested;
+        if questions::handle(&event)
+            || shown.batch.handle(&event, &shown.instance, requested)
+            || actions::handle(&event, &shown.instance, &screen, |url| shown.item(url))
+        {
+            return Ok(());
+        }
         let open = shown.repos.borrow().clone();
         match (event.action.as_str(), event.value) {
             (page::SEARCH, EventValue::Form(fields)) => {

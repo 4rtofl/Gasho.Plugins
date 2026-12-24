@@ -6,6 +6,9 @@
 //! server together, and draws the review page, the panel of a pull request and the templates of the settings screen for
 //! every device.
 
+pub mod actions;
+pub mod batch;
+pub mod buttons;
 pub mod detail;
 pub mod fit;
 pub mod listing;
@@ -13,6 +16,7 @@ pub mod lists;
 pub mod page;
 pub mod panel;
 pub mod progress;
+pub mod questions;
 pub mod repos;
 pub mod review;
 pub mod row;
@@ -22,12 +26,14 @@ pub mod templates;
 pub mod when;
 pub mod work;
 
+mod at_work;
 mod told;
 
 use gasho_plugin::PluginError;
-use gasho_plugin::hub::HubPlugin;
+use gasho_plugin::hub::{Call, HubPlugin};
+use gasho_plugin::text::from_json;
 use gasho_plugin::tree::{NodeRef, Tree, UiEvent};
-use gasho_plugin::view::{Context, Screen, View, ViewContext};
+use gasho_plugin::view::{Context, Notice, NoticeTone, Screen, View, ViewContext};
 
 use crate::hub::panel::PrPanel;
 use crate::hub::review::Review;
@@ -41,6 +47,28 @@ impl HubPlugin for Hub {
     fn changed(what: String, _key: Option<String>) {
         told::tell(&what);
     }
+
+    async fn call(method: String, params: String, call: Call) -> Result<String, PluginError> {
+        match (method.as_str(), call.machine) {
+            // The daemon part of a working server removed a worktree or a session that was done with, or could not:
+            // { text } says so to the person, { ok } whether it went.
+            ("tidied", Some(machine)) if call.caller == "daemon" => {
+                let p: Tidied =
+                    from_json(&params).map_err(|e| PluginError::internal(format!("tidied of {machine}: {e}")))?;
+                let tone = if p.ok { NoticeTone::Info } else { NoticeTone::Error };
+                told::notify_all(&p.text, &Notice::default().tone(tone));
+                lists::outdated(&machine);
+                Ok("null".into())
+            }
+            _ => Err(PluginError::internal(format!("there is no method {method} here"))),
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct Tidied {
+    text: String,
+    ok: bool,
 }
 
 /// The views of the hub part, by their ids in gasho-plugin.json.

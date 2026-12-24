@@ -20,8 +20,8 @@ use serde_json::json;
 
 use crate::daemon::cleanups::{self, Cleanup, Kind};
 use crate::daemon::gh::Pr;
-use crate::daemon::waiting::Turns;
 use crate::daemon::{agent, kept, reviewer, session_removals};
+use crate::waiting::Turns;
 
 const EVERY: Duration = Duration::from_secs(60);
 

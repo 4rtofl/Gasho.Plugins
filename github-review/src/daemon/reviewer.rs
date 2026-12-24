@@ -28,10 +28,10 @@ use crate::daemon::git::{
     PARALLEL_GIT, PrRef, RepoClone, RepoOption, ReposRead, read_clone, repo_options, same_repo, worktrees_stamp,
 };
 use crate::daemon::kept::{self, log};
-use crate::daemon::waiting::{Shared, Turns};
 use crate::daemon::worktrees::Target;
 use crate::daemon::{cleanups, session_removals, tidy};
 use crate::search::{in_order, open_words};
+use crate::waiting::{Shared, Turns};
 
 /// Repositories watched on one working server, at most.
 const MAX_REPOS: usize = 30;
@@ -110,7 +110,7 @@ fn relist(folders: Vec<String>) -> Shared<Option<Rc<Listed>>> {
     if let Some(running) = STATE.with(|s| s.borrow().listing.clone()) {
         return running;
     }
-    let shared = Shared::new();
+    let shared = Shared::default();
     let before = STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.listing = Some(shared.clone());

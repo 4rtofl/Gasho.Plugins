@@ -20,7 +20,6 @@ mod session_removals;
 mod submodules;
 mod tidy;
 mod verdict;
-mod waiting;
 mod worktrees;
 
 use std::collections::{BTreeMap, BTreeSet};

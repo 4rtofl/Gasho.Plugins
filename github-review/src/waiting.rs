@@ -19,11 +19,13 @@ impl<T> Clone for Shared<T> {
     }
 }
 
-impl<T: Clone> Shared<T> {
-    pub fn new() -> Self {
+impl<T> Default for Shared<T> {
+    fn default() -> Self {
         Self(Rc::new(RefCell::new((None, Vec::new()))))
     }
+}
 
+impl<T: Clone> Shared<T> {
     pub fn give(&self, value: T) {
         let waiting = {
             let mut s = self.0.borrow_mut();

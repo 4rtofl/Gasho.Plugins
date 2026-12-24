@@ -9,10 +9,12 @@
 use gasho_plugin::tree::{ButtonStyle, FieldKind, NodeRef, Submit, SubmitOn, Tone, Tree};
 use gasho_plugin::view::Session;
 
+use crate::hub::batch;
 use crate::hub::listing::{Group, Item, Listing, MAX_QUERY, PageItems, page_items};
 use crate::hub::lists::Source;
 use crate::hub::row::{Around, row};
 use crate::hub::servers::Servers;
+use crate::hub::templates;
 
 /// The field of the search words, in its form's event.
 pub const QUERY: &str = "q";
@@ -32,6 +34,7 @@ pub struct Page {
     pub sources: Vec<Source>,
     /// Those of every working server.
     pub sessions: Vec<Session>,
+    pub templates: templates::Read,
     /// The search words.
     pub query: String,
     /// In milliseconds since 1970.
@@ -103,6 +106,7 @@ impl Page {
         if none {
             parts.push(self.unavailable(t));
         }
+        parts.extend(batch::progress(t));
         let errors = self.errors();
         if !errors.is_empty() {
             let lines = errors.into_iter().map(|e| t.text(e));
@@ -153,6 +157,8 @@ impl Page {
         let around = Around {
             servers: &self.servers,
             sessions: &self.sessions,
+            templates: &self.templates,
+            query: &self.query,
             now: self.now,
             utc_offset: self.utc_offset,
         };
@@ -194,7 +200,9 @@ impl Page {
                 ),
             ));
         }
-        t.section(UPPER, children).trailing([count(t, page.requested.len())])
+        let batch = batch::menu(t, &page.requested, &self.servers, &self.templates.templates);
+        t.section(UPPER, children)
+            .trailing([count(t, page.requested.len()), batch])
     }
 
     fn lower<'t>(&self, t: &'t Tree, page: &PageItems) -> NodeRef<'t> {
