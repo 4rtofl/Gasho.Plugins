@@ -8,6 +8,8 @@
 
 #[cfg(feature = "daemon")]
 pub mod daemon;
+#[cfg(feature = "hub")]
+pub mod hub;
 
 pub mod search;
 pub mod verdict;
