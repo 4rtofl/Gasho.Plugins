@@ -1,0 +1,894 @@
+{
+  "plugin": "github-implement",
+  "scene": "merge",
+  "about": "a merge now or once GitHub may, with the head the screen showed; and a pull request that reverts a merged one",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "merge",
+        "method": "squash",
+        "deleteBranch": true,
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--squash","--delete-branch","--match-head-commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"rebase"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--rebase"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge","deleteBranch":false},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--merge"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "auto",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "deleteBranch": true
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--auto","--merge","--match-head-commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"auto","method":"squash","deleteBranch":"x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--auto","--squash"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "cancel-auto",
+        "method": "x",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--disable-auto"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","number":7,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":null,"number":7,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"r","number":7,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"--repo","number":7,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"a/b/c","number":7,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":null,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":0,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":1.5,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":"7x","action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":" 7 ","action":"merge","method":"merge"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--merge"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":1000000001,"action":"merge","method":"merge"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"method":"merge"},
+      "commands": [],
+      "result": {"error":"マージの操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":null,"method":"merge"},
+      "commands": [],
+      "result": {"error":"マージの操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"close","method":"merge"},
+      "commands": [],
+      "result": {"error":"マージの操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge"},
+      "commands": [],
+      "result": {"error":"マージの方法の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":null},
+      "commands": [],
+      "result": {"error":"マージの方法の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"ff"},
+      "commands": [],
+      "result": {"error":"マージの方法の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge","deleteBranch":null},
+      "commands": [],
+      "result": {"error":"ブランチを消すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge","deleteBranch":"true"},
+      "commands": [],
+      "result": {"error":"ブランチを消すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge","head":null},
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge","head":""},
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "merge",
+        "method": "merge",
+        "head": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "merge",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "merge",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"auto"},
+      "commands": [],
+      "result": {"error":"マージの方法の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"auto","method":"ff"},
+      "commands": [],
+      "result": {"error":"マージの方法の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"cancel-auto","head":"x"},
+      "commands": [],
+      "result": {"error":"head のコミットの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "merge",
+        "repo": "o/r",
+        "number": 7,
+        "action": "merge",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--merge","--match-head-commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"画面で読んだあとに、head のブランチに push がありました。読み直して、中身を確かめてからマージしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"auto","method":"merge"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--auto","--merge"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"head BRANCH was Modified\n"}
+        }
+      ],
+      "result": {"error":"画面で読んだあとに、head のブランチに push がありました。読み直して、中身を確かめてからマージしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"merge","repo":"o/r","number":7,"action":"merge","method":"merge"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","merge","7","--repo","o/r","--merge"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": "Head branch was modified",
+            "stderr": "X Pull request #7 is not mergeable: the base branch policy prohibits the merge.\n"
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：X Pull request #7 is not mergeable: the base branch policy prohibits the merge."},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {"data":{"revertPullRequest":{"revertPullRequest":{"number":9,"url":"https://github.com/o/r/pull/9"}}}}
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"answer":{"number":9,"url":"https://github.com/o/r/pull/9"}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7,"draft":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=true"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {"data":{"revertPullRequest":{"revertPullRequest":{"number":9,"url":"https://github.com/o/r/pull/9"}}}}
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"answer":{"number":9,"url":"https://github.com/o/r/pull/9"}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7,"draft":false},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {"data":{"revertPullRequest":{"revertPullRequest":{"number":9,"url":"https://github.com/o/r/pull/9"}}}}
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"answer":{"number":9,"url":"https://github.com/o/r/pull/9"}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #7 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":""}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #7 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":3}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #7 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":"not JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"Revert する Pull request を作れたか分かりません。GitHub で確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":null}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"Revert する Pull request を作れたか分かりません。GitHub で確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"revertPullRequest":{"revertPullRequest":null}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"Revert する Pull request を作れたか分かりません。GitHub で確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {"data":{"revertPullRequest":{"revertPullRequest":{"number":"9","url":"https://github.com/o/r/pull/9"}}}}
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"Revert する Pull request を作れたか分かりません。GitHub で確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {"json":{"data":{"revertPullRequest":{"revertPullRequest":{"number":9,"url":"http://example.com"}}}}}
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"Revert する Pull request を作れたか分かりません。GitHub で確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"not JSON"}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 7. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $draft: Boolean!) { revertPullRequest(input: {pullRequestId: $id, draft: $draft}) { revertPullRequest { number url } } }","-f","id=PR_1","-F","draft=false"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{"id":"PR_1"}}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":null,"number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":"7x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":" 7 "},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","7","--repo","o/r","--json","id"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #7 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7,"draft":null},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"revert","repo":"o/r","number":7,"draft":"true"},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

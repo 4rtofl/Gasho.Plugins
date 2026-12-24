@@ -14,6 +14,7 @@ use gasho_plugin::ExecError;
 use gasho_plugin::daemon::github::{Attachment, Output};
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::{FakeHost, GithubCall, block_on};
+use gasho_plugin::time::with_timeout;
 use gasho_plugin_github_implement::GitHubImplement;
 use serde_json::{Map, Value, json};
 
@@ -21,9 +22,18 @@ const START: u64 = 1_800_000_000_000;
 const MINUTE: u64 = 60_000;
 
 /// What an operation that reads gives: its answer, or the message for the person.
-async fn read(op: &str, mut params: Value) -> Result<Value, String> {
+async fn read(op: &str, params: Value) -> Result<Value, String> {
+    call("read", op, params).await
+}
+
+/// The same of one that writes.
+async fn write(op: &str, params: Value) -> Result<Value, String> {
+    call("write", op, params).await
+}
+
+async fn call(method: &str, op: &str, mut params: Value) -> Result<Value, String> {
     params["op"] = op.into();
-    let answer = GitHubImplement::call("read".into(), params.to_string(), Call::default()).await;
+    let answer = GitHubImplement::call(method.into(), params.to_string(), Call::default()).await;
     answer
         .map(|a| serde_json::from_str(&a).unwrap())
         .map_err(|e| e.message().to_owned())
@@ -381,4 +391,340 @@ fn only_the_images_that_not_everyone_can_read_are_copied() {
     let copies = block_on(read("images", json!({ "urls": urls }))).unwrap();
     assert_eq!(copies, json!({ PRIVATE: "data:image/png;base64,AQID" }));
     assert_eq!(host.attachments_read(), [PRIVATE, PUBLIC, FAILS]);
+}
+
+// ---- the texts gh reads from a file ----
+
+/// The file that a command of gh reads a text from.
+fn text_file(c: &GithubCall) -> &str {
+    let of = |a: &'static str| c.args.iter().find_map(move |arg| arg.strip_prefix(a));
+    of("--body-file=").or_else(|| of("body=@")).unwrap()
+}
+
+/// The operations that write a text, with it.
+fn texts(body: &str) -> [(&'static str, Value, &'static str); 3] {
+    [
+        (
+            "edit",
+            json!({ "repo": "o/r", "kind": "issues", "number": 7, "body": body }),
+            "本文",
+        ),
+        (
+            "comment",
+            json!({ "repo": "o/r", "kind": "pulls", "number": 7, "body": body }),
+            "コメント",
+        ),
+        (
+            "comment-edit",
+            json!({ "repo": "o/r", "id": "IC_1", "body": body }),
+            "コメント",
+        ),
+    ]
+}
+
+#[test]
+fn a_text_of_65_536_characters_reaches_gh_in_a_file_of_the_data_dir_which_goes_after() {
+    each([true, false], |succeeds| {
+        let host = FakeHost::new();
+        // 3 bytes a character: past the 128 KiB that Linux takes at most per argument.
+        let body = format!("@/etc/passwd\n{}", "あ".repeat(65_536 - 13));
+        let sent = Rc::new(Cell::new(0));
+        let (count, text, dir) = (sent.clone(), body.clone(), host.data_dir());
+        host.on_github(move |c| {
+            let file = text_file(c);
+            assert_eq!(std::path::Path::new(file).parent().unwrap().to_str(), Some(&*dir));
+            assert!(fs::read_to_string(file).unwrap() == text);
+            assert!(c.args.iter().all(|a| a.len() < 1024));
+            count.set(count.get() + 1);
+            if succeeds {
+                out(&json!({}))
+            } else {
+                Err(ExecError::exited(1, "", "HTTP 502: Bad Gateway\n"))
+            }
+        });
+        for (op, params, _) in texts(&body) {
+            assert_eq!(block_on(write(op, params)).is_ok(), succeeds, "{op}");
+            assert_eq!(names(&host), [""; 0], "{op}");
+        }
+        assert_eq!(sent.get(), 3);
+        for (op, params, what) in texts(&"あ".repeat(65_537)) {
+            let refused = block_on(write(op, params)).unwrap_err();
+            assert_eq!(refused, format!("{what}が長すぎます（65,536 文字まで）。"));
+        }
+        assert_eq!(sent.get(), 3);
+    });
+}
+
+#[test]
+fn half_a_character_in_a_text_is_written_as_u_fffd() {
+    let host = FakeHost::new();
+    host.on_github(|c| {
+        assert_eq!(fs::read_to_string(text_file(c)).unwrap(), "a\u{fffd}b");
+        out(&json!({}))
+    });
+    let params = r#"{ "op": "comment", "repo": "o/r", "kind": "issues", "number": 7, "body": "a\ud83db" }"#;
+    let answer = block_on(GitHubImplement::call("write".into(), params.into(), Call::default()));
+    assert_eq!(answer.unwrap(), r#"{"ok":true}"#);
+}
+
+#[test]
+fn a_call_that_is_stopped_leaves_no_text_and_one_a_stopped_part_left_goes_3_minutes_after_the_start() {
+    let host = FakeHost::new();
+    host.answers_after(Duration::from_secs(5))
+        .on_github(|_| out(&json!({})));
+    let (op, params, _) = texts("b")[1].clone();
+    let stopped = host.start(with_timeout(Duration::from_secs(1), write(op, params)));
+    assert_eq!(names(&host).len(), 1);
+    host.advance(Duration::from_secs(1));
+    assert!(stopped.take().unwrap().is_err());
+    assert_eq!(names(&host), [""; 0]);
+
+    // The version before may still give gh one of these.
+    for name in ["text-1.md", "text-2.md.0123.tmp", "worktrees.json", "other.md"] {
+        fs::write(file(&host, name), "{}").unwrap();
+    }
+    let run = host.start(GitHubImplement::run());
+    host.advance(Duration::from_secs(179));
+    assert_eq!(names(&host).len(), 4);
+    host.advance(Duration::from_secs(1));
+    assert_eq!(names(&host), ["other.md", "worktrees.json"]);
+    assert!(!run.is_done());
+}
+
+// ---- the failed jobs run again ----
+
+#[test]
+fn after_the_failed_jobs_run_again_their_start_is_waited_for_up_to_10_seconds() {
+    // The jobs as GitHub shows them at each read, how many reads there are, and whether the log says something.
+    let done = || json!({ "jobs": [{ "status": "completed" }] });
+    let cases = [
+        (
+            vec![
+                done(),
+                done(),
+                json!({ "jobs": [{ "status": "completed" }, { "status": "queued" }] }),
+            ],
+            3,
+            false,
+        ),
+        (vec![json!({ "jobs": [{ "status": "in_progress" }] })], 1, false),
+        (vec![done()], 10, false),
+        (vec![json!({})], 10, false),
+        (vec![done(), Value::Null], 2, true),
+    ];
+    std::thread::scope(|s| {
+        for (jobs, reads, logs) in cases {
+            s.spawn(move || {
+                let host = host();
+                block_on(read("items", items("/w"))).unwrap();
+                let asked = Cell::new(0);
+                host.on_github(move |c| {
+                    if c.args[0] == "run" {
+                        assert!(c.write && c.repo.as_deref() == Some("o/r"));
+                        assert_eq!(c.args, ["run", "rerun", "5", "--failed", "--repo", "o/r"]);
+                        return out(&json!({}));
+                    }
+                    if c.args[0] == "api" && c.args[1] == "graphql" {
+                        return out(&items_with(&issue(7)));
+                    }
+                    if c.args[0] == "issue" {
+                        return out(&issue(7));
+                    }
+                    assert_eq!(
+                        c.args,
+                        ["api", "repos/o/r/actions/runs/5/jobs?filter=latest&per_page=100"]
+                    );
+                    assert_eq!((c.max_age_seconds, &c.repo), (Some(0), &None));
+                    let n = asked.replace(asked.get() + 1);
+                    match &jobs[n.min(jobs.len() - 1)] {
+                        Value::Null => Err(ExecError::exited(1, "", "HTTP 502: Bad Gateway\n")),
+                        jobs => out(jobs),
+                    }
+                });
+                let jobs_reads = || {
+                    host.github_calls()
+                        .iter()
+                        .filter(|c| c.args[1].starts_with("repos/"))
+                        .count()
+                };
+                let rerun = host.start(write("rerun", json!({ "repo": "o/r", "run": 5 })));
+                for n in 1..=reads {
+                    host.advance(Duration::from_millis(999));
+                    assert_eq!(jobs_reads(), n - 1);
+                    assert!(!rerun.is_done());
+                    host.advance(Duration::from_millis(1));
+                    assert_eq!(jobs_reads(), n);
+                }
+                assert_eq!(rerun.take().unwrap(), Ok(json!({ "ok": true })));
+                assert_eq!(host.logs().len(), usize::from(logs), "{:?}", host.logs());
+
+                // What was read while it waited has the checks from before.
+                host.advance(Duration::from_secs(3));
+                block_on(read("item", item(7))).unwrap();
+                assert_eq!(max_ages(&host, |c| c.args[0] == "issue"), [Some(3)]);
+            });
+        }
+    });
+}
+
+// ---- the reads in the background ----
+
+const HOUR: u64 = 60 * MINUTE;
+
+/// A host whose data-dir has worktrees of o/<name>, each shown so many milliseconds before START, and whose GitHub has
+/// nothing for them.
+fn with_worktrees(shown: &[(String, u64)]) -> FakeHost {
+    let host = FakeHost::new();
+    host.now(START)
+        .on_github(|_| out(&json!({ "data": { "repository": { "__typename": "Repository" } } })));
+    let of = |(name, ago): &(String, u64)| {
+        let kept = json!({ "repo": format!("o/{name}"), "seenAt": START - ago });
+        (format!("/w/{name}"), kept)
+    };
+    let worktrees: Map<_, _> = shown.iter().map(of).collect();
+    fs::create_dir_all(host.data_dir()).unwrap();
+    fs::write(
+        file(&host, "worktrees.json"),
+        json!({ "worktrees": worktrees }).to_string(),
+    )
+    .unwrap();
+    host
+}
+
+fn named(shown: &[(&str, u64)]) -> FakeHost {
+    let shown: Vec<_> = shown.iter().map(|(name, ago)| ((*name).to_owned(), *ago)).collect();
+    with_worktrees(&shown)
+}
+
+fn reads_of(host: &FakeHost, repo: &str) -> usize {
+    let calls = host.github_calls();
+    calls.iter().filter(|c| c.repo.as_deref() == Some(repo)).count()
+}
+
+/// Goes on for so many minutes, one after another.
+fn minutes(host: &FakeHost, n: u64) {
+    (0..n).for_each(|_| host.advance(Duration::from_millis(MINUTE)));
+}
+
+#[test]
+fn a_worktree_of_the_last_hour_is_read_every_round_and_another_of_the_last_day_every_10_minutes() {
+    let host = named(&[("now", 0), ("new", 58 * MINUTE), ("old", 2 * HOUR), ("gone", 25 * HOUR)]);
+    let _run = host.start(GitHubImplement::run());
+    host.advance(Duration::from_millis(MINUTE - 1));
+    assert_eq!(host.github_calls().len(), 0);
+    host.advance(Duration::from_millis(1));
+    let reads = || ["now", "new", "old", "gone"].map(|name| reads_of(&host, &format!("o/{name}")));
+    assert_eq!(reads(), [1, 1, 1, 0]);
+    // "new" is of the last hour still at its second round, and leaves it.
+    minutes(&host, 1);
+    assert_eq!(reads(), [2, 2, 1, 0]);
+    minutes(&host, 8);
+    assert_eq!(reads(), [10, 2, 1, 0]);
+    minutes(&host, 1);
+    assert_eq!(reads(), [11, 2, 2, 0]);
+    minutes(&host, 1);
+    assert_eq!(reads(), [12, 3, 2, 0]);
+    // As the tabs read, so that they share what gh gave.
+    assert!(host.github_calls().iter().all(|c| c.max_age_seconds == Some(55)));
+
+    // Opened, "old" is of the last hour.
+    block_on(read("items", json!({ "repo": "o/old", "worktree": "/w/old" }))).unwrap();
+    assert_eq!(reads(), [12, 3, 3, 0]);
+    minutes(&host, 2);
+    assert_eq!(reads(), [14, 3, 5, 0]);
+}
+
+#[test]
+fn of_26_worktrees_3_of_the_last_hour_318_reads_are_made_an_hour() {
+    let recent = (0..3).map(|i| (format!("recent{i}"), 0));
+    let older = (0..23).map(|i| (format!("older{i}"), 2 * HOUR + i * 30 * MINUTE));
+    let host = with_worktrees(&recent.chain(older).collect::<Vec<_>>());
+    let _run = host.start(GitHubImplement::run());
+    minutes(&host, 60);
+    assert_eq!(host.github_calls().len(), 3 * 60 + 23 * 6);
+}
+
+#[test]
+fn the_interval_set_applies_from_the_next_round_and_0_reads_nothing() {
+    let host = named(&[("w", 0)]);
+    let _run = host.start(GitHubImplement::run());
+    // The first wait began with the interval of then.
+    host.settings(json!({ "refreshSeconds": 120 }));
+    minutes(&host, 1);
+    assert_eq!(reads_of(&host, "o/w"), 1);
+    minutes(&host, 1);
+    assert_eq!(reads_of(&host, "o/w"), 1);
+    minutes(&host, 1);
+    assert_eq!(reads_of(&host, "o/w"), 2);
+    host.settings(json!({ "refreshSeconds": 0 }));
+    // The round that was waited for already.
+    minutes(&host, 2);
+    assert_eq!(reads_of(&host, "o/w"), 3);
+    minutes(&host, 30);
+    assert_eq!(reads_of(&host, "o/w"), 3);
+    // Looked at again every minute.
+    host.settings(json!({ "refreshSeconds": 10 }));
+    minutes(&host, 1);
+    assert_eq!(reads_of(&host, "o/w"), 3);
+    host.advance(Duration::from_secs(10));
+    assert_eq!(reads_of(&host, "o/w"), 4);
+}
+
+/// The issue and the pull requests of a worktree, all open but the last.
+fn open_items() -> Value {
+    let pull = |number: u32, state: &str| json!({ "__typename": "PullRequest", "number": number, "title": "t", "state": state, "url": format!("https://github.com/o/r/pull/{number}"), "updatedAt": "1" });
+    json!({ "data": { "repository": {
+        "n7": issue(7),
+        "pulls": { "nodes": [pull(8, "OPEN"), pull(9, "OPEN"), pull(10, "CLOSED")] },
+    } } })
+}
+
+#[test]
+fn the_open_items_of_a_worktree_are_read_too_also_when_one_of_them_cannot_be() {
+    let host = FakeHost::new();
+    host.now(START).on_github(|c| match &*c.args[2] {
+        "7" => out(&issue(7)),
+        "8" => Err(ExecError::exited(1, "", "HTTP 502: Bad Gateway\n")),
+        "9" => out(&json!({ "number": 9, "title": "t", "state": "OPEN", "url": "https://github.com/o/r/pull/9" })),
+        _ => out(&open_items()),
+    });
+    block_on(read("items", items("/w"))).unwrap();
+    let _run = host.start(GitHubImplement::run());
+    minutes(&host, 1);
+    let calls = host.github_calls();
+    let read: Vec<_> = calls[1..].iter().map(|c| [&*c.args[0], &*c.args[2]]).collect();
+    assert_eq!(read[1..], [["issue", "7"], ["pr", "8"], ["pr", "9"]]);
+    assert_eq!(read.len(), 4);
+    assert_eq!(host.logs().len(), 1);
+}
+
+#[test]
+fn stop_ends_the_background_while_it_waits_and_while_gh_runs() {
+    each([30, 61], |seconds| {
+        let host = named(&[("a", 0), ("b", 0)]);
+        host.answers_after(Duration::from_secs(5));
+        let run = host.start(GitHubImplement::run());
+        host.advance(Duration::from_secs(seconds));
+        assert!(!run.is_done());
+        host.run_until(GitHubImplement::stop());
+        host.advance(Duration::ZERO);
+        assert!(run.take().unwrap().is_ok());
+        minutes(&host, 5);
+        assert_eq!(host.github_calls().len(), usize::from(seconds > 60));
+    });
+}
+
+// ---- the worktrees removed without asking ----
+
+#[test]
+fn of_two_pages_that_claim_a_worktree_at_once_one_removes_it() {
+    let host = named(&[("w", 0)]);
+    let claim = || {
+        write(
+            "auto-remove",
+            json!({ "action": "claim", "worktree": "/w/w", "seenAt": START }),
+        )
+    };
+    let (a, b) = host.run_until(gasho_plugin::futures::future::join(claim(), claim()));
+    assert_eq!([a, b], [true, false].map(|claimed| Ok(json!({ "claimed": claimed }))));
 }

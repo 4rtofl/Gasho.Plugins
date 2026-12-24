@@ -6,5 +6,6 @@
 import type { Scene } from "../../test/samples.ts";
 import head from "./scenes/head.ts";
 import reads from "./scenes/reads.ts";
+import writes from "./scenes/writes.ts";
 
-export default [...head, ...reads] satisfies Scene[];
+export default [...head, ...reads, ...writes] satisfies Scene[];
