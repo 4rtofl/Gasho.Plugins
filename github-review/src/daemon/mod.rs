@@ -20,15 +20,21 @@ mod verdict;
 mod waiting;
 mod worktrees;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use gasho_plugin::PluginError;
-use gasho_plugin::daemon::{Call, DaemonPlugin, Notification, images};
+use gasho_plugin::daemon::{Call, DaemonPlugin, Notification, github, images};
 use gasho_plugin::gh::{number_arg, repo_arg};
+use gasho_plugin::tasks::map_concurrent;
 use gasho_plugin::text::from_json;
 use gasho_plugin::view::{NoViews, Session};
 use serde_json::{Value, json};
 
 use crate::daemon::remove::Remove;
 use crate::daemon::worktrees::Target;
+
+/// How many images of a pull request are read at most.
+const IMAGES_MAX: usize = 50;
 
 pub struct GithubReview;
 
@@ -57,6 +63,9 @@ impl DaemonPlugin for GithubReview {
             "detail" => json(&reviewer::detail(repo_arg(&p["repo"])?, number_arg(&p["number"])?, fresh).await?)?,
             // { urls } → { url: data: URL }, of the images of a pull request that GitHub shows only to people signed in.
             "images" => images::copies(&p["urls"]).await?,
+            // { urls } → { url: what an image of a view takes }, of the same images, for the hub part's panel: a view's tree
+            // has no room for the images themselves.
+            "attachments" => json(&attachments(&p["urls"]).await?)?,
             // The primary checkouts watched, read without gh: the page chooses from them while it has no list.
             "watched" => reviewer::watching()?,
             // Watches { paths } (primary checkouts from `options`) from now on; returns them.
@@ -107,6 +116,31 @@ impl DaemonPlugin for GithubReview {
 
 async fn target(p: &Value) -> Result<Target, PluginError> {
     reviewer::target(repo_arg(&p["repo"])?, number_arg(&p["number"])?).await
+}
+
+/// What an image of a view takes to show those of `urls` (a list of addresses of images pasted on GitHub) that GitHub shows
+/// only to people signed in. Those anyone can read, and those that could not be read, are left out: the app has their
+/// address.
+async fn attachments(urls: &Value) -> Result<BTreeMap<String, String>, PluginError> {
+    let Value::Array(urls) = urls else {
+        return Err(PluginError::user("画像の指定が正しくありません。"));
+    };
+    let urls: BTreeSet<&str> = urls.iter().filter_map(Value::as_str).collect();
+    let read = map_concurrent(urls.into_iter().take(IMAGES_MAX), 4, |url| async move {
+        (url, github::attachment_src(url).await)
+    })
+    .await;
+    let mut shown = BTreeMap::new();
+    for (url, src) in read {
+        match src {
+            Ok(src) if src != url => {
+                shown.insert(url.to_owned(), src);
+            }
+            Ok(_) => {}
+            Err(e) => kept::log(&format!("could not read the image {url}"), &e.message),
+        }
+    }
+    Ok(shown)
 }
 
 fn session_arg(v: &Value) -> Result<&str, PluginError> {
