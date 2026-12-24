@@ -15,7 +15,7 @@ use gasho_plugin::testing::{FakeHost, FakeView, Started};
 use gasho_plugin::tree::{EventValue, Field, FieldKind, Form, Part, SubmitOn, UiEvent, WitTree, action};
 use gasho_plugin::view::{Session, ViewContext};
 use gasho_plugin_kaimami::{Kaimami, Panel};
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// 2026-11-18 12:00:00 in Japan.
 const NOW: u64 = 1_794_970_800_000;
@@ -82,6 +82,33 @@ fn keep(id: &str, peeks: &[(&str, &str, u64)]) {
         json!({ "peeks": peeks }).to_string(),
     )
     .unwrap();
+}
+
+// ---- the button in the session's header ----
+
+#[test]
+fn the_button_is_shown_for_the_sessions_of_the_agents_that_can_be_peeked_at() {
+    let manifest: Value = serde_json::from_str(include_str!("../gasho-plugin.json")).unwrap();
+    let button = &manifest["wasm"]["contributes"]["sessionPanel"][0];
+    assert_eq!(
+        button,
+        &json!({
+            "id": "peek",
+            "label": "覗く",
+            "icon": "eye",
+            "title": "このセッションのいまの様子を、会話に何も残さずに聞く",
+            "order": 460,
+            "agents": ["claude", "codex", "antigravity"]
+        })
+    );
+    let Running { host, .. } = running();
+    for agent in button["agents"].as_array().unwrap() {
+        let of = Session {
+            agent: agent.as_str().unwrap().into(),
+            ..session("s1")
+        };
+        assert!(can_peek(&open(&host, of)));
+    }
 }
 
 // ---- asking ----

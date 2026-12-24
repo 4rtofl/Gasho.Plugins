@@ -163,7 +163,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-kaimami"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "gasho-plugin",
  "serde",
