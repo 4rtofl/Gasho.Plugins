@@ -6,7 +6,7 @@
 //! Whenever the kanban starts, it writes there again its types, its helpers and the guide for writing a plugin, and the
 //! sample when its folder is not there. It reads every <name>/index.ts there with the files it imports (code.rs), when
 //! it starts and whenever it is asked for them and a file there was saved since: a component cannot watch a folder, and
-//! the web part asks every few seconds while it shows.
+//! the hub part asks every few seconds while the board shows.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -94,7 +94,8 @@ gasho_plugin::part_static! {
     static READING: Lock = Lock::default();
 }
 
-fn dir() -> PathBuf {
+/// The board plugins' folder.
+pub fn dir() -> PathBuf {
     Path::new(&host::data_dir()).join("plugins")
 }
 
@@ -104,7 +105,8 @@ fn warn(what: &str, e: &impl std::fmt::Display) {
 
 // ---- what is there ----
 
-/// The plugins as the web part gets them, without their code (PluginSet of src/board-code.ts).
+/// The plugins as the kanban's screen got them before 1.5, without their code.
+#[cfg(not(target_family = "wasm"))]
 pub fn current() -> Value {
     FOLDER.with(|f| {
         let set = &f.borrow().set;
@@ -147,6 +149,7 @@ pub fn names() -> Vec<String> {
 
 /// The plugins of `version`, those that cannot be used too (with why); as last read when it does not have that version
 /// (any more).
+#[cfg(not(target_family = "wasm"))]
 pub fn at(version: &str) -> Plugins {
     FOLDER.with(|f| {
         let mut f = f.borrow_mut();

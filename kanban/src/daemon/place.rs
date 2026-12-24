@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! Runs the board plugins' `state` and `headings` (the method `place`): the web part sends the cards of the repositories
-//! that chose one, as it makes them from the board and the sessions of the moment, and gets where each goes. It never
-//! gets the plugins' code.
+//! Runs the board plugins' `state` and `headings`, for the cards of the repositories that chose one, as cards.rs makes
+//! them from what was read and the sessions of the moment: where each goes.
 
 use gasho_plugin::PluginError;
 use serde_json::{Value, json};
@@ -12,7 +11,8 @@ use serde_json::{Value, json};
 use crate::daemon::folder::{self, Loaded};
 use crate::daemon::{dates, engine, reader};
 
-/// Whether `v` is what the web part sends (PlaceAsk of src/places.ts): { version, repos: [{ path, plugin, cards }] }.
+/// Whether `v` is what the screen sent (before.rs): { version, repos: [{ path, plugin, cards }] }.
+#[cfg(not(target_family = "wasm"))]
 fn is_ask(v: &Value) -> bool {
     let card = |c: &Value| c["id"].is_string() && c["sessions"].is_array();
     let repo = |r: &Value| {
@@ -62,6 +62,7 @@ pub async fn one(repo: &Value, name: &str, plugin: Option<&Loaded>, read: reader
 }
 
 /// Where the board plugins put the cards of `params`, with the marks and instructions, and the headings (PlaceAnswer).
+#[cfg(not(target_family = "wasm"))]
 pub async fn place(params: &Value) -> Result<Value, PluginError> {
     if !is_ask(params) {
         return Err(PluginError::user("列を決めるカードの指定が正しくありません。"));

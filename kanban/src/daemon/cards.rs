@@ -24,7 +24,7 @@ use crate::daemon::board::{BlockedRecord, ClosedPr, Material, OpenPr, ReviewPr, 
 use crate::daemon::code::hash_of;
 use crate::daemon::folder::Loaded;
 use crate::daemon::lock::Lock;
-use crate::daemon::{dates, folder, place, reader};
+use crate::daemon::{dates, folder, hold, place, reader};
 
 /// The longest text shown on a card, on its menu or in a heading.
 const LINE_MAX: usize = 2_000;
@@ -321,14 +321,24 @@ gasho_plugin::part_static! {
     static ASKING: Lock = Lock::default();
 }
 
-/// Where the board plugin `name` puts `cards`, with the marks and instructions, and its headings.
-async fn answer(path: &str, name: &str, plugin: Option<&Loaded>, cards: Vec<StateCard>) -> Rc<Answer> {
+/// Where the board plugin `name` puts `cards`, with the marks and instructions, and its headings. `fetched`: what its
+/// `fetch` gave, in place of what it gave last.
+async fn answer(
+    path: &str,
+    name: &str,
+    plugin: Option<&Loaded>,
+    cards: Vec<StateCard>,
+    fetched: Option<Option<Rc<Value>>>,
+) -> Rc<Answer> {
     let usable = plugin.and_then(|p| p.as_ref().ok());
     let hash = usable.filter(|p| p.fetch).map(|p| p.code.hash.as_str());
-    let Some(read) = reader::placing(path, name, hash) else {
+    let Some(mut read) = reader::placing(path, name, hash) else {
         // It was taken off meanwhile.
         return Rc::default();
     };
+    if let Some(before) = fetched {
+        read.fetched = before;
+    }
     let question = Question {
         plugin: name.into(),
         hash: usable.map(|p| p.code.hash.clone()),
@@ -422,11 +432,13 @@ pub fn sessions_in(path: &str) -> Option<Vec<Session>> {
     Some(here.into_iter().cloned().collect())
 }
 
-/// The board as last read, with the sessions as they are now; starts the next reading when one is due.
+/// The board as last read, with the sessions as they are now; starts the next reading when one is due. While Claude works
+/// on the board plugins, they are those from before (hold.rs).
 pub async fn board() -> Board {
     reader::start_due();
     dates::refresh().await;
     let _asking = ASKING.with(Lock::clone).lock().await;
+    let held = hold::look();
     let (version, plugins, problems) = folder::now();
     let repos = reader::repos();
     ANSWERED.with(|a| {
@@ -443,9 +455,16 @@ pub async fn board() -> Board {
     let mut texts = HashMap::new();
     for ((chosen, m), states) in repos.iter().zip(by_repo) {
         let path = &m.primary.path;
-        let name = reader::plugin_of(chosen);
+        // One watched since the work began has the board plugins there are now.
+        let before = held
+            .as_ref()
+            .and_then(|(_, held)| Some((&held.plugins, held.of(path)?)));
+        let (plugins, name, fetched) = match before {
+            Some((plugins, (name, fetched))) => (plugins, name.clone(), Some(fetched.clone())),
+            None => (&plugins, reader::plugin_of(chosen), None),
+        };
         let gave = match &name {
-            Some(name) => Some(answer(path, name, plugins.get(name), states.clone()).await),
+            Some(name) => Some(answer(path, name, plugins.get(name), states.clone(), fetched).await),
             None => None,
         };
         if let (Some(plugin), Some((shown, error))) = (name, gave.as_ref().and_then(|g| g.headings.clone())) {
@@ -496,6 +515,10 @@ pub async fn board() -> Board {
     now.headings = headings;
     now.version = version;
     now.problems = problems;
+    if let Some((plugin, held)) = held {
+        held.tell(&mut now);
+        now.working = Some(plugin);
+    }
     Board { cards: now, texts }
 }
 

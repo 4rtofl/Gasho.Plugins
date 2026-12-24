@@ -4,13 +4,15 @@
 
 //! The daemon part of カンバン: on each working server, the repositories that can be watched (from the folders Gasho can
 //! start sessions in), and the worktrees and my pull requests of the watched ones, read with git and gh (read.rs,
-//! reader.rs), with what their board plugins' `fetch` gives. The board plugins are TypeScript in the kanban's folder of
-//! the working server (folder.rs), and run here only, in a JavaScript engine (engine/): the web part sends the cards and
-//! gets where they go (place.rs), never the plugins' code. The web part asks for the board every minute while it shows,
-//! and for the plugins every few seconds: they are read again when a file there was saved. The board's
-//! 「プラグインを作る」 panel makes a board plugin's folder here, and keeps the conversation last used for each plugin
-//! (chats.rs).
+//! reader.rs), with what their board plugins' `fetch` gives, as the cards of the board (cards.rs). The board plugins are
+//! TypeScript in the kanban's folder of the working server (folder.rs), and run in a JavaScript engine (engine/): what
+//! goes to the screens is where they put the cards, never their code. The hub part asks for the cards every minute while
+//! the board shows, and for the board plugins every few seconds: they are read again when a file there was saved.
+//! 「プラグインを作る」 makes a board plugin's folder here, and talks with Claude Code about it (chats.rs); while Claude
+//! works on it, the board keeps the board plugins as they were (hold.rs).
 
+#[cfg(not(target_family = "wasm"))]
+mod before;
 mod board;
 mod cards;
 mod chats;
@@ -18,6 +20,7 @@ mod code;
 mod dates;
 mod engine;
 mod folder;
+mod hold;
 mod lock;
 mod place;
 mod read;
@@ -30,6 +33,8 @@ use gasho_plugin::tasks::Stop;
 use gasho_plugin::text::from_json;
 use gasho_plugin::view::NoViews;
 use serde_json::{Value, json};
+
+use crate::card::Desk;
 
 pub struct Kanban;
 
@@ -44,29 +49,44 @@ async fn start() {
     STARTED.with(Stop::stop);
 }
 
-/// Reads the board plugins again when one was saved. The reading for the new `fetch` starts first, so that the board the
-/// web part asks for says so.
+/// Reads the board plugins again when one was saved. The reading for the new `fetch` starts first, so that the board
+/// asked for says so.
 async fn look() {
     let changed = folder::look().await;
     reader::plugins_changed(&changed);
 }
 
-/// Makes the folder of a new board plugin { name }, a copy of the sample with { sample: true }.
-async fn create_plugin(params: &Value) -> Result<Value, PluginError> {
-    let sample = match params.get("sample") {
-        None => Some(false),
-        Some(sample) => sample.as_bool(),
+/// What the panels show, with the board plugins as they are in the folder now.
+fn desk() -> Desk {
+    let held = hold::look();
+    let (version, _, problems) = folder::now();
+    let (working, version) = match held {
+        Some((plugin, held)) => (Some(plugin), held.version.clone()),
+        None => (None, version),
     };
-    let (Some(name), Some(sample)) = (params["name"].as_str(), sample) else {
-        return Err(PluginError::user("作るプラグインの指定が正しくありません。"));
-    };
-    if let Some(problem) = board::new_plugin_problem(name, &folder::names()) {
-        return Err(PluginError::user(problem));
+    Desk {
+        dir: folder::dir().to_string_lossy().into_owned(),
+        version,
+        names: folder::names(),
+        problems,
+        watched: reader::watched(),
+        chats: chats::told(),
+        working,
     }
-    let made = folder::create(name, sample).await;
-    let changed = made.map_err(|e| PluginError::user(format!("{name} を作れませんでした：{e}")))?;
-    reader::plugins_changed(&changed);
-    Ok(folder::current())
+}
+
+/// { plugin, on }: a message was sent to the conversation of the board plugin from Gasho's own chat box, or the person
+/// did not trust the folder, and nothing will be.
+fn hold(params: &Value) -> Result<Value, PluginError> {
+    let (Some(plugin), Some(on)) = (params["plugin"].as_str(), params["on"].as_bool()) else {
+        return Err(PluginError::user("カンバン用のプラグインの指定が正しくありません。"));
+    };
+    if on {
+        hold::wait(plugin, true);
+    } else {
+        hold::let_go(plugin);
+    }
+    Ok(json!({}))
 }
 
 impl DaemonPlugin for Kanban {
@@ -85,60 +105,86 @@ impl DaemonPlugin for Kanban {
         Ok(())
     }
 
+    fn changed(what: String, _key: Option<String>) {
+        if what != "sessions" {
+            return;
+        }
+        chats::follow();
+        // The board plugins as they are when the work begins, also while no one looks at the board.
+        if chats::working().is_some() {
+            gasho_plugin::spawn(async {
+                STARTED.with(Stop::clone).stopped().await;
+                look().await;
+                hold::look();
+            });
+        }
+    }
+
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
         let p: Value = from_json(&params).unwrap_or_default();
-        // Before anything is waited for: in a worktree, what was picked first is done first.
+        // Before anything is waited for: what was picked first is done first, in a worktree and for a board plugin.
         let turn = match method.as_str() {
             "send" | "start" => Some(send::turn(&p)?),
+            "tell" | "open" | "forget" => Some(chats::turn(&p)?),
             _ => None,
         };
         STARTED.with(Stop::clone).stopped().await;
         let answer = match method.as_str() {
-            // The repositories that can be watched (RepoOption[] of src/types.ts).
+            // The repositories that can be watched (RepoOption[] of src/card.rs).
             "options" => json!(reader::shown().await),
-            // The board as last read (Board); starts the next reading when one is due.
-            "board" => {
-                look().await;
-                reader::board()
-            }
-            // What the board shows of this working server (Cards of src/card.rs).
+            // What the board shows of this working server (Cards).
             "cards" => {
                 look().await;
                 json!(cards::board().await.cards)
             }
-            // Sends an instruction of a card's menu, or starts a session in a worktree of the board (Done of src/card.rs).
-            "send" | "start" => {
-                let Some((path, turn)) = turn else {
+            // What the panels show of it (Desk).
+            "desk" => {
+                look().await;
+                json!(desk())
+            }
+            // Sends an instruction of a card's menu, or starts a session in a worktree of the board (Done); sends a message
+            // to the conversation of a board plugin, or opens it again (Done), or forgets it.
+            "send" | "start" | "tell" | "open" | "forget" => {
+                let Some((of, turn)) = turn else {
                     return Err(PluginError::internal("no worktree"));
                 };
                 turn.come().await;
-                if method == "send" {
-                    look().await;
-                    send::send(&p, &path).await?
-                } else {
-                    send::start(&p, &path).await?
+                match method.as_str() {
+                    "send" => {
+                        look().await;
+                        send::send(&p, &of).await?
+                    }
+                    "start" => send::start(&p, &of).await?,
+                    "tell" => {
+                        look().await;
+                        json!(chats::tell(&p, &of).await?)
+                    }
+                    "open" => json!(chats::open(&of).await?),
+                    _ => {
+                        chats::forget(&of)?;
+                        json!({})
+                    }
                 }
             }
-            // Reads now, and gives the board.
+            // Makes a new board plugin (Made), and has the board wait for it.
+            "make" => {
+                look().await;
+                json!(chats::make(&p).await?)
+            }
+            "hold" => {
+                look().await;
+                hold(&p)?
+            }
+            // Reads now.
             "refresh" => reader::refresh(),
-            // Watches { paths } from now on, with { plugins } (the board plugin of each, by path): the board.
+            // Watches { paths } from now on, with { plugins } (the board plugin of each, by path).
             "watch" => reader::watch(&p).await?,
-            // Puts a card in "Blocked", or takes it out: the board.
+            // Puts a card in "Blocked", or takes it out.
             "block" => reader::block(&p)?,
             "unblock" => reader::unblock(&p)?,
-            // The board plugins in the folder, and why those that cannot be used cannot (PluginSet of src/board-code.ts).
-            "plugins" => {
-                look().await;
-                folder::current()
-            }
-            // Where the board plugins put the cards of { version, repos } (PlaceAsk of src/places.ts): a PlaceAnswer.
-            "place" => place::place(&p).await?,
-            // Makes the folder of a new board plugin { name, sample }: the plugins read again (PluginSet).
-            "createPlugin" => create_plugin(&p).await?,
-            // The conversation last used for each board plugin in the board's panel: { plugin: sessionId }.
-            "chats" => chats::all().into(),
-            // Keeps { plugin, sessionId } as the plugin's conversation (forgets it without sessionId); all of them.
-            "rememberChat" => chats::remember(&p)?.into(),
+            #[cfg(not(target_family = "wasm"))]
+            _ => before::call(&method, &p).await?,
+            #[cfg(target_family = "wasm")]
             _ => return Err(PluginError::internal(format!("kanban has no method {method}"))),
         };
         Ok(answer.to_string())

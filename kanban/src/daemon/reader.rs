@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The kanban of one working server: which repositories it watches and the board plugin chosen for each (kept in the
-//! data-dir), and what it last read of them. It reads while someone looks: the web part asks for the board every minute
+//! data-dir), and what it last read of them. It reads while someone looks: the hub part asks for the board every minute
 //! while it shows, and a request that finds the last reading older than a minute starts the next one. However many
 //! browsers look, it reads at most once a minute. A repository that fails keeps what it read before, with the error. The
 //! board plugin's `fetch` runs in every other reading, and not while few of GitHub's GraphQL points are left for the
@@ -25,10 +25,9 @@ use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
-use crate::card::{Cards, RepoError};
+use crate::card::{Cards, RepoError, RepoOption, Watched};
 use crate::daemon::board::{
-    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, RepoOption, blocked_of, is_plugin_name, note_of,
-    target_of,
+    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, blocked_of, is_plugin_name, note_of, target_of,
 };
 use crate::daemon::code::{PluginCode, hash_of};
 use crate::daemon::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
@@ -36,7 +35,7 @@ use crate::daemon::lock::Lock;
 use crate::daemon::read::{folder_name, gh_error, name_args, parse_name, read_repo, repo_options};
 use crate::daemon::{dates, folder};
 
-/// A request finds a reading due when the last one started this long ago (the web part asks every 60 seconds).
+/// A request finds a reading due when the last one started this long ago (the hub part asks every 60 seconds).
 const READ_EVERY_MS: u64 = 50_000;
 /// "今すぐ見直す" does not read again when the last reading started less than this ago.
 const REFRESH_MIN_MS: u64 = 10_000;
@@ -235,7 +234,7 @@ impl Reader {
         })
     }
 
-    /// The board (Board of src/types.ts).
+    /// The board, with all that was read of its repositories.
     fn snapshot(&self) -> Value {
         let repos = self.watched.iter().filter_map(|p| {
             let mut m = json!(**self.material.get(p)?);
@@ -287,6 +286,7 @@ pub fn start_due() {
 }
 
 /// The board as last read; starts the next reading when one is due.
+#[cfg(not(target_family = "wasm"))]
 pub fn board() -> Value {
     start_due();
     snapshot()
@@ -300,6 +300,18 @@ pub fn repos() -> Vec<(String, Rc<Material>)> {
             .iter()
             .filter_map(|p| Some((p.clone(), r.material.get(p)?.clone())));
         read.collect()
+    })
+}
+
+/// The watched repositories, as chosen.
+pub fn watched() -> Vec<Watched> {
+    with(|r| {
+        let one = |path: &String| Watched {
+            path: path.clone(),
+            repo: r.material.get(path).map(|m| m.repo.clone()),
+            plugin: r.plugin(path).map(Into::into),
+        };
+        r.watched.iter().map(one).collect()
     })
 }
 

@@ -12,7 +12,6 @@ use std::rc::Rc;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemons::{self, CallOptions, WorkingServer};
-use gasho_plugin::hub::host;
 use gasho_plugin::js::trim;
 use gasho_plugin::reads::{Latest, WatchAll};
 use gasho_plugin::time::now;
@@ -24,11 +23,11 @@ use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::card::{Cards, Column, RepoHeadings};
+use crate::card::{Cards, Column, Desk, Problem, RepoHeadings};
 use crate::hub::card::{self, BlockTarget, Id, Look, Row, Server, Where};
 use crate::hub::order::{self, Sort};
 use crate::hub::work::{self, Job, What};
-use crate::hub::{boards, order::by_default};
+use crate::hub::{boards, chat, order::by_default, repos, talk};
 
 /// The page's id in gasho-plugin.json.
 pub const ID: &str = "board";
@@ -94,6 +93,11 @@ pub enum Action {
         n: u64,
         yes: bool,
     },
+    /// 「Claude に直してもらう」.
+    Fix {
+        server: String,
+        plugin: String,
+    },
 }
 
 impl fmt::Display for Action {
@@ -139,9 +143,7 @@ impl Source {
 
     /// Its daemon part is older than this one, which it cannot answer.
     fn is_old(&self) -> bool {
-        let number = |v: &str| -> Vec<u32> { v.split('.').map(|n| n.parse().unwrap_or(0)).collect() };
-        let older = |v: &String| number(v) < number(&host::version());
-        self.latest.error.is_some() && self.version.as_ref().is_some_and(older)
+        self.latest.error.is_some() && self.version.as_ref().is_some_and(|v| boards::is_old(v))
     }
 }
 
@@ -149,7 +151,7 @@ pub struct Page {
     instance: String,
     context: Context,
     boards: WatchAll<String, Cards>,
-    versions: WatchAll<String, String>,
+    desks: WatchAll<String, Desk>,
     tab: Cell<Column>,
     opened: RefCell<Option<Id>>,
     blocking: RefCell<Option<Blocking>>,
@@ -163,17 +165,13 @@ impl Drop for Page {
     }
 }
 
-fn online_ids() -> Vec<String> {
-    boards::online().into_iter().map(|s| s.machine.id).collect()
-}
-
 impl View for Page {
     fn new(instance: String, context: Context) -> Self {
         boards::add_view(&instance);
-        let ids = online_ids();
+        let ids = boards::online_ids();
         Self {
             boards: boards::boards().watch_all(&instance, &context, ids.clone()),
-            versions: boards::versions().watch_all(&instance, &context, ids),
+            desks: boards::desks().watch_all(&instance, &context, ids),
             instance,
             context,
             tab: Cell::new(Column::Mine),
@@ -246,6 +244,16 @@ impl View for Page {
                 screen.toast(&format!("{label} の Blocked を外しました。"));
             }
             Action::Trust { n, yes } => work::answer(n, yes),
+            Action::Fix { server, plugin } => {
+                let board = self.boards.latest(&server).value;
+                let problems = board.map(|b| b.problems.clone()).unwrap_or_default();
+                let of: Vec<Problem> = problems
+                    .into_iter()
+                    .filter(|p| p.plugin.as_ref() == Some(&plugin))
+                    .collect();
+                screen.open_panel(chat::ID, &chat::Shown::plugin(&server, &plugin).params());
+                talk::fix((server, plugin), &of);
+            }
         }
         gasho_plugin::invalidate(&self.instance);
         Ok(())
@@ -271,9 +279,9 @@ fn hour_and_minute(at: u64, utc_offset: i32) -> String {
 
 impl Page {
     fn look(&self) {
-        let ids = online_ids();
+        let ids = boards::online_ids();
         self.boards.update(&self.context, ids.clone());
-        self.versions.update(&self.context, ids);
+        self.desks.update(&self.context, ids);
     }
 
     fn work(&self, place: work::Place, label: String, what: What) {
@@ -394,9 +402,15 @@ impl Page {
             false => format!("{watched} 個の repo・{} 枚のカード", rows.len()),
         };
         let mut actions = Vec::new();
+        let choose = t
+            .button("表示するリポジトリ", Target::panel(repos::ID))
+            .icon("settings-2");
+        let make = t.button("プラグインを作る", Target::panel(chat::ID)).icon("sparkles");
+        let panels = [choose.key("repos"), make.key("plugin")].map(|b| b.when(ready.is_empty(), NodeRef::disabled));
         if watched > 0 {
             let checking = read.iter().any(|(_, b)| b.checking) || ready.iter().any(|s| s.latest.reading);
             actions.push(self.updated_badge(t, updated_at));
+            actions.extend(panels);
             let label = if checking {
                 "見直し中…"
             } else {
@@ -404,11 +418,13 @@ impl Page {
             };
             let refresh = t.button(label, Action::Refresh.to_string()).icon("refresh-cw");
             actions.push(refresh.when(checking, NodeRef::busy).key("refresh"));
+        } else {
+            actions.extend(panels);
         }
         t.header("カンバン").subtitle(subtitle).actions(actions);
 
         let mut page: Vec<NodeRef> = Vec::new();
-        page.extend(moved_notice(t, &rows));
+        page.extend(moved_notice(t, &rows, &moved, closed));
         page.extend(headings(t, &read));
         let several = ready.len() > 1;
         page.extend(problems(t, &read, several));
@@ -434,7 +450,7 @@ impl Page {
             }
             page.push(self.cards(t, rows));
         } else {
-            page.push(empty(t));
+            page.push(empty(t, ready.is_empty()));
         }
         page.extend(self.dialog(t));
         t.column(page)
@@ -529,15 +545,8 @@ impl Page {
     fn dialog<'t>(&self, t: &'t Tree) -> Option<NodeRef<'t>> {
         if let Some(q) = work::question(&self.instance) {
             let answer = |yes| Action::Trust { n: q.n, yes }.to_string();
-            let text = "Claude Code は、このフォルダーをまだ信頼していません。信頼すると、セッションはこのフォルダーのファイルを読み書きし、コマンドを実行できます。";
-            let mut parts = vec![t.text(text), t.code(&q.job.place.1)];
-            parts.extend(q.warnings.iter().map(|w| t.text(format!("・{w}")).tone(Tone::Warning)));
-            let buttons = [
-                t.button("やめる", answer(false)),
-                t.button("信頼して起動する", answer(true)).primary(),
-            ];
-            let dialog = t.dialog("このフォルダーを信頼しますか", parts).actions(buttons);
-            return Some(dialog.on_close(answer(false)).key(format!("trust-{}", q.n)));
+            let dialog = work::trust_dialog(t, &q.job.place.1, &q.warnings, answer);
+            return Some(dialog.key(format!("trust-{}", q.n)));
         }
         let blocking = self.blocking.borrow();
         let b = blocking.as_ref()?;
@@ -647,15 +656,31 @@ fn callout<'t>(
     t.callout(tone, body.join("\n"), [] as [NodeRef; 0]).title(title)
 }
 
-fn moved_notice<'t>(t: &'t Tree, rows: &[Row]) -> Option<NodeRef<'t>> {
-    let count = rows.iter().filter(|r| r.from.is_some()).count();
-    let close = t
-        .button("", Action::CloseMoved.to_string())
-        .icon("x")
-        .ghost()
-        .tooltip("閉じる");
-    let text = format!("{count} 枚のカードの列が変わりました。");
-    (count > 0).then(|| t.callout(Tone::Accent, text, [close]).key("moved"))
+/// What a reading moved, or what the board plugins read again after Claude's work did, also when that is nothing.
+fn moved_notice<'t>(
+    t: &'t Tree,
+    rows: &[Row],
+    moved: &BTreeMap<&str, boards::Moved>,
+    closed: impl Fn(&str) -> bool,
+) -> Option<NodeRef<'t>> {
+    let count = |of: &dyn Fn(&str) -> bool| rows.iter().filter(|r| r.from.is_some() && of(&r.server.id)).count();
+    let worked = moved.iter().filter(|(server, _)| !closed(server));
+    let worked = worked.filter_map(|(server, m)| Some((*server, m.plugin.as_ref()?)));
+    let worked: Vec<(&str, &String)> = worked.collect();
+    let mut lines: Vec<String> = worked
+        .iter()
+        .map(|(server, plugin)| match count(&|s| s == *server) {
+            0 => format!("{plugin} を読み込み直しました。列が変わったカードはありません。"),
+            n => format!("{plugin} を読み込み直しました。{n} 枚のカードの列が変わりました。"),
+        })
+        .collect();
+    let others = count(&|s| !worked.iter().any(|(server, _)| *server == s));
+    if others > 0 {
+        lines.push(format!("{others} 枚のカードの列が変わりました。"));
+    }
+    let close = t.button("", Action::CloseMoved.to_string()).icon("x").ghost();
+    let close = close.tooltip("閉じる");
+    (!lines.is_empty()).then(|| t.callout(Tone::Accent, lines.join("\n"), [close]).key("moved"))
 }
 
 /// The headings the repositories' board plugins give above the board (the worktree that deployed to each Stack last),
@@ -704,18 +729,51 @@ fn named(server: &Server, several: bool) -> String {
     }
 }
 
+/// The board plugins that cannot be loaded, and the way to have Claude mend each: at the end when it is one, at the first
+/// problem of each when there are several.
 fn problems<'t>(t: &'t Tree, read: &[(&Server, &Rc<Cards>)], several: bool) -> Option<NodeRef<'t>> {
-    let mut lines = Vec::new();
-    for (server, board) in read {
-        for p in &board.problems {
-            let line = p.line.map(|l| format!(":{l}")).unwrap_or_default();
-            let file = p.file.as_ref().map(|f| format!("{f}{line}：")).unwrap_or_default();
-            lines.push(format!("{}{file}{}", named(server, several), p.error));
-        }
+    let all: Vec<(&Server, &Problem)> = read
+        .iter()
+        .flat_map(|(s, b)| b.problems.iter().map(move |p| (*s, p)))
+        .collect();
+    if all.is_empty() {
+        return None;
     }
+    let line = |(server, p): &(&Server, &Problem)| {
+        let line = p.line.map(|l| format!(":{l}")).unwrap_or_default();
+        let file = p.file.as_ref().map(|f| format!("{f}{line}：")).unwrap_or_default();
+        format!("{}{file}{}", named(server, several), p.error)
+    };
+    let mut broken: Vec<(&str, &str)> = Vec::new();
+    let mut lines = Vec::new();
+    for one in &all {
+        let of = one.1.plugin.as_deref().map(|p| (one.0.id.as_str(), p));
+        let first = of.filter(|of| !broken.contains(of));
+        broken.extend(first);
+        lines.push((line(one), first));
+    }
+    let fix = |(server, plugin): (&str, &str)| {
+        let fix = Action::Fix {
+            server: server.into(),
+            plugin: plugin.into(),
+        };
+        t.button("Claude に直してもらう", fix.to_string()).icon("sparkles")
+    };
     let title = "読み込めないカンバン用のプラグインがあります";
     let after = "ファイルを直して保存すると、読み込み直します。それまで、そのプラグインを選んだ repo のカードは「自分の番」に置きます。";
-    (!lines.is_empty()).then(|| callout(t, Tone::Danger, title, lines, after))
+    if let [one] = broken[..] {
+        let mut lines: Vec<String> = lines.into_iter().map(|(line, _)| line).collect();
+        lines.push(after.into());
+        return Some(t.callout(Tone::Danger, lines.join("\n"), [fix(one)]).title(title));
+    }
+    let lines = lines.into_iter().map(|(line, first)| {
+        let text = t.text(line).small();
+        match first {
+            Some(of) => t.row([text, fix(of)]).spread().key(format!("{} {}", of.0, of.1)),
+            None => text,
+        }
+    });
+    Some(callout(t, Tone::Danger, title, [], after).children(lines))
 }
 
 fn errors<'t>(t: &'t Tree, read: &[(&Server, &Rc<Cards>)], several: bool) -> Option<NodeRef<'t>> {
@@ -754,8 +812,8 @@ fn unanswered<'t>(t: &'t Tree, sources: &[Source]) -> Vec<NodeRef<'t>> {
         let Some(error) = &s.latest.error else { continue };
         let name = &s.server.name;
         if s.is_old() {
-            let why = "カンバンの daemon の部分が古いバージョンです。カンバンを更新してください。";
-            unavailable.push(format!("{name}：{why}"));
+            let version = s.version.as_deref().unwrap_or_default();
+            unavailable.push(format!("{name}：{}", boards::why(version, error)));
         } else if s.version.is_none() {
             unavailable.push(format!("{name}：{error}"));
         } else {
@@ -783,9 +841,14 @@ fn unanswered<'t>(t: &'t Tree, sources: &[Source]) -> Vec<NodeRef<'t>> {
     out
 }
 
-fn empty(t: &Tree) -> NodeRef<'_> {
+fn empty(t: &Tree, no_server: bool) -> NodeRef<'_> {
     let body = "選んだ repo の worktree と自分の Pull request を、次に動く人ごとの列に並べます。選べるのは、working server で Claude Code が信頼しているフォルダーにある repo です。";
-    t.empty("表示するリポジトリを選んでください")
-        .body(body)
-        .icon("square-kanban")
+    let empty = t.empty("表示するリポジトリを選んでください").icon("square-kanban");
+    if no_server {
+        let none =
+            "選べる working server がありません。カンバンの daemon の部分が動く working server がつながると選べます。";
+        return empty.body(format!("{body}\n{none}"));
+    }
+    let choose = t.button("リポジトリを選ぶ", Target::panel(repos::ID)).primary();
+    empty.body(body).actions([choose])
 }

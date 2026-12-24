@@ -5,6 +5,8 @@
 //! What the daemon part answers and the hub part draws: the cards of one working server, each in its column, and what
 //! goes above the board.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// The columns, in their order on the board. They go by whose move it is next; a card in "Blocked" waits for another
@@ -253,9 +255,88 @@ pub struct Cards {
     /// The board plugins' `fetch` waits until then: few of GitHub's points are left.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fetch_paused_until: Option<u64>,
+    /// The board plugin Claude works on: the board plugins, what their `fetch` gave and their errors are as they were when
+    /// the work began.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub working: Option<String>,
 }
 
-/// What the daemon part answers to `send` and `start`.
+/// A repository that can be watched, by its primary checkout.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RepoOption {
+    pub path: String,
+    /// OWNER/REPO; none when its origin is not on GitHub (it cannot be watched).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub github: Option<String>,
+}
+
+/// A watched repository.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Watched {
+    /// As it was chosen.
+    pub path: String,
+    /// OWNER/REPO; none until it was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    /// The board plugin chosen for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<String>,
+}
+
+/// The conversation last used for a board plugin.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chat {
+    pub session_id: String,
+    pub state: ChatState,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ChatState {
+    /// Its session is among Gasho's.
+    Listed,
+    /// It was just started or opened again: it will be among Gasho's a moment later.
+    Starting,
+    /// It was started here, and never came among Gasho's: gasho-daemon does not list the sessions of the board plugins'
+    /// folder without its Beta feature.
+    Unlisted,
+    /// Its session ended: it can be opened again.
+    Gone,
+}
+
+/// What the daemon part answers to `desk`: what 「表示するリポジトリ」 and 「プラグインを作る」 show of its working server.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Desk {
+    /// The board plugins' folder.
+    pub dir: String,
+    /// The version of the board plugins that place the cards now (Cards::version).
+    pub version: String,
+    /// The board plugins in the folder, those that cannot be used too.
+    pub names: Vec<String>,
+    pub problems: Vec<Problem>,
+    /// As chosen.
+    pub watched: Vec<Watched>,
+    /// By the board plugins' names.
+    pub chats: BTreeMap<String, Chat>,
+    /// The board plugin Claude works on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub working: Option<String>,
+}
+
+/// What the daemon part answers to `make`: the new board plugin's folder is there.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Made {
+    /// The repositories that use it, OWNER/REPO.
+    pub repos: Vec<String>,
+    /// Why they do not.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warning: Option<String>,
+}
+
+/// What the daemon part answers to `send`, `start`, `tell` and `open`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase", untagged)]
 pub enum Done {

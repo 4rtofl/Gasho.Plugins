@@ -13,6 +13,7 @@ use std::time::Duration;
 use gasho_plugin::PluginError;
 use gasho_plugin::daemons::{self, CallOptions};
 use gasho_plugin::text::from_json;
+use gasho_plugin::tree::{NodeRef, Tone, Tree};
 use gasho_plugin::view::{Notice, NoticeTone, Screen};
 use serde_json::json;
 
@@ -285,4 +286,22 @@ pub fn answer(n: u64, yes: bool) {
         LINES.with(|l| l.borrow_mut().remove(&job.place));
     }
     boards::draw_all();
+}
+
+/// Asks whether Claude Code may trust `folder`. `answer`: the action of a yes or a no.
+pub fn trust_dialog<'t>(
+    t: &'t Tree,
+    folder: &str,
+    warnings: &[String],
+    answer: impl Fn(bool) -> String,
+) -> NodeRef<'t> {
+    let text = "Claude Code は、このフォルダーをまだ信頼していません。信頼すると、セッションはこのフォルダーのファイルを読み書きし、コマンドを実行できます。";
+    let mut parts = vec![t.text(text), t.code(folder)];
+    parts.extend(warnings.iter().map(|w| t.text(format!("・{w}")).tone(Tone::Warning)));
+    let buttons = [
+        t.button("やめる", answer(false)),
+        t.button("信頼して起動する", answer(true)).primary(),
+    ];
+    let dialog = t.dialog("このフォルダーを信頼しますか", parts).actions(buttons);
+    dialog.on_close(answer(false))
 }
