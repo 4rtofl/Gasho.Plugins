@@ -321,7 +321,7 @@ pub fn params(view: &FakeView<Views>) -> Vec<(String, String)> {
         ScreenAction::OpenPanel { params, .. } | ScreenAction::ReplacePanel { params, .. } => Some(params),
         _ => None,
     };
-    view.screen_actions().into_iter().filter_map(of).last().unwrap()
+    view.screen_actions().into_iter().rev().find_map(of).unwrap()
 }
 
 /// Opens the menu of a card, and gives its node.
