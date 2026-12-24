@@ -863,6 +863,7 @@ fn a_new_board_plugin_is_made_for_the_repositories_chosen_and_its_conversation_b
     view.handle(action(press)).unwrap();
     assert_eq!(own_box(&view).unwrap().0, idea);
 
+    let before = own_key(&view);
     host.answers_after(2 * SECOND);
     let doing = view.start(request(&view, "ci-flow", idea));
     host.advance(SECOND);
@@ -884,7 +885,6 @@ fn a_new_board_plugin_is_made_for_the_repositories_chosen_and_its_conversation_b
     assert!(text.ends_with(idea));
 
     // Another starts with nothing written.
-    let before = own_key(&panel(&host, "plugin", &NEW));
     view.change(|c| c.params = NEW.iter().map(|(n, v)| ((*n).into(), (*v).into())).collect());
     assert_eq!(own_box(&view).unwrap().0, "");
     assert_ne!(own_key(&view), before);

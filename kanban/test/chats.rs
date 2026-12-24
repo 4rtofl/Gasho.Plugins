@@ -341,45 +341,49 @@ fn the_board_plugins_stay_as_they_were_while_claude_works_and_are_read_again_onc
     assert_ne!(after.version, before.version);
 }
 
-#[test]
-fn the_board_waits_for_the_new_fetch_after_the_work_and_no_longer_than_10_seconds() {
-    let host = host();
-    keep_chat(&host, "flow", "chat");
-    list(&host, &[talk(&host, "chat", "busy")]);
-    assert_eq!(column(&cards(&host)), Column::Mine);
-    save(&host, "flow/index.ts", FETCHES);
-    list(&host, &[talk(&host, "chat", "idle")]);
-    // The reading that runs it began: the cards go once, to where it puts them.
-    let reading = cards(&host);
-    assert_eq!((reading.checking, column(&reading)), (true, Column::Mine));
-    host.run_tasks();
-    let after = cards(&host);
-    assert_eq!((after.working.as_deref(), column(&after)), (None, Column::Review));
+/// The board as it is now, without the clock moving.
+fn at_once(host: &FakeHost) -> Cards {
+    let asked = host.start(Kanban::call("cards".into(), "{}".into(), Call::default()));
+    let text = asked.take().expect("at once").unwrap();
+    serde_json::from_str(&text).unwrap()
 }
 
-#[test]
-fn the_board_does_not_wait_longer_than_10_seconds_for_a_reading_after_the_work() {
+/// Claude wrote a `fetch`, and its turn ended; git takes `git` from now on.
+fn wrote_a_fetch(git: Duration) -> FakeHost {
     let host = host();
     keep_chat(&host, "flow", "chat");
     list(&host, &[talk(&host, "chat", "busy")]);
     assert_eq!(cards(&host).working.as_deref(), Some("flow"));
-    // git takes longer than the board waits.
-    host.answers_after(60 * SECOND);
+    host.answers_after(git);
     save(&host, "flow/index.ts", FETCHES);
     list(&host, &[talk(&host, "chat", "idle")]);
-    let now = || -> Cards {
-        let text = host.start(Kanban::call("cards".into(), "{}".into(), Call::default()));
-        host.run_tasks();
-        serde_json::from_str(&text.take().expect("at once").unwrap()).unwrap()
-    };
+    host
+}
+
+#[test]
+fn the_board_waits_for_the_new_fetch_after_the_work() {
+    let host = wrote_a_fetch(Duration::from_millis(100));
+    // Till the file is no longer being saved.
+    host.advance(Duration::from_millis(350));
+    // The reading that runs it began: the cards go once, to where it puts them.
+    let reading = at_once(&host);
+    assert_eq!((reading.checking, column(&reading)), (true, Column::Mine));
+    host.advance(5 * SECOND);
+    let after = at_once(&host);
+    assert_eq!((after.working.as_deref(), column(&after)), (None, Column::Review));
+}
+
+#[test]
+fn the_board_waits_no_longer_than_10_seconds_for_the_new_fetch() {
+    let host = wrote_a_fetch(60 * SECOND);
     host.advance(9 * SECOND);
-    let during = now();
+    let during = at_once(&host);
     assert_eq!(
         (during.checking, during.working.as_deref(), column(&during)),
         (true, Some("flow"), Column::Mine)
     );
     host.advance(2 * SECOND);
-    let after = now();
+    let after = at_once(&host);
     assert_eq!((after.checking, after.working), (true, None));
 }
 
@@ -424,6 +428,8 @@ fn work_that_ended_while_no_one_looked_is_on_the_board_the_next_work_holds() {
     save(&host, "flow/index.ts", REVIEW);
     host.advance(11 * SECOND);
     list_as("busy");
+    // Till the files are no longer being saved.
+    host.advance(SECOND);
     save(&host, "flow/index.ts", MINE);
     assert_eq!(column(&cards(&host)), Column::Review);
 }

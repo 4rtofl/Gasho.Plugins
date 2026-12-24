@@ -284,24 +284,6 @@ pub fn is_plugin_name(name: &str) -> bool {
     (1..=100).contains(&js_len(name)) && !name.contains('/')
 }
 
-/// Why `name` cannot be a new board plugin's, for people.
-pub fn new_plugin_problem(name: &str, names: &[String]) -> Option<String> {
-    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
-    if name.is_empty() {
-        return Some("名前を入れてください。".into());
-    }
-    if name.len() > 64 || !name.starts_with(|c: char| c.is_ascii_alphanumeric()) || !name.chars().all(letters) {
-        return Some("名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。".into());
-    }
-    if name == "node_modules" {
-        return Some(format!("{name} は、カンバンが使う名前です。"));
-    }
-    names
-        .iter()
-        .any(|n| n == name)
-        .then(|| format!("{name} は、もう置き場にあります。"))
-}
-
 /// `note` as it is kept: none when it is too long.
 pub fn note_of(note: &str) -> Option<&str> {
     Some(js::trim(note)).filter(|n| js_len(n) <= BLOCKED_NOTE_MAX)

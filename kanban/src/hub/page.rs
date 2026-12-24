@@ -429,6 +429,7 @@ impl Page {
 
         let mut page: Vec<NodeRef> = Vec::new();
         page.extend(moved_notice(t, &rows, &moved, closed));
+        page.extend(working(t, &read));
         page.extend(headings(t, &read));
         let several = ready.len() > 1;
         page.extend(problems(t, &read, several));
@@ -685,6 +686,21 @@ fn moved_notice<'t>(
     let close = t.button("", Action::CloseMoved.to_string()).icon("x").ghost();
     let close = close.tooltip("閉じる");
     (!lines.is_empty()).then(|| t.callout(Tone::Accent, lines.join("\n"), [close]).key("moved"))
+}
+
+/// Why the cards do not move while Claude works on a board plugin, and its conversation.
+fn working<'t>(t: &'t Tree, read: &[(&Server, &Rc<Cards>)]) -> Vec<NodeRef<'t>> {
+    let line = |(server, board): &(&Server, &Rc<Cards>)| {
+        let plugin = board.working.as_ref()?;
+        let text = format!("{plugin} を Claude が書き換えているので、カードの列は、作業が終わると描き直します。");
+        let open = t.button("会話を開く", chat::target(&server.id, plugin)).ghost();
+        let dot = t.icon(Icon::new("dot").tone(Tone::Accent));
+        Some(
+            t.row([dot, t.text(text).small(), open])
+                .key(format!("working {}", server.id)),
+        )
+    };
+    read.iter().filter_map(line).collect()
 }
 
 /// The headings the repositories' board plugins give above the board (the worktree that deployed to each Stack last),

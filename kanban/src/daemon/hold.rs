@@ -10,8 +10,9 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
-use gasho_plugin::time::now;
+use gasho_plugin::time::{now, sleep};
 use serde_json::Value;
 
 use crate::card::{Cards, Problem, RepoError};
@@ -24,6 +25,8 @@ const SENT_MS: u64 = 20_000;
 const SENDING_MS: u64 = 3 * 60_000;
 /// Once the work ended, the board waits that long (ms) at most for the reading that runs the new `fetch`.
 const READING_MS: u64 = 10_000;
+/// How often it is seen to while something is held, when no one asks for the board.
+const LOOK: Duration = Duration::from_secs(10);
 
 /// The board plugins as they were when the work began.
 pub struct Held {
@@ -68,6 +71,8 @@ struct Hold {
     plugin: String,
     /// When the work ended.
     ended: Option<u64>,
+    /// It is seen to (see_to).
+    seen_to: bool,
 }
 
 gasho_plugin::part_static! {
@@ -131,13 +136,34 @@ fn board_plugins() -> Held {
     }
 }
 
+/// Whether the board plugins are kept as they were.
+pub fn holds() -> bool {
+    HOLD.with(|h| h.borrow().held.is_some())
+}
+
+/// Lets go of what is held once the work is over, also while no one looks at the board: the next work would hold what
+/// was before this one.
+async fn see_to() {
+    loop {
+        sleep(LOOK).await;
+        crate::daemon::look().await;
+        if look().is_none() {
+            break;
+        }
+    }
+    HOLD.with(|h| h.borrow_mut().seen_to = false);
+}
+
 /// The board plugin Claude works on, and the board plugins to place the cards with; none when nothing is held. The
 /// folder was just looked at.
 pub fn look() -> Option<(String, Rc<Held>)> {
     let working = working();
-    let holds = HOLD.with(|h| h.borrow().held.is_some());
-    let begun = (working.is_some() && !holds).then(|| Rc::new(board_plugins()));
+    let begun = (working.is_some() && !holds()).then(|| Rc::new(board_plugins()));
     let reading = reader::told().checking;
+    let see = begun.is_some() && HOLD.with(|h| !std::mem::replace(&mut h.borrow_mut().seen_to, true));
+    if see {
+        gasho_plugin::spawn(see_to());
+    }
     HOLD.with(|h| {
         let h = &mut *h.borrow_mut();
         h.held = begun.or(h.held.take());

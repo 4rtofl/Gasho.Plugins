@@ -9,6 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::rc::Rc;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemons::{self, CallOptions};
@@ -21,7 +22,7 @@ use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::card::{Desk, RepoOption};
+use crate::card::{Desk, RepoChange, RepoOption};
 use crate::hub::boards::{self, Ready};
 use crate::hub::work::for_person;
 
@@ -78,6 +79,21 @@ struct Choice {
     plugins: BTreeMap<String, String>,
 }
 
+impl Choice {
+    /// What makes this of `before`.
+    fn change(&self, before: &Self) -> RepoChange {
+        let not_in = |of: &Self, other: &Self| of.paths.iter().filter(|p| !other.paths.contains(p)).cloned().collect();
+        let paths: BTreeSet<&String> = self.plugins.keys().chain(before.plugins.keys()).collect();
+        let kept = paths.into_iter().filter(|p| self.paths.contains(p));
+        let other = kept.filter(|p| self.plugins.get(*p) != before.plugins.get(*p));
+        RepoChange {
+            add: not_in(self, before),
+            drop: not_in(before, self),
+            plugins: other.map(|p| (p.clone(), self.plugins.get(p).cloned())).collect(),
+        }
+    }
+}
+
 impl From<&Desk> for Choice {
     fn from(desk: &Desk) -> Self {
         let plugins = desk.watched.iter();
@@ -96,6 +112,8 @@ pub struct Panel {
     options: WatchAll<String, Vec<RepoOption>>,
     /// By working server: from what it watches when the panel opens, or when that is first known.
     picked: RefCell<BTreeMap<String, Choice>>,
+    /// What `picked` began with: what the person changed is what differs from it.
+    before: RefCell<BTreeMap<String, Choice>>,
     query: RefCell<String>,
     saving: Cell<bool>,
 }
@@ -122,6 +140,7 @@ impl View for Panel {
             instance,
             context,
             picked: RefCell::default(),
+            before: RefCell::default(),
             query: RefCell::default(),
             saving: Cell::new(false),
         }
@@ -182,16 +201,19 @@ impl View for Panel {
     }
 }
 
-async fn watch(server: &Ready, choice: &Choice, moved: bool) -> Result<(), String> {
+/// Tells a working server that watches `now` what the person changed.
+async fn choose(server: &Ready, now: &Desk, change: &RepoChange) -> Result<(), String> {
+    let stays = now.watched.iter().filter(|w| !change.drop.contains(&w.path));
+    let added = |p: &&String| !now.watched.iter().any(|w| w.path == **p);
+    let count = stays.count() + change.add.iter().filter(added).count();
     let options = CallOptions {
-        summary: Some(match moved {
-            true => format!("表示するリポジトリを {} 個にする", choice.paths.len()),
-            false => "repo ごとのカンバン用のプラグインを変える".into(),
+        summary: Some(match (change.add.is_empty(), change.drop.is_empty()) {
+            (true, true) => "repo ごとのカンバン用のプラグインを変える".into(),
+            _ => format!("表示するリポジトリを {count} 個にする"),
         }),
         timeout: None,
     };
-    let params = json!({ "paths": choice.paths, "plugins": choice.plugins });
-    let saved = daemons::call_with(&server.id, "watch", &params.to_string(), options).await;
+    let saved = daemons::call_with(&server.id, "choose", &json!(change).to_string(), options).await;
     saved
         .map(drop)
         .map_err(|e| format!("{}：{}", server.name, for_person(&e)))
@@ -209,31 +231,44 @@ impl Panel {
             .collect::<Vec<_>>()
         {
             if let Some(desk) = self.desks.latest(&id).value {
-                picked.insert(id, Choice::from(&*desk));
+                let choice = Choice::from(&*desk);
+                self.before.borrow_mut().insert(id.clone(), choice.clone());
+                picked.insert(id, choice);
             }
         }
     }
 
-    /// Tells the working servers whose choice is another than what they watch.
+    /// Tells the working servers what the person changed of what they watch.
     async fn save(&self) -> Result<(), PluginError> {
         let picked = self.picked.borrow().clone();
         let ready = boards::ready();
-        let changed: Vec<(&Ready, &Choice, bool)> = ready
+        let changed: Vec<(&Ready, Rc<Desk>, RepoChange)> = ready
             .iter()
             .filter_map(|r| {
-                let (choice, desk) = (picked.get(&r.id)?, self.desks.latest(&r.id).value?);
-                let now = Choice::from(&*desk);
-                (*choice != now).then(|| (r, choice, choice.paths != now.paths))
+                let change = picked.get(&r.id)?.change(self.before.borrow().get(&r.id)?);
+                let desk = self.desks.latest(&r.id).value?;
+                (change != RepoChange::default()).then_some((r, desk, change))
             })
             .collect();
         if changed.is_empty() {
             return Ok(());
         }
-        let saved = join_all(changed.iter().map(|(r, choice, moved)| watch(r, choice, *moved))).await;
+        let saved = join_all(changed.iter().map(|(r, desk, change)| choose(r, desk, change))).await;
         let of: BTreeSet<&String> = changed.iter().map(|(r, ..)| &r.id).collect();
         boards::boards().outdate(|s| of.contains(s));
         boards::desks().outdate(|s| of.contains(s));
-        let failed: Vec<String> = saved.into_iter().filter_map(Result::err).collect();
+        let mut failed = Vec::new();
+        for ((server, ..), saved) in changed.iter().zip(saved) {
+            match saved {
+                Err(why) => failed.push(why),
+                // Saved again after another one failed, it has nothing to be told.
+                Ok(()) => drop(
+                    self.before
+                        .borrow_mut()
+                        .insert(server.id.clone(), picked[&server.id].clone()),
+                ),
+            }
+        }
         match failed.is_empty() {
             true => Ok(()),
             false => Err(PluginError::user(failed.join("\n"))),

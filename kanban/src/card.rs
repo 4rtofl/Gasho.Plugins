@@ -270,6 +270,16 @@ pub struct RepoOption {
     pub github: Option<String>,
 }
 
+/// What a person changed of the repositories a working server watches. What others changed meanwhile stays.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RepoChange {
+    pub add: Vec<String>,
+    pub drop: Vec<String>,
+    /// Another board plugin for a repository, by its path, or none.
+    pub plugins: BTreeMap<String, Option<String>>,
+}
+
 /// A watched repository.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Watched {
@@ -348,4 +358,21 @@ pub enum Done {
     },
     /// The agent asked whether to trust the folder, so nothing started and nothing was sent.
     NeedsTrust { needs_trust: Vec<String> },
+}
+
+/// Why `name` cannot be a new board plugin's, for people. `taken`: the board plugins there are, and those there was a
+/// conversation about, which a new one of that name would go on with.
+pub fn new_plugin_problem<'a>(name: &str, taken: impl IntoIterator<Item = &'a String>) -> Option<String> {
+    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
+    if name.is_empty() {
+        return Some("名前を入れてください。".into());
+    }
+    if name.len() > 64 || !name.starts_with(|c: char| c.is_ascii_alphanumeric()) || !name.chars().all(letters) {
+        return Some("名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。".into());
+    }
+    if name == "node_modules" {
+        return Some(format!("{name} は、カンバンが使う名前です。"));
+    }
+    let there = taken.into_iter().any(|n| n == name);
+    there.then(|| format!("{name} は、もう置き場にあります。"))
 }

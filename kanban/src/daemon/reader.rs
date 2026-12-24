@@ -25,7 +25,7 @@ use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
-use crate::card::{Cards, RepoError, RepoOption, Watched};
+use crate::card::{Cards, RepoChange, RepoError, RepoOption, Watched};
 use crate::daemon::board::{
     BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, blocked_of, is_plugin_name, note_of, target_of,
 };
@@ -398,9 +398,29 @@ fn choosable(offered: &RepoList, paths: &[String]) -> Result<(), String> {
     Err(format!("選べない repo です：{}", bad.join("、")))
 }
 
+/// Changes which repositories are watched from now on, and with which board plugins, and keeps them in the file. One
+/// added must be a repository on GitHub that can be watched now.
+pub async fn choose(change: RepoChange) -> Result<(), PluginError> {
+    let _watching = WATCHING.with(Lock::clone).lock().await;
+    if !change.plugins.values().flatten().all(|name| is_plugin_name(name)) {
+        return Err(PluginError::user("カンバン用のプラグインの指定が正しくありません。"));
+    }
+    load();
+    let (paths, mut plugins) = with(|r| (r.watched.clone(), r.plugins.clone()));
+    let paths = paths.into_iter().filter(|p| !change.drop.contains(p));
+    let next = once(paths.chain(change.add));
+    for (path, name) in change.plugins {
+        match name {
+            Some(name) => drop(plugins.insert(path, name.into())),
+            None => drop(plugins.shift_remove(&path)),
+        }
+    }
+    set(next, plugins.into()).await
+}
+
 /// Watches { paths } from now on, with the board plugins { plugins } ({ path: name }; the ones chosen before when it is
-/// not given), and keeps them in the file. Each path must be a repository on GitHub that can be watched now, or one
-/// watched already (whose folder may be gone: it can stay until it is taken off).
+/// not given): what the kanban's screen asked before 1.5.
+#[cfg(not(target_family = "wasm"))]
 pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     let _watching = WATCHING.with(Lock::clone).lock().await;
     let paths: Option<Vec<String>> = params["paths"]
@@ -420,13 +440,21 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     if !right {
         return Err(PluginError::user("カンバン用のプラグインの指定が正しくありません。"));
     }
-    let next = once(paths.into_iter());
+    load();
+    let given = plugins.cloned().unwrap_or_else(|| with(|r| r.plugins.clone().into()));
+    set(once(paths.into_iter()), given).await?;
+    Ok(snapshot())
+}
+
+/// Watches `next` from now on, with the board plugins `given`, by path, and keeps them in the file. Each must be a
+/// repository on GitHub that can be watched now, or one watched already (whose folder may be gone: it can stay until it
+/// is taken off).
+async fn set(next: Vec<String>, given: Value) -> Result<(), PluginError> {
     if next.len() > MAX_REPOS {
         return Err(PluginError::user(format!(
             "表示するリポジトリは、1 台の working server に {MAX_REPOS} 個までです。"
         )));
     }
-    load();
     let added: Vec<String> = with(|r| next.iter().filter(|p| !r.watched.contains(p)).cloned().collect());
     if !added.is_empty() {
         // Those the dialog was offered are in the list it got, kept a while; it is made again only for others.
@@ -441,7 +469,6 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
         }
     }
     let (chosen, moved, to_fetch, differs) = with(|r| {
-        let given = plugins.cloned().unwrap_or_else(|| r.plugins.clone().into());
         let chosen = plugins_of(&given, &next);
         // A repository given a board plugin with a `fetch` is read again, for what its `state` gets.
         let to_fetch = next.iter().any(|p| {
@@ -476,7 +503,7 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     if moved || to_fetch {
         read(false);
     }
-    Ok(snapshot())
+    Ok(())
 }
 
 /// Puts the card { primary, path } (a worktree) or { primary, pr } (an open pull request without a worktree) of a watched

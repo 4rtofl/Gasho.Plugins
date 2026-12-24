@@ -112,8 +112,8 @@ impl DaemonPlugin for Kanban {
         // In a task: nothing can be waited for here, and in a component a file is.
         gasho_plugin::spawn(async {
             chats::follow();
-            // The board plugins as they are when the work begins, also while no one looks at the board.
-            if chats::working().is_some() {
+            // The board plugins as they are when the work begins, and when it ended, also while no one looks at the board.
+            if chats::working().is_some() || hold::holds() {
                 STARTED.with(Stop::clone).stopped().await;
                 look().await;
                 hold::look();
@@ -178,8 +178,13 @@ impl DaemonPlugin for Kanban {
             }
             // Reads now.
             "refresh" => reader::refresh(),
-            // Watches { paths } from now on, with { plugins } (the board plugin of each, by path).
-            "watch" => reader::watch(&p).await?,
+            // Watches others from now on, or places their cards with other board plugins (RepoChange).
+            "choose" => {
+                let change = serde_json::from_value(p)
+                    .map_err(|_| PluginError::user("表示するリポジトリの指定が正しくありません。"))?;
+                reader::choose(change).await?;
+                json!({})
+            }
             // Puts a card in "Blocked", or takes it out.
             "block" => reader::block(&p)?,
             "unblock" => reader::unblock(&p)?,

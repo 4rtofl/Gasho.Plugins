@@ -8,7 +8,8 @@
 use gasho_plugin::PluginError;
 use serde_json::Value;
 
-use crate::daemon::{board, chats, folder, look, place, reader};
+use crate::card::new_plugin_problem;
+use crate::daemon::{chats, folder, look, place, reader};
 
 /// Makes the folder of a new board plugin { name }, a copy of the sample with { sample: true }.
 async fn create_plugin(params: &Value) -> Result<Value, PluginError> {
@@ -19,7 +20,7 @@ async fn create_plugin(params: &Value) -> Result<Value, PluginError> {
     let (Some(name), Some(sample)) = (params["name"].as_str(), sample) else {
         return Err(PluginError::user("作るプラグインの指定が正しくありません。"));
     };
-    if let Some(problem) = board::new_plugin_problem(name, &folder::names()) {
+    if let Some(problem) = new_plugin_problem(name, &folder::names()) {
         return Err(PluginError::user(problem));
     }
     let made = folder::create(name, sample).await;
@@ -40,6 +41,8 @@ pub async fn call(method: &str, params: &Value) -> Result<Value, PluginError> {
             look().await;
             folder::current()
         }
+        // Watches { paths } from now on, with { plugins } (the board plugin of each, by path).
+        "watch" => reader::watch(params).await?,
         // Where the board plugins put the cards of { version, repos } (PlaceAsk): a PlaceAnswer.
         "place" => place::place(params).await?,
         "createPlugin" => create_plugin(params).await?,

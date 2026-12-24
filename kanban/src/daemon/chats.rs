@@ -17,15 +17,17 @@ use gasho_plugin::daemon::sessions::{self, InputOptions, LaunchError, LaunchOpti
 use gasho_plugin::files::write_json;
 use gasho_plugin::text::{from_json, js_len};
 use gasho_plugin::time::now;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
-use crate::card::{Chat, ChatState, Done, Made};
-use crate::daemon::board::{is_plugin_name, new_plugin_problem};
+use crate::card::{Chat, ChatState, Done, Made, RepoChange, Watched, new_plugin_problem};
+use crate::daemon::board::is_plugin_name;
 use crate::daemon::lock::{Lock, Turn};
 use crate::daemon::{folder, hold, reader};
 
 /// A session just started or opened again is among Gasho's a little later (ms).
 const STARTING_MS: u64 = 30_000;
+/// A question of Claude's left unanswered that long (ms) is no work.
+const WAITING_MS: u64 = 10 * 60_000;
 
 /// A session started or opened again here.
 struct Begun {
@@ -123,12 +125,18 @@ pub fn told() -> BTreeMap<String, Chat> {
         .collect()
 }
 
-/// The board plugin whose conversation works, or awaits an answer.
+/// The board plugin whose conversation works, or asked something just before.
 pub fn working() -> Option<String> {
     let sessions = sessions::all();
     let works = |id: &Value| {
         let session = id.as_str().and_then(|id| session_of(id, &sessions));
-        session.is_some_and(|s| matches!(s.status.as_str(), "busy" | "waiting"))
+        session.is_some_and(|s| match s.status.as_str() {
+            "busy" => true,
+            "waiting" => s
+                .last_activity_at
+                .is_some_and(|at| now().saturating_sub(at) < WAITING_MS),
+            _ => false,
+        })
     };
     all().into_iter().find(|(_, id)| works(id)).map(|(plugin, _)| plugin)
 }
@@ -179,7 +187,7 @@ pub async fn make(params: &Value) -> Result<Made, PluginError> {
     let (Some(name), Some(sample), Some(repos)) = (params["name"].as_str(), params["sample"].as_bool(), repos) else {
         return Err(PluginError::user("作るプラグインの指定が正しくありません。"));
     };
-    if let Some(problem) = new_plugin_problem(name, &folder::names()) {
+    if let Some(problem) = new_plugin_problem(name, folder::names().iter().chain(all().keys())) {
         return Err(PluginError::user(problem));
     }
     hold::wait(name, false);
@@ -189,21 +197,19 @@ pub async fn make(params: &Value) -> Result<Made, PluginError> {
         PluginError::user(format!("{name} を作れませんでした：{e}"))
     })?;
     reader::plugins_changed(&changed);
-    let mut watched = reader::watched();
-    let mut used = Vec::new();
-    for w in watched.iter_mut().filter(|w| repos.contains(&w.path.as_str())) {
-        w.plugin = Some(name.into());
-        used.push(w.repo.clone().unwrap_or_else(|| w.path.clone()));
-    }
-    if used.is_empty() {
+    let of_new = |w: &Watched| repos.contains(&w.path.as_str());
+    let chosen = reader::watched().into_iter().filter(of_new);
+    let plugins: BTreeMap<String, Option<String>> = chosen.map(|w| (w.path, Some(name.into()))).collect();
+    if plugins.is_empty() {
         return Ok(Made::default());
     }
-    let chosen = watched
-        .iter()
-        .filter_map(|w| Some((w.path.clone(), json!(w.plugin.as_ref()?))));
-    let chosen: Map<String, Value> = chosen.collect();
-    let paths: Vec<&str> = watched.iter().map(|w| w.path.as_str()).collect();
-    let warning = reader::watch(&json!({ "paths": paths, "plugins": chosen })).await.err();
+    let change = RepoChange {
+        plugins,
+        ..RepoChange::default()
+    };
+    let warning = reader::choose(change).await.err();
+    let used = reader::watched().into_iter().filter(of_new);
+    let used = used.map(|w| w.repo.unwrap_or(w.path)).collect();
     Ok(Made {
         repos: used,
         warning: warning.map(|e| e.message().into()),

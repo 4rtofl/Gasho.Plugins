@@ -8,13 +8,14 @@
 //! params, and so in a link to it.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemons;
 use gasho_plugin::js::trim;
 use gasho_plugin::reads::WatchAll;
+use gasho_plugin::text::from_json;
 use gasho_plugin::tree::{
     Align, ButtonStyle, EventValue, FieldValue, Icon, NodeRef, SelectOption, Submit, SubmitOn, Target, Tone, Tree,
     UiEvent,
@@ -23,7 +24,7 @@ use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::card::{Cards, Chat, ChatState, Desk};
+use crate::card::{Cards, Chat, ChatState, Desk, new_plugin_problem};
 use crate::hub::boards::{self, Ready};
 use crate::hub::talk::{self, Place, Request, Talk};
 use crate::hub::words;
@@ -74,12 +75,18 @@ enum Action {
     ShowBoard,
     // Of a new plugin.
     Server,
-    Name,
+    Name {
+        server: String,
+    },
     Use {
+        server: String,
         path: String,
     },
-    Sample,
+    Sample {
+        server: String,
+    },
     Idea {
+        server: String,
         n: usize,
     },
     Make {
@@ -136,7 +143,9 @@ impl Shown {
     }
 }
 
-/// What is written for a new plugin, as far as the panel says something of it: its texts are in the app's fields.
+/// What is chosen for a new plugin of a working server, kept in the app: it is there again when the panel is opened
+/// again. What is written in the fields is the app's own (keep_draft).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Draft {
     /// Another one for each plugin made here: its fields start with nothing.
     n: u32,
@@ -168,9 +177,8 @@ pub struct Panel {
     desks: WatchAll<String, Desk>,
     /// Of the working server shown: which cards the work moved.
     boards: WatchAll<String, Cards>,
-    draft: RefCell<Draft>,
-    /// The working server of `draft`.
-    draft_of: RefCell<String>,
+    /// By working server: those changed since the panel opened.
+    drafts: RefCell<BTreeMap<String, Draft>>,
     making: Cell<bool>,
 }
 
@@ -189,8 +197,7 @@ impl View for Panel {
             boards: boards::boards().watch_all(&instance, &context, ids),
             instance,
             context,
-            draft: RefCell::new(Draft::new(0)),
-            draft_of: RefCell::default(),
+            drafts: RefCell::default(),
             making: Cell::new(false),
         }
     }
@@ -232,21 +239,19 @@ impl View for Panel {
             Action::Sent { server, plugin } => talk::hold(&(server, plugin), true),
             Action::Trust { server, plugin, yes } => talk::trust(&(server, plugin), yes),
             Action::ShowBoard => screen.close_panel(),
-            Action::Name => self.draft.borrow_mut().name = trim(text).into(),
-            Action::Use { path } => {
-                let repos = &mut self.draft.borrow_mut().repos;
+            Action::Name { server } => self.change(&server, &screen, |d| d.name = trim(text).into()),
+            Action::Use { server, path } => self.change(&server, &screen, |d| {
                 if on {
-                    repos.insert(path)
+                    d.repos.insert(path)
                 } else {
-                    repos.remove(&path)
+                    d.repos.remove(&path)
                 };
-            }
-            Action::Sample => self.draft.borrow_mut().sample = on,
-            Action::Idea { n } => {
-                let draft = &mut *self.draft.borrow_mut();
-                draft.ideas += u32::from(draft.idea == Some(n));
-                draft.idea = Some(n);
-            }
+            }),
+            Action::Sample { server } => self.change(&server, &screen, |d| d.sample = on),
+            Action::Idea { server, n } => self.change(&server, &screen, |d| {
+                d.ideas += u32::from(d.idea == Some(n));
+                d.idea = Some(n);
+            }),
             Action::Make { server } => return self.make(&server, &event.value, &screen).await,
         }
         gasho_plugin::invalidate(&self.instance);
@@ -287,6 +292,11 @@ fn session_of(server: &str, id: &str) -> Option<String> {
     Some(same.or_else(next)?.id.clone())
 }
 
+/// The name a [`Draft`] is kept by in the app.
+fn kept_draft(server: &str) -> String {
+    format!("new-plugin {server}")
+}
+
 fn note<'t>(t: &'t Tree, text: impl Into<String>) -> NodeRef<'t> {
     t.text(text).muted()
 }
@@ -298,6 +308,20 @@ impl Panel {
         let shown = Shown::of(&self.context.get()).map(|s| s.server);
         let shown = shown.filter(|s| ids.contains(s)).or_else(|| ids.first().cloned());
         self.boards.update(&self.context, shown);
+    }
+
+    /// What is chosen for a new plugin of `server`.
+    fn draft(&self, server: &str) -> Draft {
+        let here = self.drafts.borrow().get(server).cloned();
+        let kept = || from_json(&self.context.get().app.kept(&kept_draft(server))?).ok();
+        here.or_else(kept).unwrap_or_else(|| Draft::new(0))
+    }
+
+    fn change(&self, server: &str, screen: &Screen, f: impl FnOnce(&mut Draft)) {
+        let mut draft = self.draft(server);
+        f(&mut draft);
+        screen.keep(&kept_draft(server), Some(&json!(draft).to_string()));
+        self.drafts.borrow_mut().insert(server.into(), draft);
     }
 
     async fn make(&self, server: &str, value: &EventValue, screen: &Screen) -> Result<(), PluginError> {
@@ -316,8 +340,7 @@ impl Panel {
         self.making.set(false);
         gasho_plugin::invalidate(&self.instance);
         let (server, plugin) = made?;
-        let n = self.draft.borrow().n + 1;
-        *self.draft.borrow_mut() = Draft::new(n);
+        self.change(&server, screen, |d| *d = Draft::new(d.n + 1));
         screen.replace_panel(ID, &Shown::plugin(&server, &plugin).params());
         Ok(())
     }
@@ -491,9 +514,11 @@ impl Panel {
                 t.button("もう一度開く", again.to_string()).primary(),
                 t.button("新しい会話", Action::Forget { server, plugin }.to_string()),
             ];
-            let title = "前の会話を、続きから開けませんでした。";
-            let why = talk.not_opened.as_deref().unwrap_or_default();
-            return Some(t.callout(Tone::Danger, why, actions).title(title).key("not-opened"));
+            let (tone, title, why) = match &talk.not_opened {
+                Some(why) => (Tone::Danger, "前の会話を、続きから開けませんでした。", why.as_str()),
+                None => (Tone::Neutral, "会話のセッションが終わりました。", ""),
+            };
+            return Some(t.callout(tone, why, actions).title(title).key("not-opened"));
         }
         // One that is still told as Gasho's is told again soon.
         if chat.state == ChatState::Gone && self.context.get().app.visible {
@@ -523,11 +548,8 @@ impl Panel {
     }
 
     fn new_plugin<'t>(&self, t: &'t Tree, ready: &[Ready], server: &Ready, desk: &Desk) -> Vec<NodeRef<'t>> {
-        if self.draft_of.replace(server.id.clone()) != server.id {
-            // The repositories are another working server's.
-            self.draft.borrow_mut().repos.clear();
-        }
-        let draft = self.draft.borrow();
+        let draft = self.draft(&server.id);
+        let id = || server.id.clone();
         let of = |what: &str| format!("{what} {} {}", server.id, draft.n);
         let mut form = Vec::new();
         if ready.len() > 1 {
@@ -536,7 +558,10 @@ impl Panel {
             form.push(select.on_change(Action::Server.to_string()).key("server"));
         }
         let name = t.field("name", "名前").keep_draft().max_length(64);
-        form.push(name.on_change(Action::Name.to_string()).key(of("name")));
+        form.push(
+            name.on_change(Action::Name { server: id() }.to_string())
+                .key(of("name")),
+        );
         form.push(t.text("使う repo").small().muted());
         if desk.watched.is_empty() {
             let none = "表示しているリポジトリがありません。「表示するリポジトリ」で選ぶと、ここで選べます。";
@@ -551,21 +576,34 @@ impl Panel {
             let check = check.hint(now.unwrap_or_else(|| "プラグインなし".into()));
             form.push(
                 check
-                    .on_change(Action::Use { path: path.clone() }.to_string())
+                    .on_change(
+                        Action::Use {
+                            server: id(),
+                            path: path.clone(),
+                        }
+                        .to_string(),
+                    )
                     .key(of(&path)),
             );
         }
         let sample = t.checkbox("sample", "見本（example）を写して始める", draft.sample);
-        form.push(sample.on_change(Action::Sample.to_string()).key(of("sample")));
+        form.push(
+            sample
+                .on_change(Action::Sample { server: id() }.to_string())
+                .key(of("sample")),
+        );
         form.push(t.text("はじめに頼むこと").small().muted());
         let ideas = words::IDEAS.iter().enumerate();
-        form.push(t.rows(ideas.map(|(n, idea)| t.item(*idea).wrap().action(Action::Idea { n }.to_string()))));
-        let taken = desk.names.contains(&draft.name);
+        form.push(t.rows(ideas.map(|(n, idea)| {
+            let take = Action::Idea { server: id(), n };
+            t.item(*idea).wrap().action(take.to_string())
+        })));
+        let problem = new_plugin_problem(&draft.name, desk.names.iter().chain(desk.chats.keys()));
         let mut text = request(t).key(of(&format!("text {}", draft.ideas)));
         if let Some(idea) = draft.idea {
             text = text.value(words::IDEAS[idea]);
         }
-        if !draft.name.is_empty() && !taken {
+        if problem.is_none() {
             let using = desk.watched.iter().filter(|w| draft.repos.contains(&w.path));
             let using: Vec<&str> = using
                 .map(|w| {
@@ -584,10 +622,10 @@ impl Panel {
             text = text.hint(format!("送ると {} を作り{using}", draft.name));
         }
         form.push(text);
-        let make = Action::Make {
-            server: server.id.clone(),
-        };
-        let mut page = vec![composer(form, t, make).key(of("new"))];
+        let make = Action::Make { server: id() };
+        // Enter in the name's field does not send it.
+        let form = composer(form, t, make).submit_on(SubmitOn::ModEnter);
+        let mut page = vec![form.key(of("new"))];
         if self.making.get() {
             page.push(t.progress(format!("{} を作っています…", draft.name)));
         }
