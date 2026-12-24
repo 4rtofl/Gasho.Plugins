@@ -90,15 +90,15 @@ pub fn get(key: &str) -> Option<Marks> {
     items(|all| all.iter().find(|(k, _)| k == key).map(|(_, kept)| kept.marks.clone()))
 }
 
-/// Takes the later of each mark, and writes the file when one moved.
-pub fn mark(key: &str, marks: &Marks, now: u64) {
+/// Takes the later of each mark, and writes the file when one moved: whether one did.
+pub fn mark(key: &str, marks: &Marks, now: u64) -> bool {
     items(|all| {
         let at = now as f64;
         match all.iter_mut().find(|(k, _)| k == key) {
             Some((_, kept)) => {
                 let marks = kept.marks.later(marks);
                 if marks == kept.marks {
-                    return;
+                    return false;
                 }
                 *kept = Kept { marks, at };
             }
@@ -108,7 +108,8 @@ pub fn mark(key: &str, marks: &Marks, now: u64) {
             }
         }
         save(all);
-    });
+        true
+    })
 }
 
 /// Writes the file whole, with what it has now that `all` has not: as the worktrees' ([`crate::store`]).

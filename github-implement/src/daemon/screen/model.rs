@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use gasho_plugin::gh::{self, CloseReason, Decision, Label, ReviewState, State};
+use gasho_plugin::gh::{self, CheckState, CloseReason, Decision, Label, ReviewState, State};
 use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -36,6 +36,20 @@ fn decision<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Decision>, D::Erro
 
 fn review_state<'de, D: Deserializer<'de>>(d: D) -> Result<ReviewState, D::Error> {
     ReviewState::of(&Value::deserialize(d)?).ok_or_else(|| D::Error::custom("no state of a review"))
+}
+
+fn check_state<'de, D: Deserializer<'de>>(d: D) -> Result<CheckState, D::Error> {
+    let of = String::deserialize(d)?;
+    let all = [
+        CheckState::Success,
+        CheckState::Failure,
+        CheckState::Pending,
+        CheckState::Skipped,
+        CheckState::Cancelled,
+        CheckState::Neutral,
+    ];
+    let state = all.into_iter().find(|s| s.as_str() == of);
+    state.ok_or_else(|| D::Error::custom("no state of a check"))
 }
 
 fn labels<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Label>, D::Error> {
@@ -90,6 +104,95 @@ pub struct Item {
     #[serde(default)]
     pub reviewers: Vec<Reviewer>,
     pub milestone: Option<Milestone>,
+    pub changed_files: Option<u64>,
+    /// Oldest first, the 100 oldest at most.
+    #[serde(default)]
+    pub commits: Vec<Commit>,
+    /// How many it has, read only when it may have more than `commits`.
+    pub commits_total: Option<u64>,
+    /// Of its latest commit: the last run of each.
+    #[serde(default)]
+    pub checks: Vec<Check>,
+    /// When each of them that finished did.
+    #[serde(default)]
+    pub checks_finished_at: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Commit {
+    pub oid: String,
+    /// The first line of its message.
+    pub headline: String,
+    pub author: Option<String>,
+    pub committed_at: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Check {
+    pub name: String,
+    #[serde(deserialize_with = "check_state")]
+    pub state: CheckState,
+    pub url: Option<String>,
+    /// The job of GitHub Actions it is.
+    pub job: Option<u64>,
+}
+
+/// The end of a job's log ("log").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Log {
+    pub lines: Vec<LogLine>,
+    /// There is more before them.
+    pub cut: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct LogLine {
+    pub text: String,
+    pub level: Option<Level>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Level {
+    Error,
+    Warning,
+    /// It starts a step.
+    Group,
+}
+
+/// A file a pull request changes ("files").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct File {
+    pub path: String,
+    pub status: FileStatus,
+    /// Of a renamed one.
+    pub previous_path: Option<String>,
+    pub additions: u64,
+    pub deletions: u64,
+    /// The id of its diff on GitHub's page.
+    pub anchor: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum FileStatus {
+    Added,
+    Modified,
+    Removed,
+    Renamed,
+}
+
+/// What the background reads ("status").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    /// The worktrees shown in the last day.
+    pub worktrees: u32,
+    /// Those of them shown in the last hour.
+    pub recent: u32,
+    pub refresh_seconds: f64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -186,6 +289,12 @@ pub struct News {
     pub comments: u32,
     pub reviews: u32,
     pub checks: u32,
+}
+
+impl News {
+    pub fn count(&self) -> u32 {
+        self.comments + self.reviews + self.checks
+    }
 }
 
 /// What the conversation has besides the item's texts ("comments").
