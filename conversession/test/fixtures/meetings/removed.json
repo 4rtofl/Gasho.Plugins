@@ -1,0 +1,752 @@
+{
+ "about": "A meeting is removed in a turn, with a search under way: its commands stop, and another can begin",
+ "now": 1798070400000,
+ "random": 0.99,
+ "forMs": 9000,
+ "steps": [
+  {
+   "at": 0,
+   "method": "start",
+   "params": {
+    "topic": "社内ツールを書き直すべきか",
+    "maxTurns": 6,
+    "participants": [
+     {
+      "agent": "claude",
+      "model": "opus",
+      "modelLabel": "Opus",
+      "effort": "medium"
+     },
+     {
+      "agent": "codex",
+      "model": "gpt-5.4",
+      "modelLabel": "GPT-5.4",
+      "effort": "medium"
+     }
+    ],
+    "router": {
+     "agent": "claude",
+     "model": "haiku",
+     "modelLabel": "Haiku",
+     "effort": "low"
+    },
+    "minutesWriter": {
+     "agent": "claude",
+     "model": "opus",
+     "modelLabel": "Opus",
+     "effort": "high"
+    }
+   },
+   "answer": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "topic": "社内ツールを書き直すべきか",
+    "createdAt": 1798070400000,
+    "updatedAt": 1798070400000,
+    "durationMinutes": 15,
+    "maxTurns": 6,
+    "participants": [
+     {
+      "id": "p1",
+      "agent": "claude",
+      "model": "opus",
+      "modelLabel": "Opus",
+      "effort": "medium",
+      "name": "Opus",
+      "colorIndex": 0,
+      "status": "active",
+      "consecutiveFailures": 0,
+      "turnCount": 0,
+      "researching": null
+     },
+     {
+      "id": "p2",
+      "agent": "codex",
+      "model": "gpt-5.4",
+      "modelLabel": "GPT-5.4",
+      "effort": "medium",
+      "name": "GPT-5.4",
+      "colorIndex": 1,
+      "status": "active",
+      "consecutiveFailures": 0,
+      "turnCount": 0,
+      "researching": null
+     }
+    ],
+    "router": {
+     "agent": "claude",
+     "model": "haiku",
+     "modelLabel": "Haiku",
+     "effort": "low"
+    },
+    "minutesWriter": {
+     "agent": "claude",
+     "model": "opus",
+     "modelLabel": "Opus",
+     "effort": "high"
+    },
+    "status": "opening",
+    "phase": "early",
+    "elapsedMs": 0,
+    "runningSince": null,
+    "aiTurnCount": 0,
+    "maxResearch": 5,
+    "researchCount": 0,
+    "manualPaused": false,
+    "handRaised": null,
+    "paused": false,
+    "wrapUpRequested": false,
+    "speakingParticipantIds": [],
+    "generatingMinutes": false,
+    "lastSeq": 0,
+    "entries": []
+   }
+  },
+  {
+   "at": 3500,
+   "method": "remove",
+   "params": {
+    "id": "00000000-0000-4000-8000-000000000001"
+   },
+   "answer": {
+    "id": "00000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "at": 3600,
+   "method": "list",
+   "params": {},
+   "answer": {
+    "meetings": [],
+    "activeMeetingId": null
+   }
+  },
+  {
+   "at": 3600,
+   "method": "get",
+   "params": {
+    "id": "00000000-0000-4000-8000-000000000001"
+   },
+   "error": "この会議は見つかりません。削除されたかもしれません。"
+  },
+  {
+   "at": 3600,
+   "method": "remove",
+   "params": {
+    "id": "00000000-0000-4000-8000-000000000001"
+   },
+   "error": "この会議は見つかりません。削除されたかもしれません。"
+  },
+  {
+   "at": 5000,
+   "method": "start",
+   "params": {
+    "topic": "次の議題",
+    "maxTurns": 6,
+    "participants": [
+     {
+      "agent": "claude",
+      "model": "opus",
+      "modelLabel": "Opus",
+      "effort": "medium"
+     },
+     {
+      "agent": "codex",
+      "model": "gpt-5.4",
+      "modelLabel": "GPT-5.4",
+      "effort": "medium"
+     }
+    ],
+    "router": {
+     "agent": "claude",
+     "model": "haiku",
+     "modelLabel": "Haiku",
+     "effort": "low"
+    },
+    "minutesWriter": {
+     "agent": "claude",
+     "model": "opus",
+     "modelLabel": "Opus",
+     "effort": "high"
+    }
+   },
+   "answer": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "topic": "次の議題",
+    "createdAt": 1798070405000,
+    "updatedAt": 1798070405000,
+    "durationMinutes": 15,
+    "maxTurns": 6,
+    "participants": [
+     {
+      "id": "p1",
+      "agent": "claude",
+      "model": "opus",
+      "modelLabel": "Opus",
+      "effort": "medium",
+      "name": "Opus",
+      "colorIndex": 0,
+      "status": "active",
+      "consecutiveFailures": 0,
+      "turnCount": 0,
+      "researching": null
+     },
+     {
+      "id": "p2",
+      "agent": "codex",
+      "model": "gpt-5.4",
+      "modelLabel": "GPT-5.4",
+      "effort": "medium",
+      "name": "GPT-5.4",
+      "colorIndex": 1,
+      "status": "active",
+      "consecutiveFailures": 0,
+      "turnCount": 0,
+      "researching": null
+     }
+    ],
+    "router": {
+     "agent": "claude",
+     "model": "haiku",
+     "modelLabel": "Haiku",
+     "effort": "low"
+    },
+    "minutesWriter": {
+     "agent": "claude",
+     "model": "opus",
+     "modelLabel": "Opus",
+     "effort": "high"
+    },
+    "status": "opening",
+    "phase": "early",
+    "elapsedMs": 0,
+    "runningSince": null,
+    "aiTurnCount": 0,
+    "maxResearch": 5,
+    "researchCount": 0,
+    "manualPaused": false,
+    "handRaised": null,
+    "paused": false,
+    "wrapUpRequested": false,
+    "speakingParticipantIds": [],
+    "generatingMinutes": false,
+    "lastSeq": 0,
+    "entries": []
+   }
+  },
+  {
+   "at": 6000,
+   "method": "list",
+   "params": {},
+   "answer": {
+    "meetings": [
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "topic": "次の議題",
+      "createdAt": 1798070405000,
+      "updatedAt": 1798070406000,
+      "status": "opening",
+      "paused": false,
+      "durationMinutes": 15,
+      "elapsedMs": 0,
+      "runningSince": 1798070406000,
+      "aiTurnCount": 0,
+      "maxTurns": 6,
+      "participantCount": 2,
+      "entryCount": 0
+     }
+    ],
+    "activeMeetingId": "00000000-0000-4000-8000-000000000002"
+   }
+  }
+ ],
+ "commands": [
+  {
+   "at": 0,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "",
+    "--model",
+    "haiku",
+    "--effort",
+    "low"
+   ],
+   "stdin": "あなたは複数 AI の会議のルーターです。\n次の議題に対して、最初の一巡で各 AI に配る問い（互いの意見を見せずに答えるための別々の観点）を確認してください。\n\n<議題>\n社内ツールを書き直すべきか\n</議題>\n\n既定の問い（賛否を問う議題向け）：\n1. やるとしたら、いちばん強い理由は何か\n2. やめるとしたら、いちばん強い理由は何か\n\n判断基準：\n- 議題が「〜すべきか」「やるかやめるか」など賛否・可否を問う形なら、既定の問いをそのまま使う（rewrite: false）\n- 議題が賛否の形でない場合（「新機能の名前を考える」「構成案を出す」など）は、議題に合わせて互いに切り口が被らない問いをちょうど 2 個作る（rewrite: true）\n\n次の JSON のみを返してください（余計な文章は書かない）：\n{\"rewrite\": false, \"prompts\": []}\nまたは {\"rewrite\": true, \"prompts\": [\"問い1\", \"問い2\", ...（ちょうど 2 個）]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"result\",\"result\":\"{\\\"rewrite\\\":false,\\\"prompts\\\":[]}\"}",
+    "tookMs": 1000
+   }
+  },
+  {
+   "at": 1000,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "",
+    "--model",
+    "opus",
+    "--effort",
+    "medium"
+   ],
+   "stdin": "あなたは会議の参加者「Opus」です。\n今は「最初の一巡」です。ほかの参加 AI の意見はまだ見ていません。あなたの第一声を出してください。\n\n<議題>\n社内ツールを書き直すべきか\n</議題>\n\nあなたへの最初の問い（この第一声だけに使う観点）：やるとしたら、いちばん強い理由は何か\n\n話し方のルール：\n- 1〜2 文の自然な口語で話す。相槌・疑問・一言のツッコミ・独り言だけでもよい\n- 箇条書き・見出し・プレゼン調は使わない\n- 「ちょっと発言いいですか？」「少し整理しますね」などと前置きしたときだけ、3〜5 文まで話せる\n- 安易に賛同したり褒め合ったりせず、違和感・反論・別案・前提への疑問を先に出す\n- この場ではファイルの読み取りやコマンド実行はできません\n- 公開 Web で調べる必要がある事実確認があれば、「ちょっと調べてみます」と発言しつつ research に検索したいことを書けます（社内の事情など人間にしか分からないことは人間に質問する）\n\n次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：\n{\"speech\": \"発言（または null）\", \"monologue\": \"独り言（または null）\", \"research\": \"検索したいこと（不要なら null）\"}\n※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"result\",\"result\":\"{\\\"speech\\\":\\\"調べます\\\",\\\"monologue\\\":null,\\\"research\\\":\\\"事例\\\"}\"}",
+    "tookMs": 1100
+   }
+  },
+  {
+   "at": 1000,
+   "command": "codex",
+   "args": [
+    "exec",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "-s",
+    "read-only",
+    "-c",
+    "approval_policy=\"never\"",
+    "--json",
+    "--color",
+    "never",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "unified_exec",
+    "--disable",
+    "shell_snapshot",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "view_image",
+    "--disable",
+    "computer_use",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "image_generation",
+    "--disable",
+    "hooks",
+    "--disable",
+    "multi_agent",
+    "-c",
+    "web_search=\"disabled\"",
+    "-m",
+    "gpt-5.4",
+    "-c",
+    "model_reasoning_effort=\"medium\"",
+    "--",
+    "-"
+   ],
+   "stdin": "あなたは会議の参加者「GPT-5.4」です。\n今は「最初の一巡」です。ほかの参加 AI の意見はまだ見ていません。あなたの第一声を出してください。\n\n<議題>\n社内ツールを書き直すべきか\n</議題>\n\nあなたへの最初の問い（この第一声だけに使う観点）：やめるとしたら、いちばん強い理由は何か\n\n話し方のルール：\n- 1〜2 文の自然な口語で話す。相槌・疑問・一言のツッコミ・独り言だけでもよい\n- 箇条書き・見出し・プレゼン調は使わない\n- 「ちょっと発言いいですか？」「少し整理しますね」などと前置きしたときだけ、3〜5 文まで話せる\n- 安易に賛同したり褒め合ったりせず、違和感・反論・別案・前提への疑問を先に出す\n- この場ではファイルの読み取りやコマンド実行はできません\n- 公開 Web で調べる必要がある事実確認があれば、「ちょっと調べてみます」と発言しつつ research に検索したいことを書けます（社内の事情など人間にしか分からないことは人間に質問する）\n\n次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：\n{\"speech\": \"発言（または null）\", \"monologue\": \"独り言（または null）\", \"research\": \"検索したいこと（不要なら null）\"}\n※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"thread.started\",\"thread_id\":\"t-1\"}\n{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"{\\\"speech\\\":\\\"調べます\\\",\\\"monologue\\\":null,\\\"research\\\":\\\"事例\\\"}\"}}\n{\"type\":\"turn.completed\"}",
+    "tookMs": 2200
+   }
+  },
+  {
+   "at": 2100,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "WebSearch,WebFetch",
+    "--allowedTools",
+    "WebSearch,WebFetch",
+    "--model",
+    "opus",
+    "--effort",
+    "medium"
+   ],
+   "stdin": "あなたは会議の参加者「Opus」として、公開 Web を調べています。\n会議の議題：社内ツールを書き直すべきか\n調べたいこと：事例\n\n公開 Web を検索し、分かった事実を簡潔にまとめてください。ファイルやコマンドは使わないでください。\n見つからなかった場合は found を false にしてください。\n次の JSON オブジェクトのみを返してください：\n{\"found\": true, \"summary\": \"分かったことの要約（2〜3文以内）\", \"sources\": [\"https://...\", \"https://...（最大3件）\"]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "tookMs": 50000
+   }
+  },
+  {
+   "at": 3200,
+   "command": "codex",
+   "args": [
+    "exec",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "-s",
+    "read-only",
+    "-c",
+    "approval_policy=\"never\"",
+    "--json",
+    "--color",
+    "never",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "unified_exec",
+    "--disable",
+    "shell_snapshot",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "view_image",
+    "--disable",
+    "computer_use",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "image_generation",
+    "--disable",
+    "hooks",
+    "--disable",
+    "multi_agent",
+    "-c",
+    "web_search=\"live\"",
+    "-m",
+    "gpt-5.4",
+    "-c",
+    "model_reasoning_effort=\"medium\"",
+    "--",
+    "-"
+   ],
+   "stdin": "あなたは会議の参加者「GPT-5.4」として、公開 Web を調べています。\n会議の議題：社内ツールを書き直すべきか\n調べたいこと：事例\n\n公開 Web を検索し、分かった事実を簡潔にまとめてください。ファイルやコマンドは使わないでください。\n見つからなかった場合は found を false にしてください。\n次の JSON オブジェクトのみを返してください：\n{\"found\": true, \"summary\": \"分かったことの要約（2〜3文以内）\", \"sources\": [\"https://...\", \"https://...（最大3件）\"]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "tookMs": 50000
+   }
+  },
+  {
+   "at": 5000,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "",
+    "--model",
+    "haiku",
+    "--effort",
+    "low"
+   ],
+   "stdin": "あなたは複数 AI の会議のルーターです。\n次の議題に対して、最初の一巡で各 AI に配る問い（互いの意見を見せずに答えるための別々の観点）を確認してください。\n\n<議題>\n次の議題\n</議題>\n\n既定の問い（賛否を問う議題向け）：\n1. やるとしたら、いちばん強い理由は何か\n2. やめるとしたら、いちばん強い理由は何か\n\n判断基準：\n- 議題が「〜すべきか」「やるかやめるか」など賛否・可否を問う形なら、既定の問いをそのまま使う（rewrite: false）\n- 議題が賛否の形でない場合（「新機能の名前を考える」「構成案を出す」など）は、議題に合わせて互いに切り口が被らない問いをちょうど 2 個作る（rewrite: true）\n\n次の JSON のみを返してください（余計な文章は書かない）：\n{\"rewrite\": false, \"prompts\": []}\nまたは {\"rewrite\": true, \"prompts\": [\"問い1\", \"問い2\", ...（ちょうど 2 個）]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"result\",\"result\":\"{\\\"rewrite\\\":false,\\\"prompts\\\":[]}\"}",
+    "tookMs": 1000
+   }
+  },
+  {
+   "at": 6000,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "",
+    "--model",
+    "opus",
+    "--effort",
+    "medium"
+   ],
+   "stdin": "あなたは会議の参加者「Opus」です。\n今は「最初の一巡」です。ほかの参加 AI の意見はまだ見ていません。あなたの第一声を出してください。\n\n<議題>\n次の議題\n</議題>\n\nあなたへの最初の問い（この第一声だけに使う観点）：やるとしたら、いちばん強い理由は何か\n\n話し方のルール：\n- 1〜2 文の自然な口語で話す。相槌・疑問・一言のツッコミ・独り言だけでもよい\n- 箇条書き・見出し・プレゼン調は使わない\n- 「ちょっと発言いいですか？」「少し整理しますね」などと前置きしたときだけ、3〜5 文まで話せる\n- 安易に賛同したり褒め合ったりせず、違和感・反論・別案・前提への疑問を先に出す\n- この場ではファイルの読み取りやコマンド実行はできません\n- 公開 Web で調べる必要がある事実確認があれば、「ちょっと調べてみます」と発言しつつ research に検索したいことを書けます（社内の事情など人間にしか分からないことは人間に質問する）\n\n次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：\n{\"speech\": \"発言（または null）\", \"monologue\": \"独り言（または null）\", \"research\": \"検索したいこと（不要なら null）\"}\n※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"result\",\"result\":\"{\\\"speech\\\":\\\"調べます\\\",\\\"monologue\\\":null,\\\"research\\\":\\\"事例\\\"}\"}",
+    "tookMs": 1300
+   }
+  },
+  {
+   "at": 6000,
+   "command": "codex",
+   "args": [
+    "exec",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "-s",
+    "read-only",
+    "-c",
+    "approval_policy=\"never\"",
+    "--json",
+    "--color",
+    "never",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "unified_exec",
+    "--disable",
+    "shell_snapshot",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "view_image",
+    "--disable",
+    "computer_use",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "image_generation",
+    "--disable",
+    "hooks",
+    "--disable",
+    "multi_agent",
+    "-c",
+    "web_search=\"disabled\"",
+    "-m",
+    "gpt-5.4",
+    "-c",
+    "model_reasoning_effort=\"medium\"",
+    "--",
+    "-"
+   ],
+   "stdin": "あなたは会議の参加者「GPT-5.4」です。\n今は「最初の一巡」です。ほかの参加 AI の意見はまだ見ていません。あなたの第一声を出してください。\n\n<議題>\n次の議題\n</議題>\n\nあなたへの最初の問い（この第一声だけに使う観点）：やめるとしたら、いちばん強い理由は何か\n\n話し方のルール：\n- 1〜2 文の自然な口語で話す。相槌・疑問・一言のツッコミ・独り言だけでもよい\n- 箇条書き・見出し・プレゼン調は使わない\n- 「ちょっと発言いいですか？」「少し整理しますね」などと前置きしたときだけ、3〜5 文まで話せる\n- 安易に賛同したり褒め合ったりせず、違和感・反論・別案・前提への疑問を先に出す\n- この場ではファイルの読み取りやコマンド実行はできません\n- 公開 Web で調べる必要がある事実確認があれば、「ちょっと調べてみます」と発言しつつ research に検索したいことを書けます（社内の事情など人間にしか分からないことは人間に質問する）\n\n次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：\n{\"speech\": \"発言（または null）\", \"monologue\": \"独り言（または null）\", \"research\": \"検索したいこと（不要なら null）\"}\n※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。",
+   "timeoutMs": 60000,
+   "answer": {
+    "stdout": "{\"type\":\"thread.started\",\"thread_id\":\"t-1\"}\n{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"{\\\"speech\\\":\\\"調べます\\\",\\\"monologue\\\":null,\\\"research\\\":\\\"事例\\\"}\"}}\n{\"type\":\"turn.completed\"}",
+    "tookMs": 2400
+   }
+  },
+  {
+   "at": 7300,
+   "command": "claude",
+   "args": [
+    "-p",
+    "--output-format",
+    "json",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--tools",
+    "WebSearch,WebFetch",
+    "--allowedTools",
+    "WebSearch,WebFetch",
+    "--model",
+    "opus",
+    "--effort",
+    "medium"
+   ],
+   "stdin": "あなたは会議の参加者「Opus」として、公開 Web を調べています。\n会議の議題：次の議題\n調べたいこと：事例\n\n公開 Web を検索し、分かった事実を簡潔にまとめてください。ファイルやコマンドは使わないでください。\n見つからなかった場合は found を false にしてください。\n次の JSON オブジェクトのみを返してください：\n{\"found\": true, \"summary\": \"分かったことの要約（2〜3文以内）\", \"sources\": [\"https://...\", \"https://...（最大3件）\"]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "tookMs": 50000
+   }
+  },
+  {
+   "at": 8400,
+   "command": "codex",
+   "args": [
+    "exec",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--skip-git-repo-check",
+    "-s",
+    "read-only",
+    "-c",
+    "approval_policy=\"never\"",
+    "--json",
+    "--color",
+    "never",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "unified_exec",
+    "--disable",
+    "shell_snapshot",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "view_image",
+    "--disable",
+    "computer_use",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "image_generation",
+    "--disable",
+    "hooks",
+    "--disable",
+    "multi_agent",
+    "-c",
+    "web_search=\"live\"",
+    "-m",
+    "gpt-5.4",
+    "-c",
+    "model_reasoning_effort=\"medium\"",
+    "--",
+    "-"
+   ],
+   "stdin": "あなたは会議の参加者「GPT-5.4」として、公開 Web を調べています。\n会議の議題：次の議題\n調べたいこと：事例\n\n公開 Web を検索し、分かった事実を簡潔にまとめてください。ファイルやコマンドは使わないでください。\n見つからなかった場合は found を false にしてください。\n次の JSON オブジェクトのみを返してください：\n{\"found\": true, \"summary\": \"分かったことの要約（2〜3文以内）\", \"sources\": [\"https://...\", \"https://...（最大3件）\"]}",
+   "timeoutMs": 60000,
+   "answer": {
+    "tookMs": 50000
+   }
+  }
+ ],
+ "files": {
+  "00000000-0000-4000-8000-000000000002.json": {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "topic": "次の議題",
+   "createdAt": 1798070405000,
+   "updatedAt": 1798070408400,
+   "durationMinutes": 15,
+   "maxTurns": 6,
+   "participants": [
+    {
+     "id": "p1",
+     "agent": "claude",
+     "model": "opus",
+     "modelLabel": "Opus",
+     "effort": "medium",
+     "name": "Opus",
+     "colorIndex": 0,
+     "status": "active",
+     "consecutiveFailures": 0,
+     "turnCount": 1,
+     "researching": {
+      "query": "事例",
+      "startedAt": 1798070407300
+     }
+    },
+    {
+     "id": "p2",
+     "agent": "codex",
+     "model": "gpt-5.4",
+     "modelLabel": "GPT-5.4",
+     "effort": "medium",
+     "name": "GPT-5.4",
+     "colorIndex": 1,
+     "status": "active",
+     "consecutiveFailures": 0,
+     "turnCount": 1,
+     "researching": {
+      "query": "事例",
+      "startedAt": 1798070408400
+     }
+    }
+   ],
+   "router": {
+    "agent": "claude",
+    "model": "haiku",
+    "modelLabel": "Haiku",
+    "effort": "low"
+   },
+   "minutesWriter": {
+    "agent": "claude",
+    "model": "opus",
+    "modelLabel": "Opus",
+    "effort": "high"
+   },
+   "status": "discussing",
+   "elapsedMs": 0,
+   "runningSince": 1798070406000,
+   "aiTurnCount": 2,
+   "researchCount": 2,
+   "manualPaused": false,
+   "handRaised": null,
+   "paused": false,
+   "wrapUpRequested": false,
+   "speakingParticipantIds": [],
+   "generatingMinutes": false,
+   "lastSpeakerId": "p2",
+   "consecutiveSpeakCount": 1,
+   "mentionChainCount": 0,
+   "openingDoneIds": [
+    "p1",
+    "p2"
+   ],
+   "closingDoneIds": [],
+   "openingPrompts": {
+    "p1": "やるとしたら、いちばん強い理由は何か",
+    "p2": "やめるとしたら、いちばん強い理由は何か"
+   },
+   "pendingResearch": {},
+   "entries": [
+    {
+     "kind": "ai",
+     "participantId": "p1",
+     "at": 1798070407300,
+     "stage": "opening",
+     "phase": "early",
+     "speech": "調べます",
+     "monologue": null,
+     "researchQuery": "事例",
+     "seq": 1
+    },
+    {
+     "kind": "ai",
+     "participantId": "p2",
+     "at": 1798070408400,
+     "stage": "opening",
+     "phase": "early",
+     "speech": "調べます",
+     "monologue": null,
+     "researchQuery": "事例",
+     "seq": 2
+    }
+   ]
+  }
+ }
+}
