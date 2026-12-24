@@ -118,6 +118,37 @@ pub fn going_on(mut meeting: Value, paused: bool) -> Value {
     meeting
 }
 
+pub fn ai(seq: i64, who: &str, speech: &str) -> Value {
+    json!({
+        "seq": seq, "at": NOW, "kind": "ai", "participantId": who, "stage": "discussing", "phase": "early",
+        "speech": speech, "monologue": null
+    })
+}
+
+pub fn participant(id: &str, name: &str, color: i64, turns: i64) -> Value {
+    json!({
+        "id": id, "agent": "claude", "model": "opus", "modelLabel": "Opus 5.5", "effort": "medium", "name": name,
+        "colorIndex": color, "status": "active", "consecutiveFailures": 0, "turnCount": turns, "researching": null
+    })
+}
+
+/// What `get` and the methods that change a meeting give, with `other` in place of what it has: one that began five
+/// minutes ago, of a quarter of an hour.
+pub fn told(other: Value) -> Value {
+    let mut told = json!({
+        "id": "a", "topic": "相談", "createdAt": NOW, "updatedAt": NOW, "durationMinutes": 15, "maxTurns": 80,
+        "participants": [participant("p1", "Opus", 0, 2), participant("p2", "Codex", 1, 1)],
+        "router": {}, "minutesWriter": {}, "status": "discussing", "phase": "early", "elapsedMs": 60_000,
+        "runningSince": NOW as i64 - 4 * MINUTE, "aiTurnCount": 3, "maxResearch": 5, "researchCount": 0,
+        "manualPaused": false, "handRaised": null, "paused": false, "wrapUpRequested": false,
+        "speakingParticipantIds": [], "generatingMinutes": false, "lastSeq": 1, "entries": [ai(1, "p1", "はじめに")]
+    });
+    for (name, value) in other.as_object().unwrap() {
+        told[name] = value.clone();
+    }
+    told
+}
+
 pub fn new_host(servers: &[WorkingServer]) -> (FakeHost, Answers) {
     let (host, answers) = (FakeHost::new(), Answers::default());
     let given = answers.clone();
@@ -127,6 +158,7 @@ pub fn new_host(servers: &[WorkingServer]) -> (FakeHost, Answers) {
         let answer = answer.unwrap_or_else(|| match &*call.method {
             "list" => Ok(json!({ "meetings": [], "activeMeetingId": null })),
             "models" => Ok(json!({ "codex": [] })),
+            "get" => Ok(told(json!({}))),
             other => panic!("{other} is not answered"),
         });
         answer.map(|v| v.to_string())
@@ -207,7 +239,8 @@ pub fn listed(tree: &WitTree) -> Vec<(&str, Vec<&str>)> {
 }
 
 pub fn button<'t>(tree: &'t WitTree, label: &str) -> &'t gasho_plugin::tree::Button {
-    let found = parts(tree).into_iter().find_map(|p| match p {
+    // Those of the head are in no other node.
+    let found = tree.nodes.iter().find_map(|n| match &n.part {
         Part::Button(b) if b.label == label || b.tooltip.as_deref() == Some(label) => Some(b),
         _ => None,
     });
@@ -215,8 +248,8 @@ pub fn button<'t>(tree: &'t WitTree, label: &str) -> &'t gasho_plugin::tree::But
 }
 
 pub fn has_button(tree: &WitTree, label: &str) -> bool {
-    let is = |p: &&Part| matches!(p, Part::Button(b) if b.label == label);
-    parts(tree).iter().any(is)
+    let is = |p: &Part| matches!(p, Part::Button(b) if b.label == label);
+    tree.nodes.iter().any(|n| is(&n.part))
 }
 
 /// The params of the page a press opens.

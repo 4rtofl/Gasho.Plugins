@@ -8,4 +8,5 @@
 mod common;
 mod meetings;
 mod new_meeting;
+mod room;
 mod settings;
