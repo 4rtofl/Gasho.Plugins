@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! What JavaScript means by white space, a number and a time, for the parts whose answers stay those of their
-//! TypeScript: Rust's own `trim`, `parse` and the like take a little more or less.
+//! What JavaScript means by white space, a number, a time and the order of texts, for the parts whose answers stay those
+//! of their TypeScript: Rust's own `trim`, `parse` and the like take a little more or less.
+
+use std::cmp::Ordering;
 
 /// Whether `c` is white space to JavaScript (`\s`, `trim`): U+FEFF is, and U+0085 is not, unlike `char::is_whitespace`.
 pub fn is_space(c: char) -> bool {
@@ -116,4 +118,29 @@ fn days(year: i64, month: i64, day: i64) -> i64 {
     365 * year + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + (153 * from_march + 2) / 5 + day
         - 1
         - 719_468
+}
+
+/// The signs of ASCII in the order of [`locale_compare`]; the digits and the letters come after them.
+const SIGNS: &str = "\t\n\u{b}\u{c}\r _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
+
+/// Where a character comes, and which of two at the same place is first (a before A, あ before ア); None for one that
+/// does not count.
+fn place(c: char) -> Option<(u32, u8)> {
+    Some(match c {
+        '0'..='9' => (100 + u32::from(c) - 0x30, 0),
+        'a'..='z' => (200 + u32::from(c) - 0x61, 0),
+        'A'..='Z' => (200 + u32::from(c) - 0x41, 1),
+        '\u{30a1}'..='\u{30f6}' => (1000 + u32::from(c) - 0x60, 1),
+        _ if c.is_ascii() => (u32::try_from(SIGNS.find(c)?).ok()?, 0),
+        _ => (1000 + u32::from(c), 0),
+    })
+}
+
+/// `a.localeCompare(b)` as Node.js has it, without the data of ICU: the letters, digits and signs of ASCII and kana come
+/// in the order of the Unicode Collation Algorithm, and any other character after them by its number: kanji and letters
+/// with accents (é) may come elsewhere than in Node.js.
+pub fn locale_compare(a: &str, b: &str) -> Ordering {
+    let places = |text: &str| -> (Vec<u32>, Vec<u8>) { text.chars().filter_map(place).unzip() };
+    // The case tells two apart only when all their letters are the same.
+    places(a).cmp(&places(b))
 }

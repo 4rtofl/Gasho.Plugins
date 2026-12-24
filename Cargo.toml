@@ -11,6 +11,7 @@ members = [
     "conversession",
     "git",
     "github",
+    "github-review",
     "just-chat",
     "kanban",
     "sdk",

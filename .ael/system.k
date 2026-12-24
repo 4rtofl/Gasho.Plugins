@@ -51,6 +51,7 @@ impl.Bind(ref.component("hub_side")) {
     # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
     owns = [
         impl.glob("session-list-rewind/src/*.rs", purpose = "session-list-rewind の hub.wasm になる Rust のファイル。")
+        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
     ]
 }
 
@@ -161,6 +162,12 @@ ael.Component("shared_rust") {
     satisfies = [ref.requirement("plugin_parts")]
     uses = [
         ael.Use(ref.component("plugin_sdk_crate")) {purpose = "Rust の SDK（gasho_plugin）の型と、GitHub・git の読み方を使う。"}
+    ]
+}
+
+impl.Bind(ref.component("shared_rust")) {
+    owns = [
+        impl.glob("github-review/src/*.rs", purpose = "github-review の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }
 
