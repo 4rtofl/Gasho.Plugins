@@ -89,7 +89,16 @@ fn github(call: &GithubCall, pr: Option<&Value>) -> Result<Output, gasho_plugin:
     match pr {
         // Those of the page and of what goes by itself, by number.
         Some(pr) if call.args[3].contains("l0: ") => answer(json!({ "l0": { "p5": pr } })),
-        Some(pr) => answer(json!({ "repository": { "pullRequest": pr } })),
+        Some(pr) => {
+            // As GitHub does: the latest ones, as many as asked for.
+            let last = call.args[3].split_once("recent: comments(last: ").unwrap().1;
+            let last: usize = last.split_once(')').unwrap().0.parse().unwrap();
+            let mut pr = pr.clone();
+            if let Some(nodes) = pr["recent"]["nodes"].as_array_mut() {
+                nodes.drain(..nodes.len().saturating_sub(last));
+            }
+            answer(json!({ "repository": { "pullRequest": pr } }))
+        }
         None => Err(gasho_plugin::ExecError::exited(1, "", "HTTP 502")),
     }
 }
@@ -247,6 +256,20 @@ fn nothing_is_made_started_or_sent_for_another_pull_request_than_the_one_shown()
     all("画面に出ているものと違うので");
     *desk.pr.borrow_mut() = None;
     all("HTTP 502");
+}
+
+#[test]
+fn a_verdict_is_found_behind_as_many_comments_as_the_panel_reads() {
+    let desk = Desk::new("behind");
+    desk.host.sessions(&[desk.session("s1")]);
+    let mut recent = marked("mergeable", SHA, "https://github.com/o/r/pull/5#c");
+    let comment = json!({ "viewerDidAuthor": false, "createdAt": "2026-11-18T09:30:00Z", "url": "https://github.com/o/r/pull/5#d", "body": "見ました" });
+    let nodes = recent["nodes"].as_array_mut().unwrap();
+    nodes.extend(vec![comment; 29]);
+    desk.says(json!({ "recent": recent }));
+    let out = desk.ask("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA }));
+    assert!(out.is_ok(), "{out:?}");
+    assert_eq!(desk.host.inputs().len(), 1);
 }
 
 #[test]

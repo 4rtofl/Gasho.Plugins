@@ -298,6 +298,15 @@ fn open_goes_to_the_session_used_last_or_to_one_it_starts() {
     page.press("開く");
     assert_eq!(d.methods(), ["start"]);
     assert_eq!((page.opened(), page.notices().len()), (vec!["new".into()], 0));
+
+    // What Gasho says of the start is said, and it opens all the same.
+    d.gives(
+        "start",
+        json!({ "sessionId": "newer", "warning": "このモデルはありません。" }),
+    );
+    page.press("開く");
+    assert_eq!(page.opened(), ["new", "newer"]);
+    assert_eq!(page.said(), "このモデルはありません。");
 }
 
 #[test]

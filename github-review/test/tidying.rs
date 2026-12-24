@@ -44,11 +44,25 @@ fn reviewing(name: &str) -> (Desk, Started<Result<(), PluginError>>) {
     let desk = Desk::new(name);
     let entry = json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "at": ASKED, "before": "https://github.com/o/r/pull/5#old" });
     write(&desk.host, "session-removals.json", &json!({ "sessions": [entry] }));
-    desk.host.sessions(&[desk.session("s1")]);
+    desk.host.sessions(&[rested(&desk)]);
     desk.host.on_hub_call(|_| Ok("null".into()));
     desk.host.on_remove_session(|_| Ok(()));
     let runs = desk.host.start(GithubReview::run());
     (desk, runs)
+}
+
+/// The session s1, in which nothing was done for a while.
+fn rested(desk: &Desk) -> Session {
+    Session {
+        last_activity_at: Some(ASKED - 10 * 60_000),
+        ..desk.session("s1")
+    }
+}
+
+/// How often GitHub was read for what is waited for.
+fn looked(desk: &Desk) -> usize {
+    let calls = desk.host.github_calls();
+    calls.iter().filter(|c| c.args[3].contains("l0: ")).count()
 }
 
 /// What the screens were told.
@@ -78,6 +92,8 @@ fn a_worktree_goes_once_its_merge_is_done_though_no_screen_is_open() {
     let calls = asked_to_remove(&desk);
     assert_eq!(calls.len(), 1);
     assert_eq!((&calls[0].path, &calls[0].options), (&desk.worktree(), &options));
+    // What the Agent said at the end can be read for a while.
+    assert_eq!(calls[0].unused_for, MINUTE * 10);
     let text = "#5 のマージが終わったので、review-r-5を片付けました。";
     assert_eq!(told(&desk), [json!({ "text": text, "ok": true })]);
     assert_eq!(desk.kept("cleanups.json", "cleanups"), [json!(null); 0]);
@@ -187,12 +203,12 @@ fn a_session_goes_once_its_review_is_posted_and_the_worktree_stays() {
             status: over.0.into(),
             pending_inputs: over.1,
             background: over.2,
-            ..desk.session("s1")
+            ..rested(&desk)
         }]);
         desk.host.advance(MINUTE);
         assert_eq!(desk.host.removed_sessions(), [""; 0], "{over:?}");
     }
-    desk.host.sessions(&[desk.session("s1")]);
+    desk.host.sessions(&[rested(&desk)]);
     desk.host.advance(MINUTE);
     assert_eq!(desk.host.removed_sessions(), ["s1"]);
     assert_eq!(asked_to_remove(&desk), []);
@@ -201,6 +217,52 @@ fn a_session_goes_once_its_review_is_posted_and_the_worktree_stays() {
         "#5 のレビューの結果を投稿したので、セッションを削除しました。"
     );
     assert_eq!(desk.kept("session-removals.json", "sessions"), [json!(null); 0]);
+}
+
+#[test]
+fn a_session_stays_to_be_read_for_ten_minutes_after_what_was_done_last_in_it() {
+    let (desk, _runs) = reviewing("read");
+    posted(&desk);
+    let last = |at: Option<u64>| {
+        desk.host.sessions(&[Session {
+            last_activity_at: at,
+            ..desk.session("s1")
+        }]);
+    };
+    last(Some(ASKED));
+    assert_eq!(
+        desk.host.run_until(GithubReview::session_stopped(desk.session("s1"))),
+        None
+    );
+    desk.host.advance(MINUTE * 9);
+    assert_eq!(desk.host.removed_sessions(), [""; 0]);
+    // The person asks something in it: from then on.
+    last(Some(ASKED + 9 * 60_000));
+    desk.host.advance(MINUTE * 9);
+    assert_eq!(desk.host.removed_sessions(), [""; 0]);
+    // When something was done in it last is not known.
+    last(None);
+    desk.host.advance(MINUTE * 20);
+    assert_eq!(desk.host.removed_sessions(), [""; 0]);
+    last(Some(ASKED + 9 * 60_000));
+    desk.host.advance(MINUTE * 10);
+    assert_eq!(desk.host.removed_sessions(), ["s1"]);
+}
+
+#[test]
+fn what_is_waited_for_longer_than_an_hour_is_looked_at_every_ten_minutes_and_at_the_end_of_a_turn() {
+    let (desk, _runs) = asked("long", "merge");
+    desk.host.advance(MINUTE * 60);
+    let first = looked(&desk);
+    assert!((59..=60).contains(&first), "{first}");
+    desk.host.advance(MINUTE * 60);
+    let then = looked(&desk) - first;
+    assert!((5..=7).contains(&then), "{then}");
+    desk.says(json!({ "state": "MERGED" }));
+    let ends = GithubReview::session_stopped(desk.session("s1"));
+    assert_eq!(desk.host.run_until(ends), None);
+    desk.host.advance(Duration::from_secs(1));
+    assert_eq!(asked_to_remove(&desk).len(), 1);
 }
 
 /// The comment of the review, posted before it was sent by the clock of the tests' [`marked`]: it was sent two hours ago.
