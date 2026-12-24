@@ -40,6 +40,17 @@ npm test
 npm run build
 ```
 
+## daemon の部分を Rust に移す
+
+1.x の daemon の部分（TypeScript の `daemon.js`）を Rust の component に移す PR は、次の順に進めます。置き場、見本の録り方と使い方は、[README の「daemon の部分を Rust に移す」](README.md#daemon-の部分を-rust-に移す)にあります。
+
+1. 今の答えを見本に録る（`npm run samples -- <プラグイン>`）。見本は、Rust より先のコミットに入れます
+2. Rust を `<プラグイン>/src/daemon/` に書き、見本との突き合わせ（`gasho_plugin::samples`）を通す
+3. TypeScript の daemon の部分とその試験を消し、`src/daemon/index.ts` を、古い gasho-daemon に更新を促すだけのもの（`old-daemon/`）に替える
+4. `gasho-plugin.json` に `wasm` を足して `version` を上げる。`Cargo.toml` の `version` も同じにします
+
+3 のあとは録り直せません。見本と違う答えにするときは、見本を手で直し、わけを PR に書きます。
+
 ## AEL
 
 `.ael/` には、このリポジトリの設計を [AEL](https://ael.sh/docs/)（[0xff-ai/ael](https://github.com/0xff-ai/ael) の v0.3.0）の KCL で書いています（[4rtofl/Gasho.Epic#1200](https://github.com/4rtofl/Gasho.Epic/issues/1200)）。主なコンポーネントと、それぞれが持つファイル（`impl.Bind` の `owns`）、禁じる依存（`forbids`）とその理由の Decision、守っている不変条件と、それを確かめる試験（`verified_by`）です。CI の `ael` の job（`.github/workflows/ael.yml`）が、`ael check` で、LLM を呼ばずに構文木でコードと突き合わせます。禁じた依存を破る import を足すと、理由の Decision を添えて落ちます。
@@ -50,6 +61,7 @@ npm run build
 - 今のコードが破っている境界は、仕様を曲げて合わせず、`impl.Gap` か Decision に書きます。仕様に合わせるためにコードを直すのは、別の Issue で行います
 - 画面の部分（`src/web`）のあるプラグインを足すときは、`.ael/system.k` の `web_side` の `owns` に、そのプラグインの glob を足します。足さないと、そのファイルは持ち主が無く（`bind/unowned-file`）、`ael` の job が落ちます。AEL は、ファイルに当たる glob の全てのコンポーネントの `forbids` を当てるので、`*/src/web/**` のようにまとめると、`github_implement_web` のファイルにまで `web_side` の `forbids` が当たります
 - プラグインの API 2.0 の Rust（`src/*.rs`）を持つプラグインを足すときも同じに、daemon の部分なら `daemon_side`、hub の部分なら `hub_side`、app の部分なら `app_side` の `owns` に、そのプラグインの `<プラグイン>/src/*.rs` を足します。`*/src/*.rs` とまとめると、`plugin_sdk` の `sdk/src/*.rs` にまで当たります
+- daemon の部分の Rust を `<プラグイン>/src/daemon/` に置くとき（1.x の daemon の部分を Rust に移すとき。[README](README.md#daemon-の部分を-rust-に移す)）は、`.ael/` に足しません。`daemon_side` の `*/src/daemon/**` が、もう持ち主です。同じわけで、`sdk/src/daemon/` というフォルダーは作りません（SDK のファイルが `daemon_side` のものにもなります）
 - `.ael/` の文面（title・statement・rationale・reason・Gap の reason など）は日本語で、ID・記号・glob・package の名前は英語で書きます
 
 ### エージェントが触るとき
