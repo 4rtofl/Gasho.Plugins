@@ -2,12 +2,10 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# The daemon part of Git in Rust (daemon.wasm, world gasho:plugin/daemon-plugin), beside the one in TypeScript
-# that it will take the place of (4rtofl/Gasho.Epic#1671): until gasho-plugin.json has a `wasm`, it is checked and not
-# released. Its version is then gasho-plugin.json's.
+# The daemon part of Git (daemon.wasm, world gasho:plugin/daemon-plugin). Its version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-git"
-version = "1.1.5"
+version = "1.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
