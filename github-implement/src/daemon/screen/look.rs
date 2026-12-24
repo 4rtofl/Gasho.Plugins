@@ -84,9 +84,15 @@ impl<'a> Scope<'a> {
         self.place.repo.as_deref().unwrap_or_default()
     }
 
-    /// "#17", as the changes of the item say it.
+    /// "#17", or "owner/name#17" of a repository that is not the worktree's, as the changes of the item say it: the
+    /// operations log has nothing else to tell whose it is.
     pub fn id(&self) -> String {
-        format!("#{}", self.place.number.unwrap_or_default())
+        let number = self.place.number.unwrap_or_default();
+        let is_own = |own: &String| is_same_repo(own, self.repo());
+        match self.place.home.repo.as_ref().is_some_and(is_own) {
+            true => format!("#{number}"),
+            false => format!("{}#{number}", self.repo()),
+        }
     }
 
     /// Something of the item is being changed: nothing else is, until that is done.
