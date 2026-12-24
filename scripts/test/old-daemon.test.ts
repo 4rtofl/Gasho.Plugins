@@ -17,7 +17,9 @@ const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const FIXTURE = "scripts/test/fixtures/old";
 
 test("every method of a daemon.js left for an old gasho-daemon tells the person to update gasho-daemon and the Gasho server", async () => {
-  assert.match(UPDATE_NEEDED, /gasho-daemon と Gasho サーバーの 1\.114\.0 以上/);
+  assert.match(UPDATE_NEEDED, /もっと新しい gasho-daemon と Gasho サーバーが要ります/);
+  // No version: which one serves the plugin API of a wasm.api is not the same for all plugins.
+  assert.doesNotMatch(UPDATE_NEEDED, /\d/);
   const daemon = await loadDaemon(FIXTURE);
   assert.deepEqual(Object.keys(daemon.kinds), ["list", "remove"]);
   for (const method of Object.keys(daemon.kinds)) {

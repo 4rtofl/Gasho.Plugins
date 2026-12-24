@@ -1,0 +1,354 @@
+{
+  "plugin": "conversession",
+  "scene": "refused",
+  "about": "What start says of settings it does not take",
+  "given": {"now":1767225600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {},
+      "commands": [],
+      "result": {"answer":{"meetings":[],"activeMeetingId":null}},
+      "files": {"meetings/":"folder","work/":"folder"}
+    },
+    {"method":"start","kind":"write","params":[],"commands":[],"result":{"error":"会議の設定が正しくありません。"},"files":{}},
+    {"method":"start","kind":"write","params":null,"commands":[],"result":{"error":"会議の設定が正しくありません。"},"files":{}},
+    {"method":"start","kind":"write","params":"x","commands":[],"result":{"error":"会議の設定が正しくありません。"},"files":{}},
+    {"method":"start","kind":"write","params":{},"commands":[],"result":{"error":"議題を入力してください。"},"files":{}},
+    {"method":"start","kind":"write","params":{"topic":3},"commands":[],"result":{"error":"議題を入力してください。"},"files":{}},
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {"topic":" \n　"},
+      "commands": [],
+      "result": {"error":"議題を入力してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"議題は 4000 文字以内にしてください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀  a",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"議題は 4000 文字以内にしてください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "durationMinutes": "15"
+      },
+      "commands": [],
+      "result": {"error":"制限時間（分）は数値で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "durationMinutes": 0.4
+      },
+      "commands": [],
+      "result": {"error":"制限時間（分）は 1〜180 の範囲で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "durationMinutes": 181
+      },
+      "commands": [],
+      "result": {"error":"制限時間（分）は 1〜180 の範囲で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "durationMinutes": 180.5
+      },
+      "commands": [],
+      "result": {"error":"制限時間（分）は 1〜180 の範囲で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "maxTurns": 3
+      },
+      "commands": [],
+      "result": {"error":"発言数の上限は 4〜500 の範囲で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "maxTurns": 501
+      },
+      "commands": [],
+      "result": {"error":"発言数の上限は 4〜500 の範囲で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "maxTurns": true
+      },
+      "commands": [],
+      "result": {"error":"発言数の上限は数値で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI は 2〜5 体で選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [{"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"}],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI は 2〜5 体で選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI は 2〜5 体で選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [{"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},null],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI 2のモデル設定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI 1には Claude Code または Codex のみ指定できます。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [{"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},{"model":"x"}],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"参加 AI 2には Claude Code または Codex のみ指定できます。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"ルーターのモデル設定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"},
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"ルーターには Claude Code または Codex のみ指定できます。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": [],
+        "minutesWriter": {"agent":"antigravity","model":"gemini-4-neon","modelLabel":"Gemini 4 Neon","effort":"low"}
+      },
+      "commands": [],
+      "result": {"error":"ルーターのモデル設定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": null
+      },
+      "commands": [],
+      "result": {"error":"議事録担当のモデル設定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "start",
+      "kind": "write",
+      "params": {
+        "topic": "議題",
+        "participants": [
+          {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+          {"agent":"codex","model":"gpt-5.4","modelLabel":"GPT-5.4","effort":""}
+        ],
+        "router": {"agent":"claude","model":"opus","modelLabel":"Opus","effort":"medium"},
+        "minutesWriter": {"agent":"gemini"}
+      },
+      "commands": [],
+      "result": {"error":"議事録担当には Claude Code、Codex、または Antigravity のみ指定できます。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"answer":{"meetings":[],"activeMeetingId":null}},
+      "files": {}
+    }
+  ]
+}

@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # GitHub（github）
 
-セッションのリポジトリの GitHub Actions の実行、Projects のボード、Packages の版を、GitHub を開かずに読む。読むだけで、GitHub は変えない。daemon の部分は Rust の wasm で、gh は gasho-daemon の `github::read` で動かす。gasho-daemon 1.114.0 以上が要る。
+セッションのリポジトリの GitHub Actions の実行、Projects のボード、Packages の版を、GitHub を開かずに読む。読むだけで、GitHub は変えない。daemon の部分は Rust の wasm で、gh は gasho-daemon の `github::read` で動かす。`wasm.api` のプラグインの API に対応した gasho-daemon が要る。
 
 Issue と Pull request は、このプラグインではなく Git プラグイン（`git/`）が読む。2.0.0 より前の github プラグイン（1.0.0）は Issue と Pull request を読むものだったが、それは `git` に改名した（#96）。1.0.0 を入れていた Gasho では、更新するとこのプラグインに入れ替わるので、Issue と Pull request を読み続けるには「Git」を足す。
 
