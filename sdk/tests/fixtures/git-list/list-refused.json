@@ -1,0 +1,127 @@
+{
+  "plugin": "git",
+  "scene": "list-refused",
+  "about": "Why there is no list: params that are not right, no session, no such repository, issues turned off, gh not logged in, not there and too slow.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"x"},
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"the 'o/app' repository has disabled issues\n"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false,
+          "disabled": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    }
+  ]
+}
