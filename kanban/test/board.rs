@@ -1004,11 +1004,11 @@ fn a_card_in_one_line_that_moved_says_where_it_was_in_place_of_when_it_changed()
     assert!(has("a", "作業中"), "{:?}", card_says(&view, "a"));
     let tip = |label: &str| {
         let tree = view.render();
-        let rows = tree.nodes.iter().filter_map(|n| match &n.part {
+        let mut rows = tree.nodes.iter().filter_map(|n| match &n.part {
             Part::Row(r) if r.title == label => r.tooltip.clone(),
             _ => None,
         });
-        rows.last().unwrap().lines().last().unwrap().to_owned()
+        rows.next().unwrap().lines().last().unwrap().to_owned()
     };
     assert_eq!(tip("a"), "最終更新：2 日前");
     assert_eq!(tip("c"), "Blocked に置いた時刻：3 時間前");
