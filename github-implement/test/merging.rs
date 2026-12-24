@@ -589,10 +589,16 @@ fn merged_pull() -> GitHub {
 
 /// A host whose git has the worktree at `head`.
 fn host_with(github: &GitHub, head: &str) -> FakeHost {
+    host_listing(github, &[(REPO_DIR, PUSHED, "main"), (PATH, head, "feat/12-test")])
+}
+
+/// A host whose git has these worktrees: the folder, the commit and the branch of each.
+fn host_listing(github: &GitHub, worktrees: &[(&str, &str, &str)]) -> FakeHost {
     let host = host(github);
-    let listed = format!(
-        "worktree {REPO_DIR}\nHEAD {PUSHED}\nbranch refs/heads/main\n\nworktree {PATH}\nHEAD {head}\nbranch refs/heads/feat/12-test\n\n"
-    );
+    let of = |(path, head, branch): &(&str, &str, &str)| {
+        format!("worktree {path}\nHEAD {head}\nbranch refs/heads/{branch}\n\n")
+    };
+    let listed: String = worktrees.iter().map(of).collect();
     host.machine("m1", "作業機").folders(&[REPO_DIR]).on_run(move |_| {
         Ok(process::Output {
             stdout: listed.clone(),
@@ -732,6 +738,66 @@ fn removed(host: &FakeHost, view: &FakeView<ItemView>, button: &str) -> WitTree 
     host.run_tasks();
     assert_eq!(removing.take(), Some(Ok(())));
     settled(host, view)
+}
+
+/// Two screens of the worktree. The changes in it were counted on the first, and the second asks too.
+fn two_screens() -> (FakeHost, FakeView<ItemView>, FakeView<ItemView>) {
+    let host = host_with(&merged_pull(), HEAD);
+    host.on_remove_worktree(|call| match call.options.force {
+        false => Err(RemoveError::HasChanges(Changes {
+            uncommitted: 2,
+            unpushed: 0,
+        })),
+        true => went(call),
+    });
+    let first = opened_in(&host, merged_worktree(), PULL);
+    let second = opened_in(&host, merged_worktree(), PULL);
+    done(&host, &first, &Does::Press(REMOVE));
+    removed(&host, &first, "削除する");
+    done(&host, &second, &Does::Press(REMOVE));
+    (host, first, second)
+}
+
+#[test]
+fn what_a_screen_was_told_of_a_removal_stays_there_while_another_screen_asks_and_closes() {
+    let (host, first, second) = two_screens();
+    let words = |view: &FakeView<ItemView>| dialog(&view.render()).unwrap();
+    // The second was not told of the changes: its button does not throw them away.
+    assert!(words(&second).contains("［削除する］"), "{}", words(&second));
+    assert!(words(&first).contains("［変更を捨てて削除］"), "{}", words(&first));
+    done(&host, &second, &Does::Press("やめる"));
+    assert!(words(&first).contains("未コミットの変更が 2 件あります。"));
+    removed(&host, &first, "変更を捨てて削除");
+    let forced: Vec<bool> = host.removed_worktrees().iter().map(|c| c.options.force).collect();
+    assert_eq!(forced, [false, true]);
+}
+
+#[test]
+fn a_removal_that_is_not_what_the_screen_asks_now_says_so() {
+    let (host, first, second) = two_screens();
+    // Pressed before what came of it was drawn.
+    let plain = event(&host, &second, &Does::Press("削除する"));
+    let forced = event(&host, &first, &Does::Press("変更を捨てて削除"));
+    let changed = "確かめる中身が変わったので、何も消していません。もう一度確かめてください。";
+    assert_eq!(words(first.handle(plain.clone()).unwrap_err()), changed);
+    assert_eq!(words(second.handle(forced.clone()).unwrap_err()), changed);
+    done(&host, &first, &Does::Press("やめる"));
+    assert_eq!(words(first.handle(forced.clone()).unwrap_err()), changed);
+    assert_eq!(host.removed_worktrees().len(), 1);
+
+    // While another screen removes it.
+    done(&host, &first, &Does::Press(REMOVE));
+    removed(&host, &first, "削除する");
+    host.answers_after(Duration::from_secs(5));
+    let removing = first.start(event(&host, &first, &Does::Press("変更を捨てて削除")));
+    let other = "ほかの画面が、この worktree を削除しています。";
+    assert_eq!(words(second.handle(plain).unwrap_err()), other);
+    // The same press twice is one removal.
+    first.handle(forced).unwrap();
+    assert!(pressable(&second.render(), "削除しています…").busy);
+    host.advance(Duration::from_secs(6));
+    assert_eq!(removing.take(), Some(Ok(())));
+    assert_eq!(host.removed_worktrees().len(), 3);
 }
 
 /// The worktree is being removed, which takes `seconds`: what its handler gives.
@@ -994,22 +1060,26 @@ fn one_that_is_used_or_has_changes_stays_and_its_screen_says_why() {
 
 #[test]
 fn a_review_worktree_the_main_one_and_one_not_merged_stay() {
-    let (host, github) = (|github: &GitHub| shown_once(github, 1), merged_pull());
-    let review = Worktree {
-        path: "/work/review-app-12".into(),
-        ..merged_worktree()
-    };
-    let main = Worktree {
-        path: REPO_DIR.into(),
-        ..merged_worktree()
-    };
-    let first = host_with(&github, HEAD);
+    let github = merged_pull();
+    const REVIEW: &str = "/work/review-app-12";
+    // All of them have the merged commit of the branch checked out: only what they are keeps the first two.
+    let all = [REVIEW, REPO_DIR, PATH];
+    let first = host_listing(&github, &all.map(|path| (path, HEAD, "feat/12-test")));
     first.settings(json!({ "removeMergedMinutes": 1, "refreshSeconds": 0 }));
-    tabs(&first, &review);
-    tabs(&first, &main);
+    for path in all {
+        let worktree = Worktree {
+            path: path.into(),
+            ..merged_worktree()
+        };
+        tabs(&first, &worktree);
+    }
     let run = first.start(GitHubImplement::run());
     minutes(&first, 10);
-    assert_eq!(unused(&first), 0);
+    let removed = first.removed_unused_worktrees();
+    assert!(
+        !removed.is_empty() && removed.iter().all(|r| r.path == PATH),
+        "{removed:?}"
+    );
     drop(run);
 
     let open = tab_item("PullRequest", 12, "足す", "OPEN", json!({ "headRefOid": HEAD }));
@@ -1018,7 +1088,7 @@ fn a_review_worktree_the_main_one_and_one_not_merged_stay() {
         "items",
         json!({ "data": { "repository": { "pulls": { "nodes": [open] } } } }),
     );
-    let host = host(&github);
+    let host = shown_once(&github, 1);
     let _run = host.start(GitHubImplement::run());
     minutes(&host, 10);
     assert_eq!(unused(&host), 0);
