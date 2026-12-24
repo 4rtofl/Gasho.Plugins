@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use gasho_plugin::futures::future::join;
+use gasho_plugin::futures::future::join3;
 use gasho_plugin::gh::State;
 use gasho_plugin::tasks::Stop;
 use gasho_plugin::time::{now, sleep};
@@ -20,7 +20,7 @@ use crate::core::{
     ItemRead, KEEP_MAX_SECONDS, RECENT_MS, SHOWN_WITHIN_MS, keep_seconds, log, read_detail, read_items, refresh_seconds,
 };
 use crate::store::{self, Kept};
-use crate::text_file;
+use crate::{removal, text_file};
 
 /// When the setting is 0, which turns the reads off, it is looked at again after this.
 const OFF_SECONDS: f64 = 60.0;
@@ -33,7 +33,9 @@ gasho_plugin::part_static! {
 /// What goes on for as long as the part runs, until [`stop`].
 pub async fn run() {
     let stop = STOP.with(Stop::clone);
-    stop.unless_stopped(join(text_file::sweep(), rounds())).await;
+    store::load();
+    stop.unless_stopped(join3(text_file::sweep(), rounds(), removal::rounds()))
+        .await;
 }
 
 /// Ends [`run`], also a round under way: a new version of the plugin takes over only once it has.

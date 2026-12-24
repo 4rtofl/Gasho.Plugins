@@ -17,11 +17,13 @@ use super::change::{self, Change, Made, Of, Op, Running, What};
 use super::edit::Edit;
 use super::labels::NewLabel;
 use super::look::Scope;
+use super::merged::Asking;
 use super::model::Item;
 use super::place::Place;
 use super::search::{List, Search, Which};
 use super::{
-    ItemView, branches, checks, conversation, edit, labels, links, people, projects, reads, rows, search, state,
+    ItemView, branches, checks, conversation, edit, labels, links, merge, merged, people, projects, reads, rows,
+    search, state,
 };
 
 /// The number of what it puts back follows.
@@ -29,6 +31,7 @@ const UNDO: &str = "undo";
 /// Messages with a button that puts something back go away by themselves: more of them than ever show.
 const UNDOS_MAX: usize = 20;
 const ELSEWHERE: &str = "画面が別の番号に変わったので、何も送っていません。";
+const OF_ANOTHER: &str = "画面が別の worktree に変わったので、何も消していません。";
 const BUSY: &str = "ほかの変更を GitHub に送っています。終わってから、もう一度押してください。";
 
 /// What the app sends by itself as the person types or opens a list.
@@ -167,7 +170,7 @@ fn change_of(s: &Scope<'_>, item: &Item, asked: &Asked<'_>) -> Result<Option<Cha
         checks::RERUN => arg.parse().ok().and_then(|run| checks::rerun(s, item, run)),
         conversation::REACT => conversation::react(s, item, arg),
         conversation::DELETE => Some(conversation::delete(s, arg)),
-        action => state::change(s, item, action, arg),
+        action => merge::change(s, item, action).or_else(|| state::change(s, item, action, arg)),
     })
 }
 
@@ -175,6 +178,24 @@ impl ItemView {
     /// Whether the event was one of these.
     pub(super) async fn act(&self, event: &UiEvent, screen: &Screen) -> Result<bool, PluginError> {
         let asked = Asked::of(event);
+        let is_removal = [merged::ASK, merged::NOW, merged::FORCED].contains(&asked.action);
+        if is_removal && self.worktree_path().is_none_or(|path| path != asked.arg) {
+            return Err(PluginError::user(OF_ANOTHER));
+        }
+        if [merged::NOW, merged::FORCED].contains(&asked.action) {
+            let of = (&*self.instance, &self.context);
+            let removal = self.scoped(|s| {
+                let item = s.page.item.value.as_deref();
+                let removes = |item| merged::remove(s, item, of, asked.arg, asked.action == merged::FORCED);
+                item.map(removes).transpose().map(Option::flatten)
+            });
+            // What shows is of before: it is drawn again.
+            let removal = removal.inspect_err(|_| gasho_plugin::invalidate(&self.instance))?;
+            if let Some(removal) = removal {
+                removal.leave(&self.context, screen).await;
+            }
+            return Ok(true);
+        }
         if self.only_looks(&asked).await {
             return Ok(true);
         }
@@ -256,6 +277,9 @@ impl ItemView {
                 if !is_free {
                     return refused(&asked);
                 }
+                if asked.action == merge::NOW {
+                    self.look(|l| l.merging.answered());
+                }
                 self.make(&of, change, screen).await?;
                 Ok(true)
             }
@@ -299,9 +323,32 @@ impl ItemView {
             (state::MOVE_TO, _) => self.look(|l| l.moving = Some(text.into())),
             (state::STAY, _) => self.look(|l| l.moving = None),
             (state::NOTHING, _) => {}
-            _ => return false,
+            (merged::ASK, _) => {
+                let path = self.worktree_path();
+                self.look(|l| Asking::open(&mut l.removing, &self.instance, &path.unwrap_or_default()));
+            }
+            (merged::NOT, _) => {
+                let path = self.worktree_path().unwrap_or_default();
+                self.look(|l| Asking::close(&mut l.removing, &path));
+            }
+            (merged::BRANCH, _) => {
+                let is_on = *asked.value == EventValue::Flag(true);
+                self.look(|l| l.removing.iter_mut().for_each(|a| a.deletes_branch = is_on));
+            }
+            (action, _) => {
+                let head = self.scoped(|s| s.page.merge.value.as_ref().and_then(|m| m.head_oid.clone()));
+                let is_of_merge = self.looks.borrow_mut().merging.does(action, arg, head);
+                if is_of_merge {
+                    gasho_plugin::invalidate(&self.instance);
+                }
+                return is_of_merge;
+            }
         }
         true
+    }
+
+    fn worktree_path(&self) -> Option<String> {
+        self.context.get().worktree.as_ref().map(|w| w.path.clone())
     }
 
     fn new_label(&self, change: impl FnOnce(&mut NewLabel)) {

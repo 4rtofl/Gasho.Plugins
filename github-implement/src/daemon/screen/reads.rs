@@ -25,7 +25,7 @@ use super::model::{
 };
 use super::place::{Place, full_name, is_same_repo};
 use super::search::{Choice, Found, List, Which};
-use super::{ItemTab, Looks, branches, news};
+use super::{ItemTab, Looks, merge, merged, news};
 use crate::core::{ask_fresh, refresh_seconds};
 use crate::gh::Kind;
 use crate::ops;
@@ -216,8 +216,10 @@ pub struct Page {
     pub family: Latest<Family>,
     pub projects: Latest<Projects>,
     pub locked: Latest<Lock>,
-    /// Of an open pull request that its base went on from.
+    /// Of an open pull request.
     pub merge: Latest<Merge>,
+    /// The issues and pull requests of the worktree, for a merged one of its branch.
+    pub own: Latest<Items>,
     /// What there is to choose from in the repository.
     pub repo: Latest<RepoMeta>,
     /// Read once their list was opened.
@@ -242,6 +244,7 @@ pub struct Reading {
     projects: Watch<OfItem, Projects>,
     locked: Watch<OfItem, Lock>,
     merge: Watch<OfPlace<u32>, Merge>,
+    own: Watch<OfWorktree, Items>,
     repo: Watch<String, RepoMeta>,
     milestones: Watch<String, Vec<Milestone>>,
     targets: Watch<String, Vec<String>>,
@@ -268,6 +271,7 @@ impl Reading {
             projects: PROJECTS.with(|r| r.watch(instance, context, None)),
             locked: LOCKED.with(|r| r.watch(instance, context, None)),
             merge: MERGE.with(|r| r.watch(instance, context, None)),
+            own: TABS.with(|r| r.watch(instance, context, None)),
             repo: REPO.with(|r| r.watch(instance, context, None)),
             milestones: MILESTONES.with(|r| r.watch(instance, context, None)),
             targets: TARGETS.with(|r| r.watch(instance, context, None)),
@@ -303,13 +307,13 @@ impl Reading {
         self.stack.update(context, pull);
         self.locked.update(context, key.clone());
         let stack = self.stack.latest();
-        let behind = item
-            .value
-            .as_deref()
-            .filter(|i| branches::behind(i, stack.value.as_deref()) > 0);
-        let merge = behind.and(of(Kind::Pulls));
+        let open = read.filter(|(i, _)| merge::is_of(i));
         self.merge
-            .update(context, merge.map(|(repo, number, _)| (repo, number)));
+            .update(context, open.map(|(i, repo)| (repo.clone(), i.number)));
+        let now = context.get();
+        let worktree = now.worktree.as_ref();
+        let own = worktree.filter(|w| read.is_some_and(|(i, repo)| merged::may_be_of(i, repo, w)));
+        self.own.update(context, own.and_then(OfWorktree::of));
         let repo = read.map(|(_, repo)| repo.clone());
         let list = |list: List| repo.clone().filter(|_| looks.lists.contains(&list));
         self.milestones.update(context, list(List::Milestones));
@@ -340,6 +344,7 @@ impl Reading {
             projects: self.projects.latest(),
             locked: self.locked.latest(),
             merge: self.merge.latest(),
+            own: self.own.latest(),
             repo: self.repo.latest(),
             milestones: self.milestones.latest(),
             targets: self.targets.latest(),
@@ -371,6 +376,10 @@ impl Reading {
     }
 
     /// Reads the log of a job again.
+    pub fn reload_merge(&self) {
+        self.merge.reload();
+    }
+
     pub fn reload_log(&self, place: &Place, job: u64) {
         if let Some(repo) = &place.repo {
             LOGS.with(|r| r.reload(&(repo.clone(), job)));

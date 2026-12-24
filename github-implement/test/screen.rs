@@ -4,9 +4,10 @@
 
 //! The screens of the daemon part: the tabs of a worktree, and the view of one issue or pull request, on a GitHub that
 //! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493 and #494). What is changed from there is in
-//! changes.rs (#495).
+//! changes.rs (#495), and what merges it and removes its worktree in merging.rs (#496).
 
 mod changes;
+mod merging;
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -137,6 +138,10 @@ impl GitHub {
                     "children": nothing, "parent": nothing,
                 } } }),
                 "items" => json!({ "data": { "repository": { "pulls": nothing } } }),
+                "mergeable" => {
+                    let pull = json!({ "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN" });
+                    json!({ "data": { "repository": { "mergeCommitAllowed": true, "pullRequest": pull } } })
+                }
                 "files" | "repo-labels" | "assignees" | "milestones" | "repos" => json!([]),
                 "user" | "change" => json!({}),
                 "locked" => json!({ "locked": false, "reason": null }),

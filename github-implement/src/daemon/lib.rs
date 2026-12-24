@@ -2,15 +2,13 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part of GitHub Implement (daemon.wasm): a worktree's issues and pull requests, one of them in full, and the
-//! changes the screen asks for, all with gh through gasho-daemon (`gasho_plugin::daemon::github`). The files in
-//! TypeScript beside these have only the types of what the operations answer, for the screen; index.ts is the daemon.js
-//! of a gasho-daemon that runs no component.
+//! GitHub Implement: a worktree's issues and pull requests in tabs beside its sessions, one of them in full, and what can
+//! be changed there, all with gh through gasho-daemon (`gasho_plugin::daemon::github`).
 //!
-//! The screen calls an operation through the method `read` or `write` with `{ op: <its name>, … }` ([`ops`]). What the
-//! operations share is in [`core`] (how old an answer may be, the reads of a worktree's items and of one item), [`gh`]
+//! [`screen`] draws the views and answers what is pressed; it reads and changes through the operations ([`ops`]).
+//! What those share is in [`core`] (how old an answer may be, the reads of a worktree's items and of one item), [`gh`]
 //! (gh's arguments and answers), [`detail`] (what is read of one item), [`store`] and [`seen`] (what is kept in the
-//! data-dir).
+//! data-dir). [`background`] reads the worktrees again while no app is open, and [`removal`] removes the merged ones.
 #![cfg(feature = "daemon")]
 
 mod background;
@@ -21,6 +19,7 @@ mod gh;
 mod head;
 mod news;
 mod ops;
+mod removal;
 mod screen;
 mod seen;
 mod store;
@@ -58,6 +57,8 @@ impl DaemonPlugin for GitHubImplement {
         screen::contributions(&place, worktree.as_ref())
     }
 
+    /// gasho-plugin.json names no methods, so nothing in Gasho calls this: only the samples (test/samples.rs) do, which
+    /// hold what the operations ask gh for and answer.
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
         let kind = match method.as_str() {
             "read" => Kind::Read,

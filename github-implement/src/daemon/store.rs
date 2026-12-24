@@ -13,7 +13,7 @@ use std::io;
 use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::gh::{json_num, text};
 use gasho_plugin::{files, js};
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 
 /// Shown worktrees are written down at most this often, so that every look at a tab does not write the file.
@@ -39,11 +39,11 @@ pub struct Kept {
     pub not_removed: Option<NotRemoved>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NotRemoved {
-    problem: String,
+    pub problem: String,
     #[serde(serialize_with = "js_number")]
-    at: f64,
+    pub at: f64,
 }
 
 /// A number as JavaScript writes it: 5, not 5.0.
@@ -225,6 +225,21 @@ pub fn seen_at(worktree: &str) -> f64 {
     store(|s| s.get(worktree).map_or(0.0, |w| w.seen_at))
 }
 
+/// Reads the file. The part does it before all else ([`crate::background::run`]): what draws cannot wait for a file.
+pub fn load() {
+    store(|_| ());
+}
+
+/// Why the worktree of `branch` was not removed without asking. It is asked while a screen is drawn: the file is not read
+/// here ([`load`]).
+pub fn problem(worktree: &str, branch: &str) -> Option<String> {
+    STORE.with(|s| {
+        let s = s.borrow();
+        let kept = s.get(worktree).filter(|w| w.branch.as_deref() == Some(branch));
+        kept.and_then(|w| w.not_removed.as_ref()).map(|n| n.problem.clone())
+    })
+}
+
 /// It was not removed without asking, for this reason: it is not tried again until it is used after `at`.
 pub fn not_removed(worktree: &str, problem: &str, at: u64) {
     store(|s| {
@@ -250,7 +265,7 @@ pub fn forget(worktree: &str) {
     });
 }
 
-/// A page shows the worktree now, without reading its items: only one kept already.
+/// An app shows the worktree now, without reading its items: only one kept already.
 pub fn touch(worktree: &str, now: u64) {
     let now = now as f64;
     store(|s| {

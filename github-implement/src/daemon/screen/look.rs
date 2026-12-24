@@ -12,6 +12,7 @@ use gasho_plugin::gh::parts::{self, Look, Post};
 use gasho_plugin::gh::{CloseReason, State, cut};
 use gasho_plugin::js;
 use gasho_plugin::tree::{NodeRef, Target, TimeFormat, Tree};
+use gasho_plugin::view::Worktree;
 
 use super::Looks;
 use super::change::Doing;
@@ -71,6 +72,8 @@ pub struct Scope<'a> {
     pub page: &'a Page,
     /// The worktree's own issues and pull requests, which its tabs show.
     pub tabs: &'a [Summary],
+    /// The one the screen is in.
+    pub worktree: Option<&'a Worktree>,
     /// What was changed from here, and is being.
     pub doing: &'a Doing,
     /// How the person looks at it.
