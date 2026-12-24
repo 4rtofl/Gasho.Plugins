@@ -1,0 +1,237 @@
+{
+  "plugin": "git",
+  "scene": "item-old-gh",
+  "about": "An issue is read on a gh that does not know stateReason, without why it was closed; once told, gh is not asked for it again.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "NOT_PLANNED"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "stateReason": "not_planned",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"Unknown JSON field: \"stateReason\"\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：Unknown JSON field: \"stateReason\""},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"Unknown JSON field: \"closedAt\"\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：Unknown JSON field: \"closedAt\""},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z"
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": {"lines":["Unknown JSON field: \"stateReason\"","Available fields:","  assignees","  author",""]}
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"Unknown JSON field: \"stateReason\"\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：Unknown JSON field: \"stateReason\""},
+      "files": {}
+    }
+  ]
+}

@@ -1,0 +1,2896 @@
+{
+  "plugin": "git",
+  "scene": "list-odd",
+  "about": "Pull requests with every state of review, and what is odd in them; the fields of a pull request are not in the list of issues; an answer that is no list; more than are sent.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/12",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "author": {"login":"ama"},
+                  "labels": [{"name":"bug","color":"D73A4A"},{"name":"odd","color":"red;"},{"name":""},{"color":"d73a4a"},null],
+                  "isDraft": true,
+                  "headRefName": "fix/graph",
+                  "baseRefName": "main",
+                  "reviewDecision": "CHANGES_REQUESTED"
+                },
+                {"number":13,"title":"no url"},
+                {"number":14,"title":"elsewhere","url":"javascript:alert(1)"},
+                {
+                  "number": 15,
+                  "title": "plain",
+                  "url": "https://github.com/o/app/issues/15",
+                  "author": null,
+                  "labels": null,
+                  "reviewDecision": ""
+                },
+                {"number":"16","title":"number as text","url":"https://github.com/o/app/pull/16"},
+                {"number":17,"title":null,"url":"https://github.com/o/app/pull/17"},
+                {
+                  "number": 18,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/18",
+                  "state": "OPEN",
+                  "createdAt": 5,
+                  "updatedAt": null,
+                  "author": {"login":""},
+                  "isDraft": "true",
+                  "headRefName": "",
+                  "baseRefName": 3,
+                  "reviewDecision": "APPROVED"
+                },
+                {
+                  "number": 19,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/19",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "author": "ama",
+                  "isDraft": false,
+                  "reviewDecision": "REVIEW_REQUIRED"
+                },
+                {
+                  "number": 20,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/20",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "reviewDecision": "approved"
+                },
+                null,
+                "text",
+                21,
+                [
+                  {
+                    "number": 22,
+                    "title": "t",
+                    "url": "https://github.com/o/app/pull/22",
+                    "state": "OPEN",
+                    "createdAt": "2026-11-01T10:00:00Z",
+                    "updatedAt": "2026-11-02T10:00:00Z"
+                  }
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "pulls",
+          "items": [
+            {
+              "number": 12,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/12",
+              "author": "ama",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": [{"name":"bug","color":"D73A4A"},{"name":"odd"},{"name":""}],
+              "draft": true,
+              "head": "fix/graph",
+              "base": "main",
+              "review": "changes_requested"
+            },
+            {
+              "number": 15,
+              "title": "plain",
+              "url": "https://github.com/o/app/issues/15",
+              "createdAt": "",
+              "updatedAt": "",
+              "labels": []
+            },
+            {
+              "number": 18,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/18",
+              "author": "",
+              "createdAt": "",
+              "updatedAt": "",
+              "labels": [],
+              "head": "",
+              "review": "approved"
+            },
+            {
+              "number": 19,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/19",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": [],
+              "review": "review_required"
+            },
+            {
+              "number": 20,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/20",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/12",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "author": {"login":"ama"},
+                  "labels": [{"name":"bug","color":"D73A4A"},{"name":"odd","color":"red;"},{"name":""},{"color":"d73a4a"},null],
+                  "isDraft": true,
+                  "headRefName": "fix/graph",
+                  "baseRefName": "main",
+                  "reviewDecision": "CHANGES_REQUESTED"
+                },
+                {"number":13,"title":"no url"},
+                {"number":14,"title":"elsewhere","url":"javascript:alert(1)"},
+                {
+                  "number": 15,
+                  "title": "plain",
+                  "url": "https://github.com/o/app/issues/15",
+                  "author": null,
+                  "labels": null,
+                  "reviewDecision": ""
+                },
+                {"number":"16","title":"number as text","url":"https://github.com/o/app/pull/16"},
+                {"number":17,"title":null,"url":"https://github.com/o/app/pull/17"},
+                {
+                  "number": 18,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/18",
+                  "state": "OPEN",
+                  "createdAt": 5,
+                  "updatedAt": null,
+                  "author": {"login":""},
+                  "isDraft": "true",
+                  "headRefName": "",
+                  "baseRefName": 3,
+                  "reviewDecision": "APPROVED"
+                },
+                {
+                  "number": 19,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/19",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "author": "ama",
+                  "isDraft": false,
+                  "reviewDecision": "REVIEW_REQUIRED"
+                },
+                {
+                  "number": 20,
+                  "title": "t",
+                  "url": "https://github.com/o/app/pull/20",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z",
+                  "reviewDecision": "approved"
+                },
+                null,
+                "text",
+                21,
+                [
+                  {
+                    "number": 22,
+                    "title": "t",
+                    "url": "https://github.com/o/app/pull/22",
+                    "state": "OPEN",
+                    "createdAt": "2026-11-01T10:00:00Z",
+                    "updatedAt": "2026-11-02T10:00:00Z"
+                  }
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [
+            {
+              "number": 12,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/12",
+              "author": "ama",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": [{"name":"bug","color":"D73A4A"},{"name":"odd"},{"name":""}]
+            },
+            {
+              "number": 15,
+              "title": "plain",
+              "url": "https://github.com/o/app/issues/15",
+              "createdAt": "",
+              "updatedAt": "",
+              "labels": []
+            },
+            {
+              "number": 18,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/18",
+              "author": "",
+              "createdAt": "",
+              "updatedAt": "",
+              "labels": []
+            },
+            {
+              "number": 19,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/19",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 20,
+              "title": "t",
+              "url": "https://github.com/o/app/pull/20",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"null"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 1,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/1",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 2,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/2",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 3,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/3",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 4,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/4",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 5,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/5",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 6,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/6",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 7,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/7",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 8,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/8",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 9,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/9",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 10,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/10",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 11,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/11",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 12,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/12",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/13",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/14",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 15,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/15",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 16,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/16",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 17,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/17",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 18,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/18",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 19,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/19",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 20,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/20",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 21,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/21",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 22,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/22",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 23,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/23",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 24,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/24",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 25,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/25",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 26,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/26",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 27,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/27",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 28,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/28",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 29,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/29",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 30,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/30",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 31,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/31",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 32,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/32",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 33,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/33",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 34,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/34",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 35,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/35",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 36,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/36",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 37,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/37",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 38,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/38",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 39,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/39",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 40,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/40",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 41,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/41",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 42,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/42",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 43,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/43",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 44,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/44",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 45,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/45",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 46,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/46",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 47,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/47",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 48,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/48",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 49,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/49",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 50,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/50",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [
+            {
+              "number": 1,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/1",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 2,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/2",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 3,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/3",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 4,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/4",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 5,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/5",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 6,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/6",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 7,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/7",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 8,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/8",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 9,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/9",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 10,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/10",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 11,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/11",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 12,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/12",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 13,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/13",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 14,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/14",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 15,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/15",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 16,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/16",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 17,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/17",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 18,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/18",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 19,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/19",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 20,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/20",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 21,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/21",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 22,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/22",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 23,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/23",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 24,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/24",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 25,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/25",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 26,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/26",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 27,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/27",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 28,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/28",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 29,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/29",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 30,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/30",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 31,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/31",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 32,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/32",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 33,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/33",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 34,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/34",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 35,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/35",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 36,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/36",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 37,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/37",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 38,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/38",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 39,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/39",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 40,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/40",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 41,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/41",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 42,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/42",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 43,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/43",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 44,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/44",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 45,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/45",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 46,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/46",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 47,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/47",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 48,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/48",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 49,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/49",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 50,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/50",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 1,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/1",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 2,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/2",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 3,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/3",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 4,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/4",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 5,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/5",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 6,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/6",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 7,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/7",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 8,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/8",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 9,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/9",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 10,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/10",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 11,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/11",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 12,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/12",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/13",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/14",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 15,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/15",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 16,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/16",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 17,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/17",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 18,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/18",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 19,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/19",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 20,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/20",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 21,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/21",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 22,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/22",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 23,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/23",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 24,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/24",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 25,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/25",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 26,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/26",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 27,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/27",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 28,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/28",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 29,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/29",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 30,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/30",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 31,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/31",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 32,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/32",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 33,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/33",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 34,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/34",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 35,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/35",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 36,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/36",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 37,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/37",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 38,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/38",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 39,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/39",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 40,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/40",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 41,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/41",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 42,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/42",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 43,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/43",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 44,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/44",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 45,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/45",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 46,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/46",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 47,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/47",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 48,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/48",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 49,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/49",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 50,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/50",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 51,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/51",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [
+            {
+              "number": 1,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/1",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 2,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/2",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 3,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/3",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 4,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/4",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 5,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/5",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 6,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/6",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 7,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/7",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 8,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/8",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 9,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/9",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 10,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/10",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 11,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/11",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 12,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/12",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 13,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/13",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 14,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/14",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 15,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/15",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 16,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/16",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 17,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/17",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 18,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/18",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 19,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/19",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 20,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/20",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 21,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/21",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 22,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/22",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 23,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/23",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 24,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/24",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 25,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/25",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 26,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/26",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 27,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/27",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 28,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/28",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 29,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/29",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 30,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/30",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 31,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/31",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 32,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/32",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 33,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/33",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 34,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/34",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 35,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/35",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 36,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/36",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 37,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/37",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 38,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/38",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 39,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/39",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 40,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/40",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 41,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/41",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 42,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/42",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 43,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/43",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 44,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/44",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 45,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/45",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 46,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/46",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 47,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/47",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 48,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/48",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 49,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/49",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 50,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/50",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            }
+          ],
+          "truncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": [
+                {"number":0},
+                {
+                  "number": 1,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/1",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 2,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/2",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 3,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/3",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 4,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/4",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 5,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/5",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 6,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/6",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 7,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/7",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 8,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/8",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 9,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/9",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 10,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/10",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 11,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/11",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 12,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/12",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/13",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/14",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 15,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/15",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 16,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/16",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 17,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/17",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 18,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/18",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 19,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/19",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 20,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/20",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 21,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/21",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 22,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/22",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 23,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/23",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 24,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/24",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 25,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/25",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 26,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/26",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 27,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/27",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 28,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/28",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 29,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/29",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 30,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/30",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 31,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/31",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 32,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/32",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 33,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/33",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 34,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/34",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 35,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/35",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 36,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/36",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 37,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/37",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 38,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/38",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 39,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/39",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 40,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/40",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 41,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/41",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 42,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/42",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 43,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/43",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 44,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/44",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 45,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/45",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 46,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/46",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 47,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/47",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 48,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/48",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 49,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/49",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                },
+                {
+                  "number": 50,
+                  "title": "t",
+                  "url": "https://github.com/o/app/issues/50",
+                  "state": "OPEN",
+                  "createdAt": "2026-11-01T10:00:00Z",
+                  "updatedAt": "2026-11-02T10:00:00Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [
+            {
+              "number": 1,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/1",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 2,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/2",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 3,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/3",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 4,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/4",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 5,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/5",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 6,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/6",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 7,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/7",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 8,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/8",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 9,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/9",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 10,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/10",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 11,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/11",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 12,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/12",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 13,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/13",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 14,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/14",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 15,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/15",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 16,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/16",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 17,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/17",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 18,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/18",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 19,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/19",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 20,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/20",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 21,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/21",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 22,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/22",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 23,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/23",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 24,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/24",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 25,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/25",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 26,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/26",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 27,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/27",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 28,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/28",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 29,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/29",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 30,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/30",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 31,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/31",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 32,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/32",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 33,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/33",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 34,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/34",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 35,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/35",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 36,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/36",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 37,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/37",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 38,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/38",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 39,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/39",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 40,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/40",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 41,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/41",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 42,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/42",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 43,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/43",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 44,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/44",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 45,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/45",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 46,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/46",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 47,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/47",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 48,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/48",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 49,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/49",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            },
+            {
+              "number": 50,
+              "title": "t",
+              "url": "https://github.com/o/app/issues/50",
+              "createdAt": "2026-11-01T10:00:00Z",
+              "updatedAt": "2026-11-02T10:00:00Z",
+              "labels": []
+            }
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    }
+  ]
+}

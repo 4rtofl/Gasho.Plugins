@@ -1,0 +1,208 @@
+{
+  "plugin": "git",
+  "scene": "item-checks",
+  "about": "A pull request's checks: only the last run of each, told by its name and workflow, each by its result.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 1,
+                "title": "t",
+                "url": "https://github.com/o/app/pull/1",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "statusCheckRollup": [
+                  {
+                    "__typename": "CheckRun",
+                    "name": "test",
+                    "workflowName": "CI",
+                    "status": "COMPLETED",
+                    "conclusion": "CANCELLED",
+                    "startedAt": "2026-12-22T16:32:59Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "test",
+                    "workflowName": "CI",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "startedAt": "2026-12-22T16:47:39Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "test",
+                    "workflowName": "Release",
+                    "status": "COMPLETED",
+                    "conclusion": "FAILURE",
+                    "startedAt": "2026-12-22T16:00:00Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "lint",
+                    "workflowName": "CI",
+                    "status": "QUEUED",
+                    "conclusion": "",
+                    "startedAt": "0001-01-01T00:00:00Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "lint",
+                    "workflowName": "CI",
+                    "status": "COMPLETED",
+                    "conclusion": "FAILURE",
+                    "startedAt": "2026-12-22T16:47:39Z"
+                  },
+                  {"__typename":"StatusContext","context":"deploy","state":"SUCCESS","startedAt":"2026-12-22T16:31:03Z"}
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 1,
+          "title": "t",
+          "url": "https://github.com/o/app/pull/1",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "pulls",
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": [],
+          "reviews": [],
+          "files": [],
+          "checks": [
+            {"name":"CI / test","state":"success"},
+            {"name":"Release / test","state":"failure"},
+            {"name":"CI / lint","state":"pending"},
+            {"name":"deploy","state":"success"}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","2","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 2,
+                "title": "t",
+                "url": "https://github.com/o/app/pull/2",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "statusCheckRollup": [
+                  {"name":"run SUCCESS","status":"COMPLETED","conclusion":"SUCCESS"},
+                  {"name":"run FAILURE","status":"COMPLETED","conclusion":"FAILURE"},
+                  {"name":"run TIMED_OUT","status":"COMPLETED","conclusion":"TIMED_OUT"},
+                  {"name":"run SKIPPED","status":"COMPLETED","conclusion":"SKIPPED"},
+                  {"name":"run CANCELLED","status":"COMPLETED","conclusion":"CANCELLED"},
+                  {"name":"run NEUTRAL","status":"COMPLETED","conclusion":"NEUTRAL"},
+                  {"name":"run STALE","status":"COMPLETED","conclusion":"STALE"},
+                  {"name":"run ACTION_REQUIRED","status":"COMPLETED","conclusion":"ACTION_REQUIRED"},
+                  {"name":"run STARTUP_FAILURE","status":"COMPLETED","conclusion":"STARTUP_FAILURE"},
+                  {"name":"run ","status":"COMPLETED","conclusion":""},
+                  {"name":"run null","status":"COMPLETED","conclusion":null},
+                  {"name":"run other","status":"COMPLETED","conclusion":"other"},
+                  {"name":"run QUEUED","status":"QUEUED","conclusion":"SUCCESS"},
+                  {"name":"run IN_PROGRESS","status":"IN_PROGRESS","conclusion":"SUCCESS"},
+                  {"name":"run WAITING","status":"WAITING","conclusion":"SUCCESS"},
+                  {"name":"run null","status":null,"conclusion":"SUCCESS"},
+                  {"context":"status SUCCESS","state":"SUCCESS"},
+                  {"context":"status FAILURE","state":"FAILURE"},
+                  {"context":"status ERROR","state":"ERROR"},
+                  {"context":"status PENDING","state":"PENDING"},
+                  {"context":"status EXPECTED","state":"EXPECTED"},
+                  {"context":"status other","state":"other"}
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 2,
+          "title": "t",
+          "url": "https://github.com/o/app/pull/2",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "pulls",
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": [],
+          "reviews": [],
+          "files": [],
+          "checks": [
+            {"name":"run SUCCESS","state":"success"},
+            {"name":"run FAILURE","state":"failure"},
+            {"name":"run TIMED_OUT","state":"failure"},
+            {"name":"run SKIPPED","state":"skipped"},
+            {"name":"run CANCELLED","state":"cancelled"},
+            {"name":"run NEUTRAL","state":"neutral"},
+            {"name":"run STALE","state":"neutral"},
+            {"name":"run ACTION_REQUIRED","state":"failure"},
+            {"name":"run STARTUP_FAILURE","state":"failure"},
+            {"name":"run ","state":"failure"},
+            {"name":"run other","state":"failure"},
+            {"name":"run QUEUED","state":"pending"},
+            {"name":"run IN_PROGRESS","state":"pending"},
+            {"name":"run WAITING","state":"pending"},
+            {"name":"run null","state":"pending"},
+            {"name":"status SUCCESS","state":"success"},
+            {"name":"status FAILURE","state":"failure"},
+            {"name":"status ERROR","state":"failure"},
+            {"name":"status PENDING","state":"pending"},
+            {"name":"status EXPECTED","state":"pending"},
+            {"name":"status other","state":"pending"}
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}
