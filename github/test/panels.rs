@@ -634,6 +634,50 @@ fn the_workflow_and_the_branch_chosen_stay_in_the_params_and_filter_what_is_read
 }
 
 #[test]
+fn filters_chosen_one_after_the_other_before_the_params_come_are_all_kept() {
+    let host = FakeHost::new();
+    runs(&host, json!([run(json!({ "headBranch": "main" }))]));
+    let view = panel(&host, in_app(), "actions", &[]);
+    let (first, both) = ([("workflow", "1")], [("workflow", "1"), ("branch", "main")]);
+    assert_eq!(picks(&view, "workflow", "1"), replaced("actions", &first));
+    // Something else of the view changed meanwhile.
+    view.change(|c| c.app.narrow = true);
+    assert_eq!(picks(&view, "branch", "main"), replaced("actions", &both));
+    // The params of the first choice come, and those of the second are still on their way.
+    view.change(|c| c.params = owned(&first));
+    assert_eq!(picks(&view, "workflow", "2"), {
+        replaced("actions", &[("workflow", "2"), ("branch", "main")])
+    });
+    // Others than were asked for (the browser's back button): the next choice is made from these.
+    view.change(|c| c.params = owned(&[("branch", "old")]));
+    assert_eq!(
+        picks(&view, "workflow", "1"),
+        replaced("actions", &[("workflow", "1"), ("branch", "old")])
+    );
+    // Back at what shows: nothing comes, and nothing is kept.
+    assert_eq!(picks(&view, "workflow", ""), replaced("actions", &[("branch", "old")]));
+    view.change(|c| c.params = owned(&first));
+    assert_eq!(picks(&view, "branch", "main"), replaced("actions", &both));
+}
+
+#[test]
+fn a_filter_of_the_repository_left_is_not_taken_to_the_one_chosen() {
+    let host = FakeHost::new();
+    runs(&host, json!([run(json!({}))]));
+    let folder = in_folder(&[("a", true), ("b", true)]);
+    let view = panel(&host, folder, "actions", &[]);
+    assert_eq!(picks(&view, "repo", "b"), replaced("actions", &[("repo", "b")]));
+    // From the tree of "a", before that of "b" shows.
+    assert_eq!(picks(&view, "workflow", "1"), replaced("actions", &[("repo", "b")]));
+    assert_eq!(view.screen_actions().len(), 1);
+    view.change(|c| c.params = owned(&[("repo", "b")]));
+    assert_eq!(
+        picks(&view, "workflow", "1"),
+        replaced("actions", &[("repo", "b"), ("workflow", "1")])
+    );
+}
+
+#[test]
 fn a_repository_without_a_run_says_so() {
     let host = FakeHost::new();
     runs(&host, json!([]));
@@ -758,7 +802,22 @@ fn reads_again_every_15_seconds_while_a_run_is_going_and_shown_and_stops_once_no
         assert!(!says(&view.render(), note));
         assert_eq!(read_after(&host, 60), 0);
     }
-    // Nor is anything read once no panel shows it.
+    // Nor is anything read while the person does not see it; once they do again, it is at once.
+    let host = FakeHost::new();
+    let going = json!({ "databaseId": 12, "status": "in_progress", "conclusion": "" });
+    runs(&host, json!([run(going)]));
+    let seen = Session {
+        github: Some(github("seen")),
+        ..in_app()
+    };
+    let view = panel(&host, seen, "actions", &[]);
+    view.change(|c| c.app.visible = false);
+    assert_eq!(read_after(&host, 60), 0);
+    view.change(|c| c.app.visible = true);
+    assert_eq!(read_after(&host, 0), 1);
+    assert_eq!((read_after(&host, 14), read_after(&host, 1)), (0, 1));
+    drop(view);
+    // Nor once no panel shows it.
     let host = FakeHost::new();
     runs(
         &host,
@@ -857,6 +916,8 @@ fn opens_a_failed_job_by_itself_with_the_end_of_its_log_and_leaves_the_others_cl
         ]
     );
     assert!(says(&tree, "失敗したステップのログ（末尾 2 行）"), "{:?}", texts(&tree));
+    // A long name shows whole.
+    assert!(all[1..].iter().all(|r| r.wrap));
     // The log shows from its end.
     let log = nodes(&tree).into_iter().find_map(|n| match &n.part {
         Part::Scroll(s) => Some((s.follow_end, &tree.nodes[s.child as usize].part)),
@@ -966,6 +1027,47 @@ fn fits(tree: &WitTree) {
         nodes <= 10_000 && bytes <= 4 * 1024 * 1024,
         "{nodes} nodes, {bytes} bytes"
     );
+}
+
+#[test]
+fn a_job_that_was_opened_keeps_its_steps_when_the_run_grows_past_what_a_tree_has_room_for() {
+    let host = FakeHost::new();
+    let steps = |many: u32| -> Vec<Value> { (1..=many).map(|n| step(n, &format!("step {n}"), "success")).collect() };
+    let grown = |many: u32| {
+        let last = job(200, "last", json!({ "steps": steps(2) }));
+        let jobs = (1..200).map(|n| job(n, &format!("job {n}"), json!({ "steps": steps(many) })));
+        let jobs: Vec<Value> = jobs.chain([last]).collect();
+        run(json!({ "databaseId": 31, "status": "in_progress", "conclusion": "", "jobs": jobs }))
+    };
+    one_run(&host, grown(1));
+    let view = panel(&host, in_app(), "run", &[("id", "31")]);
+    let last = |tree: &WitTree| {
+        let last = nodes(tree).into_iter().find_map(|n| match &n.part {
+            Part::Disclosure(d) if d.summary == "last" => Some((n.key.clone(), d.clone())),
+            _ => None,
+        });
+        last.unwrap()
+    };
+    let has_steps = |tree: &WitTree| {
+        let inside = last(tree).1.children;
+        matches!(&tree.nodes[inside[0] as usize].part, Part::Rows(rows) if rows.len() == 2)
+    };
+    let tree = view.render();
+    assert!(has_steps(&tree));
+    let (key, fold) = last(&tree);
+    // Every job has room now, and what is opened is told all the same.
+    view.handle(UiEvent {
+        action: fold.on_toggle.unwrap(),
+        key,
+        value: EventValue::Flag(true),
+    })
+    .unwrap();
+    one_run(&host, grown(60));
+    assert_eq!(read_after(&host, 15), 1);
+    let tree = view.render();
+    fits(&tree);
+    assert!(says(&tree, "読み込み中…"), "not all of them have room");
+    assert!(has_steps(&tree));
 }
 
 #[test]
