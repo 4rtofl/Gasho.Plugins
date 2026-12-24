@@ -13,12 +13,13 @@ publish.workspace = true
 
 [features]
 # The world a plugin's part is built for: daemon.wasm, hub.wasm, app.wasm.
-daemon = []
+daemon = ["dep:serde"]
 hub = []
 app = []
 
 [dependencies]
-serde = { workspace = true }
+# samples.rs, which only a daemon part has.
+serde = { workspace = true, optional = true }
 serde_json = { workspace = true }
 # async-spawn: spawn, for work that goes on after an export returns.
 wit-bindgen = { workspace = true, features = ["async-spawn"] }
