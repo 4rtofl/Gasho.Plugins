@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 
 use super::{Check, CheckState, CloseReason, Comment, Decision, Label, Review, ReviewState, State};
 use crate::js;
-use crate::tree::{Align, Icon, NodeId, NodeRef, Press, Target, TimeFormat, Tone, Tree};
+use crate::tree::{Icon, NodeId, NodeRef, Press, Target, TimeFormat, Tone, Tree};
 
 /// How something of GitHub stands, as every plugin shows it. A plugin with words of its own changes them:
 /// `Look { label: "変更を求められている", ..parts::decision(d) }`.
@@ -330,10 +330,10 @@ impl<'a> Post<'a> {
             let fold = t.disclosure(summary.trim_end(), under).open();
             t.card([fold.trailing(head.into_iter().chain(end))])
         } else {
-            let head = t.row(head).align(Align::Center);
+            let head = t.row(head);
             let first = match end.is_empty() {
                 true => head,
-                false => t.row([head, t.row(end)]).align(Align::Center).spread(),
+                false => t.row([head, t.row(end)]).spread(),
             };
             t.card([first.id()].into_iter().chain(under))
         };

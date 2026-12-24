@@ -370,6 +370,25 @@ fn checks_are_summed_up_with_the_cancelled_apart_and_as_failed() {
 }
 
 #[test]
+fn a_check_of_graphql_is_named_after_its_workflow_so_that_one_of_another_does_not_hide_it() {
+    let run = |workflow: &str, conclusion: &str, at: &str| {
+        json!({
+            "__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": conclusion, "startedAt": at,
+            "checkSuite": { "workflowRun": { "workflow": { "name": workflow } } },
+        })
+    };
+    let checks = gh::context_checks(&json!([
+        run("CI", "FAILURE", "2026-12-22T16:00:00Z"),
+        run("Docs", "SUCCESS", "2026-12-22T17:00:00Z"),
+        run("test", "SUCCESS", "2026-12-22T17:00:00Z"),
+        { "__typename": "StatusContext", "context": "epic-approved", "state": "PENDING" },
+    ]));
+    let shown = gh::parts::shown_checks(&checks);
+    let names: Vec<&str> = shown.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["CI / test", "epic-approved", "Docs / test", "test"]);
+}
+
+#[test]
 fn the_last_run_of_each_check_is_told_by_the_key_of_the_caller() {
     let run = |event: &str, at: &str| json!({ "name": "test", "event": event, "status": "COMPLETED", "startedAt": at });
     let runs = json!([
