@@ -1,0 +1,608 @@
+{
+  "plugin": "github",
+  "scene": "runs-odd",
+  "about": "What is odd in gh's runs and workflows is left out; a run's state from its status and conclusion.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {"databaseId":1,"url":"javascript:alert(1)"},
+                {"url":"https://github.com/o/r/actions/runs/2"},
+                null,
+                "x",
+                [],
+                {
+                  "databaseId": 0,
+                  "url": "https://github.com/o/r/actions/runs/0",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "databaseId": 3,
+                  "url": "https://github.com/o/r/actions/runs/3",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 0,
+                  "attempt": 0,
+                  "workflowDatabaseId": "4",
+                  "workflowName": "",
+                  "name": "named",
+                  "displayTitle": 3,
+                  "headBranch": "",
+                  "event": null,
+                  "createdAt": "0001-01-01T00:00:00Z",
+                  "startedAt": "",
+                  "updatedAt": "0001-01-01T00:00:00Z"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "startup_failure",
+                  "createdAt": "2026-11-17T08:10:52Z",
+                  "databaseId": 44044536578,
+                  "displayTitle": "Remove redundant manager check in Bluetooth config flow (#193043)",
+                  "event": "push",
+                  "headBranch": "dev",
+                  "name": "",
+                  "number": 15,
+                  "startedAt": "2026-11-17T08:10:52Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-17T08:10:52Z",
+                  "url": "https://github.com/home-assistant/core/actions/runs/44044536578",
+                  "workflowDatabaseId": 1396333,
+                  "workflowName": ""
+                },
+                {
+                  "databaseId": 5,
+                  "url": "https://github.com/o/r/actions/runs/5",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "headBranch": "dev"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {"id":2,"name":"Old","path":"x.yml","state":"disabled_manually"},
+                {"id":3,"name":"No path","state":"active"},
+                {"id":0,"name":"zero"},
+                {"id":4,"name":""},
+                {"id":"5","name":"text"},
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [{"id":2,"name":"Old","path":"x.yml","active":false},{"id":3,"name":"No path","path":"","active":true}],
+          "runs": [
+            {
+              "id": 3,
+              "workflow": "named",
+              "title": "",
+              "event": "",
+              "state": "success",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/3"
+            },
+            {
+              "id": 44044536578,
+              "number": 15,
+              "workflow": "",
+              "workflowId": 1396333,
+              "title": "Remove redundant manager check in Bluetooth config flow (#193043)",
+              "branch": "dev",
+              "event": "push",
+              "state": "failure",
+              "startupFailure": true,
+              "attempt": 1,
+              "createdAt": "2026-11-17T08:10:52Z",
+              "startedAt": "2026-11-17T08:10:52Z",
+              "updatedAt": "2026-11-17T08:10:52Z",
+              "url": "https://github.com/home-assistant/core/actions/runs/44044536578"
+            },
+            {
+              "id": 5,
+              "workflow": "",
+              "title": "",
+              "branch": "dev",
+              "event": "",
+              "state": "success",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/5"
+            }
+          ],
+          "truncated": false,
+          "branches": ["dev"]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "databaseId": 1,
+                  "url": "https://github.com/o/r/actions/runs/1",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "databaseId": 2,
+                  "url": "https://github.com/o/r/actions/runs/2",
+                  "status": "completed",
+                  "conclusion": "failure"
+                },
+                {
+                  "databaseId": 3,
+                  "url": "https://github.com/o/r/actions/runs/3",
+                  "status": "completed",
+                  "conclusion": "timed_out"
+                },
+                {
+                  "databaseId": 4,
+                  "url": "https://github.com/o/r/actions/runs/4",
+                  "status": "completed",
+                  "conclusion": "startup_failure"
+                },
+                {
+                  "databaseId": 5,
+                  "url": "https://github.com/o/r/actions/runs/5",
+                  "status": "completed",
+                  "conclusion": "cancelled"
+                },
+                {
+                  "databaseId": 6,
+                  "url": "https://github.com/o/r/actions/runs/6",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "databaseId": 7,
+                  "url": "https://github.com/o/r/actions/runs/7",
+                  "status": "completed",
+                  "conclusion": "neutral"
+                },
+                {"databaseId":8,"url":"https://github.com/o/r/actions/runs/8","status":"completed","conclusion":"stale"},
+                {
+                  "databaseId": 9,
+                  "url": "https://github.com/o/r/actions/runs/9",
+                  "status": "completed",
+                  "conclusion": "action_required"
+                },
+                {
+                  "databaseId": 10,
+                  "url": "https://github.com/o/r/actions/runs/10",
+                  "status": "completed",
+                  "conclusion": "SUCCESS"
+                },
+                {"databaseId":11,"url":"https://github.com/o/r/actions/runs/11","status":"completed","conclusion":""},
+                {"databaseId":12,"url":"https://github.com/o/r/actions/runs/12","status":"completed","conclusion":null},
+                {
+                  "databaseId": 13,
+                  "url": "https://github.com/o/r/actions/runs/13",
+                  "status": "completed",
+                  "conclusion": "other"
+                },
+                {
+                  "databaseId": 101,
+                  "url": "https://github.com/o/r/actions/runs/101",
+                  "status": "in_progress",
+                  "conclusion": ""
+                },
+                {"databaseId":102,"url":"https://github.com/o/r/actions/runs/102","status":"waiting","conclusion":""},
+                {
+                  "databaseId": 103,
+                  "url": "https://github.com/o/r/actions/runs/103",
+                  "status": "action_required",
+                  "conclusion": ""
+                },
+                {"databaseId":104,"url":"https://github.com/o/r/actions/runs/104","status":"queued","conclusion":""},
+                {"databaseId":105,"url":"https://github.com/o/r/actions/runs/105","status":"pending","conclusion":""},
+                {"databaseId":106,"url":"https://github.com/o/r/actions/runs/106","status":"requested","conclusion":""},
+                {
+                  "databaseId": 107,
+                  "url": "https://github.com/o/r/actions/runs/107",
+                  "status": "IN_PROGRESS",
+                  "conclusion": ""
+                },
+                {"databaseId":108,"url":"https://github.com/o/r/actions/runs/108","status":"","conclusion":""},
+                {"databaseId":109,"url":"https://github.com/o/r/actions/runs/109","status":null,"conclusion":""},
+                {"databaseId":201,"url":"https://github.com/o/r/actions/runs/201","status":"","conclusion":"success"},
+                {
+                  "databaseId": 202,
+                  "url": "https://github.com/o/r/actions/runs/202",
+                  "status": "",
+                  "conclusion": "action_required"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [],
+          "runs": [
+            {
+              "id": 1,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "success",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/1"
+            },
+            {
+              "id": 2,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "failure",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/2"
+            },
+            {
+              "id": 3,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "failure",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/3"
+            },
+            {
+              "id": 4,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "failure",
+              "startupFailure": true,
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/4"
+            },
+            {
+              "id": 5,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "cancelled",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/5"
+            },
+            {
+              "id": 6,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "skipped",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/6"
+            },
+            {
+              "id": 7,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "neutral",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/7"
+            },
+            {
+              "id": 8,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "neutral",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/8"
+            },
+            {
+              "id": 9,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "action_required",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/9"
+            },
+            {
+              "id": 10,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "success",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/10"
+            },
+            {
+              "id": 11,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "neutral",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/11"
+            },
+            {
+              "id": 12,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "neutral",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/12"
+            },
+            {
+              "id": 13,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "failure",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/13"
+            },
+            {
+              "id": 101,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "in_progress",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/101"
+            },
+            {
+              "id": 102,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "waiting",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/102"
+            },
+            {
+              "id": 103,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "action_required",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/103"
+            },
+            {
+              "id": 104,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "queued",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/104"
+            },
+            {
+              "id": 105,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "queued",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/105"
+            },
+            {
+              "id": 106,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "queued",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/106"
+            },
+            {
+              "id": 107,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "in_progress",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/107"
+            },
+            {
+              "id": 108,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "queued",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/108"
+            },
+            {
+              "id": 109,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "queued",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/109"
+            },
+            {
+              "id": 201,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "success",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/201"
+            },
+            {
+              "id": 202,
+              "workflow": "",
+              "title": "",
+              "event": "",
+              "state": "action_required",
+              "createdAt": "",
+              "url": "https://github.com/o/r/actions/runs/202"
+            }
+          ],
+          "truncated": false,
+          "branches": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"stdout":"not json"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"stdout":"not json"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [],
+          "runs": [],
+          "truncated": false,
+          "branches": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"stdout":"null"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [],
+          "runs": [],
+          "truncated": false,
+          "branches": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [],
+          "runs": [],
+          "truncated": false,
+          "branches": []
+        }
+      },
+      "files": {}
+    }
+  ]
+}

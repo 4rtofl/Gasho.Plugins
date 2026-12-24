@@ -1,0 +1,3287 @@
+{
+  "plugin": "github",
+  "scene": "run-logs",
+  "about": "Only the first failed jobs' logs are read; why a log is not shown.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"4rtofl","name":"GashoPlugins","url":"https://github.com/4rtofl/GashoPlugins"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/1000/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":"2026-11-14T19:31:10.0000000Z of repos/4rtofl/GashoPlugins/actions/jobs/1000/logs\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/1001/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":"2026-11-14T19:31:10.0000000Z of repos/4rtofl/GashoPlugins/actions/jobs/1001/logs\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/1002/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":"2026-11-14T19:31:10.0000000Z of repos/4rtofl/GashoPlugins/actions/jobs/1002/logs\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 1000,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  },
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 1001,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  },
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 1002,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  },
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 1003,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  },
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 1004,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 1000,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "log": ["of repos/4rtofl/GashoPlugins/actions/jobs/1000/logs"]
+            },
+            {
+              "id": 1001,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "log": ["of repos/4rtofl/GashoPlugins/actions/jobs/1001/logs"]
+            },
+            {
+              "id": 1002,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "log": ["of repos/4rtofl/GashoPlugins/actions/jobs/1002/logs"]
+            },
+            {
+              "id": 1003,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログは、失敗したジョブのうち最初の 3 件だけ読みます。GitHub で見られます。"
+            },
+            {
+              "id": 1004,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログは、失敗したジョブのうち最初の 3 件だけ読みます。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 410)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログはもう GitHub にありません。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログはもう GitHub にありません。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"gh: the logs are Gone\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログはもう GitHub にありません。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"tooLarge":true}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログが大きすぎて読めませんでした。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"timedOut":true}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログを読めませんでした。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログを読めませんでした。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stdout":"HTTP 410\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログを読めませんでした。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"notFound":true}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログを読めませんでした。GitHub で見られます。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "run",
+      "kind": "read",
+      "params": {"id":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"Unknown Flag: --allow-escape-sequences\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","repos/4rtofl/GashoPlugins/actions/jobs/132562013692/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "timeoutMs": 45000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["run","view","1","--repo","4rtofl/GashoPlugins","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName,jobs"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "attempt": 1,
+                "conclusion": "failure",
+                "createdAt": "2026-11-14T19:31:00Z",
+                "databaseId": 43632505661,
+                "displayTitle": "動作確認用: #25 head が動いたときの文",
+                "event": "pull_request",
+                "headBranch": "動作確認用/25-e",
+                "jobs": [
+                  {
+                    "completedAt": "2026-11-14T19:31:16Z",
+                    "conclusion": "failure",
+                    "databaseId": 132562013692,
+                    "name": "plugins",
+                    "startedAt": "2026-11-14T19:31:02Z",
+                    "status": "completed",
+                    "steps": [
+                      {
+                        "completedAt": "2026-11-14T19:31:03Z",
+                        "conclusion": "success",
+                        "name": "Set up job",
+                        "number": 1,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:04Z",
+                        "conclusion": "success",
+                        "name": "Run actions/checkout@v4",
+                        "number": 2,
+                        "startedAt": "2026-11-14T19:31:03Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:05Z",
+                        "conclusion": "success",
+                        "name": "Run actions/setup-node@v4",
+                        "number": 3,
+                        "startedAt": "2026-11-14T19:31:04Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:08Z",
+                        "conclusion": "success",
+                        "name": "Run npm ci",
+                        "number": 4,
+                        "startedAt": "2026-11-14T19:31:05Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:10Z",
+                        "conclusion": "success",
+                        "name": "Run npm run typecheck",
+                        "number": 5,
+                        "startedAt": "2026-11-14T19:31:08Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "failure",
+                        "name": "Run npm test",
+                        "number": 6,
+                        "startedAt": "2026-11-14T19:31:10Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run npm run build",
+                        "number": 7,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Run node scripts/release.ts",
+                        "number": 8,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "skipped",
+                        "name": "Post Run actions/setup-node@v4",
+                        "number": 15,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Post Run actions/checkout@v4",
+                        "number": 16,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      },
+                      {
+                        "completedAt": "2026-11-14T19:31:15Z",
+                        "conclusion": "success",
+                        "name": "Complete job",
+                        "number": 17,
+                        "startedAt": "2026-11-14T19:31:15Z",
+                        "status": "completed"
+                      }
+                    ],
+                    "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692"
+                  }
+                ],
+                "startedAt": "2026-11-14T19:31:00Z",
+                "status": "completed",
+                "updatedAt": "2026-11-14T19:31:17Z",
+                "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+                "workflowName": "Plugins"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": 43632505661,
+          "workflow": "Plugins",
+          "title": "動作確認用: #25 head が動いたときの文",
+          "branch": "動作確認用/25-e",
+          "event": "pull_request",
+          "state": "failure",
+          "attempt": 1,
+          "createdAt": "2026-11-14T19:31:00Z",
+          "startedAt": "2026-11-14T19:31:00Z",
+          "updatedAt": "2026-11-14T19:31:17Z",
+          "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661",
+          "jobs": [
+            {
+              "id": 132562013692,
+              "name": "plugins",
+              "state": "failure",
+              "startedAt": "2026-11-14T19:31:02Z",
+              "completedAt": "2026-11-14T19:31:16Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43632505661/job/132562013692",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:03Z"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:03Z",
+                  "completedAt": "2026-11-14T19:31:04Z"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:04Z",
+                  "completedAt": "2026-11-14T19:31:05Z"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:05Z",
+                  "completedAt": "2026-11-14T19:31:08Z"
+                },
+                {
+                  "number": 5,
+                  "name": "Run npm run typecheck",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:08Z",
+                  "completedAt": "2026-11-14T19:31:10Z"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm test",
+                  "state": "failure",
+                  "startedAt": "2026-11-14T19:31:10Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 7,
+                  "name": "Run npm run build",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 8,
+                  "name": "Run node scripts/release.ts",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 15,
+                  "name": "Post Run actions/setup-node@v4",
+                  "state": "skipped",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 16,
+                  "name": "Post Run actions/checkout@v4",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                },
+                {
+                  "number": 17,
+                  "name": "Complete job",
+                  "state": "success",
+                  "startedAt": "2026-11-14T19:31:15Z",
+                  "completedAt": "2026-11-14T19:31:15Z"
+                }
+              ],
+              "logError": "ログはもう GitHub にありません。"
+            }
+          ],
+          "attempts": 1
+        }
+      },
+      "files": {}
+    }
+  ]
+}

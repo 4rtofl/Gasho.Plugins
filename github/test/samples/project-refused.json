@@ -1,0 +1,803 @@
+{
+  "plugin": "github",
+  "scene": "project-refused",
+  "about": "A project that is not there, params that are not right, a scope that is lacking, and failures of gh.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w",
+      "managed": true,
+      "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+      "repos": [{"path":"local"}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"repo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"repo":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {
+        "repo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"repo":"local"},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"s1","cwd":"/w","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":"x"},
+      "commands": [],
+      "result": {"error":"Project の番号が正しくありません。"},
+      "files": {}
+    },
+    {"method":"project","kind":"read","params":{},"commands":[],"result":{"error":"Project の番号が正しくありません。"},"files":{}},
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":null},
+      "commands": [],
+      "result": {"error":"Project の番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":0},
+      "commands": [],
+      "result": {"error":"Project の番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1.5},
+      "commands": [],
+      "result": {"error":"Project の番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":""},
+      "commands": [],
+      "result": {"error":"Project の番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":{"data":{"repository":{"nameWithOwner":"o/r","owner":{"projectV2":null}}}}}}
+        }
+      ],
+      "result": {"error":"o の Project #3 は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://example.com/",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"o の Project #3 は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":"not json"}
+        }
+      ],
+      "result": {"error":"o の Project #3 は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"data":{"repository":{"owner":{"projectV2":null}}}}},
+            "stderr": "gh: Could not resolve to a ProjectV2 with the number 3.\n"
+          }
+        }
+      ],
+      "result": {"error":"o の Project #3 は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['gist', 'read:org', 'repo', 'workflow'] scopes.\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 3,
+          "title": "",
+          "url": "",
+          "closed": false,
+          "fields": [],
+          "items": [],
+          "truncated": false,
+          "missing": {"scope":"read:project","command":"gh auth refresh -h github.com -s read:project"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {"repository":null},
+                "errors": [
+                  {
+                    "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['gist', 'read:org', 'repo', 'workflow'] scopes."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 3,
+          "title": "",
+          "url": "",
+          "closed": false,
+          "fields": [],
+          "items": [],
+          "truncated": false,
+          "missing": {"scope":"read:project","command":"gh auth refresh -h github.com -s read:project"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Server Error"}}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：repository(owner: $owner, name: $name) {"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stdout":"said on stdout\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：said on stdout"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：repository(owner: $owner, name: $name) {"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    }
+  ]
+}
