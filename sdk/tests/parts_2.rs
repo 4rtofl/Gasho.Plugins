@@ -473,7 +473,7 @@ fn everything(t: &Tree) -> NodeRef<'_> {
                 .keep_draft()
                 .on_change("change")
                 .on_edit("edit")
-                .key(name)
+                .key(format!("{name} {submit_on:?}"))
         });
         let submit = Submit::new("送る", "send")
             .style(ButtonStyle::Primary)
