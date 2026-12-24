@@ -180,7 +180,7 @@ gasho-plugin = { path = "../sdk" }
 - `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
 - `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
   - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る）。捨てると、画面が閉じたことになる
-  - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`
+  - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`、木の中で同じ `key` の下書きの欄
 
 ```rust
 impl View for Meaning {

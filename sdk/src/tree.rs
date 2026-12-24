@@ -27,7 +27,7 @@
 //! the plugin's tests tell. With a fake host ([`crate::testing::FakeHost`]), so does a tree of more than 10,000 nodes or
 //! more than 64 deep, an icon that not every app draws, the menu of a card or a row that is no [`Tree::menu`] and no
 //! [`Tree::popover`], and a key that is missing (of a field that keeps its draft, of a card of a board) or that two nodes
-//! of the same part have.
+//! of the same part, or two fields that keep their drafts, have.
 
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
@@ -824,14 +824,20 @@ fn check_keys(tree: &WitTree) {
     if let Some(header) = &tree.header {
         unlike(&header.actions, "the head");
     }
+    let mut drafts = std::collections::BTreeSet::new();
     for node in &tree.nodes {
         unlike(&children(&node.part), &format!("a {}", tag(&node.part)));
         match &node.part {
-            Part::Field(f) => assert!(
-                !f.keep_draft || node.key.is_some(),
-                "the field {:?} keeps its draft by its key, and has none",
-                f.name
-            ),
+            Part::Field(f) if f.keep_draft => {
+                let Some(key) = &node.key else {
+                    panic!("the field {:?} keeps its draft by its key, and has none", f.name);
+                };
+                // Whatever holds them: a draft goes by the view and the key alone.
+                assert!(
+                    drafts.insert(key),
+                    "two fields that keep their drafts have the key {key:?}, and would share one: give each its own in the view"
+                );
+            }
             Part::Board(b) => {
                 for c in &b.columns {
                     let all = c.cards.iter().all(|i| key(i).is_some());
@@ -1477,6 +1483,7 @@ impl<'t> NodeRef<'t> {
 
     /// What is typed in a field stays on the device until its form is sent, by its key, which it has to have: see
     /// [`crate::view::ViewContext::drafts`].
+    /// The draft goes by the key, so that no other field of the view that keeps one may have the same.
     pub fn keep_draft(self) -> Self {
         edit!(self, "keep_draft", Field, p => p.keep_draft = true)
     }
