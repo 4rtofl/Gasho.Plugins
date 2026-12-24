@@ -28,13 +28,14 @@ use crate::slots::{Place, Slots};
 /// The agents whose sessions can be forked, and so peeked at (types.ts).
 const AGENTS: [&str; 3] = ["claude", "codex", "antigravity"];
 /// The longest question the person can write (types.ts).
-const MAX_QUESTION: usize = 1000;
+pub const MAX_QUESTION: usize = 1000;
 /// How long the method peek may take (gasho-plugin.json): then nobody waits for its answer.
 const METHOD: Duration = Duration::from_secs(120);
 
 pub const NO_SESSION: &str = "セッションが見つかりません。";
 const BAD_ID: &str = "セッションの ID が正しくありません。";
 const BAD_WAITER: &str = "覗く手続きの ID が正しくありません。";
+const TOO_LONG: &str = "質問は 1000 字までです。";
 const STOPPED: &str = "覗くのを止めました。";
 
 /// Whether an id of a session or of a peek is of the shape of one, as it goes into a path.
@@ -56,6 +57,10 @@ fn is_model(model: &str) -> bool {
         && model
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"_.:[]/-".contains(&c))
+}
+
+fn is_short(question: &str) -> bool {
+    js_len(question) <= MAX_QUESTION
 }
 
 /// "home", or a UUID.
@@ -122,14 +127,33 @@ pub struct Peeks {
     copies: RefCell<Vec<Rc<Copy>>>,
 }
 
-/// A peek that waits, until it is dropped: when it has its answer, and when gasho-daemon gives up its call.
-struct Waits<'a> {
-    peeks: &'a Peeks,
+/// A peek that waits, until it is dropped: when it has its answer, and when nobody waits for that any more.
+pub struct Waits {
+    peeks: Rc<Peeks>,
     copy: Rc<Copy>,
     id: String,
+    left: Stop,
 }
 
-impl Drop for Waits<'_> {
+impl Waits {
+    /// Its copy is asked, and does not wait for its turn.
+    pub fn has_turn(&self) -> bool {
+        self.copy.turn.is_stopped()
+    }
+
+    /// Waits until its copy is asked, or the peek is stopped.
+    pub async fn turn(&self) {
+        self.left.unless_stopped(self.copy.turn.stopped()).await;
+    }
+
+    pub async fn answer(&self) -> Answer {
+        let done = self.left.unless_stopped(self.copy.done.stopped()).await;
+        let answer = done.and_then(|()| self.copy.answer.borrow().clone());
+        answer.unwrap_or_else(|| Err(PluginError::user(STOPPED)))
+    }
+}
+
+impl Drop for Waits {
     fn drop(&mut self) {
         self.peeks.leave(&self.copy, &self.id);
     }
@@ -145,21 +169,11 @@ impl Peeks {
         }
     }
 
-    /// `peek`: what a copy of the session of the call answered, shared with the same question asked meanwhile.
+    /// `peek`: what a copy of the session of the call answered.
     pub async fn peek(self: &Rc<Self>, params: &Value, session: Option<&Session>) -> Result<Value, PluginError> {
         let session = session.ok_or_else(|| PluginError::user(NO_SESSION))?;
-        if !AGENTS.contains(&&*session.agent) {
-            return Err(PluginError::user("このエージェントのセッションは覗けません。"));
-        }
-        let id = checked_id(session)?;
         let waiter = text(params, "waiter", is_id, BAD_WAITER)?.ok_or_else(|| PluginError::user(BAD_WAITER))?;
-        let short = |q: &str| js_len(q) <= MAX_QUESTION;
-        let question = text(
-            params,
-            "question",
-            short,
-            &format!("質問は {MAX_QUESTION} 字までです。"),
-        )?;
+        let question = text(params, "question", is_short, TOO_LONG)?;
         let model = text(params, "model", is_model, "セッションのモデルが正しくありません。")?;
         text(
             params,
@@ -167,6 +181,28 @@ impl Peeks {
             is_account,
             "セッションのアカウントが正しくありません。",
         )?;
+        let waits = self.ask(session, waiter, question.unwrap_or_default(), model)?;
+        let answer = with_timeout(METHOD, waits.answer()).await;
+        let peek = answer.unwrap_or_else(|_| Err(PluginError::user(STOPPED)))?;
+        Ok(json!({ "answer": peek.answer, "at": peek.at }))
+    }
+
+    /// A peek at `session`, shared with the same question asked meanwhile. `waiter`: its id, unlike those of the others.
+    /// `model`: the session's.
+    pub fn ask(
+        self: &Rc<Self>,
+        session: &Session,
+        waiter: &str,
+        question: &str,
+        model: Option<&str>,
+    ) -> Result<Waits, PluginError> {
+        if !AGENTS.contains(&&*session.agent) {
+            return Err(PluginError::user("このエージェントのセッションは覗けません。"));
+        }
+        let id = checked_id(session)?;
+        if !is_short(question) {
+            return Err(PluginError::user(TOO_LONG));
+        }
         if self.copy_of(waiter).is_some() {
             return Err(PluginError::user("この覗きは、もう動いています。"));
         }
@@ -181,7 +217,7 @@ impl Peeks {
         };
         let of = Question {
             session: id.to_owned(),
-            question: trim(question.unwrap_or_default()).to_owned(),
+            question: trim(question).to_owned(),
             model: if session.agent == "claude" { of_setting() } else { model }.map(str::to_owned),
         };
         let shared = self.copies.borrow().iter().find(|c| c.of == of).cloned();
@@ -191,15 +227,12 @@ impl Peeks {
             id: waiter.to_owned(),
             left: left.clone(),
         });
-        let waits = Waits {
-            peeks: self,
+        Ok(Waits {
+            peeks: self.clone(),
             copy,
             id: waiter.to_owned(),
-        };
-        let done = with_timeout(METHOD, left.unless_stopped(waits.copy.done.stopped())).await;
-        let answer = done.ok().flatten().and_then(|()| waits.copy.answer.borrow().clone());
-        let peek = answer.unwrap_or_else(|| Err(PluginError::user(STOPPED)))?;
-        Ok(json!({ "answer": peek.answer, "at": peek.at }))
+            left,
+        })
     }
 
     /// `cancel`: the panel was closed, or its peek stopped.
@@ -279,7 +312,7 @@ impl Peeks {
         self.copies.borrow_mut().push(copy.clone());
         let (peeks, asked) = (self.clone(), copy.clone());
         gasho_plugin::spawn(async move {
-            let ask = peeks.ask(&asked.of, place, max_chars, options);
+            let ask = peeks.ask_copy(&asked.of, place, max_chars, options);
             // Stopped, it lets go of the copy, and gasho-daemon stops it and removes what it made.
             if let Some(answer) = asked.stop.unless_stopped(ask).await {
                 peeks.forget(&asked);
@@ -291,7 +324,7 @@ impl Peeks {
     }
 
     /// Asks a copy once its turn comes, and keeps its answer: once for the peeks that share it.
-    async fn ask(&self, of: &Question, place: Place, max_chars: u64, options: AskOptions) -> Answer {
+    async fn ask_copy(&self, of: &Question, place: Place, max_chars: u64, options: AskOptions) -> Answer {
         place.turn.stopped().await;
         let at = now();
         let asked = ask_copy(&of.session, &prompt_of(&of.question, max_chars), options)?;

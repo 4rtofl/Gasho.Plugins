@@ -53,13 +53,17 @@ fn session(id: &str) -> Session {
     }
 }
 
-fn open(host: &FakeHost, session: Session) -> FakeView<Panel> {
-    let view = host.view(ViewContext {
+fn panel_of(session: Session) -> ViewContext {
+    ViewContext {
         slot: "session-panel".into(),
         id: "peek".into(),
         session: Some(session),
         ..ViewContext::default()
-    });
+    }
+}
+
+fn open(host: &FakeHost, session: Session) -> FakeView<Panel> {
+    let view = host.view(panel_of(session));
     // It reads the answers kept.
     host.run_tasks();
     view
@@ -496,14 +500,11 @@ fn opened_again_it_shows_the_answers_of_before_under_the_new_ones() {
 
 #[test]
 fn a_peek_made_before_the_answers_were_read_stays_over_them() {
-    let host = new_host();
-    host.now(NOW);
+    let Running { host, .. } = running();
     keep("s1", &[("前", "前の答え", NOW - 1000)]);
-    let view: FakeView<Panel> = open(&host, session("s1"));
+    let view: FakeView<Panel> = host.view(panel_of(session("s1")));
+    assert_eq!(cards(&view), Vec::<Vec<String>>::new());
     ask(&host, &view, "a 5");
-    // The part runs only now.
-    let _run = host.start(Kaimami::run());
-    host.run_tasks();
     let first: Vec<_> = cards(&view).into_iter().map(|c| c[0].clone()).collect();
     assert_eq!(first, ["質問: a 5", "質問: 前"]);
 }

@@ -77,21 +77,27 @@ fn read(file: &Path) -> io::Result<File> {
     })
 }
 
-/// `history`: the saved peeks of the session of the call, and of the ids it had before /clear or /resume (from the
-/// browser: one that is not of the shape of an id is not read), the newest MAX of them all, the newest first.
-pub fn history(data_dir: &Path, params: &Value, session: Option<&Session>) -> Result<Value, PluginError> {
+/// `history`: the saved peeks of the session of the call.
+pub fn method(data_dir: &Path, params: &Value, session: Option<&Session>) -> Result<Value, PluginError> {
     let session = session.ok_or_else(|| PluginError::user(NO_SESSION))?;
-    let mut ids = vec![checked_id(session)?];
-    match params.get("previousSessionIds") {
-        None => {}
-        Some(Value::Array(earlier)) => {
-            for id in earlier.iter().filter_map(Value::as_str).filter(|id| is_id(id)) {
-                if !ids.contains(&id) {
-                    ids.push(id);
-                }
-            }
-        }
+    let id = checked_id(session)?;
+    let earlier: Vec<String> = match params.get("previousSessionIds") {
+        None => Vec::new(),
+        Some(Value::Array(ids)) => ids.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
         Some(_) => return Err(PluginError::user("セッションの前の ID が正しくありません。")),
+    };
+    Ok(json!({ "peeks": history(data_dir, id, &earlier)? }))
+}
+
+/// The saved peeks of the session `id`, and of the ids it had before /clear or /resume, the newest MAX of them all, the
+/// newest first. An id that is not of the shape of one is not read.
+pub fn history(data_dir: &Path, id: &str, earlier: &[String]) -> Result<Vec<SavedPeek>, PluginError> {
+    // Those of `id` first, also among peeks of the same time.
+    let mut ids = Vec::new();
+    for id in std::iter::once(id).chain(earlier.iter().map(String::as_str)) {
+        if is_id(id) && !ids.contains(&id) {
+            ids.push(id);
+        }
     }
     let mut all = Vec::new();
     for id in ids {
@@ -104,7 +110,7 @@ pub fn history(data_dir: &Path, params: &Value, session: Option<&Session>) -> Re
     let at = |p: &SavedPeek| p.at.as_f64().unwrap_or_default();
     all.sort_by(|a, b| at(b).total_cmp(&at(a)));
     all.truncate(MAX);
-    Ok(json!({ "peeks": all }))
+    Ok(all)
 }
 
 /// Keeps a peek that answered, with the newest MAX of its session, and forgets the sessions gone stale meanwhile. A peek
