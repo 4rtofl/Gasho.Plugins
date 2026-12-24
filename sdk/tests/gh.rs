@@ -355,10 +355,15 @@ fn check_json(c: &gh::Check) -> Value {
 }
 
 #[test]
-fn checks_are_summed_up_with_the_cancelled_apart_and_as_failed() {
+fn checks_are_summed_up_with_the_cancelled_apart() {
     for (input, want) in fixture("checks") {
         let apart: Vec<Value> = gh::checks(&input).iter().map(check_json).collect();
-        let review: Vec<Value> = gh::context_checks(&input).iter().map(check_json).collect();
+        let mut review = gh::context_checks(&input);
+        // github-review's TypeScript told the cancelled as failed.
+        for c in review.iter_mut().filter(|c| c.state == CheckState::Cancelled) {
+            c.state = CheckState::Failure;
+        }
+        let review: Vec<Value> = review.iter().map(check_json).collect();
         assert_eq!(json!({ "apart": apart, "review": review }), want, "{input}");
     }
     for (input, want) in fixture("rollup") {
@@ -366,7 +371,7 @@ fn checks_are_summed_up_with_the_cancelled_apart_and_as_failed() {
     }
     let cancelled = json!({ "__typename": "CheckRun", "name": "t", "status": "COMPLETED", "conclusion": "CANCELLED" });
     assert_eq!(gh::check_state(&cancelled), CheckState::Cancelled);
-    assert_eq!(gh::context_checks(&json!([cancelled]))[0].state, CheckState::Failure);
+    assert_eq!(gh::context_checks(&json!([cancelled]))[0].state, CheckState::Cancelled);
 }
 
 #[test]
