@@ -727,6 +727,27 @@ fn a_removal_asked_on_another_screen_or_of_another_worktree_removes_nothing() {
 }
 
 #[test]
+fn the_screen_goes_home_also_when_gasho_forgot_the_worktree_first_but_not_from_another_one() {
+    for (then, goes) in [(None, true), (Some("/work/other"), false)] {
+        let github = merged_pull();
+        let host = host_with(&github, HEAD);
+        host.on_remove_worktree(went);
+        let view = opened_in(&host, merged_worktree(), PULL);
+        done(&host, &view, &Does::Press(REMOVE));
+        view.handle(event(&host, &view, &Does::Press("削除する"))).unwrap();
+        view.change(|c| {
+            c.worktree = then.map(|path| Worktree {
+                path: path.into(),
+                ..merged_worktree()
+            });
+        });
+        host.run_tasks();
+        let home = ScreenAction::OpenGasho("home".into());
+        assert_eq!(view.screen_actions().contains(&home), goes, "{then:?}");
+    }
+}
+
+#[test]
 fn what_would_be_lost_is_counted_and_only_a_second_press_removes_it() {
     let github = merged_pull();
     let host = host_with(&github, HEAD);

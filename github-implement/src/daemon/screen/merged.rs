@@ -250,7 +250,8 @@ pub fn remove(s: &Scope<'_>, item: &Item, (view, context): (&str, &Context), pat
     gasho_plugin::spawn(async move {
         let next = match worktrees::remove(&path, options).await {
             Ok(removed) => {
-                let is_there = context.get().worktree.as_ref().is_some_and(|w| w.path == path);
+                // Gasho may have forgotten the worktree by now; the view may also have gone to another one.
+                let is_there = context.get().worktree.as_ref().is_none_or(|w| w.path == path);
                 if let Some(screen) = gasho_plugin::screen_of(&view).filter(|_| is_there) {
                     if let Some(warning) = removed.warning {
                         screen.notify(&warning, Notice::default().tone(NoticeTone::Warning));
