@@ -685,7 +685,13 @@ fn moved_notice<'t>(
     }
     let close = t.button("", Action::CloseMoved.to_string()).icon("x").ghost();
     let close = close.tooltip("閉じる");
-    (!lines.is_empty()).then(|| t.callout(Tone::Accent, lines.join("\n"), [close]).key("moved"))
+    if lines.is_empty() {
+        return None;
+    }
+    let mut close = Some(close);
+    let lines = lines.into_iter().map(|line| t.item(line).wrap().trailing(close.take()));
+    let notice = t.callout(Tone::Accent, "", [] as [NodeRef; 0]);
+    Some(notice.children(lines).key("moved"))
 }
 
 /// Why the cards do not move while Claude works on a board plugin, and its conversation.
