@@ -17,7 +17,7 @@
       "verifier_symbols": {
         "scripts::test::release.test::checkmanifest_refuses_what_a_gasho_server_refuses": {
           "file": "scripts/test/release.test.ts",
-          "body_hash": "d739fa859a4572d81a1fef53b57dbbce0f4fe80d8c26b59a15c5d5b256347e65"
+          "body_hash": "e96e897ce7e261249a3fcac874af4789b9e770e926389e59c07915ca49992abe"
         },
         "scripts::test::release.test::every_plugin_of_this_repository_names_a_genre_of_genres_json": {
           "file": "scripts/test/release.test.ts",
