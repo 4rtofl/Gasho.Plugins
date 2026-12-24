@@ -38,6 +38,7 @@ const CHECK_LOOKS: Record<CheckRunState, { Icon: LucideIcon; className: string; 
   pending: { Icon: Dot, className: "text-amber-600 dark:text-amber-400", label: "実行中" },
   neutral: { Icon: CircleDashed, className: "text-muted-foreground", label: "中立" },
   skipped: { Icon: MinusCircle, className: "text-muted-foreground", label: "スキップ" },
+  cancelled: { Icon: MinusCircle, className: "text-muted-foreground", label: "取り消し" },
 };
 
 /** The key of a pull request whose panel is open, as the list marks its row (usePluginState "openPr"). */
