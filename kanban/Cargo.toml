@@ -24,7 +24,19 @@ daemon = ["gasho-plugin/daemon"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
-serde_json = { workspace = true }
+serde = { workspace = true }
+# preserve_order: what a board plugin gave keeps the order of its keys. float_roundtrip: and its numbers.
+serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.11"
+# The board plugins are the TypeScript of the person: Boa runs them, once swc has taken their types out, as Node.js does.
+# Without Boa's Intl, whose data is larger than the rest of the component (src/daemon/engine/locale.js has the dates).
+# swc at the versions of Node.js 24.22 (amaro 1.1.11): it takes the same files, and says the same of those it does not.
+boa_engine = { version = "0.22", default-features = false, features = ["annex-b"] }
+swc_common = "23"
+swc_ecma_ast = "25"
+swc_ecma_parser = { version = "41", default-features = false, features = ["typescript"] }
+swc_ecma_visit = { version = "25", default-features = false }
+swc_ts_fast_strip = "53"
 
 [[test]]
 name = "samples"
@@ -34,4 +46,9 @@ required-features = ["daemon"]
 [[test]]
 name = "board_plugins"
 path = "test/board_plugins.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "git"
+path = "test/git.rs"
 required-features = ["daemon"]
