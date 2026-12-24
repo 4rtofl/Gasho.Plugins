@@ -12,11 +12,11 @@ SPDX-License-Identifier: MPL-2.0
 |---|---|
 | `ayu-dark/` | Gasho の画面全体を、ayu Dark（ayu-theme/vscode-ayu の `ayu-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
 | `conversession/` | 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作る。会議の進行とログの保存は working server の daemon の部分が担い、ブラウザーを閉じても進む。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [conversession/README.md](conversession/README.md) |
-| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。プラグインの API 1.3 に対応した gasho-daemon が要る |
+| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。daemon の部分は wasm で、gasho-daemon 1.114.0 以上が要る |
 | `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。プラグインの API 1.3 に対応した gasho-daemon が要る。仕様は [github/README.md](github/README.md) |
 | `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。仕様と足し方は [github-implement/README.md](github-implement/README.md) |
 | `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。仕様は [github-review/README.md](github-review/README.md) |
-| `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。仕様は [just-chat/README.md](just-chat/README.md) |
+| `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2.0 の wasm（`daemon.wasm`）で、gasho-daemon と Gasho サーバーの 1.114.0 以上で動く。仕様は [just-chat/README.md](just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、working server でセッションを**フォーク**して（Claude Code・Codex・Antigravity）、その写しに 1 回だけ聞き、いまの様子を時刻つきのカードで出す。質問を書くこともできる。フォークはツールを使えない（Codex は読むだけの）状態で動かし、答えのあと・失敗のあと・止めたあとに、プラグインのフォルダーの覗きごとのフォルダー・記録へのリンク・Antigravity の会話を片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは保存しない。いまは `home` のアカウントのセッションだけに出す。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [kaimami/README.md](kaimami/README.md) |
 | `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。プラグインの API 1.21 に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
 | `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の Claude Code の会話の記録の末尾を読み、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 1.4 に対応した gasho-daemon が要る。仕様は [ok/README.md](ok/README.md) |
@@ -54,7 +54,7 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 npm install
 npm run build -w git          # git/dist/ に gasho-plugin.json、web.js、web.css、daemon.js を書く
 npm run dev -w git            # 保存するたびにビルドし直す
-npm run samples -- git        # daemon の部分の答えを、見本（git/test/samples/）に録る
+npm run samples -- kanban     # daemon の部分の答えを、見本（kanban/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
@@ -223,7 +223,7 @@ assert!(host.children()[0].is_killed());
 1.x の daemon の部分（`src/daemon/index.ts`、TypeScript）を Rust に書き直すときは、書き直す前の答えを「見本」に録り、Rust の答えと 1 つずつ突き合わせる（4rtofl/Gasho.Epic#1671）。
 
 - Rust は、TypeScript と同じ `<プラグイン>/src/daemon/` に置く。crate の根は `src/daemon/lib.rs`（`Cargo.toml` の `[lib]` に `path = "src/daemon/lib.rs"`）、feature は `daemon` だけ、試験は `<プラグイン>/test/*.rs`
-- git・github・just-chat・kanban・conversession には、メソッドのまだ無い crate を置いてある。`gasho-plugin.json` に `wasm` が無いあいだも、`node scripts/wasm.ts cargo` は crate の feature（`daemon`）で clippy・試験・ビルドを流す。`npm run build` は component を作らず、`daemon.wasm` は公開されない
+- これから移すプラグインには、メソッドのまだ無い crate を置いてある。`gasho-plugin.json` に `wasm` が無いあいだも、`node scripts/wasm.ts cargo` は crate の feature（`daemon`）で clippy・試験・ビルドを流す。`npm run build` は component を作らず、`daemon.wasm` は公開されない
 
 1 つのプラグインを移す PR では、次の順に進める。
 
@@ -269,7 +269,7 @@ npm run samples -- --check just-chat    # 書かずに、今の答えと違う�
 #### 突き合わせる（`gasho_plugin::samples`）
 
 ```rust
-// just-chat/test/samples.rs（Cargo.toml に [[test]] name = "samples"、path = "test/samples.rs"）
+// just-chat/test/daemon.rs（Cargo.toml に [[test]] name = "daemon"、path = "test/daemon.rs"）
 #[test]
 fn it_answers_as_the_typescript_did() {
     Samples::read(concat!(env!("CARGO_MANIFEST_DIR"), "/test/samples")).check::<JustChat>();

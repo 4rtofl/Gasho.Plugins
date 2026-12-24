@@ -132,8 +132,9 @@ test("a command the scene has no answer for stops the recording, also when the d
 });
 
 test("recorded again, the samples are the same files, for the notes and for every plugin that has scenes", async () => {
-  const folders = [NOTES, ...fs.globSync("*/test/scenes.ts", { cwd: ROOT, exclude: ["node_modules"] }).map((f) => f.split(path.sep)[0]!)];
-  assert.ok(folders.includes("git"));
+  // A plugin whose daemon part is in Rust has no scenes any more: only the notes always have.
+  const folders = fs.globSync(["*/test/scenes.ts", `${NOTES}/test/scenes.ts`], { cwd: ROOT, exclude: ["node_modules"] }).map((f) => path.dirname(path.dirname(f)));
+  assert.ok(folders.includes(NOTES), String(folders));
   for (const folder of folders) {
     const made = await recordAll(folder);
     assert.ok(made.size > 0, folder);

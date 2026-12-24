@@ -1,0 +1,421 @@
+{
+  "plugin": "just-chat",
+  "scene": "removing",
+  "about": "A removal that began is told for a minute, and keeps the chat from being used or removed by another; given up, or forgotten after it, the chat is as before.",
+  "given": {"now":1798070400000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {"json":{"chats":[{"id":"00000000-0000-4000-8000-000000000001","agent":"claude","createdAt":1798070400000}]}},
+        "chats/": "folder",
+        "chats/00000000-0000-4000-8000-000000000001/": "folder"
+      }
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","sessionId":"s1"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [{"id":"00000000-0000-4000-8000-000000000001","agent":"claude","createdAt":1798070400000,"sessionId":"s1"}]
+          }
+        }
+      }
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+          "removing": true
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s1",
+                "removingAt": 1798070400000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "sessionId": "s1",
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+              "removing": true
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+          "removing": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","sessionId":"s2"},
+      "commands": [],
+      "result": {"error":"このチャットは、削除の途中です。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {"error":"このチャットは、削除の途中です。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","title":"途中"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "title": "途中",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+          "removing": true
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s1",
+                "removingAt": 1798070400000,
+                "title": "途中"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "途中",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","sessionId":"s2"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s2",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "途中",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s2"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s2",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+          "removing": true
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "途中",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s2",
+                "removingAt": 1798070400000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "now": 1798070459999,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "途中",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "sessionId": "s2",
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+              "removing": true
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","sessionId":"s3"},
+      "commands": [],
+      "result": {"error":"このチャットは、削除の途中です。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "now": 1798070460000,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "title": "途中",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "sessionId": "s2",
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001","sessionId":"s3"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s3",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "途中",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s3",
+                "removingAt": 1798070400000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "途中",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "sessionId": "s3",
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001",
+          "removing": true
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "title": "途中",
+                "agent": "claude",
+                "createdAt": 1798070400000,
+                "sessionId": "s3",
+                "removingAt": 1798070460000
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {"answer":{"id":"00000000-0000-4000-8000-000000000001"}},
+      "files": {"chats.json":{"json":{"chats":[]}},"chats/00000000-0000-4000-8000-000000000001/":null}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"00000000-0000-4000-8000-000000000001"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    }
+  ]
+}

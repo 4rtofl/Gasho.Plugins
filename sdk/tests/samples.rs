@@ -27,7 +27,7 @@ fn notes() -> Samples {
 }
 
 fn git() -> Samples {
-    Samples::read(repository().join("git/test/samples"))
+    Samples::read(repository().join("sdk/tests/fixtures/git-list"))
 }
 
 const NONE: u8 = 0;
@@ -349,8 +349,8 @@ fn a_command_the_rust_needs_in_place_of_what_the_typescript_read_itself_can_be_a
     );
 }
 
-/// In place of git's daemon part, which is still in TypeScript: it runs the gh of the sample's call and gives its answer,
-/// with another title when `BUG`.
+/// In place of git's daemon part, of three samples recorded from the one it had in TypeScript (tests/fixtures/git-list/):
+/// it runs the gh of the sample's call and gives its answer, with another title when `BUG`.
 struct Git<const BUG: u8>;
 
 impl<const BUG: u8> DaemonPlugin for Git<BUG> {
@@ -361,7 +361,7 @@ impl<const BUG: u8> DaemonPlugin for Git<BUG> {
         let params: Value = serde_json::from_str(&params).unwrap();
         let n = CALLS.replace(CALLS.get() + 1) as usize;
         let samples = ["list-issues", "list-pulls", "list-refused"].map(|f| {
-            let text = fs::read_to_string(repository().join(format!("git/test/samples/{f}.json"))).unwrap();
+            let text = fs::read_to_string(repository().join(format!("sdk/tests/fixtures/git-list/{f}.json"))).unwrap();
             serde_json::from_str::<Value>(&text).unwrap()
         });
         // The call of this place in its sample with these params, about a session or none.

@@ -1,0 +1,128 @@
+{
+  "plugin": "git",
+  "scene": "disabled-issues",
+  "about": "A repository whose issues are turned off has an empty list of them, and says so; its pull requests and an issue of it fail.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"the 'o/app' repository has disabled issues\n"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false,
+          "disabled": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"lib"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/lib","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"The 'o/lib' Repository Has Disabled Issues\n"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"lib","url":"https://github.com/o/lib"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false,
+          "disabled": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"the 'o/app' repository has disabled issues\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：the 'o/app' repository has disabled issues"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"the 'o/app' repository has disabled issues\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：the 'o/app' repository has disabled issues"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stdout":"the 'o/app' repository has disabled issues\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    }
+  ]
+}

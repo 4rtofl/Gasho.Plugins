@@ -1,0 +1,263 @@
+{
+  "plugin": "just-chat",
+  "scene": "create-and-list",
+  "about": "A chat is made with an empty folder; the list has the newest first, and those of one time as they were made.",
+  "given": {"now":1798070400000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"method":"list","kind":"read","params":null,"commands":[],"result":{"answer":{"chats":[]}},"files":{}},
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":"sonnet","effort":"low"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "model": "sonnet",
+          "effort": "low",
+          "createdAt": 1798070400000,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "model": "sonnet",
+                "effort": "low",
+                "createdAt": 1798070400000
+              }
+            ]
+          }
+        },
+        "chats/": "folder",
+        "chats/00000000-0000-4000-8000-000000000001/": "folder"
+      }
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"codex","title":"  買い物の\n相談 "},
+      "now": 1798070400002,
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "title": "買い物の 相談",
+          "agent": "codex",
+          "createdAt": 1798070400002,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000002"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "model": "sonnet",
+                "effort": "low",
+                "createdAt": 1798070400000
+              },
+              {"id":"00000000-0000-4000-8000-000000000002","title":"買い物の 相談","agent":"codex","createdAt":1798070400002}
+            ]
+          }
+        },
+        "chats/00000000-0000-4000-8000-000000000002/": "folder"
+      }
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"antigravity","title":"","unknown":1},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "agent": "antigravity",
+          "createdAt": 1798070400002,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000003"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "model": "sonnet",
+                "effort": "low",
+                "createdAt": 1798070400000
+              },
+              {"id":"00000000-0000-4000-8000-000000000002","title":"買い物の 相談","agent":"codex","createdAt":1798070400002},
+              {"id":"00000000-0000-4000-8000-000000000003","agent":"antigravity","createdAt":1798070400002}
+            ]
+          }
+        },
+        "chats/00000000-0000-4000-8000-000000000003/": "folder"
+      }
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":"default","effort":"max","title":5},
+      "now": 1798070400001,
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "agent": "claude",
+          "model": "default",
+          "effort": "max",
+          "createdAt": 1798070400001,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000004"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "model": "sonnet",
+                "effort": "low",
+                "createdAt": 1798070400000
+              },
+              {"id":"00000000-0000-4000-8000-000000000002","title":"買い物の 相談","agent":"codex","createdAt":1798070400002},
+              {"id":"00000000-0000-4000-8000-000000000003","agent":"antigravity","createdAt":1798070400002},
+              {
+                "id": "00000000-0000-4000-8000-000000000004",
+                "agent": "claude",
+                "model": "default",
+                "effort": "max",
+                "createdAt": 1798070400001
+              }
+            ]
+          }
+        },
+        "chats/00000000-0000-4000-8000-000000000004/": "folder"
+      }
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":"fable","effort":"xhigh","title":null},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "agent": "claude",
+          "model": "fable",
+          "effort": "xhigh",
+          "createdAt": 1798070400001,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000005"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "agent": "claude",
+                "model": "sonnet",
+                "effort": "low",
+                "createdAt": 1798070400000
+              },
+              {"id":"00000000-0000-4000-8000-000000000002","title":"買い物の 相談","agent":"codex","createdAt":1798070400002},
+              {"id":"00000000-0000-4000-8000-000000000003","agent":"antigravity","createdAt":1798070400002},
+              {
+                "id": "00000000-0000-4000-8000-000000000004",
+                "agent": "claude",
+                "model": "default",
+                "effort": "max",
+                "createdAt": 1798070400001
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000005",
+                "agent": "claude",
+                "model": "fable",
+                "effort": "xhigh",
+                "createdAt": 1798070400001
+              }
+            ]
+          }
+        },
+        "chats/00000000-0000-4000-8000-000000000005/": "folder"
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {},
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "title": "買い物の 相談",
+              "agent": "codex",
+              "createdAt": 1798070400002,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000002"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000003",
+              "agent": "antigravity",
+              "createdAt": 1798070400002,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000003"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000004",
+              "agent": "claude",
+              "model": "default",
+              "effort": "max",
+              "createdAt": 1798070400001,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000004"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000005",
+              "agent": "claude",
+              "model": "fable",
+              "effort": "xhigh",
+              "createdAt": 1798070400001,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000005"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "agent": "claude",
+              "model": "sonnet",
+              "effort": "low",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"00000000-0000-4000-8000-000000000002"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "title": "買い物の 相談",
+          "agent": "codex",
+          "createdAt": 1798070400002,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000002"
+        }
+      },
+      "files": {}
+    }
+  ]
+}

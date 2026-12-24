@@ -1,0 +1,32 @@
+{
+  "plugin": "just-chat",
+  "scene": "unreadable",
+  "about": "A file that cannot be read (here a folder) is an error for the log, and is left.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {"chats.json/":{"json":null}}
+  },
+  "calls": [
+    {"method":"list","kind":"read","params":null,"commands":[],"result":{"failed":true},"files":{}},
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {"method":"create","kind":"write","params":{"agent":"claude"},"commands":[],"result":{"failed":true},"files":{}},
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"failed":true},
+      "files": {}
+    }
+  ]
+}
