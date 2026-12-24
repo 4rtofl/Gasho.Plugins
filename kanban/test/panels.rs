@@ -642,6 +642,21 @@ fn a_conversation_whose_session_ended_is_opened_again_once_and_the_person_can_as
 }
 
 #[test]
+fn a_conversation_that_ended_again_after_it_was_opened_waits_for_the_person() {
+    let gone = with_chat(desk(&["flow"], None), "flow", "old", ChatState::Gone);
+    let (host, daemons) = desks(&[("m1", &gone)]);
+    daemons.give("m1", "open", Ok(json!({ "sessionId": "old" })));
+    let view = panel(&host, "plugin", &FLOW);
+    view.render();
+    host.run_tasks();
+    assert_eq!(calls(&host, "open"), 1);
+    assert_eq!(told(&view), ["前の会話を、続きから開けませんでした。 | "]);
+    view.handle(button(&view, "もう一度開く")).unwrap();
+    host.run_tasks();
+    assert_eq!(calls(&host, "open"), 2);
+}
+
+#[test]
 fn a_panel_no_one_sees_opens_no_conversation() {
     let (host, _) = desks(&[("m1", &with_chat(desk(&["flow"], None), "flow", "old", ChatState::Gone))]);
     let view = host.view::<Views>(ViewContext {

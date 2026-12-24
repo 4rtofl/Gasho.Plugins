@@ -479,7 +479,8 @@ impl Panel {
         if chat.state == ChatState::Starting {
             return Some(t.progress("セッションを待っています…"));
         }
-        if let Some(why) = &talk.not_opened {
+        let ended = chat.state == ChatState::Gone && talk.was_opened(&chat.session_id);
+        if ended || talk.not_opened.is_some() {
             let (server, plugin) = place.clone();
             let again = Action::OpenAgain {
                 server: server.clone(),
@@ -491,6 +492,7 @@ impl Panel {
                 t.button("新しい会話", Action::Forget { server, plugin }.to_string()),
             ];
             let title = "前の会話を、続きから開けませんでした。";
+            let why = talk.not_opened.as_deref().unwrap_or_default();
             return Some(t.callout(Tone::Danger, why, actions).title(title).key("not-opened"));
         }
         // One that is still told as Gasho's is told again soon.

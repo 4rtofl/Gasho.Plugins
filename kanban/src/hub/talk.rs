@@ -73,6 +73,13 @@ pub struct Talk {
     tried: Option<String>,
 }
 
+impl Talk {
+    /// The conversation's session was opened again by itself: once it ended after that, the person asks for the next time.
+    pub fn was_opened(&self, session: &str) -> bool {
+        self.tried.as_deref() == Some(session)
+    }
+}
+
 gasho_plugin::part_static! {
     static TALKS: RefCell<BTreeMap<Place, Talk>> = RefCell::default();
 }
@@ -286,7 +293,7 @@ pub async fn make(server: &str, request: Request) -> Result<Place, PluginError> 
 /// asks (`asked`).
 pub fn open(place: &Place, session: &str, asked: bool) {
     let now = of(place);
-    if now.doing.is_some() || (!asked && now.tried.as_deref() == Some(session)) {
+    if now.doing.is_some() || (!asked && now.was_opened(session)) {
         return;
     }
     change(place, |t| {
