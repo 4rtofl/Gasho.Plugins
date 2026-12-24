@@ -5,7 +5,7 @@
 //! The form of a new meeting.
 
 use gasho_plugin::PluginError;
-use gasho_plugin::tree::{Part, Press, Target, WitTree};
+use gasho_plugin::tree::{Direction, Part, Press, Target, WitTree};
 use gasho_plugin::view::ScreenAction;
 use serde_json::{Value, json};
 
@@ -344,4 +344,49 @@ fn it_says_why_no_meeting_can_be_started() {
     server.online = false;
     let offline = "studio はオフラインです。接続を待つか、設定で別の working server を選んでください。";
     assert_eq!(says(&[server]), (offline.into(), true));
+}
+
+#[test]
+fn on_a_narrow_screen_the_selects_of_an_ai_are_below_its_name() {
+    let (host, _) = new_host(&[studio()]);
+    let page = page(&host, &[("new", "1")]);
+    // The rows that name an AI or have its selects: what is in each, and whether it is spread.
+    let rows = |page: &Page| {
+        let tree = page.render();
+        let what = |id: &u32| match &tree.nodes[*id as usize].part {
+            Part::Badge(b) => Some(b.label.clone()),
+            Part::Text(t) => Some(t.text.clone()),
+            Part::Select(s) => Some(s.label.clone()),
+            Part::Button(b) => b.tooltip.clone(),
+            _ => None,
+        };
+        let is_of = |row: &[String], who: &str| row.iter().any(|w| w.contains(who));
+        let rows = parts(&tree).into_iter().filter_map(|p| match p {
+            Part::Stack(s) if s.direction == Direction::Row => {
+                let row: Vec<_> = s.children.iter().filter_map(what).collect();
+                Some((row, s.spread))
+            }
+            _ => None,
+        });
+        let of_one = rows.filter(|(row, _)| is_of(row, "● GPT-5.4") || is_of(row, "のモデル"));
+        let of_one = of_one.filter(|(row, _)| !is_of(row, "Opus") && !is_of(row, "議事録担当"));
+        of_one.collect::<Vec<_>>()
+    };
+    let row = |what: &[&str], is_spread: bool| (what.iter().map(|w| w.to_string()).collect::<Vec<_>>(), is_spread);
+    let ai = ["参加 AI 2（GPT-5.4）のモデル", "参加 AI 2（GPT-5.4）のエフォート"];
+    let router = ["ルーターのモデル", "ルーターのエフォート"];
+    let wide = [
+        row(&["● GPT-5.4", ai[0], ai[1], "GPT-5.4 を外す"], false),
+        row(&["ルーター", router[0], router[1]], false),
+    ];
+    assert_eq!(rows(&page), wide);
+
+    page.change(|c| c.app.narrow = true);
+    let narrow = [
+        row(&["● GPT-5.4", "GPT-5.4 を外す"], true),
+        row(&ai, false),
+        row(&router, false),
+    ];
+    assert_eq!(rows(&page), narrow);
+    assert!(texts(&page.render()).contains(&"ルーター"));
 }
