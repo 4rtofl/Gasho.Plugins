@@ -72,6 +72,7 @@ pub fn labels<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
     let knows_all = !more || found.is_some_and(|f| !f.more);
     let picker = picker
         .multiple()
+        .on_open(s.to(Which::Labels.on_open()))
         .placeholder("名前で探す・新しく作る")
         .when(meta.is_some() && knows_all, |p| p.on_create(s.to(NEW)));
     values.push(search::of_read(picker, read));
@@ -83,12 +84,20 @@ fn names(list: &[String]) -> String {
     list.iter().map(|n| format!("「{n}」")).collect()
 }
 
-/// Has the item have the labels `checked`. None: it has those.
+/// The names of the labels an item has.
+pub fn names_of(item: &Item) -> Vec<String> {
+    item.labels.iter().map(|l| l.name.clone()).collect()
+}
+
+/// Puts on and takes off what the person did in the list that closes with the labels `checked`: told from those the item
+/// had as it opened, so that one that came to the item meanwhile stays. None: there is nothing to change.
 pub fn pick(s: &Scope<'_>, item: &Item, checked: &[String]) -> Option<Change> {
-    let has = |name: &String| item.labels.iter().any(|l| l.name == *name);
-    let add: Vec<String> = checked.iter().filter(|n| !has(n)).cloned().collect();
-    let own = item.labels.iter().map(|l| l.name.clone());
-    let remove: Vec<String> = own.filter(|n| !checked.contains(n)).collect();
+    let own = names_of(item);
+    let had = s.looks.labels_had.as_ref().unwrap_or(&own);
+    let is_new = |n: &&String| !had.contains(n) && !own.contains(n);
+    let add: Vec<String> = checked.iter().filter(is_new).cloned().collect();
+    let is_off = |n: &&String| !checked.contains(n) && own.contains(n);
+    let remove: Vec<String> = had.iter().filter(is_off).cloned().collect();
     if add.is_empty() && remove.is_empty() {
         return None;
     }

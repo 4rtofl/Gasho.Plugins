@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! What the person does on an item's screen that changes something on GitHub, and what leads to it. A change runs in the
-//! handler of its press: one that a form sent says there why it failed, and what was typed stays; of the others, a
-//! message says so.
+//! handler of its press, whose error says why it failed: the app shows it at the part that was pressed or sent, and keeps
+//! what was typed or picked there; once that part is gone, it shows it in a message.
 
 use std::collections::BTreeMap;
 
@@ -30,33 +30,27 @@ use super::{
 const UNDO: &str = "undo";
 /// Messages with a button that puts something back go away by themselves: more of them than ever show.
 const UNDOS_MAX: usize = 20;
+const ELSEWHERE: &str = "画面が別の番号に変わったので、何も送っていません。";
+const OF_ANOTHER: &str = "画面が別の worktree に変わったので、何も消していません。";
 const BUSY: &str = "ほかの変更を GitHub に送っています。終わってから、もう一度押してください。";
 
 /// What the app sends by itself as the person types or opens a list.
 const BY_ITSELF: [&str; 4] = [edit::TYPED, labels::NEW_TYPED, search::OPEN, search::SEARCH];
 
-/// The event with its action alone, when it is of the item that shows ([`Scope::to`]). None: it is of the one that showed
-/// before, and nothing is done, which the person is told. A message is of no item: it keeps its own ([`Undos`]).
-pub fn of_here(event: UiEvent, place: &Place, screen: &Screen) -> Option<UiEvent> {
+/// The event with its action alone, when it is of the item that shows ([`Scope::to`]). Of the one that showed before,
+/// nothing is done: the error says so, unless the app sent it by itself (None). A message is of no item: it keeps its own
+/// ([`Undos`]).
+pub fn of_here(event: UiEvent, place: &Place) -> Result<Option<UiEvent>, PluginError> {
     let (of, action) = event.action.split_once(' ').unwrap_or(("", &event.action));
     if of == place.name() || of.is_empty() && action.starts_with(UNDO) {
         let action = action.to_owned();
-        return Some(UiEvent { action, ..event });
+        return Ok(Some(UiEvent { action, ..event }));
     }
     let name = action.split(':').next().unwrap_or_default();
-    if !BY_ITSELF.contains(&name) {
-        let notice = Notice::default().tone(NoticeTone::Warning);
-        let title = if of.is_empty() || of == "-" {
-            "何もしていません".into()
-        } else {
-            format!("{of} には、何もしていません")
-        };
-        screen.notify(
-            &title,
-            notice.detail("押したときに、別の Issue か Pull request の画面に替わっていました。もう一度開いてから、やり直してください。"),
-        );
+    match BY_ITSELF.contains(&name) || matches!(event.value, EventValue::Flag(_)) {
+        true => Ok(None),
+        false => Err(PluginError::user(ELSEWHERE)),
     }
-    None
 }
 
 /// What puts back the changes made in a view, by the numbers their messages say.
@@ -184,6 +178,10 @@ impl ItemView {
     /// Whether the event was one of these.
     pub(super) async fn act(&self, event: &UiEvent, screen: &Screen) -> Result<bool, PluginError> {
         let asked = Asked::of(event);
+        let is_removal = [merged::ASK, merged::NOW, merged::FORCED].contains(&asked.action);
+        if is_removal && self.worktree_path().is_none_or(|path| path != asked.arg) {
+            return Err(PluginError::user(OF_ANOTHER));
+        }
         if self.only_looks(&asked).await {
             return Ok(true);
         }
@@ -211,15 +209,18 @@ impl ItemView {
                     let (change, text) = match checked {
                         Ok(Some(checked)) => checked,
                         Ok(None) => return Ok(true),
-                        Err(e) => return tell(screen, "チェックを変えられませんでした", e).map(|()| true),
+                        Err(e) => return Err(because("チェックを変えられませんでした", e)),
                     };
                     let over = self.scoped(|s| edit::read(s, &item, &what).unwrap_or_default().to_owned());
                     // It shows as pressed while it is being saved.
-                    change::saved(&of, what, text, over);
-                    if self.make(&of, change, &asked, screen).await?.is_none() {
-                        change::not_saved(&of);
+                    change::saved(&of, &item, &what, &text, &over);
+                    let made = self.make(&of, change, screen).await;
+                    match made {
+                        // Again: what the item was read as while it was being saved may be from before it.
+                        Ok(_) => change::saved(&of, &item, &what, &text, &over),
+                        Err(_) => change::not_saved(&of),
                     }
-                    Ok(true)
+                    made.map(|_| true)
                 }
                 _ => Ok(false),
             },
@@ -230,7 +231,7 @@ impl ItemView {
                 // As the button that cannot be pressed.
                 if !text.trim().is_empty() {
                     let change = self.scoped(|s| edit::comments(s, text));
-                    self.make(&of, change, &asked, screen).await?;
+                    self.make(&of, change, screen).await?;
                 }
                 Ok(true)
             }
@@ -240,19 +241,15 @@ impl ItemView {
                     return Ok(true);
                 };
                 let change = self.scoped(|s| state::moves(s, &to));
-                if let Some(made) = self.make(&of, change, &asked, screen).await? {
-                    let at = serde_json::from_value(made).unwrap_or_default();
-                    change::made(&of, Made::Moved(to, at));
-                }
+                let made = self.make(&of, change, screen).await?;
+                let at = serde_json::from_value(made).unwrap_or_default();
+                change::made(&of, Made::Moved(to, at));
                 Ok(true)
             }
             state::REVERT => {
                 let op = self.scoped(|s| state::reverts(s, asked.is_checked("draft")));
-                let at = self.send(&of, state::REVERT, &op).await;
-                let at: super::model::MadeAt = match at {
-                    Ok(made) => serde_json::from_value(made).unwrap_or_default(),
-                    Err(e) => return self.failed(&of, &op, e, &asked, screen).map(|()| true),
-                };
+                let made = self.send(&of, state::REVERT, &op).await?;
+                let at: super::model::MadeAt = serde_json::from_value(made).unwrap_or_default();
                 let number = at.number.unwrap_or_default();
                 change::made(&of, Made::Reverted(at));
                 let done = format!("Revert する Pull request #{number} を作りました");
@@ -269,7 +266,7 @@ impl ItemView {
                 if asked.action == merge::NOW {
                     self.look(|l| l.merging.answered());
                 }
-                self.make(&of, change, &asked, screen).await?;
+                self.make(&of, change, screen).await?;
                 Ok(true)
             }
         }
@@ -313,7 +310,7 @@ impl ItemView {
             (state::STAY, _) => self.look(|l| l.moving = None),
             (state::NOTHING, _) => {}
             (merged::ASK, _) => {
-                let path = self.worktree_path().filter(|path| path == arg);
+                let path = self.worktree_path();
                 self.look(|l| l.removing = path.map(|path| Asking::new(&self.instance, &path)));
             }
             (merged::NOT, _) => {
@@ -382,7 +379,12 @@ impl ItemView {
 
     /// Looks on GitHub for what was typed in a list, or for the first ones as it opens.
     async fn search(&self, which: Which, asked: &Asked<'_>) {
-        let typed = if asked.action == search::OPEN { "" } else { asked.text() };
+        let opens = asked.action == search::OPEN;
+        if opens && which == Which::Labels {
+            let has = self.scoped(|s| s.page.item.value.as_deref().map(labels::names_of));
+            self.looks.borrow_mut().labels_had = has;
+        }
+        let typed = if opens { "" } else { asked.text() };
         let search = Search::new(which, typed);
         self.look(|l| l.search = Some(search.clone()));
         let place = self.place();
@@ -398,14 +400,15 @@ impl ItemView {
         }
     }
 
-    /// Sends a change, and has what it changed read again. One of the item runs at a time.
+    /// Sends a change, and has what it changed read again. One of the item runs at a time. The error says what was not
+    /// done, and why.
     async fn send(&self, of: &Of, id: &str, op: &Op) -> Result<Value, PluginError> {
         let running = Running::start(of, id).ok_or_else(|| PluginError::user(BUSY))?;
         let sent = op.send(of).await;
         // Also when it failed: some of it may be done.
         reads::changed(of);
         drop(running);
-        sent
+        sent.map_err(|e| not_done(op, e))
     }
 
     /// As [`ItemView::look`], after a wait: another item may show by now, and how that is looked at is its own.
@@ -420,35 +423,15 @@ impl ItemView {
         self.place().item() == Some((&of.repo, of.number)) && gasho_plugin::screen_of(&self.instance).is_some()
     }
 
-    /// Makes a change, and says that it was made. None: it was not, which the person was told.
-    async fn make(
-        &self,
-        of: &Of,
-        change: Change,
-        asked: &Asked<'_>,
-        screen: &Screen,
-    ) -> Result<Option<Value>, PluginError> {
-        let answer = match self.send(of, &change.id, &change.op).await {
-            Ok(answer) => answer,
-            Err(e) => return self.failed(of, &change.op, e, asked, screen).map(|()| None),
-        };
+    /// Makes a change, and says that it was made.
+    async fn make(&self, of: &Of, change: Change, screen: &Screen) -> Result<Value, PluginError> {
+        let answer = self.send(of, &change.id, &change.op).await?;
         let mut notice = Notice::default().tone(NoticeTone::Success);
         if let Some(undo) = change.undo {
             notice = notice.action("元に戻す", self.undos.borrow_mut().keep(of, undo));
         }
         screen.notify(&change.done, notice);
-        Ok(Some(answer))
-    }
-
-    /// Says why a change was not made: a form that is still there says it itself.
-    fn failed(&self, of: &Of, op: &Op, e: PluginError, asked: &Asked<'_>, screen: &Screen) -> Result<(), PluginError> {
-        let title = format!("「{}」ができませんでした", op.summary);
-        match e {
-            PluginError::User(why) if asked.is_form() && self.shows(of) => {
-                Err(PluginError::user(format!("{title}：{why}")))
-            }
-            e => tell(screen, &title, e),
-        }
+        Ok(answer)
     }
 
     /// Saves what was typed in the box of a text over the one GitHub has.
@@ -479,8 +462,8 @@ impl ItemView {
             ));
         }
         if text != base {
-            self.make(of, change, asked, screen).await?;
-            change::saved(of, what.clone(), text.into(), base);
+            self.make(of, change, screen).await?;
+            change::saved(of, item, what, text, &base);
         }
         self.look_at(of, |l| {
             let Some(edit) = l.edits.get_mut(what) else {
@@ -503,26 +486,10 @@ impl ItemView {
             Ok((made.op(s), made.put_on(s)))
         });
         let (op, put_on) = made.map_err(wrong)?;
-        // Why it was not made is said in the form, in GitHub's words alone.
-        match self.send(of, "make-label", &op).await {
-            Ok(_) => {}
-            Err(e) if self.shows(of) => return Err(e),
-            Err(e) => return tell(screen, &format!("「{}」ができませんでした", op.summary), e),
-        }
+        self.send(of, "make-label", &op).await?;
         reads::label_made(&of.repo);
         self.look_at(of, |l| l.new_label = None);
-        let summary = put_on.op.clone();
-        match self.send(of, &put_on.id, &put_on.op).await {
-            Ok(_) => {
-                let undo = put_on.undo.map(|op| self.undos.borrow_mut().keep(of, op));
-                let notice = Notice::default().tone(NoticeTone::Success);
-                let notice = undo.into_iter().fold(notice, |n, undo| n.action("元に戻す", undo));
-                screen.notify(&put_on.done, notice);
-                Ok(())
-            }
-            // The form is gone.
-            Err(e) => tell(screen, &format!("「{}」ができませんでした", summary.summary), e),
-        }
+        self.make(of, put_on, screen).await.map(|_| ())
     }
 
     /// Puts back what a message says was done.
@@ -535,27 +502,30 @@ impl ItemView {
         op.summary += "（取り消し）";
         if change::doing(&of.repo, of.number).busy.is_some() {
             self.undos.borrow_mut().all.insert(number, (of, kept));
-            return tell(screen, "元に戻せませんでした", PluginError::user(BUSY));
+            // Its message is gone with the press: another one has the button. An error would drop it.
+            let notice = Notice::default().tone(NoticeTone::Error).detail(BUSY);
+            screen.notify(
+                "元に戻せませんでした",
+                notice.action("元に戻す", format!("{UNDO}:{number}")),
+            );
+            return Ok(());
         }
         let sent = self.send(&of, UNDO, &op).await;
         change::not_saved(&of);
-        match sent {
-            Ok(_) => {
-                screen.notify("元に戻しました", Notice::default().tone(NoticeTone::Success));
-                Ok(())
-            }
-            Err(e) => tell(screen, "元に戻せませんでした", e),
-        }
+        sent?;
+        screen.notify("元に戻しました", Notice::default().tone(NoticeTone::Success));
+        Ok(())
     }
 }
 
-/// A message that stays until the person closes it. What is not for the person goes to the log, as the error of a press.
-fn tell(screen: &Screen, title: &str, e: PluginError) -> Result<(), PluginError> {
+/// Why `op` was not done. What is not for the person stays an error for the log.
+fn not_done(op: &Op, e: PluginError) -> PluginError {
+    because(&format!("「{}」ができませんでした", op.summary), e)
+}
+
+fn because(what: &str, e: PluginError) -> PluginError {
     match e {
-        PluginError::User(why) => {
-            screen.notify(title, Notice::default().tone(NoticeTone::Error).detail(why));
-            Ok(())
-        }
-        internal => Err(internal),
+        PluginError::User(why) => PluginError::user(format!("{what}：{why}")),
+        internal => internal,
     }
 }

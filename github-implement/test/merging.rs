@@ -474,9 +474,9 @@ fn a_merge_asked_of_the_pull_request_that_showed_before_does_not_merge_the_one_t
     settled(&host, &view);
     // Of the other one, asked too.
     done(&host, &view, &Does::Press("マージする…"));
-    view.handle(yes).unwrap();
+    let why = words(view.handle(yes).unwrap_err());
+    assert_eq!(why, "画面が別の番号に変わったので、何も送っていません。");
     settled(&host, &view);
-    assert_eq!(last_words(&view), "4rtofl/app#12 には、何もしていません");
     assert!(changes(&github).is_empty());
 }
 
@@ -491,13 +491,9 @@ fn a_push_that_github_knows_of_first_merges_nothing_and_says_so() {
         "GraphQL: Head branch was modified. Review and try the merge again.",
     );
     let before = asked(&host, "mergeable");
-    done(&host, &view, &Does::Press("マージする"));
-    let (words, tone, detail, _) = notices(&view).last().unwrap().clone();
-    assert_eq!(words, "「#12 を Squash でマージする」ができませんでした");
-    assert_eq!(tone, NoticeTone::Error);
-    let why =
-        "画面で読んだあとに、head のブランチに push がありました。読み直して、中身を確かめてからマージしてください。";
-    assert_eq!(detail.as_deref(), Some(why));
+    let why = failed(&host, &view, &Does::Press("マージする"));
+    let says = "「#12 を Squash でマージする」ができませんでした：画面で読んだあとに、head のブランチに push がありました。読み直して、中身を確かめてからマージしてください。";
+    assert_eq!(why, says);
     assert!(asked(&host, "mergeable") > before);
 }
 
@@ -719,9 +715,10 @@ fn a_removal_asked_on_another_screen_or_of_another_worktree_removes_nothing() {
     done(&host, &view, &Does::Press(REMOVE));
     let yes = event(&host, &view, &Does::Press("削除する"));
     let of_other = tree::action(yes.action.replace(PATH, "/work/other"));
-    view.handle(of_other).unwrap();
+    let why = words(view.handle(of_other).unwrap_err());
+    assert_eq!(why, "画面が別の worktree に変わったので、何も消していません。");
     to_15(&view);
-    view.handle(yes).unwrap();
+    view.handle(yes).unwrap_err();
     host.run_tasks();
     assert!(host.removed_worktrees().is_empty());
 }
