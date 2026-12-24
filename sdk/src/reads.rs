@@ -208,8 +208,8 @@ struct Entry<V> {
     error: Option<PluginError>,
     /// When the last read ended, well or not.
     tried_at: Option<u64>,
-    /// What there is no longer holds.
-    outdated: bool,
+    /// What there is no longer holds: whether the read in its place is to be fresh.
+    outdated: Option<bool>,
     begun: u64,
     /// The last read whose answer was taken.
     ended: u64,
@@ -238,6 +238,7 @@ struct Wanted {
 
 #[derive(Clone, Copy)]
 struct Current {
+    fresh: bool,
     shows: bool,
     /// What it reads was changed since ([`Reads::edit`]).
     dropped: bool,
@@ -260,7 +261,7 @@ impl<V> Default for Entry<V> {
             at: None,
             error: None,
             tried_at: None,
-            outdated: false,
+            outdated: None,
             begun: 0,
             ended: 0,
             wanted: None,
@@ -333,7 +334,7 @@ impl<K, V> Clone for Reads<K, V> {
 
 impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
     /// `read`: reads a key. `fresh` is true when it was asked for by the person or after a write ([`Watch::reload`],
-    /// [`Watch::read_again`]), so that nothing kept on the way answers. An error is kept in [`Latest::error`]
+    /// [`Watch::read_again`], [`Reads::outdate`]), so that nothing kept on the way answers. An error is kept in [`Latest::error`]
     /// (one of [`PluginError::internal`] is logged, and the person sees "処理に失敗しました").
     ///
     /// It is dropped where it waits when no view looks at the key any more. Give what must not be left half-way (a
@@ -422,7 +423,7 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
         let age = (self.0.every)(key, value.as_deref()).unwrap_or(self.0.stale_after);
         self.change(key, None, |e| {
             e.glanced = true;
-            if (!e.is_newer_than(age) || e.outdated) && e.current.is_none() {
+            if (!e.is_newer_than(age) || e.outdated.is_some()) && e.current.is_none() {
                 e.want(false, true);
             }
         });
@@ -451,7 +452,7 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
     }
 
     /// Reads `key` again, and does not wait for it: see [`Watch::reload`]. Of a view of several keys, one of them. When no
-    /// view looks at it, it is read once one comes to it.
+    /// view looks at it, it is read (`fresh`) once one comes to it.
     pub fn reload(&self, key: &K) {
         if self.is_looked_at(key) {
             self.change(key, None, |e| e.want(true, true));
@@ -484,11 +485,11 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
         });
     }
 
-    /// What was read of these keys no longer holds (`changed` told that a working server is there again, say): those
-    /// that are seen are read now, and the others when they are.
+    /// What was read of these keys no longer holds (an issue of the list was closed, or `changed` told that a working
+    /// server is there again): those that are seen are read now, and the others when they are, `fresh` all of them.
     pub fn outdate(&self, which: impl Fn(&K) -> bool) {
         for key in self.keys().iter().filter(|k| which(k)) {
-            self.change(key, None, |e| e.outdated = true);
+            self.change(key, None, |e| e.outdated = Some(true));
         }
     }
 
@@ -505,7 +506,8 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
 
     /// Someone comes to it: it is read unless what there is will do.
     fn come(&self, e: &mut Entry<V>) {
-        let will_do = e.value.is_some() && e.error.is_none() && !e.outdated && e.is_newer_than(self.0.stale_after);
+        let will_do =
+            e.value.is_some() && e.error.is_none() && e.outdated.is_none() && e.is_newer_than(self.0.stale_after);
         if !will_do && e.current.is_none() {
             e.want(false, true);
         }
@@ -609,7 +611,13 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
                 return Step::End;
             };
             e.told = false;
-            (e.value.clone(), e.tried_at, e.outdated, e.wanted.is_some(), e.glanced)
+            (
+                e.value.clone(),
+                e.tried_at,
+                e.outdated.is_some(),
+                e.wanted.is_some(),
+                e.glanced,
+            )
         };
         let seen = {
             let s = self.0.state.borrow();
@@ -684,13 +692,14 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Work<K, V> {
     async fn read(&self) {
         let (number, fresh) = self.reads.change(&self.key, None, |e| {
             let wanted = e.wanted.take().unwrap_or_default();
+            let fresh = wanted.fresh || e.outdated.take() == Some(true);
             e.begun += 1;
-            e.outdated = false;
             e.current = Some(Current {
+                fresh,
                 shows: wanted.shows,
                 dropped: false,
             });
-            (e.begun, wanted.fresh)
+            (e.begun, fresh)
         });
         let mut reading = (self.reads.0.read)(self.key.clone(), fresh);
         let out = poll_fn(|cx| {
@@ -746,8 +755,9 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Drop for Work<K, V> {
         self.with(|e| {
             e.working = false;
             e.waker = None;
-            // What was asked for is read when a view comes to it.
-            e.outdated |= e.current.take().is_some() | e.wanted.take().is_some();
+            // What was asked for is read when a view comes to it, as fresh as it was to be.
+            let left = [e.current.take().map(|c| c.fresh), e.wanted.take().map(|w| w.fresh)];
+            e.outdated = left.into_iter().chain([e.outdated]).flatten().reduce(|a, b| a || b);
         });
         self.wake_waiters();
         self.reads.forget();
