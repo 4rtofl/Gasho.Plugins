@@ -548,6 +548,61 @@ fn a_repository_that_git_could_not_tell_of_cannot_be_chosen_and_why_is_told() {
     call(&host, "watch", params).unwrap();
 }
 
+/// How often the folders were listed.
+fn listings(host: &FakeHost) -> usize {
+    let first = |ran: &RunCall| ran.args.join(" ") == "-C /r/main rev-parse --git-common-dir";
+    host.runs().iter().filter(|ran| first(ran)).count()
+}
+
+/// A folder on a mount that does not answer: git there is stopped after 15 seconds, each time.
+fn with_a_dead_folder(host: &FakeHost) {
+    host.folders(&["/r/main", "/r/dead"]);
+    host.on_run(|ran| match ran.args.get(1).map(String::as_str) {
+        Some("/r/dead") => Err(ExecError::killed("git")),
+        _ => git(ran, &TOKYO),
+    });
+}
+
+#[test]
+fn a_folder_that_never_answers_does_not_have_the_others_listed_at_every_reading() {
+    let host = server(&[("a/index.ts", STATE)]);
+    with_a_dead_folder(&host);
+    let mut read = watch(&host, "a")["updatedAt"].as_u64();
+    let before = listings(&host);
+    for _ in 0..4 {
+        host.advance(Duration::from_secs(60));
+        call(&host, "board", Value::Null).unwrap();
+        host.run_tasks();
+        let board = call(&host, "board", Value::Null).unwrap();
+        assert_eq!(board["errors"], json!([]));
+        assert!(board["updatedAt"].as_u64() > read, "{board}");
+        read = board["updatedAt"].as_u64();
+    }
+    assert_eq!(listings(&host), before);
+    host.advance(Duration::from_secs(61));
+    call(&host, "board", Value::Null).unwrap();
+    host.run_tasks();
+    assert_eq!(listings(&host), before + 1);
+}
+
+#[test]
+fn a_repository_that_was_offered_is_chosen_at_once_beside_a_folder_that_never_answers() {
+    let host = server(&[]);
+    with_a_dead_folder(&host);
+    let offered = call(&host, "options", Value::Null).unwrap();
+    assert_eq!(offered, json!([{ "path": "/r/main", "github": "o/r" }]));
+    host.advance(Duration::from_secs(60));
+    call(&host, "watch", json!({ "paths": ["/r/main"] })).unwrap();
+    assert_eq!(listings(&host), 1);
+    // The one that git cannot tell of: listed again once, and no more.
+    let error = call(&host, "watch", json!({ "paths": ["/r/main", "/r/dead"] })).unwrap_err();
+    assert_eq!(
+        error,
+        "Git の情報を読めませんでした：git が時間内に終わりませんでした。"
+    );
+    assert_eq!(listings(&host), 2);
+}
+
 fn code_of(column: &str, key: &str) -> String {
     format!(
         "export const fetch = async () => ({{ {key}: \"{key}\" }});
