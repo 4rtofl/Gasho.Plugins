@@ -2015,6 +2015,12 @@ fn the_tab_of_the_params_shows_and_another_one_takes_its_place_in_them() {
     let params: Vec<_> = params.iter().map(|(n, v)| (&**n, &**v)).collect();
     assert_eq!(params, FILES);
 
+    // One that the params name is the one shown last too.
+    settled(&host, &host.view(at(CHECKS)));
+    let again = host.view(at(PULL));
+    assert_eq!(tabs_part(&settled(&host, &again)).selected, "checks");
+    pick(&host, &again, "files");
+
     // Without one, the tab shown last of the item when the screen opened.
     let again = host.view(at(PULL));
     assert_eq!(tabs_part(&settled(&host, &again)).selected, "files");
@@ -2107,6 +2113,55 @@ fn a_screen_that_is_seen_is_read_again_at_the_interval_set() {
     GitHubImplement::changed("settings".into(), None);
     host.advance(Duration::from_secs(3600));
     assert_eq!(reads_of_item(&host), 4);
+}
+
+#[test]
+fn what_happened_is_read_only_while_the_conversation_shows() {
+    let github = checked();
+    let host = host(&github);
+    let events = || {
+        host.github_calls()
+            .iter()
+            .filter(|c| op_of(&c.args) == "events")
+            .count()
+    };
+    let view = host.view(at(FILES));
+    settled(&host, &view);
+    host.advance(Duration::from_secs(600));
+    assert_eq!(events(), 0);
+    pick(&host, &view, "conversation");
+    assert_eq!(events(), 1);
+    pick(&host, &view, "checks");
+    host.advance(Duration::from_secs(600));
+    assert_eq!(events(), 1);
+    // An issue has only its conversation, whichever tab the params name.
+    github.item(issue(json!({ "number": 13 })));
+    let issue = host.view(at(&[("kind", "issues"), ("number", "13"), ("tab", "files")]));
+    settled(&host, &issue);
+    assert_eq!(events(), 2);
+}
+
+#[test]
+fn reading_an_item_again_reads_the_tabs_of_its_worktree_too() {
+    let github = GitHub::default();
+    one_open_pull(&github);
+    github.item(pull(json!({})));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 0 }));
+    let icon = || format!("{:?}", worktree_tabs(&tabs(&host, &worktree()))[0].icon);
+    let open = icon();
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+
+    let closed = tab_item("PullRequest", 12, "直す", "CLOSED", json!({}));
+    let list = json!({ "data": { "repository": { "pulls": { "nodes": [closed] } } } });
+    github.answers("items", list);
+    assert_eq!(icon(), open);
+    let asked = host.refreshes();
+    press(&host, &view, "reload");
+    // The apps that show the tabs are told to ask for them again.
+    assert!(host.refreshes() > asked);
+    assert_ne!(icon(), open);
 }
 
 #[test]

@@ -97,6 +97,11 @@ impl ItemTab {
         kind == Kind::Pulls || self == Self::Conversation
     }
 
+    /// The one that shows of an item when this one was asked for.
+    fn shown(self, kind: Kind) -> Self {
+        if self.is_of(kind) { self } else { Self::default() }
+    }
+
     fn part(self, item: &Item) -> Tab {
         let (label, icon, badge) = match self {
             Self::Conversation => ("会話", "messages-square", None),
@@ -167,12 +172,16 @@ impl Looks {
             LAST_TABS.with(|all| all.borrow().get(&key).copied())
         });
         let opened = last.unwrap_or_default();
-        Self {
-            tab: tab_param(context).unwrap_or(opened),
+        let mut looks = Self {
+            tab: opened,
             opened,
             drafts: edit::drafts(place, &context.drafts),
             ..Self::default()
+        };
+        if let Some(tab) = tab_param(context) {
+            looks.picked(place, tab);
         }
+        looks
     }
 
     fn picked(&mut self, place: &Place, tab: ItemTab) {
@@ -251,7 +260,11 @@ impl View for ItemView {
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let place = self.place();
         match (event.action.as_str(), &event.value) {
-            (RELOAD, _) => self.reading.reload(&place),
+            (RELOAD, _) => {
+                self.reading.reload(&place);
+                let worktree = self.context.get().worktree.as_ref().and_then(OfWorktree::of);
+                worktree.iter().for_each(|of| reads::outdate_tabs(|k| k == of));
+            }
             (HIDE_BOTS, _) => screen.keep(BOTS_HIDDEN, Some("1")),
             (SHOW_BOTS, _) => screen.keep(BOTS_HIDDEN, None),
             (PICK_TAB, EventValue::Text(id)) => {
@@ -548,11 +561,7 @@ fn two_columns<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown
 }
 
 fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {
-    let tab = if looks.tab.is_of(item.kind) {
-        looks.tab
-    } else {
-        ItemTab::default()
-    };
+    let tab = looks.tab.shown(item.kind);
     // Only the tab that shows: the others may be large.
     let child = match tab {
         ItemTab::Conversation => conversation::conversation(t, s, item, shown),
