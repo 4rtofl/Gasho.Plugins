@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # Just Chat
 
-どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。daemon の部分は wasm の component（`daemon.wasm`）で、gasho-daemon と Gasho サーバーの 1.114.0 以上で動く。それより古いものでは、どのメソッドも更新を促す誤りになる。
+どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。
 
 最初の画面（新しいチャット）：
 

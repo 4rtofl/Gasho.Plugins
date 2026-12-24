@@ -139,7 +139,12 @@ impl FakeCopy {
         let ms = self.call.options.timeout_ms.unwrap_or(90_000).clamp(10_000, 110_000);
         let limit = Duration::from_millis(ms.into());
         if let Some(out) = self.stop.unless_stopped(with_timeout(limit, answer)).await {
-            let late = || PluginError::User(format!("{} 秒のうちに答えがありませんでした。", limit.as_secs()));
+            let late = || {
+                PluginError::User(format!(
+                    "{} 秒のうちに答えが返らなかったので、止めました。",
+                    limit.as_secs()
+                ))
+            };
             *self.answer.borrow_mut() = Some(out.unwrap_or_else(|_| Err(late())));
             self.done.stop();
         }
