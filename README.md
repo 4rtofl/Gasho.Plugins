@@ -121,7 +121,7 @@ gasho-plugin = { path = "../sdk" }
 
 ### gasho-plugin.json の `wasm`
 
-2.x の部分は、`wasm` の欄にまとめる。1.x の部分（`web`・`daemon`）も持つあいだ、一番上の `api` は 1.x のままにする（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。一番上の `api` に `2.N` を書けるのは、`web`・`daemon`・`permissions` を持たないプラグインだけで、`wasm` があれば `wasm.api` と同じ値にする。テーマだけのプラグインも書ける。
+2.x の部分は、`wasm` の欄にまとめる。1.x の部分（`web`・`daemon`）も持つあいだ、一番上の `api` は 1.x のままにする（2.x を知らない Gasho サーバー・gasho-daemon・画面は `wasm` を読まず、今と同じに動く）。一番上の `api` に `2.N` を書けるのは、`web` と `daemon` を持たないプラグインだけで、`wasm` があれば `wasm.api` と同じ値にする。一番上の `permissions`（`session.input`・`terminal` など）は、今と同じに書く。テーマだけのプラグインも書ける。
 
 ```json
 "wasm": {

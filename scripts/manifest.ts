@@ -20,7 +20,7 @@ const API_RE = /^(\d+)\.(\d+)$/;
 const KEY_RE = /^[A-Za-z][\w-]{0,63}$/;
 /** 2.N is of a plugin without what only the plugin API 1 has (OLD_FIELDS). */
 const API_MAJORS = [1, 2];
-const OLD_FIELDS = ["web", "daemon", "permissions"] as const;
+const OLD_FIELDS = ["web", "daemon"] as const;
 /** The plugin API that brought themes. */
 const THEME_API_MINOR = 6;
 /** The plugin API that brought the permission terminal. */

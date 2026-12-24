@@ -1052,7 +1052,9 @@ test("the api of a plugin without a web.js or a daemon.js may be 2.N: that of it
   assert.deepEqual(rust("2.2", { methods: { list: { kind: "read" } } }), []);
   for (const other of ["2.1", "2.3"]) assert.deepEqual(rust(other), [`api ${other} must be that of wasm (2.2)`]);
   assert.deepEqual(rust("3.0"), ["api 3.0 is not of the plugin API 1 or 2"]);
-  const old = { web: { js: "web.js" }, daemon: { js: "daemon.js" }, permissions: ["terminal"] };
+  // The permissions of the plugin API 1 have their place here too: terminal, of 1.22, is before 2.0.
+  assert.deepEqual(rust("2.2", { permissions: ["terminal", "session.launch"] }), []);
+  const old = { web: { js: "web.js" }, daemon: { js: "daemon.js" } };
   for (const [name, value] of Object.entries(old)) assert.deepEqual(rust("2.2", { [name]: value }), [`${name} is of the plugin API 1: with it, api must be 1.N`]);
   // A theme alone: 2.0 is later than 1.6, which brought themes.
   const theme = { id: "dark", name: "Dark", version: "1.0.0", api: "2.0", theme: { background: "#000" } };
