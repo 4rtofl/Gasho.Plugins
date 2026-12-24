@@ -328,6 +328,19 @@ fn a_session_starts_in_the_worktree_as_the_person_starts_one() {
 }
 
 #[test]
+fn a_session_just_started_gets_the_review_before_it_is_listed_and_another_does_not() {
+    let desk = Desk::new("just-started");
+    let review = |id: &str| desk.ask("review", json!({ "sessionId": id, "template": "見て" }));
+    assert!(review("s1").is_err());
+    desk.ask("start", json!({})).unwrap();
+    assert!(desk.host.inputs().is_empty());
+    review("s1").unwrap();
+    assert_eq!(desk.host.inputs().len(), 1);
+    assert!(review("s2").is_err());
+    assert_eq!(desk.host.inputs().len(), 1);
+}
+
+#[test]
 fn a_folder_not_trusted_is_asked_about_with_its_warnings_and_trusted_only_for_those() {
     let desk = Desk::new("trust");
     let warnings = Rc::new(RefCell::new(vec!["hooks があります".to_owned()]));
