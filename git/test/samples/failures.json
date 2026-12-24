@@ -1,0 +1,818 @@
+{
+  "plugin": "git",
+  "scene": "failures",
+  "about": "The words for each failure of gh: its login, a repository or a number that is not there, one in a repository named after authentication, its output or its time, and any other by its first line.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"authentication-app","url":"https://github.com/o/authentication-app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a Repository with the name 'o/authentication-app'. (repository)\n"
+          }
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a Repository with the name 'o/authentication-app'. (repository)\n"
+          }
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 4,
+            "stderr": {
+              "lines": ["To get started with GitHub CLI, please run:  gh auth login","Alternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 4,
+            "stderr": {
+              "lines": ["To get started with GitHub CLI, please run:  gh auth login","Alternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"You are not logged in to any GitHub hosts. Run gh auth login to authenticate.\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"You are not logged in to any GitHub hosts. Run gh auth login to authenticate.\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["HTTP 401: Bad credentials (https://api.github.com/graphql)","Try authenticating with:  gh auth login",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["HTTP 401: Bad credentials (https://api.github.com/graphql)","Try authenticating with:  gh auth login",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 401: Bad credentials"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 401: Bad credentials"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"HTTP 404: Not Found (https://api.github.com/repos/o/r)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 404: Not Found (https://api.github.com/repos/o/r)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":"GraphQL: API rate limit exceeded for user ID 1.\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：GraphQL: API rate limit exceeded for user ID 1."},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"GraphQL: API rate limit exceeded for user ID 1.\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：GraphQL: API rate limit exceeded for user ID 1."},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to an issue or pull request with the number of 1. (repository.issue)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to an issue or pull request with the number of 1. (repository.issue)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 1. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 1. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stderr":{"lines":["","  ","  something else happened  ","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：something else happened"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":{"lines":["","  ","  something else happened  ","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：something else happened"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽"
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽"
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1,"stdout":"something on stdout\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stdout":"something on stdout\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true,"stderr":"something else happened\n"}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"timedOut":true,"stderr":"something else happened\n"}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/authentication-app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","1","--repo","o/authentication-app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","1","--repo","o/authentication-app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    }
+  ]
+}

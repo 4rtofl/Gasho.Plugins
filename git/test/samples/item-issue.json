@@ -1,0 +1,449 @@
+{
+  "plugin": "git",
+  "scene": "item-issue",
+  "about": "An issue that is open, and closed ones that say how; what is not the issue.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "author": {"login":"ama"},
+                "labels": [{"name":"bug","color":"d73a4a"}],
+                "assignees": [{"login":"kyota"}],
+                "body": "落ちる",
+                "comments": [],
+                "stateReason": ""
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "author": "ama",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [{"name":"bug","color":"d73a4a"}],
+          "kind": "issues",
+          "state": "open",
+          "assignees": ["kyota"],
+          "body": "落ちる",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "COMPLETED",
+                "closedAt": "2026-11-03T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "stateReason": "completed",
+          "closedAt": "2026-11-03T10:00:00Z",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "NOT_PLANNED",
+                "closedAt": "2026-11-03T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "stateReason": "not_planned",
+          "closedAt": "2026-11-03T10:00:00Z",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "DUPLICATE",
+                "closedAt": "2026-11-03T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "closedAt": "2026-11-03T10:00:00Z",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "",
+                "closedAt": "2026-11-03T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "closedAt": "2026-11-03T10:00:00Z",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "CLOSED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": null,
+                "closedAt": "2026-11-03T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "closed",
+          "closedAt": "2026-11-03T10:00:00Z",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "stateReason": "REOPENED"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/pull/3",
+                "state": "MERGED",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z",
+                "isDraft": true,
+                "headRefName": "x",
+                "files": [{"path":"a"}],
+                "commits": [{}]
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/pull/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "merged",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":"null"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh returned no issue #3"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"pulls","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh returned no pull request #3"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{"number":1,"title":"t","url":"https://evil.example/x"}}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh returned no issue #3"},
+      "files": {}
+    }
+  ]
+}

@@ -110,6 +110,7 @@ name = "gasho-plugin-git"
 version = "1.1.5"
 dependencies = [
  "gasho-plugin",
+ "serde_json",
 ]
 
 [[package]]
