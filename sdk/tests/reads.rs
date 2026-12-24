@@ -280,6 +280,16 @@ fn nothing_goes_on_once_the_last_view_closed_or_the_part_is_stopped() {
     host.advance(SECOND);
     assert_eq!((begun(), value(&view).as_deref()), (vec![(2, false)], Some("v2")));
 
+    // One that was asked for is still to be fresh.
+    view.handle(action("reload")).unwrap();
+    host.advance(SECOND / 2);
+    drop(view);
+    host.run_tasks();
+    begun();
+    let _view = open(&host, "2");
+    host.advance(SECOND);
+    assert_eq!(begun(), [(2, true)]);
+
     // Closed and opened again at once (the person goes from one screen to another): the read goes on.
     let view = open(&host, "3");
     host.advance(SECOND / 2);
@@ -420,19 +430,35 @@ fn without_a_time_to_keep_it_is_read_whenever_a_view_comes_to_it_and_never_by_it
 #[test]
 fn the_plugin_tells_that_it_no_longer_holds_and_that_the_time_between_reads_changed() {
     let host = FakeHost::new();
+    let left = open(&host, "3");
+    host.advance(SECOND);
+    drop(left);
     let view = open(&host, "1");
     let hidden = open(&host, "2");
-    drop(open(&host, "3"));
     host.advance(SECOND);
     see(&hidden, false);
     begun();
-    ITEMS.with(|r| r.outdate(|key| *key <= 2));
+    // Fresh: what is kept on the way is from before, too.
+    ITEMS.with(|r| r.outdate(|_| true));
     host.advance(SECOND);
-    assert_eq!(begun(), [(1, false)]);
+    assert_eq!(begun(), [(1, true)]);
     // Once it is seen.
     see(&hidden, true);
     host.advance(SECOND);
-    assert_eq!(begun(), [(2, false)]);
+    assert_eq!(begun(), [(2, true)]);
+    // Once a view comes to it, however new it is.
+    let left = open(&host, "3");
+    host.advance(SECOND);
+    assert_eq!(begun(), [(3, true)]);
+    drop(left);
+    host.run_tasks();
+    ITEMS.with(|r| r.reload(&3));
+    host.advance(SECOND);
+    assert_eq!(begun(), []);
+    let left = open(&host, "3");
+    host.advance(SECOND);
+    assert_eq!(begun(), [(3, true)]);
+    drop(left);
     drop(hidden);
 
     EVERY.with(|e| e.set(Some(5 * SECOND)));

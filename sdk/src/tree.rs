@@ -169,11 +169,12 @@ impl Tree {
         self.stack(Direction::Column, Gap::Medium, children)
     }
 
-    /// Children side by side, from the start to the end.
+    /// Children side by side, from the start to the end, their middles on one line ([`NodeRef::align`]).
     pub fn row<I: Into<NodeId>>(&self, children: impl IntoIterator<Item = I>) -> NodeRef<'_> {
-        self.stack(Direction::Row, Gap::Small, children)
+        self.stack(Direction::Row, Gap::Small, children).align(Align::Center)
     }
 
+    /// Children in `direction`, their starts on one line ([`NodeRef::align`]).
     pub fn stack<I: Into<NodeId>>(
         &self,
         direction: Direction,
@@ -197,6 +198,7 @@ impl Tree {
             side: side.into().0,
             side_first: false,
             side_width: None,
+            main_width: None,
             narrow: SplitNarrow::SideBelow,
         }))
     }
@@ -468,6 +470,7 @@ impl Tree {
         self.part(Part::Disclosure(Disclosure {
             summary: summary.into(),
             icon: None,
+            image: None,
             trailing: Vec::new(),
             open: false,
             on_toggle: None,
@@ -796,6 +799,7 @@ fn check(tree: &WitTree) {
     }
     icons(&to_json(tree));
     check_keys(tree);
+    check_widths(tree);
     for node in &tree.nodes {
         let menu = match &node.part {
             Part::Card(c) => c.menu,
@@ -809,6 +813,22 @@ fn check(tree: &WitTree) {
             "the menu of a {} is a {}, not a menu or a popover",
             tag(&node.part),
             tag(menu)
+        );
+    }
+}
+
+fn check_widths(tree: &WitTree) {
+    for node in &tree.nodes {
+        let widths: Vec<Option<u32>> = match &node.part {
+            Part::Split(s) => vec![s.side_width, s.main_width],
+            Part::Board(b) => b.columns.iter().map(|c| c.width).collect(),
+            Part::Image(i) => vec![i.max_width],
+            _ => continue,
+        };
+        assert!(
+            !widths.contains(&Some(0)),
+            "a {} has a width of 0 pixels",
+            tag(&node.part)
         );
     }
 }
@@ -1257,7 +1277,8 @@ impl<'t> NodeRef<'t> {
         edit!(self, "gap", Stack, p => p.gap = gap)
     }
 
-    /// How a stack's children align across it.
+    /// How a stack's children align across it. In a column, what is a place of its own (a section, a card, rows, a field,
+    /// …) is as wide as the column anyway.
     pub fn align(self, align: Align) -> Self {
         edit!(self, "align", Stack, p => p.align = align)
     }
@@ -1275,6 +1296,11 @@ impl<'t> NodeRef<'t> {
     /// The width of a split's side, in pixels.
     pub fn side_width(self, pixels: u32) -> Self {
         edit!(self, "side_width", Split, p => p.side_width = Some(pixels))
+    }
+
+    /// The least width of a split's main part, in pixels: with less beside its side, it is narrow ([`NodeRef::narrow`]).
+    pub fn main_width(self, pixels: u32) -> Self {
+        edit!(self, "main_width", Split, p => p.main_width = Some(pixels))
     }
 
     /// What a split shows where there is no room for both of its parts.
@@ -1360,9 +1386,9 @@ impl<'t> NodeRef<'t> {
         edit!(self, "round", Image, p => p.round = true)
     }
 
-    /// A small round picture before the label of a badge (what [`Tree::image`] takes).
+    /// A small round picture before the label of a badge or the summary of a disclosure (what [`Tree::image`] takes).
     pub fn image(self, src: impl Into<String>) -> Self {
-        edit!(self, "image", Badge, p => p.image = Some(src.into()))
+        edit!(self, "image", Badge | Disclosure, p => p.image = Some(src.into()))
     }
 
     /// The colour of a badge, in place of its tone: "#d73a4a".
@@ -1941,6 +1967,8 @@ impl BoardColumn {
             title: title.into(),
             icon: None,
             hint: None,
+            count: None,
+            width: None,
             trailing: Vec::new(),
             cards: ids(cards),
         }
@@ -1949,6 +1977,22 @@ impl BoardColumn {
     pub fn icon(self, icon: impl Into<Icon>) -> Self {
         Self {
             icon: Some(icon.into()),
+            ..self
+        }
+    }
+
+    /// The number after its title, in place of that of its cards: some are folded away, or one is no card.
+    pub fn count(self, count: u32) -> Self {
+        Self {
+            count: Some(count),
+            ..self
+        }
+    }
+
+    /// How wide it is until the person changes it, in pixels.
+    pub fn width(self, pixels: u32) -> Self {
+        Self {
+            width: Some(pixels),
             ..self
         }
     }
