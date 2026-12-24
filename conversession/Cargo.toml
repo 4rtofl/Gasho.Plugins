@@ -20,7 +20,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["daemon"]
-daemon = ["gasho-plugin/daemon"]
+daemon = ["gasho-plugin/daemon", "dep:url"]
 hub = ["gasho-plugin/hub"]
 
 [dependencies]
@@ -28,7 +28,7 @@ gasho-plugin = { path = "../sdk" }
 serde.workspace = true
 serde_json.workspace = true
 # The addresses of sources, as JavaScript's URL has them.
-url = "2.5"
+url = { version = "2.5", optional = true }
 
 [[test]]
 name = "samples"
