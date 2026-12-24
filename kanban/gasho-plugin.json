@@ -27,7 +27,7 @@
     "refresh": { "kind": "read", "timeoutSeconds": 30 },
     "send": { "kind": "write", "timeoutSeconds": 120 },
     "start": { "kind": "write", "timeoutSeconds": 120 },
-    "watch": { "kind": "write", "timeoutSeconds": 60 },
+    "choose": { "kind": "write", "timeoutSeconds": 60 },
     "block": { "kind": "write", "timeoutSeconds": 30 },
     "unblock": { "kind": "write", "timeoutSeconds": 30 },
     "make": { "kind": "write", "timeoutSeconds": 60 },

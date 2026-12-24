@@ -183,7 +183,14 @@ pub fn hub(boards: &[(&str, Cards)]) -> (FakeHost, Daemons) {
         }
     }
     let all = daemons.clone();
+    // Gasho refuses a method that the manifest does not name.
+    let manifest: Value = serde_json::from_str(include_str!("../../gasho-plugin.json")).unwrap();
     host.on_daemon_call(move |call| {
+        assert!(
+            manifest["methods"][&call.method].is_object(),
+            "{} is no method",
+            call.method
+        );
         let answers = all.0.borrow();
         let answer = answers.get(&(call.machine.clone(), call.method.clone()));
         match answer.unwrap_or_else(|| panic!("no answer for {call:?}")) {
