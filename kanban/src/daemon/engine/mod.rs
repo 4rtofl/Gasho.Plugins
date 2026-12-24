@@ -523,3 +523,137 @@ pub async fn place(plugin: &Rc<PluginCode>, repo: String, fetched: Option<String
     })
     .await
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::path::Path;
+
+    use gasho_plugin::daemon::process::Output;
+    use gasho_plugin::testing::FakeHost;
+
+    use super::*;
+
+    /// A board plugin whose index.ts is `code`.
+    fn plugin(host: &FakeHost, code: &str) -> Rc<PluginCode> {
+        let dir = format!("{}/plugins", host.data_dir());
+        std::fs::create_dir_all(format!("{dir}/a")).unwrap();
+        let code = format!("{code}\nexport const state = () => ({{ column: \"mine\" }});");
+        std::fs::write(format!("{dir}/a/index.ts"), code).unwrap();
+        Rc::new(crate::code::read(Path::new(&dir), "a").unwrap_or_else(|p| panic!("{}", p.error)))
+    }
+
+    fn fetched(host: &FakeHost, plugin: &Rc<PluginCode>) -> Fetched {
+        let keep: Keep = Rc::new(|_| Ok(()));
+        host.run_until(fetch(plugin, "{}".into(), false, None, keep))
+    }
+
+    fn engines(host: &FakeHost) -> usize {
+        host.run_until(ask(|engines| engines.held.len()))
+    }
+
+    #[test]
+    fn what_a_plugin_reads_with_json_parse_does_not_stay() {
+        let host = FakeHost::new();
+        let n = Rc::new(Cell::new(0));
+        let ran = n.clone();
+        // 300 KB, another text each time, as `ps` gives.
+        host.on_run(move |_| {
+            ran.set(ran.get() + 1);
+            let lines = (0..3000).map(|line| format!("{} {line} {}\\n", ran.get(), "x".repeat(88)));
+            Ok(Output {
+                stdout: format!("[\"{}\"]", lines.collect::<String>()),
+                stderr: String::new(),
+            })
+        });
+        let plugin = plugin(
+            &host,
+            r#"export const fetch = async (_: any, { exec }: any) => JSON.parse((await exec("ps", [])).stdout)[0].length;"#,
+        );
+        let run = |times: usize| {
+            for _ in 0..times {
+                let length: usize = fetched(&host, &plugin).unwrap().unwrap().parse().unwrap();
+                assert!(length > 280_000, "{length}");
+            }
+            memory::used()
+        };
+        let before = run(20);
+        let after = run(300);
+        assert!(after < before + 16 * 1024 * 1024, "{before} bytes, and then {after}");
+        assert_eq!(n.get(), 320);
+    }
+
+    #[test]
+    fn json_parse_reads_as_node_does() {
+        let host = FakeHost::new();
+        let code = r#"
+            const told = (text: any, ...more: any[]) => {
+                try { return JSON.stringify(JSON.parse(text, ...more)); } catch (e: any) { return `${e instanceof SyntaxError} ${e.message}`; }
+            };
+            export const fetch = async () => {
+                const proto = JSON.parse('{"__proto__": {"x": 1}}');
+                return [
+                    told('{"b": 1, "2": 0, "a": [1.5, -0, 1e3, null, true, "\u3042\ud83d\ude00"], "1": {}, "b": 3}'),
+                    Object.is(JSON.parse("-0"), -0), JSON.parse("12345678901234567890"),
+                    [Object.keys(proto), proto.x, Object.getPrototypeOf(proto) === Object.prototype],
+                    told('["a\ud83db"]'), told('{"a": 1, "b": [2]}', (k: string, v: any) => (typeof v === "number" ? v + 1 : v)),
+                    told(5), told(null), told("{odd}"), told("[1,"), told(undefined), told(" [ 1 ] "), told("[1] 2"),
+                    [JSON.parse.name, JSON.parse.length, JSON.parse("[]") instanceof Array],
+                ];
+            };"#;
+        let plugin = plugin(&host, code);
+        let gave: Value = serde_json::from_str(&fetched(&host, &plugin).unwrap().unwrap()).unwrap();
+        assert_eq!(
+            gave,
+            json!([
+                "{\"1\":{},\"2\":0,\"b\":3,\"a\":[1.5,0,1000,null,true,\"あ😀\"]}",
+                true,
+                12_345_678_901_234_567_000_u64,
+                [["__proto__"], null, true],
+                // Node.js keeps the half of the emoji.
+                "[\"a\u{fffd}b\"]",
+                "{\"a\":2,\"b\":[3]}",
+                "5",
+                "null",
+                "true Unexpected token 'o', \"{odd}\" is not valid JSON",
+                "true Unexpected end of JSON input",
+                "true Unexpected token 'u', \"undefined\" is not valid JSON",
+                "[1]",
+                "true Unexpected token '2', \"[1] 2\" is not valid JSON",
+                ["parse", 2, true]
+            ])
+        );
+    }
+
+    #[test]
+    fn the_engine_of_a_fetch_that_does_not_end_is_dropped() {
+        let host = FakeHost::new();
+        let plugin = plugin(&host, "export const fetch = () => new Promise(() => {});");
+        let error = fetched(&host, &plugin).unwrap_err();
+        assert!(error.message.contains("終わりませんでした"), "{}", error.message);
+        assert_eq!(engines(&host), 0);
+    }
+
+    #[test]
+    fn a_fetch_goes_on_putting_values_in_its_store_after_it_gave_one() {
+        let host = FakeHost::new();
+        let plugin = plugin(
+            &host,
+            r#"export const fetch = async (_: any, { store }: any) => {
+                setTimeout(async () => { await store.set({ n: 1 }); await store.set({ n: store.get().n + 1 }); }, 1000);
+                return "at once";
+            };"#,
+        );
+        let kept: Rc<RefCell<Vec<Option<String>>>> = Rc::default();
+        let keeps = kept.clone();
+        let keep: Keep = Rc::new(move |value| {
+            keeps.borrow_mut().push(value.map(Into::into));
+            Ok(())
+        });
+        let gave = host.run_until(fetch(&plugin, "{}".into(), false, None, keep));
+        assert_eq!(gave.unwrap().as_deref(), Some("\"at once\""));
+        assert!(kept.borrow().is_empty());
+        host.advance(Duration::from_secs(2));
+        assert_eq!(*kept.borrow(), [Some("{\"n\":1}".into()), Some("{\"n\":2}".into())]);
+    }
+}

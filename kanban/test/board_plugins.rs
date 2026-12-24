@@ -5,8 +5,10 @@
 //! The board plugins as the component runs them, where the samples do not reach: one that never ends, commands it may
 //! not run, a file saved while the board shows, the clocks changing for summer time, and a rebase that stopped.
 
+use std::cell::RefCell;
 use std::fs;
-use std::time::Instant;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use gasho_plugin::daemon::process::Output;
 use gasho_plugin::daemon::{Call, DaemonPlugin, github};
@@ -56,7 +58,7 @@ fn server_in(zone: &'static Zone, files: &[(&str, &str)]) -> FakeHost {
     host.on_run(move |ran| match ran.command.as_str() {
         "git" => git(ran, zone),
         "ps" if ran.options.cwd.as_deref() == Some("/etc") => Err(ExecError {
-            message: "この場所ではコマンドを動かせません。".into(),
+            message: "コマンドに渡せる環境変数は、LANG だけです。渡せない環境変数：HOME".into(),
             exit_code: None,
             for_person: true,
             ..ExecError::exited(1, "", "")
@@ -311,7 +313,7 @@ fn exec_tells_why_it_cannot_run_a_command() {
         ("curl/index.ts", &run("curl", "{}")),
         ("gh/index.ts", &run("gh", "{}")),
         ("path/index.ts", &run("/bin/ps", "{}")),
-        ("cwd/index.ts", &run("ps", r#"{ cwd: "/etc" }"#)),
+        ("cwd/index.ts", &run("ps", r#"{ cwd: "/etc", env: { HOME: "/" } }"#)),
         ("ps/index.ts", &run("ps", "{}")),
     ]);
     let error = |name: &str| {
@@ -333,6 +335,11 @@ fn exec_tells_why_it_cannot_run_a_command() {
     }
     assert!(error("gh").contains("github.read"));
     let told = error("cwd");
+    // The host's own words come first: the folder may be right, and something else not.
+    assert!(
+        told.contains("失敗しました：コマンドに渡せる環境変数は、LANG だけです。渡せない環境変数：HOME"),
+        "{told}"
+    );
     assert!(told.contains("/etc") && told.contains("cwd"), "{told}");
     let board = watch(&host, "ps");
     assert_eq!(
@@ -478,4 +485,243 @@ fn a_worktree_whose_rebase_stopped_keeps_its_branch() {
         board["repos"][0]["worktrees"],
         json!([{ "path": "/r/wt-1", "branch": "feat/1-a", "head": "a1" }, { "path": "/r/wt-2", "branch": "feat/2-b", "head": "a2", "detached": true, "rebasing": true }])
     );
+}
+
+/// Answers git as before, but for the commands of the first of `fails`, which are stopped for taking too long.
+fn slow_git(host: &FakeHost, fails: &Rc<RefCell<Vec<&'static str>>>) {
+    let fails = fails.clone();
+    host.on_run(move |ran| match fails.borrow().first() {
+        Some(what) if ran.args.join(" ").contains(what) => Err(ExecError::killed("git")),
+        _ => git(ran, &TOKYO),
+    });
+}
+
+#[test]
+fn a_git_that_fails_while_the_repositories_are_listed_is_told_and_they_are_listed_again() {
+    for fails in [
+        "rev-parse --git-common-dir",
+        "worktree list --porcelain",
+        "remote get-url",
+    ] {
+        let host = server(&[("a/index.ts", STATE)]);
+        watch(&host, "a");
+        let failing = Rc::new(RefCell::new(vec![fails]));
+        slow_git(&host, &failing);
+        // The list kept is older than 5 minutes.
+        host.advance(Duration::from_secs(400));
+        call(&host, "board", Value::Null).unwrap();
+        host.run_tasks();
+        let board = call(&host, "board", Value::Null).unwrap();
+        let error = board["errors"][0]["error"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{fails}: {board}"));
+        assert_eq!(
+            error, "Git の情報を読めませんでした：git が時間内に終わりませんでした。",
+            "{fails}"
+        );
+        // What was read before stays on the board.
+        assert_eq!(board["repos"][0]["repo"], "o/r");
+
+        failing.borrow_mut().clear();
+        host.advance(Duration::from_secs(60));
+        call(&host, "board", Value::Null).unwrap();
+        host.run_tasks();
+        let board = call(&host, "board", Value::Null).unwrap();
+        assert_eq!(board["errors"], json!([]), "{fails}");
+    }
+}
+
+#[test]
+fn a_repository_that_git_could_not_tell_of_cannot_be_chosen_and_why_is_told() {
+    let host = server(&[]);
+    let failing = Rc::new(RefCell::new(vec!["remote get-url"]));
+    slow_git(&host, &failing);
+    let params = json!({ "paths": ["/r/main"] });
+    assert_eq!(
+        call(&host, "watch", params.clone()).unwrap_err(),
+        "Git の情報を読めませんでした：git が時間内に終わりませんでした。"
+    );
+    failing.borrow_mut().clear();
+    call(&host, "watch", params).unwrap();
+}
+
+fn code_of(column: &str, key: &str) -> String {
+    format!(
+        "export const fetch = async () => ({{ {key}: \"{key}\" }});
+export const state = (card: any, info: any) => ({{ column: \"{column}\", reason: `${{card.label}} ${{info?.{key}}}` }});
+export const headings = (repo: any, info: any) => [{{ label: repo.repo, text: info?.{key} }}];"
+    )
+}
+
+#[test]
+fn a_board_that_keeps_the_version_before_gets_its_code_with_what_its_fetch_gave() {
+    let host = server(&[("flow/index.ts", &code_of("review", "one"))]);
+    let one = watch(&host, "flow")["pluginsVersion"].clone();
+    let shown = |version: &Value| {
+        let card = json!({ "id": "x", "label": "wt-1", "title": "", "sessions": [] });
+        let params = json!({ "version": version, "repos": [{ "path": "/r/main", "plugin": "flow", "cards": [card] }] });
+        let repo = call(&host, "place", params).unwrap()["repos"][0].clone();
+        json!([
+            repo["cards"][0]["column"],
+            repo["cards"][0]["reason"]["text"],
+            repo["headings"][0]["text"]
+        ])
+    };
+    assert_eq!(shown(&one), json!(["review", "wt-1 one", "one"]));
+
+    save(&host, "flow/index.ts", &code_of("agent", "two"));
+    let two = call(&host, "board", Value::Null).unwrap()["pluginsVersion"].clone();
+    assert_ne!(one, two);
+    host.run_tasks();
+    assert_eq!(shown(&two), json!(["agent", "wt-1 two", "two"]));
+    assert_eq!(shown(&one), json!(["review", "wt-1 one", "one"]));
+    // A version this process never had (gasho-daemon started again): the plugins as they are now.
+    assert_eq!(shown(&json!("gone")), json!(["agent", "wt-1 two", "two"]));
+}
+
+/// The answers to `calls` made at once.
+fn at_once(host: &FakeHost, calls: Vec<(&str, Value)>) -> Vec<Value> {
+    let started: Vec<_> = calls
+        .into_iter()
+        .map(|(method, params)| host.start(Kanban::call(method.into(), params.to_string(), Call::default())))
+        .collect();
+    host.advance(Duration::from_secs(5));
+    let answers = started.iter().map(|s| s.take().expect("an answer").unwrap());
+    answers.map(|text| serde_json::from_str(&text).unwrap()).collect()
+}
+
+#[test]
+fn what_is_kept_at_once_leaves_the_files_whole_with_the_last_of_it() {
+    let host = server(&[("a/index.ts", STATE)]);
+    let read = |name: &str| -> Value {
+        serde_json::from_str(&fs::read_to_string(format!("{}/{name}", host.data_dir())).unwrap()).unwrap()
+    };
+    // Each `watch` lists the repositories, and waits for git.
+    host.answers_after(Duration::from_millis(5));
+    let names: Vec<String> = (0..20).map(|n| format!("p{n}")).collect();
+    let watch = |name: &String| ("watch", json!({ "paths": ["/r/main"], "plugins": { "/r/main": name } }));
+    let boards = at_once(&host, names.iter().map(watch).collect());
+    let chosen: Vec<&Value> = boards.iter().map(|b| &b["plugins"]["/r/main"]).collect();
+    assert_eq!(chosen, names.iter().collect::<Vec<_>>());
+    assert_eq!(
+        read("watched.json"),
+        json!({ "paths": ["/r/main"], "plugins": { "/r/main": "p19" } })
+    );
+
+    let remember = |name: &String| {
+        (
+            "rememberChat",
+            json!({ "plugin": name, "sessionId": format!("of {name}") }),
+        )
+    };
+    at_once(&host, names.iter().map(remember).collect());
+    let kept: serde_json::Map<String, Value> = names.iter().map(|n| (n.clone(), format!("of {n}").into())).collect();
+    assert_eq!(read("chats.json"), Value::Object(kept));
+
+    let left = fs::read_dir(host.data_dir())
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap());
+    let mut left: Vec<String> = left.collect();
+    left.sort();
+    assert_eq!(left, ["chats.json", "plugins", "watched.json"]);
+}
+
+/// The daemon part before this one may still write while this one starts.
+#[test]
+fn a_card_blocked_by_another_process_stays_when_a_done_one_is_dropped() {
+    let host = server(&[("a/index.ts", STATE)]);
+    watch(&host, "a");
+    call(
+        &host,
+        "block",
+        json!({ "primary": "/r/main", "path": "/r/wt-1", "note": "" }),
+    )
+    .unwrap();
+    let file = format!("{}/blocked.json", host.data_dir());
+    let record = |path: &str| json!({ "primary": "/r/main", "path": path, "note": "", "at": 1 });
+    fs::write(
+        &file,
+        json!({ "blocked": [record("/r/wt-1"), record("/r/wt-2")] }).to_string(),
+    )
+    .unwrap();
+    // /r/wt-1 is gone.
+    host.on_run(|ran| match ran.args.get(2).map(String::as_str) {
+        Some("worktree") => {
+            out("worktree /r/main\nHEAD a0\nbranch refs/heads/main\n\nworktree /r/wt-2\nHEAD a2\nbranch refs/heads/b\n")
+        }
+        _ => git(ran, &TOKYO),
+    });
+    host.advance(Duration::from_secs(60));
+    call(&host, "board", Value::Null).unwrap();
+    host.run_tasks();
+    let board = call(&host, "board", Value::Null).unwrap();
+    assert_eq!(board["blocked"], json!([record("/r/wt-2")]));
+    let kept: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(kept, json!({ "blocked": [record("/r/wt-2")] }));
+}
+
+#[test]
+fn a_date_in_the_forms_of_git_and_ps_is_read() {
+    let host = server(&[(
+        "a/index.ts",
+        r#"export const state = ({ label }: any) => {
+            const d = new Date(label);
+            const same = d instanceof Date && d.constructor === Date && Date.parse(label) === d.getTime() && Object.prototype.toString.call(d) === "[object Date]";
+            return { column: "mine", reason: `${same} ${d.toISOString()}` };
+        };"#,
+    )]);
+    watch(&host, "a");
+    for (text, at) in [
+        ("2026-12-24T12:00:00+09:00", "2026-12-24T03:00:00.000Z"),
+        ("2026-12-24 12:00:00 +0900", "2026-12-24T03:00:00.000Z"),
+        ("Thu Dec 24 12:00:00 2026", "2026-12-24T03:00:00.000Z"),
+        ("Thu Dec  3 12:00:00 2026 +0000", "2026-12-03T12:00:00.000Z"),
+        ("2026/12/24", "2026-12-23T15:00:00.000Z"),
+    ] {
+        assert_eq!(
+            place(&host, "a", text)["reason"]["text"],
+            format!("true {at}"),
+            "{text}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_board_plugin_whose_file_is_a_link_that_leads_nowhere_is_told_not_left_out() {
+    let host = server(&[("a/index.ts", "import { n } from \"./b.ts\";\nexport const state = n;")]);
+    let plugins = format!("{}/plugins", host.data_dir());
+    fs::create_dir_all(format!("{plugins}/linked")).unwrap();
+    // What is outside of the data-dir is not there for a component.
+    std::os::unix::fs::symlink("/nowhere/index.ts", format!("{plugins}/linked/index.ts")).unwrap();
+    std::os::unix::fs::symlink("/nowhere/b.ts", format!("{plugins}/a/b.ts")).unwrap();
+    let set = call(&host, "plugins", Value::Null).unwrap();
+    assert_eq!(set["names"], json!(["a", "example", "linked"]));
+    let told: Vec<_> = set["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| [&p["file"], &p["error"]])
+        .collect();
+    let error = json!(
+        "リンクの先を読めません。カンバンのデータのフォルダーの外へのシンボリックリンクは使えないので、ファイルを置き場に写してください。"
+    );
+    assert_eq!(told, [[&json!("a/b.ts"), &error], [&json!("linked/index.ts"), &error]]);
+}
+
+#[test]
+fn a_file_nested_too_deep_is_a_problem_of_that_board_plugin() {
+    let nested = |n: usize| format!("{STATE}\nexport const deep = {}1{};", "[".repeat(n), "]".repeat(n));
+    let host = server(&[
+        ("a/index.ts", &nested(5000)),
+        ("b/index.ts", &nested(100)),
+        ("c/index.ts", STATE),
+    ]);
+    let set = call(&host, "plugins", Value::Null).unwrap();
+    let problems = set["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{set}");
+    assert_eq!(problems[0]["file"], "a/index.ts");
+    assert!(problems[0]["error"].as_str().unwrap().contains("入れ子"), "{set}");
+    watch(&host, "b");
+    assert_eq!(place(&host, "b", "x")["column"], "agent");
 }

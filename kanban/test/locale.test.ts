@@ -12,7 +12,7 @@ import vm from "node:vm";
 
 type Options = Record<string, unknown>;
 type Write = (v: unknown, locale?: string, options?: Options) => string;
-const locale = vm.runInThisContext(fs.readFileSync(path.join(import.meta.dirname, "../src/daemon/engine/locale.js"), "utf8")) as Record<"dateTime" | "day" | "clock" | "number", Write>;
+const locale = vm.runInThisContext(fs.readFileSync(path.join(import.meta.dirname, "../src/daemon/engine/locale.js"), "utf8")) as Record<"dateTime" | "day" | "clock" | "number", Write> & { when: (text: string) => number };
 
 const DATES = [Date.UTC(2026, 11, 24, 3, 4, 5), Date.UTC(2026, 0, 1, 15, 0, 0), Date.UTC(2026, 6, 5, 4, 30, 9), Date.UTC(2024, 1, 28, 21, 5), 0].map((t) => new Date(t));
 const LOCALES = ["ja-JP", "en-US"];
@@ -97,4 +97,35 @@ test("a number is as Node.js writes it", () => {
     }
   }
   assert.throws(() => locale.number(1, "ja-JP", { style: "currency" }), /style/);
+});
+
+test("a time in the forms of git, ps and people is read as Node.js reads it, and another text as none", () => {
+  const texts = [
+    "2026-12-24 12:00:00 +0900",
+    "2026-12-24 12:00:00 -0330",
+    "2026-12-24 12:00:05",
+    "2026-12-24 12:00",
+    "2026-12-24 12:00:05.250",
+    "2026-1-5 1:02:03",
+    "2026/12/24",
+    "2026/1/5 23:59",
+    "2026/12/24 12:00:00 +09:00",
+    "Thu Dec 24 12:00:00 2026",
+    "Thu Dec  3 12:00:00 2026",
+    "Thu Dec 24 12:00:00 2026 +0900",
+    "Dec 24 2026",
+    "Dec 24, 2026",
+    "December 24, 2026 12:00",
+    "24 Dec 2026",
+    "Thu, 24 Dec 2026 12:00:00 GMT",
+    "Thu, 24 Dec 2026 12:00:00 +0900",
+    "2026-13-24 12:00",
+    "2026-12-32 12:00",
+    "2026-12-24 25:00",
+    "2026-12-24 12:60",
+    "Foo 24 2026",
+    "yesterday",
+    "",
+  ];
+  for (const text of texts) assert.equal(locale.when(text), Date.parse(text), text);
 });

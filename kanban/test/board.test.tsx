@@ -637,7 +637,7 @@ describe("KanbanPage", () => {
       const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
       watched.repos[0]!.plugin = "flow";
       const [before, after] = [pluginSet("v1", ["flow"]), pluginSet("v2", ["flow"])];
-      const answers = (now: PluginSet, at: number) => respond({ board: { data: watched }, plugins: (p?: { seen: string }) => ({ data: p?.seen.includes("v2") ? after : p ? before : now, at }), chats: { data: { flow: "chat" } } });
+      const answers = (now: PluginSet, at: number, loading = false) => respond({ board: { data: watched }, plugins: (p?: { seen: string }) => ({ data: p?.seen.includes("v2") ? after : p ? before : now, at, loading: loading && !p }), chats: { data: { flow: "chat" } } });
       answers(before, Date.now());
       answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "mine" }) } }, v2: { flow: { state: () => ({ column: "review" }) } } }, () => watched.repos) });
       render(<KanbanPage params={{}} />);
@@ -647,6 +647,9 @@ describe("KanbanPage", () => {
       answers(before, Date.now() - 1000);
       await act(async () => set({ machines: [chat("idle")] }));
       expect(sdk.reload).toHaveBeenCalledWith("plugins");
+      expect(screen.queryByText(/を読み込み直しました/)).toBeNull();
+      // Asked for before the work ended, and answered after it: the answer to the question from after it is still to come.
+      await act(async () => answers(before, Date.now(), true));
       expect(screen.queryByText(/を読み込み直しました/)).toBeNull();
 
       act(() => answers(after, Date.now()));

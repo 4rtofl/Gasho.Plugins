@@ -44,7 +44,7 @@
           "long": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         }
       },
-      "stores/count/f5a2d9d37e6b1c08.json": {"json":{"path":"/elsewhere","value":{"n":5}}},
+      "stores/count/16a20f5ba01c0c22.json": {"json":{"path":"/r/main","value":{"n":5}}},
       "plugins/count/index.ts": {
         "lines": [
           "export const fetch = async (repo, { exec, store }) => {",
@@ -359,7 +359,7 @@
             ]
           }
         },
-        "stores/count/16a20f5ba01c0c22.json": {"json":{"path":"/r/main","value":{"n":1,"z":"z","a":["日本",1.5,null,null]}}}
+        "stores/count/16a20f5ba01c0c22.json": {"json":{"path":"/r/main","value":{"n":6,"z":"z","a":["日本",1.5,null,null]}}}
       }
     },
     {
@@ -419,7 +419,7 @@
               ],
               "plugin": "count",
               "fetched": {
-                "n": 1,
+                "n": 6,
                 "stdout": "",
                 "repo": {
                   "repo": "o/r",
@@ -549,7 +549,7 @@
               ],
               "plugin": "count",
               "fetched": {
-                "n": 1,
+                "n": 6,
                 "stdout": "",
                 "repo": {
                   "repo": "o/r",
@@ -838,7 +838,7 @@
               ],
               "plugin": "count",
               "fetched": {
-                "n": 1,
+                "n": 6,
                 "stdout": "",
                 "repo": {
                   "repo": "o/r",
@@ -970,7 +970,7 @@
               ],
               "plugin": "count",
               "fetched": {
-                "n": 1,
+                "n": 6,
                 "stdout": "",
                 "repo": {
                   "repo": "o/r",

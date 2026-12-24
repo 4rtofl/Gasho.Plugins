@@ -165,6 +165,8 @@ fn a_worktree_whose_rebase_stopped_keeps_its_branch_and_a_detached_one_has_none(
     for (n, how) in ["--merge", "--apply"].iter().enumerate() {
         let repos = Repos::new(&format!("rebase-{n}"));
         repos.repo("r");
+        // The person's config may put the branches in columns.
+        repos.git("r", &["config", "column.ui", "always"]);
         repos.git("r", &["worktree", "add", "-q", "-b", "feat/5-x", &repos.path("wt")]);
         repos.git("r", &["worktree", "add", "-q", "--detach", &repos.path("review-7")]);
         for (dir, text) in [("r", "b\n"), ("wt", "c\n")] {
