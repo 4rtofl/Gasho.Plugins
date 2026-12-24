@@ -537,8 +537,9 @@ interface parts-2 {
     /// it was. Esc and a press outside send them.
     on-pick: string,
     /// Sent to `handle` with what is typed in the search box (a text), when the person stops typing for a moment: the
-    /// plugin gives the options found. Until it did (`handle` took what is typed now, and the picker is not busy), Enter
-    /// picks none. Without on-search, the app looks for the text in the labels and hints, and Enter picks the first.
+    /// plugin gives the options found. Until it did (`handle` took what is typed now without an error, and the picker
+    /// is not busy), Enter picks none. Nothing is sent once the list closed. Without on-search, the app looks for the
+    /// text in the labels and hints, and Enter picks the first.
     on-search: option<string>,
     /// Sent to `handle` when the list opens (none), for options that are read only then.
     on-open: option<string>,
@@ -581,7 +582,9 @@ interface parts-2 {
 
   record tabs {
     tabs: list<tab>,
-    /// The tab shown first. The app switches tabs by itself.
+    /// The tab shown first. The app switches tabs by itself, at once, also while on-change is on its way: once that is
+    /// done, it tells the last one picked. A `selected` that only comes back from what was told does not undo what the
+    /// person picked since.
     selected: string,
     /// Sent to `handle` with the tab's id (a text) when the person picks another one.
     on-change: option<string>,
@@ -592,6 +595,7 @@ interface parts-2 {
     icon: option<icon>,
     /// What shows at the end of the summary, also when it is closed.
     trailing: list<node-id>,
+    /// Whether it is open at first. The app opens and closes it by itself, as it switches `tabs`.
     open: bool,
     /// Sent to `handle` when the person opens or closes it (a flag: whether it is open now).
     on-toggle: option<string>,
@@ -681,10 +685,11 @@ interface parts-2 {
     /// Ready to type in when it appears.
     autofocus: bool,
     /// Kept on the person's device until its form is sent without an error (also when the view is gone before `handle`
-    /// answers): also when the app is closed. It belongs to the plugin, the id of the view, the session or the worktree the
-    /// view is of, and the node's key: not to the view's params, so where those say what is written about (an issue), the
-    /// key says it too. view-context.drafts tells which there are. Such a draft shows in place of `value`, until a render
-    /// gives another `value` than the one before it did (to put the same text in once more, give the node another key).
+    /// answers): also when the app is closed. It belongs to the plugin, the id of the view, the session or the worktree
+    /// the view is of, and the node's key, which no other such field of the view may have: not to the view's params, so
+    /// where those say what is written about (an issue), the key says it too. view-context.drafts tells which there
+    /// are. Such a draft shows in place of `value`, until a render gives another `value` than the one before it did (to
+    /// put the same text in once more, give the node another key).
     keep-draft: bool,
     /// Sent to `handle` with its text when the person stops typing for a moment, and when they leave the field or the
     /// view before that.

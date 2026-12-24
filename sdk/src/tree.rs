@@ -449,7 +449,9 @@ impl Tree {
         }))
     }
 
-    /// `selected`: the id of the tab shown first.
+    /// `selected`: the id of the tab shown first. The app switches tabs by itself, at once, also while the action of
+    /// [`NodeRef::on_change`] is on its way: a `selected` that only comes back from what was told does not undo what
+    /// the person picked since.
     pub fn tabs(&self, selected: impl Into<String>, tabs: impl IntoIterator<Item = Tab>) -> NodeRef<'_> {
         self.part(Part::Tabs(Tabs {
             tabs: tabs.into_iter().collect(),
@@ -1405,7 +1407,8 @@ impl<'t> NodeRef<'t> {
         edit!(self, "multiple", Picker, p => p.multiple = true)
     }
 
-    /// The action `handle` receives with what is typed in the search box of a picker (a text), to give its options.
+    /// The action `handle` receives with what is typed in the search box of a picker (a text), to give its options:
+    /// until it took what is typed now without an error, Enter picks none. Nothing is sent once the list closed.
     pub fn on_search(self, action: impl Into<String>) -> Self {
         edit!(self, "on_search", Picker, p => p.on_search = Some(action.into()))
     }
@@ -1425,7 +1428,7 @@ impl<'t> NodeRef<'t> {
         edit!(self, "stay_open", Popover, p => p.stay_open = true)
     }
 
-    /// A disclosure open at first.
+    /// A disclosure open at first. The app opens and closes it by itself, as it switches tabs.
     pub fn open(self) -> Self {
         edit!(self, "open", Disclosure, p => p.open = true)
     }
