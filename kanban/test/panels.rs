@@ -324,6 +324,23 @@ fn the_board_plugins_offered_tell_which_cannot_be_loaded_and_the_one_chosen_that
 }
 
 #[test]
+fn on_a_narrow_screen_the_board_plugin_of_a_repository_is_chosen_below_its_name() {
+    let (host, _, wide) = repos(&desk(&["example"], None), &OFFERED);
+    let below = |view: &FakeView<Views>| {
+        let row = part(view, |p| match p {
+            Part::Row(r) if r.title == "4rtofl/app" && r.press.is_none() && r.subtitle.is_none() => Some(r.clone()),
+            _ => None,
+        });
+        let row = row.expect("the row of a chosen repository");
+        (row.trailing.len(), row.children.len())
+    };
+    assert_eq!(below(&wide), (1, 0));
+    let narrow = show(&host, "page-panel", "repos", &[], true);
+    assert_eq!(below(&narrow), (1, 1));
+    assert_eq!(plugins_of(&narrow, "4rtofl/app").0, plugins_of(&wide, "4rtofl/app").0);
+}
+
+#[test]
 fn the_panels_say_so_without_a_working_server_that_runs_the_kanban() {
     let (host, _) = desks(&[]);
     let said = |id: &str| page(&panel(&host, id, &[]));

@@ -371,7 +371,14 @@ impl Panel {
                 }
                 None => {
                     let plugin = choice.plugins.get(path).map(String::as_str);
-                    row.trailing([plugins(t, server, path, repo, plugin, &desk), drop])
+                    let plugin = plugins(t, server, path, repo, plugin, &desk);
+                    // In a row of its own, the label of the select is only read out. Beside the name, a narrow screen
+                    // would leave little of the name.
+                    if self.context.get().app.narrow {
+                        row.trailing([drop]).children([t.row([plugin])])
+                    } else {
+                        row.trailing([t.row([plugin, drop])])
+                    }
                 }
             }
         });
