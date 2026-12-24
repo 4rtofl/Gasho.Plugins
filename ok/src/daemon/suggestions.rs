@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::daemon::sessions;
-use gasho_plugin::time::sleep;
+use gasho_plugin::time::{now, sleep};
 use gasho_plugin::tree::{NodeRef, Shortcut, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, Session, View, ViewContext};
 use gasho_plugin::{PluginError, invalidate, spawn};
@@ -29,7 +29,8 @@ const PREDICTING: &str = "次の指示を予測しています…";
 /// What gasho-daemon says in place of an error that is not for the person.
 const FAILED: &str = "処理に失敗しました。詳しくは、working server の gasho-daemon のログを見てください。";
 /// How long a message sent may take to reach the session: the app tells the person why it did not, and not the plugin,
-/// which shows the prompts again when the session still waits after that. Long enough for one that has to wake first.
+/// which shows the prompts again when the session still waits after that. Counted from when the message was last seen on
+/// its way ([`Session::pending_inputs`]: the session wakes first, or works on).
 const REACHES: Duration = Duration::from_secs(30);
 
 /// What the person does with them. Each names the session and the reply it was shown for: what shows can be of another
@@ -86,8 +87,17 @@ struct Shown {
     turn: u64,
     /// The reply whose prompts were used or put away.
     done: Option<String>,
-    /// A prompt was sent at this `at`, and the session has not moved since.
-    sent: Option<u64>,
+    /// The prompt sent, until the session moves.
+    sent: Option<Sent>,
+}
+
+struct Sent {
+    /// The `at` it was sent at.
+    at: Option<u64>,
+    /// When it was sent, or was no longer on its way.
+    since: u64,
+    /// It is on its way.
+    queued: bool,
 }
 
 #[derive(Default)]
@@ -141,8 +151,16 @@ fn look(id: &str, again: bool) {
     let turn = with(|s| {
         let State { views, sessions } = s;
         let shown = sessions.entry(id.to_owned()).or_default();
-        if shown.sent.is_some() && shown.sent != at {
-            shown.sent = None;
+        if let Some(sent) = &mut shown.sent {
+            if sent.at != at {
+                shown.sent = None;
+            } else {
+                let queued = session.as_ref().is_some_and(|s| s.pending_inputs > 0);
+                if queued || sent.queued {
+                    sent.since = now();
+                }
+                sent.queued = queued;
+            }
         }
         let same = shown.at == at && !(again && matches!(shown.said, Said::Failed(_)));
         if at.is_none() || same || !views.values().any(|v| v == id) {
@@ -392,22 +410,36 @@ fn send(session: &str, reply: String, prompt: &str, screen: &Screen) -> Result<(
     with(|s| {
         if let Some(shown) = s.sessions.get_mut(session) {
             shown.done = Some(reply);
-            shown.sent = at;
+            shown.sent = Some(Sent {
+                at,
+                since: now(),
+                queued: false,
+            });
         }
     });
     draw(session);
-    let session = session.to_owned();
-    spawn(async move {
-        sleep(REACHES).await;
-        look(&session, false);
-        with(|s| {
-            let shown = s.sessions.get_mut(&session);
-            if let Some(shown) = shown.filter(|shown| shown.sent.is_some() && shown.sent == at) {
-                shown.sent = None;
-                shown.done = None;
-            }
-        });
-        draw(&session);
-    });
+    spawn(show_again(session.to_owned(), at));
     Ok(())
+}
+
+/// Shows the prompts of a session again when what was sent of them at `at` does not reach it.
+async fn show_again(session: String, at: Option<u64>) {
+    loop {
+        // Whether it moved, or the message is still on its way.
+        look(&session, false);
+        let left = with(|s| {
+            let shown = s.sessions.get_mut(&session)?;
+            let sent = shown.sent.as_ref().filter(|sent| sent.at == at)?;
+            let left = REACHES.saturating_sub(Duration::from_millis(now().saturating_sub(sent.since)));
+            if left.is_zero() {
+                (shown.sent, shown.done) = (None, None);
+            }
+            Some(left)
+        });
+        match left {
+            None => return,
+            Some(Duration::ZERO) => return draw(&session),
+            Some(left) => sleep(left).await,
+        }
+    }
 }
