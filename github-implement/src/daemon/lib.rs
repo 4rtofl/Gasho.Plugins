@@ -12,18 +12,22 @@
 //! data-dir).
 #![cfg(feature = "daemon")]
 
+mod background;
 mod core;
 mod detail;
+mod edit_was;
 mod gh;
 mod head;
 mod news;
 mod ops;
 mod seen;
 mod store;
+mod text_file;
 mod threads;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
+use gasho_plugin::text::from_json;
 use gasho_plugin::view::NoViews;
 use serde_json::Value;
 
@@ -33,6 +37,15 @@ pub struct GitHubImplement;
 
 impl DaemonPlugin for GitHubImplement {
     type View = NoViews;
+
+    async fn run() -> Result<(), PluginError> {
+        background::run().await;
+        Ok(())
+    }
+
+    async fn stop() {
+        background::stop();
+    }
 
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
         let kind = match method.as_str() {
@@ -44,7 +57,7 @@ impl DaemonPlugin for GitHubImplement {
                 )));
             }
         };
-        let p: Value = serde_json::from_str(&params).unwrap_or_default();
+        let p: Value = from_json(&params).unwrap_or_default();
         Ok(ops::run(kind, &p).await?.to_string())
     }
 }

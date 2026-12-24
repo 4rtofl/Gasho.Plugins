@@ -9,7 +9,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use gasho_plugin::daemon::github::{self, ReadOptions};
+use gasho_plugin::daemon::github::{self, ReadOptions, WriteOptions};
 use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::gh::{list, not_a_pull, num, number_or_text_arg, repo_arg, unknown_json_field};
 use gasho_plugin::time::now;
@@ -120,6 +120,11 @@ pub fn large() -> ReadOptions {
 /// What gh reads of a repository, which may be `seconds` old, as JSON.
 pub async fn read_json(args: Vec<String>, options: ReadOptions) -> Result<Value, ExecError> {
     gh::parse(&github::read(args, options).await?.stdout)
+}
+
+/// What gh prints when it changes something of `repo`. gasho-daemon keeps no answer of the repository from before.
+pub async fn write(repo: &str, args: Vec<String>) -> Result<String, ExecError> {
+    Ok(github::write(args, WriteOptions::repo(repo)).await?.stdout)
 }
 
 /// From now on, the reads of the repository's worktree items and of their parts use only what gh reads from now.
