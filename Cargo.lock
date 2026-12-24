@@ -91,6 +91,8 @@ dependencies = [
 name = "gasho-plugin"
 version = "2.0.0"
 dependencies = [
+ "futures-util",
+ "serde",
  "serde_json",
  "wit-bindgen",
 ]

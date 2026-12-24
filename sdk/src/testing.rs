@@ -5,10 +5,13 @@
 //! A fake host, to test a plugin's parts on this machine's CPU (`cargo test`), with no component and no Gasho.
 //!
 //! [`FakeHost::new`] puts it in place of the host's imports on the thread that makes it (each test runs on its own):
-//! the SDK's functions then answer from it ([`crate::daemon::host`], [`crate::daemon::process::run`],
-//! [`crate::daemon::github`], `crate::app::host`, `crate::hub::host`, `crate::daemons`, [`crate::invalidate`], [`crate::spawn`]), and it
-//! keeps what they were asked. The bindings
-//! themselves ([`crate::bindings`]) are not faked: a part that calls them is tested in a host.
+//! the SDK's functions then answer from it (`crate::daemon::host` and the daemon part's other imports,
+//! `crate::app::host`, `crate::hub::host`, `crate::daemons`, [`crate::time`], [`crate::invalidate`], [`crate::spawn`]),
+//! and it keeps what they were asked. The bindings themselves ([`crate::bindings`]) are not faked: a part that calls them
+//! is tested in a host.
+//!
+//! Time is the test's: nothing that waits for it goes on until the test moves the clock. [`FakeHost::start`] starts what
+//! waits and [`FakeHost::advance`] moves the clock; [`FakeHost::run_until`] does both, to the end of what it is given.
 //!
 //! ```
 //! # #[cfg(feature = "daemon")] {
@@ -27,8 +30,10 @@ use std::cell::RefCell;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::task::{Context, Poll, Waker};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::task::{Context, Poll, Wake, Waker};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -51,19 +56,45 @@ pub struct RunCall {
 
 /// A gh the plugin ran (github.read and github.write).
 #[cfg(feature = "daemon")]
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct GithubCall {
     pub args: Vec<String>,
     /// github.write.
     pub write: bool,
     /// The repository its options named.
     pub repo: Option<String>,
+    /// The other options, as they were given: github.write has no max_age_seconds.
+    pub max_age_seconds: Option<u32>,
+    pub timeout_ms: Option<u32>,
+    pub max_output: Option<u32>,
+}
+
+/// What an import was asked, and what the test answers.
+#[cfg(feature = "daemon")]
+pub(crate) struct Asked<A, R> {
+    pub(crate) calls: Vec<A>,
+    pub(crate) on: Option<Answer<A, R>>,
 }
 
 #[cfg(feature = "daemon")]
-type OnRun = Box<dyn FnMut(&RunCall) -> Result<process::Output, ExecError>>;
+type Answer<A, R> = Box<dyn FnMut(&A) -> R>;
+
 #[cfg(feature = "daemon")]
-type OnGithub = Box<dyn FnMut(&GithubCall) -> Result<github::Output, ExecError>>;
+impl<A, R> Default for Asked<A, R> {
+    fn default() -> Self {
+        Self {
+            calls: Vec::new(),
+            on: None,
+        }
+    }
+}
+
+/// What gasho-daemon says when gasho-plugin.json has no permission for what is asked.
+#[cfg(feature = "daemon")]
+pub(crate) fn not_permitted(permission: &str) -> String {
+    format!("gasho-plugin.json の permissions に、この操作の権限がありません：{permission}")
+}
+
 type Task = Pin<Box<dyn Future<Output = ()>>>;
 
 pub(crate) struct State {
@@ -77,16 +108,30 @@ pub(crate) struct State {
     logs: Vec<(LogLevel, String)>,
     invalidated: Vec<String>,
     refreshes: u32,
+    pub(crate) clock: crate::time::Clock,
+    /// What the plugin started (crate::spawn).
     tasks: Vec<Task>,
+    /// What the test started (FakeHost::start), and the scripts of commands.
+    started: Vec<Task>,
+    /// A task is being polled: what it calls does not poll others.
+    polling: bool,
     screen: Rc<RefCell<Vec<ScreenAction>>>,
     #[cfg(feature = "daemon")]
-    runs: Vec<RunCall>,
+    delay: Duration,
     #[cfg(feature = "daemon")]
-    on_run: Option<OnRun>,
+    runs: Asked<RunCall, Result<process::Output, ExecError>>,
     #[cfg(feature = "daemon")]
-    github: Vec<GithubCall>,
+    github: Asked<GithubCall, Result<github::Output, ExecError>>,
     #[cfg(feature = "daemon")]
-    on_github: Option<OnGithub>,
+    pub(crate) spawns: crate::daemon::FakeSpawns,
+    #[cfg(feature = "daemon")]
+    pub(crate) sessions: crate::daemon::sessions::Fake,
+    #[cfg(feature = "daemon")]
+    pub(crate) worktrees: crate::daemon::worktrees::Fake,
+    #[cfg(feature = "daemon")]
+    pub(crate) shared: crate::daemon::shared::Fake,
+    #[cfg(feature = "daemon")]
+    pub(crate) hub: crate::daemon::hub::Fake,
     #[cfg(any(feature = "hub", feature = "app"))]
     pub(crate) daemons: crate::daemons::Fake,
 }
@@ -138,16 +183,27 @@ impl FakeHost {
             logs: Vec::new(),
             invalidated: Vec::new(),
             refreshes: 0,
+            clock: Default::default(),
             tasks: Vec::new(),
+            started: Vec::new(),
+            polling: false,
             screen: Rc::default(),
             #[cfg(feature = "daemon")]
-            runs: Vec::new(),
+            delay: Duration::ZERO,
             #[cfg(feature = "daemon")]
-            on_run: None,
+            runs: Default::default(),
             #[cfg(feature = "daemon")]
-            github: Vec::new(),
+            github: Default::default(),
             #[cfg(feature = "daemon")]
-            on_github: None,
+            spawns: Default::default(),
+            #[cfg(feature = "daemon")]
+            sessions: Default::default(),
+            #[cfg(feature = "daemon")]
+            worktrees: Default::default(),
+            #[cfg(feature = "daemon")]
+            shared: Default::default(),
+            #[cfg(feature = "daemon")]
+            hub: Default::default(),
             #[cfg(any(feature = "hub", feature = "app"))]
             daemons: Default::default(),
         })));
@@ -191,27 +247,35 @@ impl FakeHost {
     /// What a command the plugin runs gives: `f` is called once a command, after it is kept ([`FakeHost::runs`]).
     #[cfg(feature = "daemon")]
     pub fn on_run(&self, f: impl FnMut(&RunCall) -> Result<process::Output, ExecError> + 'static) -> &Self {
-        self.0.borrow_mut().on_run = Some(Box::new(f));
+        self.0.borrow_mut().runs.on = Some(Box::new(f));
         self
     }
 
     /// What a gh the plugin runs gives.
     #[cfg(feature = "daemon")]
     pub fn on_github(&self, f: impl FnMut(&GithubCall) -> Result<github::Output, ExecError> + 'static) -> &Self {
-        self.0.borrow_mut().on_github = Some(Box::new(f));
+        self.0.borrow_mut().github.on = Some(Box::new(f));
+        self
+    }
+
+    /// How long each answer of the daemon part's imports takes, by the clock ([`FakeHost::advance`]): none until then.
+    /// It shows what the plugin does while it waits, and how much it asks at once.
+    #[cfg(feature = "daemon")]
+    pub fn answers_after(&self, delay: Duration) -> &Self {
+        self.0.borrow_mut().delay = delay;
         self
     }
 
     /// The commands the plugin ran, in order.
     #[cfg(feature = "daemon")]
     pub fn runs(&self) -> Vec<RunCall> {
-        self.0.borrow().runs.clone()
+        self.0.borrow().runs.calls.clone()
     }
 
     /// The gh the plugin ran, in order.
     #[cfg(feature = "daemon")]
     pub fn github_calls(&self) -> Vec<GithubCall> {
-        self.0.borrow().github.clone()
+        self.0.borrow().github.calls.clone()
     }
 
     /// The views the plugin asked to draw again (ui-host.invalidate), in order.
@@ -244,17 +308,92 @@ impl FakeHost {
         self.0.borrow().tasks.len()
     }
 
-    /// Runs the tasks the plugin started ([`crate::spawn`]) to their end, with those they start.
+    /// Runs the tasks the plugin started ([`crate::spawn`]), with those they start, to their end, or to where they wait
+    /// for what is not there yet (the clock, a [`crate::tasks::Stop`]): these stay in [`FakeHost::pending_tasks`].
     pub fn run_tasks(&self) {
-        loop {
-            let tasks = std::mem::take(&mut self.0.borrow_mut().tasks);
-            if tasks.is_empty() {
-                return;
+        self.turn();
+    }
+
+    /// Starts a future of the plugin and runs it to where it waits. It goes on with [`FakeHost::advance`] and
+    /// [`FakeHost::run_tasks`], beside the tasks the plugin started, which run too.
+    pub fn start<F: Future<Output: 'static> + 'static>(&self, future: F) -> Started<F::Output> {
+        let started = Started(Rc::new(RefCell::new((false, None))));
+        let out = started.0.clone();
+        self.run_beside(async move {
+            let done = future.await;
+            *out.borrow_mut() = (true, Some(done));
+        });
+        self.turn();
+        started
+    }
+
+    /// Runs a future of the plugin to its end, and moves the clock to the next wait whenever all wait for it. It is how
+    /// long the plugin takes, too: see [`crate::time::now`] before and after.
+    pub fn run_until<F: Future>(&self, future: F) -> F::Output {
+        let mut future = std::pin::pin!(future);
+        let woken = Arc::new(Woken::default());
+        let waker = Waker::from(woken.clone());
+        for _ in 0..MAX_TURNS {
+            woken.0.store(false, Ordering::Relaxed);
+            if let Poll::Ready(out) = self.polling(|| future.as_mut().poll(&mut Context::from_waker(&waker))) {
+                return out;
             }
-            for task in tasks {
-                block_on(task);
+            self.turn();
+            if !woken.0.load(Ordering::Relaxed) && !self.go_to_next_wait(Duration::MAX) {
+                panic!("the future waits for something the fake host does not give, and nothing waits for the clock");
             }
         }
+        panic!("the future does not end, however far the clock goes");
+    }
+
+    /// Runs `task` beside the plugin's own, from the next turn on.
+    pub(crate) fn run_beside(&self, task: impl Future<Output = ()> + 'static) {
+        self.0.borrow_mut().started.push(Box::pin(task));
+    }
+
+    pub(crate) fn is_polling(&self) -> bool {
+        self.0.borrow().polling
+    }
+
+    fn polling<T>(&self, poll: impl FnOnce() -> T) -> T {
+        let before = std::mem::replace(&mut self.0.borrow_mut().polling, true);
+        let out = poll();
+        self.0.borrow_mut().polling = before;
+        out
+    }
+
+    /// Polls the tasks `of` once each: whether one ended, or started another.
+    fn poll_all(&self, of: fn(&mut State) -> &mut Vec<Task>, cx: &mut Context<'_>) -> bool {
+        let tasks = std::mem::take(of(&mut self.0.borrow_mut()));
+        let before = tasks.len();
+        let mut waiting: Vec<Task> = Vec::new();
+        for mut task in tasks {
+            if self.polling(|| task.as_mut().poll(cx)).is_pending() {
+                waiting.push(task);
+            }
+        }
+        let ended = waiting.len() < before;
+        let mut s = self.0.borrow_mut();
+        let new = std::mem::replace(of(&mut s), waiting);
+        let any = !new.is_empty();
+        of(&mut s).extend(new);
+        ended || any
+    }
+
+    /// Runs every task until all wait.
+    pub(crate) fn turn(&self) {
+        let woken = Arc::new(Woken::default());
+        let waker = Waker::from(woken.clone());
+        for _ in 0..MAX_TURNS {
+            woken.0.store(false, Ordering::Relaxed);
+            let mut cx = Context::from_waker(&waker);
+            let plugin = self.poll_all(|s| &mut s.tasks, &mut cx);
+            let beside = self.poll_all(|s| &mut s.started, &mut cx);
+            if !plugin && !beside && !woken.0.load(Ordering::Relaxed) {
+                return;
+            }
+        }
+        panic!("a task goes on without an end, and without waiting for the clock");
     }
 
     /// The plugin's id.
@@ -310,41 +449,90 @@ impl FakeHost {
     }
 
     #[cfg(feature = "daemon")]
-    pub(crate) fn run(&self, call: RunCall) -> Result<process::Output, ExecError> {
-        let command = call.command.clone();
-        self.0.borrow_mut().runs.push(call.clone());
-        // Not borrowed while it runs: it may read the host.
-        let f = self.0.borrow_mut().on_run.take();
-        let Some(mut f) = f else {
-            return Err(ExecError::not_found(&command));
-        };
-        let out = f(&call);
-        self.0.borrow_mut().on_run.get_or_insert(f);
-        out
+    pub(crate) async fn run(&self, call: RunCall) -> Result<process::Output, ExecError> {
+        self.asked(|s| &mut s.runs, call, |c| Err(ExecError::not_found(&c.command)))
+            .await
     }
 
     #[cfg(feature = "daemon")]
-    pub(crate) fn gh(&self, call: GithubCall) -> Result<github::Output, ExecError> {
-        self.0.borrow_mut().github.push(call.clone());
-        let f = self.0.borrow_mut().on_github.take();
-        let Some(mut f) = f else {
-            return Err(ExecError::not_found("gh"));
+    pub(crate) async fn gh(&self, call: GithubCall) -> Result<github::Output, ExecError> {
+        self.asked(|s| &mut s.github, call, |_| Err(ExecError::not_found("gh")))
+            .await
+    }
+
+    /// Keeps `call` in `of`, and gives the test's answer, or `otherwise` without one.
+    #[cfg(feature = "daemon")]
+    pub(crate) async fn asked<A: Clone, R>(
+        &self,
+        of: fn(&mut State) -> &mut Asked<A, R>,
+        call: A,
+        otherwise: impl FnOnce(&A) -> R,
+    ) -> R {
+        of(&mut self.0.borrow_mut()).calls.push(call.clone());
+        let delay = self.0.borrow().delay;
+        if !delay.is_zero() {
+            crate::time::sleep(delay).await;
+        }
+        // Not borrowed while it answers: it may read the host.
+        let answer = of(&mut self.0.borrow_mut()).on.take();
+        let Some(mut answer) = answer else {
+            return otherwise(&call);
         };
-        let out = f(&call);
-        self.0.borrow_mut().on_github.get_or_insert(f);
+        let out = answer(&call);
+        of(&mut self.0.borrow_mut()).on.get_or_insert(answer);
         out
     }
 }
 
-/// Runs a future of the plugin to its end, on this thread. With the fake host, what the plugin waits for is there at
-/// once: a future that is still waiting after many polls panics.
+/// What a test started with [`FakeHost::start`].
+pub struct Started<T>(Rc<RefCell<(bool, Option<T>)>>);
+
+impl<T> Started<T> {
+    /// It came to its end.
+    pub fn is_done(&self) -> bool {
+        self.0.borrow().0
+    }
+
+    /// What it gave, once: none while it goes on.
+    pub fn take(&self) -> Option<T> {
+        self.0.borrow_mut().1.take()
+    }
+}
+
+/// More polls than any test needs: what is not at its end by then never is.
+const MAX_TURNS: usize = 100_000;
+
+/// Whether a task was woken while it was polled.
+#[derive(Default)]
+struct Woken(AtomicBool);
+
+impl Wake for Woken {
+    fn wake(self: Arc<Self>) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Runs a future of the plugin to its end, on this thread, with the scripts of the commands it talks with. With the fake
+/// host, what the plugin waits for is there at once, but for time: a future that waits for the clock is run with
+/// [`FakeHost::run_until`] or [`FakeHost::start`]. One that is still waiting after many polls panics.
 pub fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let mut cx = Context::from_waker(Waker::noop());
-    for _ in 0..100_000 {
-        if let Poll::Ready(out) = future.as_mut().poll(&mut cx) {
+    let host = current();
+    for _ in 0..MAX_TURNS {
+        let Some(host) = &host else {
+            if let Poll::Ready(out) = future.as_mut().poll(&mut cx) {
+                return out;
+            }
+            continue;
+        };
+        if let Poll::Ready(out) = host.polling(|| future.as_mut().poll(&mut cx)) {
             return out;
         }
+        host.poll_all(|s| &mut s.started, &mut cx);
     }
-    panic!("the future waits for something the fake host does not give");
+    panic!(
+        "the future waits for something the fake host does not give: for the clock, use FakeHost::run_until, or \
+         FakeHost::start and FakeHost::advance"
+    );
 }

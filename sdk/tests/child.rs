@@ -250,9 +250,11 @@ fn kill_ends_it_or_ends_it_5_s_later_when_it_does_not_listen() {
     host.now(0);
     host.on_spawn(|call, child| {
         let listens = call.args[0] == "listens";
+        if !listens {
+            child.trap_term();
+        }
         Ok(Box::pin(async move {
             if !listens {
-                child.trap_term();
                 child.killed().await;
                 child.println("still here").await;
             }
