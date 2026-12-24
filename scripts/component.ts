@@ -189,8 +189,8 @@ export function workspaceMembers(cargoToml: string): string[] {
  * The runs of `cargo <command> <args>` that check the workspace of `root`, one world at a time: the SDK's features are
  * worlds (a build has one), so no run takes the whole workspace, which would join every crate's features. A crate
  * with a gasho-plugin.json (a plugin's) is run once for each of its parts, with that part's feature alone: the parts of
- * its `wasm`, or, while it has none (its crate is made before its daemon.js is replaced), those of PARTS that are
- * features of the crate. Any other crate is run once for each part of PARTS that is one of its features (the SDK), or
+ * its `wasm`, and those of PARTS that are features of the crate (a part is written before the plugin moves to it). Any
+ * other crate is run once for each part of PARTS that is one of its features (the SDK), or
  * once as it is. Each run is the arguments of cargo.
  */
 export function cargoRuns(root: string, command: string, args: string[]): string[][] {
@@ -204,7 +204,7 @@ export function cargoRuns(root: string, command: string, args: string[]): string
     const worlds = PARTS.filter((p) => features.includes(p));
     if (fs.existsSync(manifest)) {
       const { wasm } = JSON.parse(fs.readFileSync(manifest, "utf8")) as WasmManifest;
-      return (wasm ? PARTS.filter((p) => wasm[p]) : worlds).map((p) => [command, "-p", name, "--no-default-features", "--features", p, ...args]);
+      return PARTS.filter((p) => wasm?.[p] || worlds.includes(p)).map((p) => [command, "-p", name, "--no-default-features", "--features", p, ...args]);
     }
     if (worlds.length === 0) return [[command, "-p", name, ...args]];
     return worlds.map((p) => [command, "-p", name, "--features", p, ...args]);
@@ -213,6 +213,8 @@ export function cargoRuns(root: string, command: string, args: string[]): string
 
 interface WasmManifest {
   id: string;
+  web?: unknown;
+  daemon?: unknown;
   wasm?: { api: string; permissions?: string[] } & Partial<Record<PartKind, string>>;
 }
 
@@ -221,7 +223,8 @@ interface WasmManifest {
  * crate with the feature of its part (cargo build --release --target wasm32-wasip3), and checks each
  * (inspectComponent; without wasm-tools, it says so and checks none: a release checks them all the same). Its
  * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that
- * a Gasho server that watches the folder takes the whole build. Throws when one cannot be built or is not right.
+ * a Gasho server that watches the folder takes the whole build. Of a plugin with neither `web` nor `daemon`, it makes the
+ * whole dist/, which has no JavaScript: gasho-plugin build has nothing to build of it. Throws when one cannot be built or is not right.
  */
 export function buildComponents(root: string, folder: string, log: (line: string) => void = () => {}): void {
   const dir = path.join(root, folder);
@@ -231,9 +234,12 @@ export function buildComponents(root: string, folder: string, log: (line: string
   if (!name) throw new Error(`${folder}/Cargo.toml: it has no [package] name`);
   const dist = path.join(dir, "dist");
   const manifest = path.join(dist, "gasho-plugin.json");
-  const built = fs.existsSync(manifest) ? fs.readFileSync(manifest) : undefined;
+  const isWhole = m.web === undefined && m.daemon === undefined;
+  const built = isWhole ? `${JSON.stringify(m, null, 2)}\n` : fs.existsSync(manifest) ? fs.readFileSync(manifest) : undefined;
   fs.mkdirSync(dist, { recursive: true });
   fs.rmSync(manifest, { force: true });
+  // The folder itself stays: the Gasho server watches it when it is linked.
+  if (isWhole) for (const name of fs.readdirSync(dist)) fs.rmSync(path.join(dist, name), { recursive: true });
   for (const part of PARTS) {
     const file = m.wasm[part];
     if (!file) continue;

@@ -2,12 +2,11 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The sessions, the worktrees, the shared values and the hub part, as the daemon part has them (WIT sessions,
-// worktrees, shared and hub), on the fake host: what the plugin asked, and what it was answered. And what the fake host
+// The sessions, the worktrees and the hub part, as the daemon part has them (WIT sessions,
+// worktrees and hub), on the fake host: what the plugin asked, and what it was answered. And what the fake host
 // keeps of the commands and the gh.
 #![cfg(feature = "daemon")]
 
-use std::cell::RefCell;
 use std::time::Duration;
 
 use gasho_plugin::PluginError;
@@ -15,11 +14,10 @@ use gasho_plugin::daemon::sessions::{
     InputOptions, InputResult, LaunchError, LaunchOptions, Resumed, RunningTool, SessionActivity,
 };
 use gasho_plugin::daemon::worktrees::{Changes, RemoveError, RemoveOptions, Removed};
-use gasho_plugin::daemon::{DaemonPlugin, github, host, hub, process, sessions, shared, worktrees};
+use gasho_plugin::daemon::{github, host, hub, process, sessions, worktrees};
 use gasho_plugin::testing::{FakeHost, block_on};
 use gasho_plugin::time;
-use gasho_plugin::view::{NoViews, Session, Worktree};
-use serde_json::json;
+use gasho_plugin::view::{Session, Worktree};
 
 fn session(id: &str) -> Session {
     Session {
@@ -185,55 +183,6 @@ fn worktrees_are_read_and_removed() {
     assert_eq!(calls.len(), 2);
     assert_eq!(calls[1].path, "/w/a");
     assert_eq!(calls[1].options, forced);
-}
-
-thread_local! {
-    static CHANGED: RefCell<Vec<(String, Option<String>)>> = const { RefCell::new(Vec::new()) };
-}
-
-struct Watching;
-
-impl DaemonPlugin for Watching {
-    type View = NoViews;
-
-    fn changed(what: String, key: Option<String>) {
-        CHANGED.with(|c| c.borrow_mut().push((what, key)));
-    }
-}
-
-#[test]
-fn shared_values_are_read_written_and_changed_from_outside() {
-    let host = FakeHost::new();
-    assert_eq!(block_on(shared::get("order")), Ok(None));
-    host.shared_value("order", json!(["a"]));
-    assert_eq!(block_on(shared::get("order")), Ok(Some(json!(["a"]))));
-
-    block_on(shared::set("order", &json!(["b", "a"]))).unwrap();
-    assert_eq!(block_on(shared::get("order")), Ok(Some(json!(["b", "a"]))));
-    assert_eq!(host.shared_sets(), [("order".to_owned(), json!(["b", "a"]))]);
-
-    // Another part writes it: the plugin hears of it, and reads the new value.
-    host.change_shared::<Watching>("order", json!([]));
-    assert_eq!(
-        CHANGED.with(|c| c.borrow().clone()),
-        [("shared".to_owned(), Some("order".to_owned()))]
-    );
-    assert_eq!(block_on(shared::get("order")), Ok(Some(json!([]))));
-}
-
-#[test]
-fn a_shared_value_that_is_refused_is_not_kept() {
-    let host = FakeHost::new();
-    // As the Gasho server does: 64 KB a key.
-    let large = json!("a".repeat(64 * 1024));
-    assert!(matches!(block_on(shared::set("k", &large)), Err(PluginError::User(_))));
-    assert_eq!(block_on(shared::get("k")), Ok(None));
-    host.on_shared_set(|_| Err(PluginError::user("つながっていません。")));
-    assert_eq!(
-        block_on(shared::set("k", &json!(1))),
-        Err(PluginError::user("つながっていません。"))
-    );
-    assert_eq!(block_on(shared::get("k")), Ok(None));
 }
 
 #[test]

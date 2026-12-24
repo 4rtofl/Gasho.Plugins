@@ -39,6 +39,19 @@ test("cargo runs once a world: the SDK with each of its features, a plugin's cra
   ]);
 });
 
+test("a part that a plugin's crate has and its wasm does not yet is run too: it is written before the plugin moves to it", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-cargo-"));
+  write(root, {
+    "Cargo.toml": '[workspace]\nmembers = ["moving"]\n',
+    "moving/Cargo.toml": '[package]\nname = "gasho-plugin-moving"\n\n[features]\ndefault = ["daemon"]\ndaemon = []\nhub = []\n',
+    "moving/gasho-plugin.json": JSON.stringify({ id: "moving", wasm: { api: "2.2", daemon: "daemon.wasm" } }),
+  });
+  assert.deepEqual(
+    cargoRuns(root, "test", []).map((r) => r.at(-1)),
+    ["daemon", "hub"],
+  );
+});
+
 test("a plugin's crate made before its gasho-plugin.json has a wasm runs for each part it has a feature for, alone", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-cargo-"));
   write(root, {
@@ -49,12 +62,12 @@ test("a plugin's crate made before its gasho-plugin.json has a wasm runs for eac
   assert.deepEqual(cargoRuns(root, "test", []), [["test", "-p", "gasho-plugin-moving", "--no-default-features", "--features", "daemon"]]);
 });
 
-test("the plugins that move their daemon part to Rust have a crate of the workspace, whose source is beside the TypeScript", () => {
+test("the plugins that move their daemon part to Rust have a crate of the workspace, whose source is beside the TypeScript, or in src/ with one of more parts", () => {
   const root = path.resolve(import.meta.dirname, "..", "..");
   const runs = cargoRuns(root, "test", []).map((r) => r.join(" "));
   for (const id of ["git", "github", "just-chat", "kanban", "conversession"]) {
     assert.ok(runs.includes(`test -p gasho-plugin-${id} --no-default-features --features daemon`), id);
-    assert.match(fs.readFileSync(path.join(root, id, "Cargo.toml"), "utf8"), /^path = "src\/daemon\/lib\.rs"$/m, id);
-    assert.ok(fs.existsSync(path.join(root, id, "src/daemon/lib.rs")), id);
+    const lib = /^path = "(src\/(?:daemon\/)?lib\.rs)"$/m.exec(fs.readFileSync(path.join(root, id, "Cargo.toml"), "utf8"))?.[1];
+    assert.ok(lib && fs.existsSync(path.join(root, id, lib)), id);
   }
 });
