@@ -49,7 +49,7 @@ export const state: State = (card) => {
 
 ### 日時と数の書式
 
-`Date` の時刻（`getHours` など）は、working server の時間帯のもの。`toLocaleString`・`toLocaleDateString`・`toLocaleTimeString` は、Node.js と同じ文字を返す。使えるのは次のもので、ほかを渡すと例外を投げる。
+`Date` の時刻（`getHours` など）は、working server の時間帯のもの。`toString()` の末尾に、時間帯の名前（`(Japan Standard Time)` など）は付かない。`toLocaleString`・`toLocaleDateString`・`toLocaleTimeString` は、Node.js と同じ文字を返す。使えるのは次のもので、ほかを渡すと例外を投げる。
 
 - 言語は `ja`（`ja-JP`）と `en`（`en-US`。何も渡さないときもこれ）
 - 日時の指定は、`weekday`（`short`・`long`）、`year`・`day`・`hour`・`minute`・`second`（`numeric`・`2-digit`）、`month`（`numeric`・`2-digit`・`short`・`long`）、`hour12`、`hourCycle`（`h12`・`h23`）、`dateStyle`（`full`・`long`・`medium`・`short`）、`timeStyle`（`medium`・`short`）、`timeZone`（`UTC`・`Asia/Tokyo`）。曜日と時刻だけの組み合わせは使えない
