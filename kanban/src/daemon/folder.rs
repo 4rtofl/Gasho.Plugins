@@ -20,11 +20,11 @@ use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::time::sleep;
 use serde_json::{Value, json};
 
-use crate::code::{self, PluginCode, PluginProblem, hash_of};
-use crate::dates;
-use crate::engine::text::locale_compare;
-use crate::engine::{self, Problem};
-use crate::lock::Lock;
+use crate::daemon::code::{self, PluginCode, PluginProblem, hash_of};
+use crate::daemon::dates;
+use crate::daemon::engine::text::locale_compare;
+use crate::daemon::engine::{self, Problem};
+use crate::daemon::lock::Lock;
 
 /// Files saved one after another (an editor, git checkout) are read once they stay as they are for this long.
 const SETTLE: Duration = Duration::from_millis(300);

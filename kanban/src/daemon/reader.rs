@@ -25,15 +25,15 @@ use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
-use crate::board::{
+use crate::daemon::board::{
     BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, RepoOption, blocked_of, is_plugin_name, note_of,
     target_of,
 };
-use crate::code::{PluginCode, hash_of};
-use crate::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
-use crate::lock::Lock;
-use crate::read::{folder_name, gh_error, name_args, parse_name, read_repo, repo_options};
-use crate::{dates, folder};
+use crate::daemon::code::{PluginCode, hash_of};
+use crate::daemon::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
+use crate::daemon::lock::Lock;
+use crate::daemon::read::{folder_name, gh_error, name_args, parse_name, read_repo, repo_options};
+use crate::daemon::{dates, folder};
 
 /// A request finds a reading due when the last one started this long ago (the web part asks every 60 seconds).
 const READ_EVERY_MS: u64 = 50_000;

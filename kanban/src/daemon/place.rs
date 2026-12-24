@@ -9,8 +9,8 @@
 use gasho_plugin::PluginError;
 use serde_json::{Value, json};
 
-use crate::folder::{self, Loaded};
-use crate::{dates, engine, reader};
+use crate::daemon::folder::{self, Loaded};
+use crate::daemon::{dates, engine, reader};
 
 /// Whether `v` is what the web part sends (PlaceAsk of src/places.ts): { version, repos: [{ path, plugin, cards }] }.
 fn is_ask(v: &Value) -> bool {

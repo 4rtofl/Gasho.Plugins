@@ -14,7 +14,7 @@ use gasho_plugin::files::write_json;
 use gasho_plugin::text::{from_json, js_len};
 use serde_json::{Map, Value};
 
-use crate::board::is_plugin_name;
+use crate::daemon::board::is_plugin_name;
 
 fn file() -> PathBuf {
     Path::new(&host::data_dir()).join("chats.json")

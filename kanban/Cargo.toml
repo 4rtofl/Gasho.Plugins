@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# The daemon part of カンバン (daemon.wasm, world gasho:plugin/daemon-plugin). Its version is gasho-plugin.json's.
+# The daemon part and the hub part of カンバン (daemon.wasm and hub.wasm, worlds gasho:plugin/daemon-plugin and
+# gasho:plugin/hub-plugin), a feature each. Its version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-kanban"
 version = "1.4.0"
@@ -14,29 +15,39 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-path = "src/daemon/lib.rs"
+path = "src/lib.rs"
 # cdylib: the component; rlib: for the tests.
 crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["daemon"]
-daemon = ["gasho-plugin/daemon"]
+daemon = [
+    "gasho-plugin/daemon",
+    "dep:boa_engine",
+    "dep:sha2",
+    "dep:swc_common",
+    "dep:swc_ecma_ast",
+    "dep:swc_ecma_parser",
+    "dep:swc_ecma_visit",
+    "dep:swc_ts_fast_strip",
+]
+hub = ["gasho-plugin/hub"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
 serde = { workspace = true }
 # preserve_order: what a board plugin gave keeps the order of its keys. float_roundtrip: and its numbers.
 serde_json = { workspace = true, features = ["float_roundtrip", "preserve_order"] }
-sha2 = "0.11"
+sha2 = { version = "0.11", optional = true }
 # The board plugins are the TypeScript of the person: Boa runs them, once swc has taken their types out, as Node.js does.
 # Without Boa's Intl, whose data is larger than the rest of the component (src/daemon/engine/locale.js has the dates).
 # swc at the versions of Node.js 24.22 (amaro 1.1.11): it takes the same files, and says the same of those it does not.
-boa_engine = { version = "0.22", default-features = false, features = ["annex-b"] }
-swc_common = "23"
-swc_ecma_ast = "25"
-swc_ecma_parser = { version = "41", default-features = false, features = ["typescript"] }
-swc_ecma_visit = { version = "25", default-features = false }
-swc_ts_fast_strip = "53"
+boa_engine = { version = "0.22", optional = true, default-features = false, features = ["annex-b"] }
+swc_common = { version = "23", optional = true }
+swc_ecma_ast = { version = "25", optional = true }
+swc_ecma_parser = { version = "41", optional = true, default-features = false, features = ["typescript"] }
+swc_ecma_visit = { version = "25", optional = true, default-features = false }
+swc_ts_fast_strip = { version = "53", optional = true }
 
 [[test]]
 name = "samples"

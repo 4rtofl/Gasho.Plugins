@@ -10,7 +10,6 @@
 //! and for the plugins every few seconds: they are read again when a file there was saved. The board's
 //! 「プラグインを作る」 panel makes a board plugin's folder here, and keeps the conversation last used for each plugin
 //! (chats.rs).
-#![cfg(feature = "daemon")]
 
 mod board;
 mod chats;
@@ -120,5 +119,3 @@ impl DaemonPlugin for Kanban {
         Ok(answer.to_string())
     }
 }
-
-gasho_plugin::daemon_plugin!(Kanban);
