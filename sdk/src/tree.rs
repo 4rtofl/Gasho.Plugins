@@ -25,8 +25,9 @@
 //! What a part has to have is an argument, and the rest is given after it ([`NodeRef`]), as is what the parts of a part
 //! have ([`MenuItem`], [`PickerOption`], [`Icon`], …). A method that is not for the part it is called on panics, so that
 //! the plugin's tests tell. With a fake host ([`crate::testing::FakeHost`]), so does a tree of more than 10,000 nodes or
-//! more than 64 deep, an icon that not every app draws, and the menu of a card or a row that is no [`Tree::menu`] and no
-//! [`Tree::popover`].
+//! more than 64 deep, an icon that not every app draws, the menu of a card or a row that is no [`Tree::menu`] and no
+//! [`Tree::popover`], and a key that is missing (of a field that keeps its draft, of a card of a board) or that two nodes
+//! of the same part have.
 
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
@@ -792,6 +793,7 @@ fn check(tree: &WitTree) {
         }
     }
     icons(&to_json(tree));
+    check_keys(tree);
     for node in &tree.nodes {
         let menu = match &node.part {
             Part::Card(c) => c.menu,
@@ -806,6 +808,38 @@ fn check(tree: &WitTree) {
             tag(&node.part),
             tag(menu)
         );
+    }
+}
+
+/// What goes by a node's key, and has none or the key of another: nothing on the screen tells, but a draft is lost, a card
+/// that was moved cannot be told, and what was typed in one node shows in another.
+fn check_keys(tree: &WitTree) {
+    let key = |i: &u32| tree.nodes[*i as usize].key.as_deref();
+    let unlike = |held: &[u32], by: &str| {
+        let mut seen = std::collections::BTreeSet::new();
+        for key in held.iter().filter_map(key) {
+            assert!(seen.insert(key), "two of what {by} holds have the key {key:?}");
+        }
+    };
+    if let Some(header) = &tree.header {
+        unlike(&header.actions, "the head");
+    }
+    for node in &tree.nodes {
+        unlike(&children(&node.part), &format!("a {}", tag(&node.part)));
+        match &node.part {
+            Part::Field(f) => assert!(
+                !f.keep_draft || node.key.is_some(),
+                "the field {:?} keeps its draft by its key, and has none",
+                f.name
+            ),
+            Part::Board(b) => {
+                for c in &b.columns {
+                    let all = c.cards.iter().all(|i| key(i).is_some());
+                    assert!(all, "a card of the column {:?} has no key", c.id);
+                }
+            }
+            _ => {}
+        }
     }
 }
 

@@ -28,9 +28,10 @@
 //! [`gh`] and [`git`] read what gh and git answer, for the plugins that use them.
 //!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, [`spawn`]
-//! starts work that goes on after an event's handle returns, and [`screen_of`] is the view's screen for what comes of it. [`time`] waits and tells the time, [`tasks`] does several
-//! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake
-//! host, to test the parts on this machine's CPU with `cargo test`.
+//! starts work that goes on after an event's handle returns, and [`screen_of`] is the view's screen for what comes of it.
+//! [`time`] waits and tells the time, [`tasks`] does several things at once, [`files`] keeps the part's files, and
+//! [`text`] cuts texts as JavaScript does. [`testing`] has a fake host, to test the parts on this machine's CPU with
+//! `cargo test`.
 
 #[cfg(feature = "app")]
 pub mod app;
