@@ -3,17 +3,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The screens of the daemon part: the tabs of a worktree, and the view of one issue or pull request, on a GitHub that
-//! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493).
+//! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493 and #494).
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gasho_plugin::ExecError;
 use gasho_plugin::daemon::DaemonPlugin;
 use gasho_plugin::daemon::github::{Attachment, Output};
 use gasho_plugin::testing::{FakeHost, FakeView, GithubCall};
-use gasho_plugin::tree::{self, Part, Press, Target, TimeFormat, Tone, WitTree};
+use gasho_plugin::tree::{self, EventValue, Part, Press, Target, TimeFormat, Tone, UiEvent, WitTree};
 use gasho_plugin::view::{AppInfo, GithubRepo, ScreenAction, ViewContext, Worktree};
 use gasho_plugin_github_implement::GitHubImplement;
 use serde_json::{Value, json};
@@ -36,6 +37,11 @@ fn op_of(args: &[String]) -> &'static str {
     if args[0] != "api" {
         return "item";
     }
+    for (path, op) in [("/files?", "files"), ("/logs", "log")] {
+        if args.iter().any(|a| a.contains(path)) {
+            return op;
+        }
+    }
     let query = args.iter().find(|a| a.starts_with("query=")).expect("a query");
     // What each asks for, and no other before it.
     let marks = [
@@ -48,6 +54,7 @@ fn op_of(args: &[String]) -> &'static str {
         ("closedByPullRequestsReferences", "links"),
         ("__typename ... on Issue { number title state", "items"),
         ("headRefName: $branch", "items"),
+        ("{ commits { totalCount } }", "commits"),
     ];
     let mark = marks.iter().find(|(mark, _)| query.contains(mark));
     mark.unwrap_or_else(|| panic!("what is asked by {query}?")).1
@@ -91,6 +98,7 @@ impl GitHub {
                     "children": nothing, "parent": nothing,
                 } } }),
                 "items" => json!({ "data": { "repository": { "pulls": nothing } } }),
+                "files" => json!([]),
                 _ => json!({ "data": { "repository": {
                     "issue": { "parent": null, "subIssues": nothing },
                     "issueOrPullRequest": {
@@ -102,7 +110,8 @@ impl GitHub {
         });
         match answer {
             Ok(v) => Ok(Output {
-                stdout: v.to_string(),
+                // A log is no JSON.
+                stdout: v.as_str().map_or_else(|| v.to_string(), Into::into),
                 stderr: String::new(),
             }),
             Err(why) => Err(ExecError::exited(1, "", why)),
@@ -212,10 +221,16 @@ fn worktree() -> Worktree {
 thread_local! {
     /// How many hosts a test had: each is a day after the one before, when what the part read then is too old.
     static HOSTS: Cell<u64> = const { Cell::new(0) };
+    static LAST_HOST: RefCell<Option<FakeHost>> = const { RefCell::new(None) };
 }
 
 fn host(github: &GitHub) -> FakeHost {
+    // What the part still waits for on the one before ends with it, as when the part is stopped.
+    if let Some(last) = LAST_HOST.take() {
+        last.stop();
+    }
     let host = FakeHost::new();
+    LAST_HOST.set(Some(host.clone()));
     let github = github.clone();
     let days = HOSTS.replace(HOSTS.get() + 1);
     host.now(START + days * 86_400_000)
@@ -257,8 +272,38 @@ fn show(github: &GitHub, params: &[(&str, &str)]) -> WitTree {
 }
 
 fn press(host: &FakeHost, view: &FakeView<ItemView>, action: &str) -> WitTree {
-    view.handle(tree::action(action)).unwrap();
+    does(host, view, action, None, EventValue::None)
+}
+
+fn does(host: &FakeHost, view: &FakeView<ItemView>, action: &str, key: Option<&str>, value: EventValue) -> WitTree {
+    let event = UiEvent {
+        key: key.map(Into::into),
+        value,
+        ..tree::action(action)
+    };
+    view.handle(event).unwrap();
     settled(host, view)
+}
+
+/// What the app does when the person picks a tab: the view is then opened with it, in place of what was open.
+fn pick(host: &FakeHost, view: &FakeView<ItemView>, tab: &str) -> WitTree {
+    let tree = does(host, view, "tab", None, EventValue::Text(tab.into()));
+    if let Some(ScreenAction::ReplaceWorktreeView { params, .. }) = view.screen_actions().pop() {
+        view.change(|c| c.params = params);
+    }
+    drop(tree);
+    settled(host, view)
+}
+
+/// Opens or closes a disclosure, by its summary.
+fn turn(host: &FakeHost, view: &FakeView<ItemView>, summary: &str, open: bool) -> WitTree {
+    let tree = view.render();
+    let node = &tree.nodes[fold(&tree, summary).0 as usize];
+    let Part::Disclosure(d) = &node.part else {
+        unreachable!()
+    };
+    let action = d.on_toggle.clone().expect("it tells when it opens");
+    does(host, view, &action, node.key.as_deref(), EventValue::Flag(open))
 }
 
 /// The words of a part itself: those the person reads, of a button without any its tooltip.
@@ -1427,4 +1472,763 @@ fn nothing_shows_as_missing_while_it_is_read_and_the_same_is_read_once_for_two_s
     assert_eq!(items, 1);
     let none: Vec<ScreenAction> = one.screen_actions();
     assert!(none.is_empty(), "{none:?}");
+}
+
+// ---- #494: the commits, the checks and the files ----
+
+const COMMITS: &[(&str, &str)] = &[("kind", "pulls"), ("number", "12"), ("tab", "commits")];
+const CHECKS: &[(&str, &str)] = &[("kind", "pulls"), ("number", "12"), ("tab", "checks")];
+const FILES: &[(&str, &str)] = &[("kind", "pulls"), ("number", "12"), ("tab", "files")];
+
+fn tabs_part(tree: &WitTree) -> &gasho_plugin::bindings::parts::Tabs {
+    let found = all(tree).into_iter().find_map(|p| match p {
+        Part::Tabs(t) => Some(t),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("no tabs in {}", said(tree)))
+}
+
+fn button<'t>(tree: &'t WitTree, label: &str) -> &'t gasho_plugin::bindings::parts::Button {
+    let found = all(tree).into_iter().find_map(|p| match p {
+        Part::Button(b) if b.label == label => Some(b),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("no button {label} in {}", said(tree)))
+}
+
+fn commit(n: usize, headline: &str) -> Value {
+    json!({
+        "oid": format!("{n:040x}"), "messageHeadline": headline, "committedDate": "2026-11-18T10:00:00Z",
+        "authors": [{ "login": "amane" }],
+    })
+}
+
+#[test]
+fn the_commits_have_their_titles_hashes_to_copy_authors_and_times() {
+    let github = GitHub::default();
+    let commits = json!([commit(0xabcdef0, "試験を足す"), commit(2, "")]);
+    github.item(pull(json!({ "commits": commits })));
+    let tree = show(&github, COMMITS);
+    let words = said(&tree);
+    // One without a title is called by its hash.
+    assert_in_order(
+        &words,
+        &[
+            "試験を足す",
+            "［0000000］",
+            "amane",
+            "〈時刻〉",
+            "0000000",
+            "［0000000］",
+            "amane",
+        ],
+    );
+    let link = all(&tree).into_iter().find_map(|p| match p {
+        Part::Link(l) if l.label == "試験を足す" => Some(l.press.clone()),
+        _ => None,
+    });
+    let url = format!("https://github.com/4rtofl/app/pull/12/commits/{:040x}", 0xabcdef0);
+    assert!(
+        matches!(&link, Some(Press::Open(Target::Url(u))) if *u == url),
+        "{link:?}"
+    );
+    let hash = button(&tree, "0000000");
+    assert!(matches!(&hash.press, Press::Copy(all) if *all == format!("{:040x}", 0xabcdef0)));
+    assert_eq!(hash.tooltip.as_deref(), Some("コミットのハッシュをコピーする"));
+    assert!(!words.contains("古いほうの"));
+
+    github.item(pull(json!({ "commits": [] })));
+    assert!(said(&show(&github, COMMITS)).contains("コミットはありません。"));
+}
+
+#[test]
+fn of_more_than_100_commits_it_says_that_the_newer_ones_are_on_github() {
+    let github = GitHub::default();
+    let commits: Vec<Value> = (0..100).map(|n| commit(n, &format!("変更 {n}"))).collect();
+    github.item(pull(json!({ "commits": commits })));
+    let total = json!({ "commits": { "totalCount": 1234 } });
+    github.answers("commits", json!({ "data": { "repository": { "pullRequest": total } } }));
+    let tree = show(&github, COMMITS);
+    let words = said(&tree);
+    assert_in_order(
+        &words,
+        &[
+            "全 1,234 件のうち、古いほうの 100 件を出しています。",
+            "変更 0",
+            "変更 99",
+        ],
+    );
+    assert!(words.contains("新しいコミットは GitHub で読めます。"), "{words}");
+    assert_eq!(tabs_part(&tree).tabs[1].badge.as_deref(), Some("1234"));
+}
+
+/// A check run of GitHub Actions of the workflow `run`.
+fn check(name: &str, run: u32, job: u32, started: &str, conclusion: Option<&str>) -> Value {
+    json!({
+        "__typename": "CheckRun", "name": name, "workflowName": "",
+        "status": if conclusion.is_some() { "COMPLETED" } else { "IN_PROGRESS" }, "conclusion": conclusion.unwrap_or(""),
+        "startedAt": format!("2026-11-18T{started}:00Z"), "completedAt": format!("2026-11-18T{started}:30Z"),
+        "detailsUrl": format!("https://github.com/4rtofl/app/actions/runs/{run}/job/{job}"),
+    })
+}
+
+fn checked() -> GitHub {
+    let github = GitHub::default();
+    let status = json!({ "__typename": "StatusContext", "context": "ci/circleci", "state": "SUCCESS", "startedAt": "2026-11-18T10:00:00Z" });
+    let checks = json!([
+        check("lint", 13, 23, "10:00", Some("SUCCESS")),
+        check("test", 11, 20, "10:00", Some("SUCCESS")),
+        check("test", 11, 21, "11:00", Some("FAILURE")),
+        check("build", 14, 24, "10:00", None),
+        check("docs", 15, 25, "10:00", Some("SKIPPED")),
+        check("e2e", 16, 26, "10:00", Some("CANCELLED")),
+        status,
+    ]);
+    github.item(pull(json!({ "statusCheckRollup": checks })));
+    github
+}
+
+#[test]
+fn the_checks_are_the_last_run_of_each_name_the_failed_ones_first() {
+    let github = checked();
+    let tree = show(&github, CHECKS);
+    let words = said(&tree);
+    assert_in_order(
+        &words,
+        &[
+            "失敗 1",
+            "実行中 1",
+            "成功 2",
+            "その他 2",
+            "test",
+            "build",
+            "lint",
+            "docs",
+            "e2e",
+            "ci/circleci",
+        ],
+    );
+    assert_eq!(tabs_part(&tree).tabs[2].badge.as_deref(), Some("6"));
+    // A failed one opens to its log, the others where their details are.
+    assert!(!fold(&tree, "test").1);
+    let url_of = |name: &str| {
+        let row = all(&tree).into_iter().find_map(|p| match p {
+            Part::Row(r) if r.title == name => Some(r.press.clone()),
+            _ => None,
+        });
+        match row.unwrap_or_else(|| panic!("no {name} in {words}")) {
+            Some(Press::Open(Target::Url(url))) => url,
+            other => panic!("{name} opens {other:?}"),
+        }
+    };
+    assert_eq!(url_of("lint"), "https://github.com/4rtofl/app/actions/runs/13/job/23");
+    assert_eq!(url_of("ci/circleci"), "https://github.com/4rtofl/app/pull/12/checks");
+
+    github.item(pull(json!({})));
+    assert!(said(&show(&github, CHECKS)).contains("この Pull request の最新のコミットには、チェックがありません。"));
+}
+
+#[test]
+fn a_failed_job_opens_to_the_end_of_its_log_with_its_errors_told_apart() {
+    let github = checked();
+    let lines = (0..150).map(|n| format!("行 {n}")).collect::<Vec<_>>().join("\n");
+    github.answers(
+        "log",
+        json!(format!(
+            "{lines}\n##[warning]古い書き方\n##[error]1 failing\nPost Run\n"
+        )),
+    );
+    let host = host(&github);
+    let view = host.view(at(CHECKS));
+    settled(&host, &view);
+    let logs = || host.github_calls().iter().filter(|c| op_of(&c.args) == "log").count();
+    assert_eq!(logs(), 0);
+    let tree = turn(&host, &view, "test", true);
+    assert_eq!(logs(), 1);
+    assert!(fold(&tree, "test").1);
+    let words = said(&tree);
+    assert_in_order(
+        &words,
+        &[
+            "ログの末尾です。前の部分は GitHub で読めます。",
+            "行 149",
+            "古い書き方",
+            "1 failing",
+        ],
+    );
+    assert!(!words.contains("Post Run"));
+    let code = all(&tree).into_iter().find_map(|p| match p {
+        Part::Code(c) => Some(c),
+        _ => None,
+    });
+    let code = code.unwrap();
+    let toned = |tone: Tone| {
+        let lines: Vec<&str> = code.text.lines().collect();
+        let of = code.tones.iter().filter(|(_, t)| *t == tone);
+        of.map(|(n, _)| lines[*n as usize]).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        (toned(Tone::Danger), toned(Tone::Warning)),
+        (vec!["1 failing"], vec!["古い書き方"])
+    );
+    // It starts at its end, where the error is.
+    let follows = |p: &&Part| matches!(p, Part::Scroll(s) if s.follow_end && s.max_height == Some(320));
+    assert!(all(&tree).iter().any(follows));
+
+    let tree = turn(&host, &view, "test", false);
+    assert!(!said(&tree).contains("1 failing"));
+    // It does not change: what was read shows again.
+    turn(&host, &view, "test", true);
+    assert_eq!(logs(), 1);
+}
+
+#[test]
+fn a_log_that_could_not_be_read_says_why_and_can_be_read_again() {
+    let github = checked();
+    github.fails("log", "HTTP 404: Not Found");
+    let host = host(&github);
+    let view = host.view(at(CHECKS));
+    settled(&host, &view);
+    let tree = turn(&host, &view, "test", true);
+    let words = said(&tree);
+    assert_in_order(&words, &["このジョブのログは GitHub にありません。", "［読み直す］"]);
+    github.answers("log", json!(""));
+    let Press::Action(again) = button(&tree, "読み直す").press.clone() else {
+        panic!("it opens something")
+    };
+    let words = said(&press(&host, &view, &again));
+    assert!(
+        words.contains("ログは空です。") && !words.contains("GitHub にありません"),
+        "{words}"
+    );
+}
+
+fn file(path: &str, status: &str, additions: u32) -> Value {
+    json!({ "filename": path, "status": status, "additions": additions, "deletions": 1 })
+}
+
+fn changed(files: Value, over: Value) -> GitHub {
+    let github = GitHub::default();
+    github.answers("files", files);
+    github.item(pull(over));
+    github
+}
+
+fn some_files() -> Value {
+    json!([
+        file("src/web/item/tabs/files.tsx", "added", 5),
+        file("src/web/item/file-tree.ts", "modified", 1002),
+        file("src/daemon/ops/files.ts", "removed", 3),
+        file("README.md", "modified", 1),
+    ])
+}
+
+/// The titles of the folders and the files that show, a folder's with its count, in order.
+fn shown_files(tree: &WitTree) -> Vec<String> {
+    let of = |p: &Part| match p {
+        Part::Disclosure(d) => Some(format!("{}{}", if d.open { "▼" } else { "▶" }, d.summary)),
+        Part::Row(r) => Some(r.title.clone()),
+        _ => None,
+    };
+    let tabs = tabs_part(tree);
+    let shown = tabs.tabs.iter().find_map(|t| t.child).expect("the tab shown");
+    parts(tree, shown).into_iter().filter_map(of).collect()
+}
+
+#[test]
+fn the_files_are_in_their_folders_with_the_lines_they_add_and_take_away() {
+    let github = changed(
+        some_files(),
+        json!({ "changedFiles": 4, "additions": 1011, "deletions": 4 }),
+    );
+    let tree = show(&github, FILES);
+    // A folder that holds only one folder is one with it; the folders come before the files.
+    assert_eq!(
+        shown_files(&tree),
+        [
+            "▼src",
+            "▼daemon/ops",
+            "files.ts",
+            "▼web/item",
+            "▼tabs",
+            "files.tsx",
+            "file-tree.ts",
+            "README.md"
+        ]
+    );
+    let words = said(&tree);
+    assert_in_order(
+        &words,
+        &[
+            "4 ファイル",
+            "+1,011",
+            "−4",
+            "［すべて畳む］",
+            "［GitHub で差分を見る］",
+        ],
+    );
+    assert_eq!(tabs_part(&tree).tabs[3].badge.as_deref(), Some("4"));
+    let folder = said_at(&tree, fold(&tree, "web/item").0);
+    assert_in_order(&folder, &["web/item", "2 ファイル", "+1,007", "−2"]);
+    let rows = all(&tree).into_iter().filter_map(|p| match p {
+        Part::Row(r) => Some(r),
+        _ => None,
+    });
+    let row = rows.into_iter().find(|r| r.title == "files.tsx").unwrap();
+    assert_eq!(
+        row.tooltip.as_deref(),
+        Some("作成：src/web/item/tabs/files.tsx（GitHub で差分を見る）")
+    );
+    let icon = row.icon.as_ref().unwrap();
+    assert_eq!(
+        (&*icon.name, icon.tone, icon.label.as_deref()),
+        ("square-plus", Tone::Success, Some("作成"))
+    );
+    // sha256 of its path, as GitHub's page names its diff.
+    let is_diff = |url: &str| url.starts_with("https://github.com/4rtofl/app/pull/12/files#diff-");
+    assert!(matches!(&row.press, Some(Press::Open(Target::Url(url))) if is_diff(url)));
+}
+
+#[test]
+fn the_files_can_be_folded_one_by_one_and_all_at_once() {
+    let github = changed(some_files(), json!({}));
+    let host = host(&github);
+    let view = host.view(at(FILES));
+    settled(&host, &view);
+    let tree = turn(&host, &view, "web/item", false);
+    assert!(!fold(&tree, "web/item").1 && fold(&tree, "src").1);
+    let action = |tree: &WitTree, label: &str| match button(tree, label).press.clone() {
+        Press::Action(action) => action,
+        other => panic!("{label}: {other:?}"),
+    };
+    let tree = press(&host, &view, &action(&tree, "すべて畳む"));
+    let open = |tree: &WitTree| shown_files(tree).iter().filter(|f| f.starts_with('▼')).count();
+    assert_eq!(open(&tree), 0);
+    let tree = press(&host, &view, &action(&tree, "すべて開く"));
+    assert_eq!(open(&tree), 4);
+}
+
+#[test]
+fn only_the_files_of_the_kind_pressed_show_and_all_of_them_on_a_second_press() {
+    let github = changed(some_files(), json!({}));
+    let host = host(&github);
+    let view = host.view(at(FILES));
+    let tree = settled(&host, &view);
+    assert_eq!(button(&tree, "すべて 4").pressed, Some(true));
+    // No file was renamed, so there is nothing to choose for it.
+    assert!(!said(&tree).contains("名前の変更"));
+    let press_kind = |tree: &WitTree, label: &str| {
+        let Press::Action(action) = button(tree, label).press.clone() else {
+            panic!("{label} opens something")
+        };
+        press(&host, &view, &action)
+    };
+    let tree = press_kind(&tree, "削除 1");
+    assert_eq!(shown_files(&tree), ["▼src/daemon/ops", "files.ts"]);
+    assert_eq!(button(&tree, "削除 1").pressed, Some(true));
+    let tree = press_kind(&tree, "削除 1");
+    assert_eq!(shown_files(&tree).len(), 8);
+}
+
+#[test]
+fn a_renamed_file_has_its_old_name_with_its_folder_only_when_it_moved() {
+    let renamed = |path: &str, from: &str| merged(file(path, "renamed", 0), json!({ "previous_filename": from }));
+    let files = json!([
+        renamed("src/new.ts", "src/old.ts"),
+        renamed("lib/moved.ts", "src/moved.ts")
+    ]);
+    let tree = show(&changed(files, json!({})), FILES);
+    assert_eq!(
+        shown_files(&tree),
+        ["▼lib", "moved.ts ← src/moved.ts", "▼src", "new.ts ← old.ts"]
+    );
+}
+
+#[test]
+fn of_more_than_300_files_it_says_how_many_more_there_are() {
+    let github = changed(json!([]), json!({ "changedFiles": 1500 }));
+    let host = host(&github);
+    host.on_github(move |call| {
+        if let Some((_, page)) = call.args[1].split_once("&page=") {
+            let files = (0..100).map(|n| file(&format!("d{page}/{n}.ts"), "modified", 1));
+            github.answers("files", files.collect());
+        }
+        github.answer(call)
+    });
+    let view = host.view(at(FILES));
+    let words = said(&settled(&host, &view));
+    assert_in_order(
+        &words,
+        &["1,500 ファイル", "ほかに 1,200 ファイルあります。GitHub で見られます。"],
+    );
+    let pages = host.github_calls().iter().filter(|c| op_of(&c.args) == "files").count();
+    assert_eq!(pages, 3);
+}
+
+#[test]
+fn deeply_nested_files_still_make_a_tree_that_shows() {
+    // Each folder holds a file too, so none is one with the next.
+    let path = |depth: usize| (0..depth).map(|n| format!("d{n}/")).collect::<String>() + "f.ts";
+    let files: Vec<Value> = (0..90).map(|depth| file(&path(depth), "modified", 1)).collect();
+    let tree = show(&changed(json!(files), json!({})), FILES);
+    assert_eq!(shown_files(&tree).iter().filter(|f| f.ends_with("f.ts")).count(), 90);
+}
+
+#[test]
+fn the_files_read_before_stay_when_they_cannot_be_read_again() {
+    let github = changed(some_files(), json!({}));
+    let host = host(&github);
+    let view = host.view(at(FILES));
+    settled(&host, &view);
+    github.fails("files", "gh: timeout");
+    let tree = press(&host, &view, "reload");
+    assert_in_order(
+        &said(&tree),
+        &[
+            "変更したファイルを読めませんでした：",
+            "gh: timeout",
+            "［読み直す］",
+            "すべて 4",
+        ],
+    );
+    github.answers("files", json!([]));
+    let words = said(&press(&host, &view, "reload"));
+    assert!(words.contains("変更したファイルはありません。") && !words.contains("timeout"));
+}
+
+#[test]
+fn the_tab_of_the_params_shows_and_another_one_takes_its_place_in_them() {
+    let github = checked();
+    let host = host(&github);
+    let view = host.view(at(CHECKS));
+    let tree = settled(&host, &view);
+    let tabs = tabs_part(&tree);
+    let labels: Vec<_> = tabs.tabs.iter().map(|t| &*t.label).collect();
+    assert_eq!(labels, ["会話", "コミット", "チェック", "ファイル"]);
+    assert_eq!(tabs.selected, "checks");
+    // Only what shows is in the tree, and is read.
+    let filled: Vec<bool> = tabs.tabs.iter().map(|t| t.child.is_some()).collect();
+    assert_eq!(filled, [false, false, true, false]);
+    assert!(!host.github_calls().iter().any(|c| op_of(&c.args) == "files"));
+
+    let tree = pick(&host, &view, "files");
+    assert_eq!(tabs_part(&tree).selected, "files");
+    let actions = view.screen_actions();
+    let [
+        ScreenAction::ReplaceWorktreeView {
+            machine,
+            path,
+            view: id,
+            params,
+        },
+    ] = &actions[..]
+    else {
+        panic!("{actions:?}")
+    };
+    assert_eq!((&**machine, &**path, &**id), ("m1", "/work/app", "item"));
+    let params: Vec<_> = params.iter().map(|(n, v)| (&**n, &**v)).collect();
+    assert_eq!(params, FILES);
+
+    // Without one, the tab shown last of the item when the screen opened.
+    let again = host.view(at(PULL));
+    assert_eq!(tabs_part(&settled(&host, &again)).selected, "files");
+    // One that the item has not: the first.
+    let bad = host.view(at(&[("kind", "pulls"), ("number", "12"), ("tab", "x")]));
+    assert_eq!(tabs_part(&settled(&host, &bad)).selected, "files");
+    github.item(issue(json!({ "number": 13 })));
+    let issue = host.view(at(&[("kind", "issues"), ("number", "13"), ("tab", "files")]));
+    let tree = settled(&host, &issue);
+    assert_eq!(tabs_part(&tree).selected, "conversation");
+    assert_eq!(tabs_part(&tree).tabs.len(), 1);
+}
+
+// ---- #494: what is read again, and the news ----
+
+/// How many reads of `op` went on to gh: those that gasho-daemon kept no answer for that is young enough.
+struct Kept {
+    host: FakeHost,
+    asked: Rc<RefCell<Vec<&'static str>>>,
+}
+
+impl Kept {
+    fn new(github: &GitHub) -> Self {
+        let host = host(github);
+        let asked = Rc::new(RefCell::new(Vec::new()));
+        let (log, github) = (asked.clone(), github.clone());
+        let kept = RefCell::new(BTreeMap::<Vec<String>, u64>::new());
+        host.on_github(move |call| {
+            let now = gasho_plugin::time::now();
+            let max_age = u64::from(call.max_age_seconds.unwrap_or(0)) * 1000;
+            let mut kept = kept.borrow_mut();
+            if kept.get(&call.args).is_none_or(|at| now - at > max_age) {
+                kept.insert(call.args.clone(), now);
+                log.borrow_mut().push(op_of(&call.args));
+            }
+            github.answer(call)
+        });
+        Self { host, asked }
+    }
+
+    fn count(&self, op: &str) -> usize {
+        self.asked.borrow().iter().filter(|o| **o == op).count()
+    }
+
+    /// Lets `minutes` pass, with the apps asking for the tabs again when they are told to.
+    fn pass(&self, minutes: u64, tabs: impl Fn()) {
+        for _ in 0..minutes * 6 {
+            let before = self.host.refreshes();
+            self.host.advance(Duration::from_secs(10));
+            if self.host.refreshes() != before {
+                tabs();
+            }
+            self.host.run_tasks();
+        }
+    }
+}
+
+fn reads_of_item(host: &FakeHost) -> usize {
+    host.github_calls().iter().filter(|c| op_of(&c.args) == "item").count()
+}
+
+#[test]
+fn a_screen_that_is_seen_is_read_again_at_the_interval_set() {
+    let github = GitHub::default();
+    github.item(issue(json!({})));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 120 }));
+    let view = host.view(at(ISSUE));
+    settled(&host, &view);
+    assert_eq!(reads_of_item(&host), 1);
+    host.advance(Duration::from_secs(110));
+    assert_eq!(reads_of_item(&host), 1);
+    host.advance(Duration::from_secs(15));
+    assert_eq!(reads_of_item(&host), 2);
+
+    // Not while nobody sees it, and at once when somebody does again.
+    view.change(|c| c.app.visible = false);
+    host.advance(Duration::from_secs(600));
+    assert_eq!(reads_of_item(&host), 2);
+    view.change(|c| c.app.visible = true);
+    host.run_tasks();
+    assert_eq!(reads_of_item(&host), 3);
+
+    // Another interval applies at once.
+    host.settings(json!({ "refreshSeconds": 30 }));
+    GitHubImplement::changed("settings".into(), None);
+    host.advance(Duration::from_secs(35));
+    assert_eq!(reads_of_item(&host), 4);
+    host.settings(json!({ "refreshSeconds": 0 }));
+    GitHubImplement::changed("settings".into(), None);
+    host.advance(Duration::from_secs(3600));
+    assert_eq!(reads_of_item(&host), 4);
+}
+
+#[test]
+fn the_tabs_ask_to_be_read_again_at_the_interval_set() {
+    let github = GitHub::default();
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 60 }));
+    tabs(&host, &worktree());
+    let first = host.refreshes();
+    host.advance(Duration::from_secs(50));
+    assert_eq!(host.refreshes(), first);
+    host.advance(Duration::from_secs(15));
+    assert_eq!(host.refreshes(), first + 1);
+    // No app asked for them since: that is all.
+    host.advance(Duration::from_secs(600));
+    assert_eq!(host.refreshes(), first + 1);
+
+    host.settings(json!({ "refreshSeconds": 0 }));
+    tabs(&host, &worktree());
+    let off = host.refreshes();
+    host.advance(Duration::from_secs(3600));
+    assert_eq!(host.refreshes(), off);
+}
+
+fn one_open_pull(github: &GitHub) {
+    let open = tab_item("PullRequest", 12, "直す", "OPEN", json!({}));
+    github.answers(
+        "items",
+        json!({ "data": { "repository": { "pulls": { "nodes": [open] } } } }),
+    );
+}
+
+fn badge_of(host: &FakeHost) -> Option<String> {
+    let tree = tabs(host, &worktree());
+    worktree_tabs(&tree)[0].badge.clone()
+}
+
+#[test]
+fn opening_an_item_takes_the_number_off_its_tab_and_what_comes_later_counts_again() {
+    let github = GitHub::default();
+    one_open_pull(&github);
+    github.item(pull(json!({ "comments": [comment(1, "amane", "前からある")] })));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 60 }));
+    assert_eq!(badge_of(&host), None);
+
+    github.item(pull(
+        json!({ "comments": [comment(1, "amane", "前からある"), comment(2, "mona", "新しい")] }),
+    ));
+    host.advance(Duration::from_secs(65));
+    assert_eq!(badge_of(&host).as_deref(), Some("1"));
+
+    let refreshes = host.refreshes();
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+    // The apps are told that the lists changed, and it has none, also not of what comes while it is open.
+    assert!(host.refreshes() > refreshes);
+    assert_eq!(badge_of(&host), None);
+    drop(view);
+    host.advance(Duration::from_secs(65));
+    assert_eq!(badge_of(&host), None);
+
+    // What was seen is in the file as the versions before wrote it.
+    let kept = std::fs::read_to_string(host.data_dir() + "/seen.json").unwrap();
+    let kept: Value = serde_json::from_str(&kept).unwrap();
+    assert_eq!(
+        kept["items"]["4rtofl/app#12"]["marks"],
+        json!({ "comment": "2026-11-18T12:00:00Z" })
+    );
+
+    let more = [
+        comment(1, "amane", "前からある"),
+        comment(2, "mona", "新しい"),
+        comment(3, "mona", "もう一つ"),
+    ];
+    github.item(pull(json!({ "comments": more })));
+    host.advance(Duration::from_secs(65));
+    assert_eq!(badge_of(&host).as_deref(), Some("1"));
+}
+
+#[test]
+fn an_item_left_open_on_a_screen_nobody_sees_has_its_number() {
+    let github = GitHub::default();
+    one_open_pull(&github);
+    github.item(pull(json!({})));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 60 }));
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+    assert_eq!(badge_of(&host), None);
+    view.change(|c| c.app.visible = false);
+    github.item(pull(json!({ "comments": [comment(2, "mona", "新しい")] })));
+    host.advance(Duration::from_secs(65));
+    assert_eq!(badge_of(&host).as_deref(), Some("1"));
+    view.change(|c| c.app.visible = true);
+    settled(&host, &view);
+    assert_eq!(badge_of(&host), None);
+}
+
+#[test]
+fn what_was_seen_before_the_update_stays_seen() {
+    let github = GitHub::default();
+    one_open_pull(&github);
+    github.item(pull(
+        json!({ "comments": [comment(1, "amane", "見た"), comment(2, "mona", "新しい")] }),
+    ));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 60 }));
+    let marks = json!({ "items": { "4rtofl/before#12": { "marks": { "comment": "2026-11-18T11:00:00Z" }, "at": 1 } } });
+    std::fs::create_dir_all(host.data_dir()).unwrap();
+    std::fs::write(host.data_dir() + "/seen.json", marks.to_string()).unwrap();
+    let mut before = worktree();
+    before.github = Some(GithubRepo {
+        owner: "4rtofl".into(),
+        name: "before".into(),
+    });
+    let tree = tabs(&host, &before);
+    assert_eq!(worktree_tabs(&tree)[0].badge.as_deref(), Some("1"));
+}
+
+#[test]
+fn a_pull_request_that_does_not_change_is_not_asked_of_github_again() {
+    let github = GitHub::default();
+    one_open_pull(&github);
+    github.item(pull(json!({})));
+    let kept = Kept::new(&github);
+    kept.host.settings(json!({ "refreshSeconds": 60 }));
+    let view = kept.host.view(at(PULL));
+    let show_tabs = || {
+        drop(GitHubImplement::contributions(
+            "worktree-tabs".into(),
+            None,
+            Some(worktree()),
+        ))
+    };
+    show_tabs();
+    settled(&kept.host, &view);
+    kept.pass(9, || {
+        show_tabs();
+        view.render();
+    });
+    // The worktree's own query every minute, and the rest from what gasho-daemon keeps.
+    assert!((8..=11).contains(&kept.count("items")), "{:?}", kept.asked.borrow());
+    assert_eq!(kept.count("item"), 1);
+}
+
+// ---- #494: the settings ----
+
+fn settings_of(host: &FakeHost) -> FakeView<ItemView> {
+    host.view(ViewContext {
+        slot: "settings".into(),
+        id: "settings".into(),
+        ..ViewContext::default()
+    })
+}
+
+#[test]
+fn the_settings_say_what_the_reads_take_of_githubs_limit_on_the_working_server() {
+    let github = GitHub::default();
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 60 }));
+    host.machine("m1", "作業機");
+    for n in 0..3 {
+        let path = format!("/work/{n}");
+        tabs(&host, &Worktree { path, ..worktree() });
+    }
+    host.advance(Duration::from_secs(2 * 3600));
+    tabs(&host, &worktree());
+    let view = settings_of(&host);
+    settled(&host, &view);
+    let tree = view.render();
+    let words = said(&tree);
+    assert_in_order(
+        &words,
+        &[
+            "GitHub の API は、1 時間に 5,000 点まで使えます。読み直すたびに、worktree 1 つにつき 1 点使います。",
+            "10 分たったときは、さらに最大 3 点使います。",
+            "1 つで 1 時間に 24 点までです。",
+            "半分の 2,500 点に収まる worktree の数を、どれも 1 時間以内に開いたもので、",
+            "1 時間以上開いていないものだけなら、104 個まで収まります。",
+            "60 秒",
+            "32 個まで",
+            "600 秒",
+            "104 個まで",
+        ],
+    );
+    // One read in the last hour (78 points) and three before it (24 each).
+    let load = "作業機：ここ 24 時間に開いた worktree は 4 個（うち 1 時間以内に開いたものは 1 個）です。60 秒おきに読み直すと、Issue や Pull request が変わらなければ 1 時間に 150 点使います。";
+    assert!(words.contains(load), "{words}");
+    let gauge = |tree: &WitTree| {
+        let found = all(tree).into_iter().find_map(|p| match p {
+            Part::Progress(p) => Some((p.label.clone().unwrap(), p.value.unwrap(), p.tone)),
+            _ => None,
+        });
+        found.expect("a gauge")
+    };
+    assert_eq!(
+        gauge(&tree),
+        ("1 時間に：150（2,500 点のうち）".into(), 0.06, Tone::Success)
+    );
+
+    // Another interval shows at once.
+    host.settings(json!({ "refreshSeconds": 1 }));
+    GitHubImplement::changed("settings".into(), None);
+    let tree = settled(&host, &view);
+    assert!(said(&tree).contains("多すぎるので、間隔を延ばしてください。"));
+    assert_eq!((gauge(&tree).1, gauge(&tree).2), (1.0, Tone::Warning));
+    host.settings(json!({ "refreshSeconds": 0 }));
+    GitHubImplement::changed("settings".into(), None);
+    assert!(said(&settled(&host, &view)).contains("裏では読み直していません。"));
 }
