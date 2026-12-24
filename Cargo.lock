@@ -91,8 +91,44 @@ dependencies = [
 name = "gasho-plugin"
 version = "2.0.0"
 dependencies = [
+ "serde",
  "serde_json",
  "wit-bindgen",
+]
+
+[[package]]
+name = "gasho-plugin-conversession"
+version = "1.0.4"
+dependencies = [
+ "gasho-plugin",
+]
+
+[[package]]
+name = "gasho-plugin-git"
+version = "1.1.5"
+dependencies = [
+ "gasho-plugin",
+]
+
+[[package]]
+name = "gasho-plugin-github"
+version = "2.1.4"
+dependencies = [
+ "gasho-plugin",
+]
+
+[[package]]
+name = "gasho-plugin-just-chat"
+version = "1.2.3"
+dependencies = [
+ "gasho-plugin",
+]
+
+[[package]]
+name = "gasho-plugin-kanban"
+version = "1.3.8"
+dependencies = [
+ "gasho-plugin",
 ]
 
 [[package]]
@@ -226,6 +262,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
