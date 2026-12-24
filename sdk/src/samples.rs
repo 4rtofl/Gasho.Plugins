@@ -17,7 +17,8 @@
 //! Samples::read(concat!(env!("CARGO_MANIFEST_DIR"), "/test/samples")).check::<Git>();
 //! ```
 //!
-//! - Each sample runs on a thread of its own: what the part keeps in a `thread_local!` starts empty, but not a `static`
+//! - Each sample runs on a thread of its own, so what the part keeps in a `part_static!` starts empty, but not what a
+//!   plain `static` holds. A `thread_local!` passes here and is still wrong: in a component, each call has its own
 //! - JSON is compared by value: the order of the keys says nothing, 1 is 1.0, and a key that is not there is not null
 //! - The order of a call's commands says nothing, as some run at the same time. One command run twice gets the answers in
 //!   the order recorded

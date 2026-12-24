@@ -250,7 +250,8 @@ fn it_answers_as_the_typescript_did() {
 - `ExecError` の `message` は、gasho-daemon が component に渡すものにする。`github` は TypeScript が受けたのと同じ文、`process` は別の文になる。`process` が時間切れのときは、`stdout` も `stderr` も空になる
 - 利用者に見せる誤りは `PluginError::user`、それ以外は `PluginError::internal` で返す。`internal` の文は比べない
 - 時刻は `gasho_plugin::time::now`、UUID は `gasho_plugin::random_uuid` で取る。偽の host が、見本と同じ値を答える
-- 見本ごとに別のスレッドで動かす。覚えておく値は `thread_local!` に置く（`static` は、見本の間で残る）
+- 覚えておく値は `gasho_plugin::part_static!`（4rtofl/Gasho.Plugins#442）に置く。`thread_local!` は、component では呼び出しごとに別の値になり、次の呼び出しに残らない。`cargo test` では残るので、この間違いは見本との突き合わせでも見つからない
+- 見本ごとに別のスレッドで動かすので、`part_static!` の値は見本ごとに始めに戻る。`static` に直に置いた値は、見本の間で残る
 - TypeScript が data-dir の外のファイルを直に読んでいた所を git などに替えたときは、`Samples::allow` で、見本に無いコマンドに答える。答えたものは、違いに数えない
 
 #### 古い gasho-daemon のための `daemon.js`
