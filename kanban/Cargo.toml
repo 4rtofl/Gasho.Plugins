@@ -73,3 +73,8 @@ required-features = ["daemon"]
 name = "send"
 path = "test/send.rs"
 required-features = ["daemon"]
+
+[[test]]
+name = "board"
+path = "test/board.rs"
+required-features = ["hub"]
