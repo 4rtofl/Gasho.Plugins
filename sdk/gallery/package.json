@@ -1,0 +1,9 @@
+{
+  "name": "gasho-plugin-gallery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "gasho-plugin build && node ../../scripts/wasm.ts build",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

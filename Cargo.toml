@@ -14,6 +14,7 @@ members = [
     "just-chat",
     "kanban",
     "sdk",
+    "sdk/gallery",
     "session-list-rewind",
     "word-meaning",
 ]

@@ -114,6 +114,21 @@ test("the plugins are the workspaces with a gasho-plugin.json named after them, 
   assert.throws(() => readPlugins(root), /genre \["devtools"\] is not in genres\.json/);
 });
 
+test("a plugin inside another folder is a sample: it is checked as the others are, and never released", () => {
+  const root = repo({ hello: manifest });
+  const folder = "sdk/sample";
+  const write = (m: object) => fs.writeFileSync(path.join(root, folder, "gasho-plugin.json"), JSON.stringify(m));
+  fs.mkdirSync(path.join(root, folder), { recursive: true });
+  fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ workspaces: ["hello", folder] }));
+  fs.writeFileSync(path.join(root, folder, "package.json"), JSON.stringify({ scripts: { typecheck: "tsc" } }));
+  const sample = { ...manifest, id: "sample" };
+  write(sample);
+  assert.deepEqual(checkPlugins(root), { plugins: [{ folder: "hello", manifest }], samples: [{ folder, manifest: sample }], problems: [] });
+  assert.deepEqual(readPlugins(root), [{ folder: "hello", manifest }]);
+  write({ ...sample, id: "other", version: "1" });
+  assert.deepEqual(problems(root), [`${folder}/gasho-plugin.json: its id (other) is not the folder's name`, `${folder}/gasho-plugin.json: version 1 is not like 1.2.0`]);
+});
+
 test("checkPlugins names every problem, a plugin folder left out of the workspaces, and a broken genres.json", () => {
   const { genre: _, ...noGenre } = manifest;
   const root = repo({ hello: { ...noGenre, version: "x" }, ok: { ...manifest, id: "ok" }, stray: { ...manifest, id: "stray" } }, { workspaces: ["hello", "ok"] });
