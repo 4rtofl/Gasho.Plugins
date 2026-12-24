@@ -54,6 +54,7 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 npm install
 npm run build -w git          # git/dist/ に gasho-plugin.json、web.js、web.css、daemon.js を書く
 npm run dev -w git            # 保存するたびにビルドし直す
+npm run samples -- git        # daemon の部分の答えを、見本（git/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
@@ -157,6 +158,7 @@ gasho-plugin = { path = "../sdk" }
 - `gh`・`git`：gh と git の答えの読み方。gh の失敗の種類（`gh::failure`。見分けるものは `Tell` で選び、文は `Failure::message` か、違う所だけ呼ぶ側で足す）、JSON の項目、番号と `owner/name` の確かめ、長い文の切り詰め、コメント・レビュー・チェック、worktree の一覧、レビュー用の worktree の名前（`review-<リポジトリ>-<番号>`）。daemon の部分では、`git::run` が git を動かす。TypeScript と同じ答えになることを、録った表（`sdk/tests/fixtures/github.json`）で確かめる
 - `js`：JavaScript の `trim`・`Number`・`Date.parse` の写し
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
+- `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
 - `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
 
 ```rust
@@ -169,6 +171,100 @@ impl View for Meaning {
         t.column([text, buttons])
     }
 }
+```
+
+### daemon の部分を Rust に移す
+
+1.x の daemon の部分（`src/daemon/index.ts`、TypeScript）を Rust に書き直すときは、書き直す前の答えを「見本」に録り、Rust の答えと 1 つずつ突き合わせる（4rtofl/Gasho.Epic#1671）。
+
+- Rust は、TypeScript と同じ `<プラグイン>/src/daemon/` に置く。crate の根は `src/daemon/lib.rs`（`Cargo.toml` の `[lib]` に `path = "src/daemon/lib.rs"`）、feature は `daemon` だけ、試験は `<プラグイン>/test/*.rs`
+- git・github・just-chat・kanban・conversession には、メソッドのまだ無い crate を置いてある。`gasho-plugin.json` に `wasm` が無いあいだも、`node scripts/wasm.ts cargo` は crate の feature（`daemon`）で clippy・試験・ビルドを流す。`npm run build` は component を作らず、`daemon.wasm` は公開されない
+
+1 つのプラグインを移す PR では、次の順に進める。
+
+1. 場面を `<プラグイン>/test/scenes.ts` に書き、`npm run samples -- <プラグイン>` で見本を録る。今の試験の場面をすべて入れ、見本だけを先のコミットに入れる
+2. Rust を書き、見本との突き合わせを通す
+3. TypeScript の daemon の部分と、その試験、`test/scenes.ts` を消す。見本（`test/samples/*.json`）は残す。`src/daemon/index.ts` は、古い gasho-daemon に答えるだけのものに替える（下）
+4. `gasho-plugin.json` に `wasm` を足して `version` を上げ、`Cargo.toml` の `version` を同じにし、`package.json` の `build` を `gasho-plugin build && node ../scripts/wasm.ts build` にする
+
+#### 見本を録る（`test/samples.ts`）
+
+場面（`Scene`）は、動かし始めたばかりの daemon の部分への、ひと続きの呼び出しである。前の呼び出しが書いたファイルと、覚えている値は、次の呼び出しに残る。
+
+```ts
+// just-chat/test/scenes.ts
+import type { Scene } from "../../test/samples.ts";
+
+export default [
+  {
+    name: "create-rename-remove", // test/samples/create-rename-remove.json になる
+    now: Date.UTC(2026, 11, 24),
+    files: { "chats.json": { chats: [] } }, // data-dir の始めの中身。文字列はそのまま、値は JSON にして書く
+    calls: [
+      { method: "create", params: { agent: "claude" } },
+      { method: "rename", params: (answers) => ({ id: (answers[0] as { id: string }).id, title: "買い物" }), now: Date.UTC(2026, 11, 25) },
+      { method: "remove", params: (answers) => ({ id: (answers[0] as { id: string }).id }) },
+    ],
+  },
+] satisfies Scene[];
+```
+
+```bash
+npm run samples -- just-chat            # just-chat/test/samples/ に書く
+npm run samples -- --check just-chat    # 書かずに、今の答えと違う見本を言う
+```
+
+- 場面には、セッション（`session`）・設定（`settings`）・フォルダー（`folders`）・時刻（`now`）・コマンドへの答え（`run`。失敗は `test/daemon.ts` の `execError`）を書ける。`session`・`settings`・`folders`・`run` は、呼び出しごとにも書け、その呼び出しだけに効く。呼び出しの `now` は、そこから先の時刻になる。`run` が答えを持たないコマンドが動くと、録るのを止める
+- 時刻は止まっている。コマンドに時間がかかったことにするときは、答えに `tookMs` を付けると、その分だけ進む。同時に動くコマンドのうち 1 つだけに付ける
+- `crypto.randomUUID` は `00000000-0000-4000-8000-000000000001` から順に答える。data-dir のパスは `<data-dir>` と書く（場面の中でも使える）。ほかの一時フォルダーは、`replace` で名前を決める
+- `start`（Rust の `init`）が要るプラグインは、はじめの呼び出しを `{ start: true }` にする。答えたあとに動くコマンドも、その呼び出しのものとして録る
+- 録った見本は、呼び出しごとに、メソッド・引数・動いたコマンドとその答え・結果（`answer` は答え、`error` は利用者に見せる `PluginError` の文、`failed` はそれ以外の誤り）・変わったファイルを持つ。TypeScript を消したあとも、これだけで突き合わせられる
+- 同じ場面を録り直しても、ファイルは変わらない。`test/scenes.ts` があるあいだは、`npm run test:node` が録り直して、今の見本と同じことを確かめる
+
+#### 突き合わせる（`gasho_plugin::samples`）
+
+```rust
+// just-chat/test/samples.rs（Cargo.toml に [[test]] name = "samples"、path = "test/samples.rs"）
+#[test]
+fn it_answers_as_the_typescript_did() {
+    Samples::read(concat!(env!("CARGO_MANIFEST_DIR"), "/test/samples")).check::<JustChat>();
+}
+```
+
+違いは、`create-rename-remove.json, call 2 (rename): answer.title: the sample has "買い物", the Rust "買物"` のように、見本・呼び出し・項目ごとに 1 行で出る。
+
+- JSON は値で比べる。項目の順番は見ず、`1` と `1.0` は同じ、無い項目と `null` は違うものとする。ファイルも、JSON なら値で比べる（字下げは見ない）
+- 1 つの呼び出しの中のコマンドは、順番を見ない。同じコマンドを 2 度動かすときは、録った順に答える
+- コマンドは、引数と、次の指定も比べる
+
+| 見本（TypeScript） | Rust |
+|---|---|
+| `via: "exec"`（`ctx.exec`） | `process::run` |
+| `via: "github.read"`・`"github.write"`（`ctx.github`） | `github::read`・`github::write` |
+| `maxAgeSeconds` | `max_age_seconds` |
+| `timeoutMs` | `timeout_ms` |
+| `maxBuffer` | `max_output` |
+| `cwd`・`env`・`repo` | 同じ名前 |
+| 答えの `exitCode` | `ExecError` の `exit_code` |
+| 答えの `notFound`（`code` が `"ENOENT"`） | `not_found` |
+| 答えの `timedOut`・`tooLarge`（`killed`） | `killed`。どちらかは `message` で分かる |
+
+- `ExecError` の `message` は、gasho-daemon が component に渡すものにする。`github` は TypeScript が受けたのと同じ文、`process` は別の文になる。`process` が時間切れのときは、`stdout` も `stderr` も空になる
+- 利用者に見せる誤りは `PluginError::user`、それ以外は `PluginError::internal` で返す。`internal` の文は比べない
+- 時刻は `gasho_plugin::time::now`、UUID は `gasho_plugin::random_uuid` で取る。偽の host が、見本と同じ値を答える
+- 覚えておく値は `gasho_plugin::part_static!`（4rtofl/Gasho.Plugins#442）に置く。`thread_local!` は、component では呼び出しごとに別の値になり、次の呼び出しに残らない。`cargo test` では残るので、この間違いは見本との突き合わせでも見つからない
+- 見本ごとに別のスレッドで動かすので、`part_static!` の値は見本ごとに始めに戻る。`static` に直に置いた値は、見本の間で残る
+- TypeScript が data-dir の外のファイルを直に読んでいた所を git などに替えたときは、`Samples::allow` で、見本に無いコマンドに答える。答えたものは、違いに数えない
+
+#### 古い gasho-daemon のための `daemon.js`
+
+wasm の部分を動かすのは、gasho-daemon と Gasho サーバーの 1.114.0 以上である。それより前では `daemon.js` が動くので、移したプラグインの `src/daemon/index.ts` は、どのメソッドにも更新を促す誤りを返すものにする。元は `old-daemon/src/daemon/index.ts` にある。
+
+```ts
+import manifest from "../../gasho-plugin.json" with { type: "json" };
+import { updateNeeded } from "../../../old-daemon/src/daemon/index.ts";
+
+export default updateNeeded(manifest);
 ```
 
 公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・大きさ（16 MiB まで）を wasm-tools で確かめる。

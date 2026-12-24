@@ -13,11 +13,13 @@ publish.workspace = true
 
 [features]
 # The world a plugin's part is built for: daemon.wasm, hub.wasm, app.wasm.
-daemon = []
+daemon = ["dep:serde"]
 hub = []
 app = []
 
 [dependencies]
+# samples.rs, which only a daemon part has.
+serde = { workspace = true, optional = true }
 serde_json = { workspace = true }
 # Characters as shown (gh.rs, cut), as Intl.Segmenter has them. Of Unicode 17, as Node.js 24 is: 1.14 is of Unicode 18.
 unicode-segmentation = "=1.13.3"

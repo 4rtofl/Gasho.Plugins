@@ -37,13 +37,18 @@ pub mod git;
 #[cfg(feature = "hub")]
 pub mod hub;
 pub mod js;
+mod random;
+#[cfg(feature = "daemon")]
+pub mod samples;
 pub mod testing;
+pub mod time;
 pub mod tree;
 pub mod view;
 
 use std::future::Future;
 
 pub use error::{ExecError, PluginError};
+pub use random::random_uuid;
 
 #[cfg(feature = "app")]
 use bindings::app::gasho::plugin::ui_host;

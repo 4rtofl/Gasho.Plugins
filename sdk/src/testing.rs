@@ -29,6 +29,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::task::{Context, Poll, Waker};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -51,13 +52,17 @@ pub struct RunCall {
 
 /// A gh the plugin ran (github.read and github.write).
 #[cfg(feature = "daemon")]
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct GithubCall {
     pub args: Vec<String>,
     /// github.write.
     pub write: bool,
     /// The repository its options named.
     pub repo: Option<String>,
+    /// None of github.write.
+    pub max_age_seconds: Option<u32>,
+    pub timeout_ms: Option<u32>,
+    pub max_output: Option<u32>,
 }
 
 #[cfg(feature = "daemon")]
@@ -74,6 +79,8 @@ pub(crate) struct State {
     settings: Value,
     folders: Vec<String>,
     data_dir: String,
+    now: Duration,
+    uuids: u32,
     logs: Vec<(LogLevel, String)>,
     invalidated: Vec<String>,
     refreshes: u32,
@@ -135,6 +142,8 @@ impl FakeHost {
             settings: Value::Object(Default::default()),
             folders: Vec::new(),
             data_dir,
+            now: Duration::from_millis(1_767_225_600_000),
+            uuids: 0,
             logs: Vec::new(),
             invalidated: Vec::new(),
             refreshes: 0,
@@ -180,6 +189,29 @@ impl FakeHost {
             name: name.into(),
         };
         self
+    }
+
+    /// The time of its clock, in milliseconds since the Unix epoch: 2026-01-01T00:00:00Z until set.
+    pub fn now(&self, ms: u64) -> &Self {
+        self.0.borrow_mut().now = Duration::from_millis(ms);
+        self
+    }
+
+    /// Moves its clock on.
+    pub fn advance(&self, by: Duration) -> &Self {
+        self.0.borrow_mut().now += by;
+        self
+    }
+
+    pub(crate) fn now_ms(&self) -> u64 {
+        u64::try_from(self.0.borrow().now.as_millis()).unwrap_or(u64::MAX)
+    }
+
+    /// The next UUID of a row ([`crate::random_uuid`]).
+    pub(crate) fn next_uuid(&self) -> String {
+        let mut s = self.0.borrow_mut();
+        s.uuids += 1;
+        format!("00000000-0000-4000-8000-{:012}", s.uuids)
     }
 
     /// The plugin API the host serves ("2.0").
