@@ -203,7 +203,7 @@ KAIMAMI 1.1.0 と 1.2.0 は、この `ctx.session.run` を使い、使えない�
 
 - **`wasm.api` は 2.2**: パネルの部品と、`sessionPanel` の `agents`・`order` が 2.2 にある。写しに聞く `ask-copy`・`can-ask-copy` は 2.1 からで、権限 `session.ask` が要る。プロセスを起こす権限（`process`）は持たない
 - **2.2 に対応していない Gasho サーバー**: この版を入れず、前の版が動き続ける
-- **`api` は 1.16 のままにする**: `web.js` も `daemon.js` も無いので、使うものは無い
+- **`api` も 2.2**: component だけのプラグインなので、`wasm.api` と同じにする
 
 ## 同時に覗いたとき
 

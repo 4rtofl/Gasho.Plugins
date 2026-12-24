@@ -4,7 +4,7 @@
   "version": "1.4.0",
   "description": "作業中のセッションをフォークして、いまの様子を、会話に何も残さずに右のパネルに出す",
   "genre": "monitoring",
-  "api": "1.16",
+  "api": "2.2",
   "wasm": {
     "api": "2.2",
     "daemon": "daemon.wasm",
