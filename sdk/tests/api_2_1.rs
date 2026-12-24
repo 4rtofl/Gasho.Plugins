@@ -7,6 +7,9 @@
 // question to a copy of a session (sessions.ask-copy).
 #![cfg(feature = "daemon")]
 
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
 use std::time::Duration;
 
 use gasho_plugin::daemon::files::{self, FileKind};
@@ -141,6 +144,199 @@ fn a_file_fails_as_the_test_says() {
     assert_eq!(block_on(files::stat("/r/a")), Err(failed));
     host.repository_file("/r/a", "b");
     assert_eq!(block_on(files::read_text("/r/a")).as_deref(), Ok("b"));
+}
+
+// ---- files on disk ----
+
+/// A new folder in the system's temporary folder, its links followed; removed with what it holds.
+struct Temp(PathBuf);
+
+impl Temp {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("gasho-plugin-api-2-1-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir.canonicalize().unwrap())
+    }
+
+    fn path(&self, inside: &str) -> String {
+        self.0.join(inside).to_str().unwrap().to_owned()
+    }
+
+    fn write(&self, inside: &str, text: impl AsRef<[u8]>) {
+        let path = self.0.join(inside);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    /// git in the folder `inside`, with no settings but these.
+    fn git(&self, inside: &str, args: &[&str]) {
+        let out = Command::new("git")
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(["-c", "init.defaultBranch=main", "-c", "protocol.file.allow=always"])
+            .args(args)
+            .current_dir(self.0.join(inside))
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    fn repository(&self, inside: &str) {
+        self.write(&format!("{inside}/src/a.rs"), "fn a() {}\n");
+        self.git(inside, &["init", "-q"]);
+        self.git(inside, &["add", "."]);
+        self.git(inside, &["commit", "-qm", "a"]);
+    }
+}
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn repositories_that_git_made_are_read_on_disk() {
+    let temp = Temp::new("git");
+    temp.repository("lib");
+    temp.repository("r");
+    temp.git("r", &["submodule", "--quiet", "add", &temp.path("lib"), "sub"]);
+    temp.git("r", &["worktree", "add", "-q", "-b", "w", &temp.path("w")]);
+    let host = FakeHost::new();
+    host.repositories_on_disk(&temp.0);
+
+    let text = |inside: &str| block_on(files::read_text(&temp.path(inside)));
+    assert_eq!(text("r/src/a.rs").as_deref(), Ok("fn a() {}\n"));
+    assert_eq!(text("r/.git/HEAD").as_deref(), Ok("ref: refs/heads/main\n"));
+    // A submodule and a worktree: their .git is a file that names their git folder, which is read too.
+    assert_eq!(text("r/sub/src/a.rs").as_deref(), Ok("fn a() {}\n"));
+    assert_eq!(text("r/sub/.git").as_deref(), Ok("gitdir: ../.git/modules/sub\n"));
+    assert!(text("r/.git/modules/sub/HEAD").is_ok());
+    assert_eq!(
+        text("w/.git"),
+        Ok(format!("gitdir: {}\n", temp.path("r/.git/worktrees/w")))
+    );
+    assert_eq!(text("r/.git/worktrees/w/HEAD").as_deref(), Ok("ref: refs/heads/w\n"));
+
+    let entries = block_on(files::read_folder(&temp.path("r"))).unwrap();
+    let names: Vec<(&str, FileKind)> = entries.iter().map(|e| (e.name.as_str(), e.kind)).collect();
+    assert_eq!(
+        names,
+        [
+            (".git", FileKind::Folder),
+            (".gitmodules", FileKind::File),
+            ("src", FileKind::Folder),
+            ("sub", FileKind::Folder)
+        ]
+    );
+    let a = block_on(files::stat(&temp.path("r/src/a.rs"))).unwrap().unwrap();
+    assert_eq!((a.kind, a.size), (FileKind::File, 10));
+    assert!(a.modified > 0);
+
+    // What git does later is seen.
+    temp.git("w", &["checkout", "-q", "-b", "later"]);
+    assert_eq!(
+        text("r/.git/worktrees/w/HEAD").as_deref(),
+        Ok("ref: refs/heads/later\n")
+    );
+    assert_eq!(host.files_read()[0], temp.path("r/src/a.rs"));
+}
+
+#[test]
+fn files_on_disk_have_the_rules_of_gasho_daemon() {
+    let temp = Temp::new("rules");
+    temp.repository("r");
+    temp.write("secret", "k");
+    temp.write("r/large", vec![b'a'; (1 << 20) + 1]);
+    temp.write("r/most", vec![b'a'; 1 << 20]);
+    temp.write("r/bytes", b"a\xff");
+    let link = |to: &str, at: &str| std::os::unix::fs::symlink(to, temp.0.join(at)).unwrap();
+    link("src/a.rs", "r/link");
+    link("../secret", "r/out");
+    link("nothing", "r/broken");
+    let host = FakeHost::new();
+    host.repositories_on_disk(&temp.0);
+
+    let text = |inside: &str| block_on(files::read_text(&temp.path(inside)));
+    let stat = |inside: &str| block_on(files::stat(&temp.path(inside)));
+    let user = |message: &str| Err(PluginError::user(message));
+    let outside = "git のリポジトリの外のファイルは、プラグインから読めません。";
+    assert_eq!(text("secret"), user(outside));
+    assert_eq!(text("r/out"), user(outside));
+    assert_eq!(stat("secret"), Err(PluginError::user(outside)));
+    assert_eq!(stat("none"), Ok(None));
+    assert_eq!(text("r/none"), user("ファイルがありません。"));
+    assert_eq!(text("r/broken"), user("ファイルがありません。"));
+    assert_eq!(text("r/src"), user("ふつうのファイルではないので、読めません。"));
+    assert_eq!(
+        text("r/large"),
+        user("1 MB より大きいファイルは、プラグインから読めません。")
+    );
+    assert_eq!(text("r/most").map(|t| t.len()), Ok(1 << 20));
+    assert_eq!(text("r/bytes").as_deref(), Ok("a\u{fffd}"));
+    let folder = block_on(files::read_folder(&temp.path("r/link"))).map(|_| String::new());
+    assert_eq!(folder, user("フォルダーではありません。"));
+
+    // stat tells of a link itself; the others follow it.
+    assert_eq!(stat("r/link").unwrap().unwrap().kind, FileKind::Link);
+    assert_eq!(text("r/link").as_deref(), Ok("fn a() {}\n"));
+    assert_eq!(
+        block_on(files::real_path(&temp.path("r/src/../link"))),
+        Ok(temp.path("r/src/a.rs"))
+    );
+
+    // Written anew, a file has another stamp, of the same size too.
+    let stamp = |inside: &str| stat(inside).unwrap().unwrap().stamp;
+    let first = stamp("r/src/a.rs");
+    assert_eq!(stamp("r/src/a.rs"), first);
+    temp.write("r/new", "fn b() {}\n");
+    fs::rename(temp.0.join("r/new"), temp.0.join("r/src/a.rs")).unwrap();
+    assert_ne!(stamp("r/src/a.rs"), first);
+
+    let failed = PluginError::user("ファイルを読めませんでした。");
+    host.fail_repository_file(&temp.path("r/src/a.rs"), failed.clone());
+    assert_eq!(text("r/src/a.rs"), Err(failed));
+}
+
+#[test]
+fn files_on_disk_are_only_those_of_the_folders_the_test_names() {
+    let temp = Temp::new("roots");
+    temp.repository("r");
+    temp.write("r/a/kept", "a");
+    temp.write("r/b/kept", "b");
+    std::os::unix::fs::symlink("../b/kept", temp.0.join("r/a/out")).unwrap();
+    std::os::unix::fs::symlink("r", temp.0.join("by-link")).unwrap();
+    let host = FakeHost::new();
+    host.repositories_on_disk(&temp.0.join("r/a"));
+    let text = |inside: &str| block_on(files::read_text(&temp.path(inside)));
+    // The repository around the folder is not seen, so that a temporary folder in one is as any other.
+    assert!(text("r/a/kept").is_err());
+    host.repositories_on_disk(&temp.0.join("by-link"));
+    // By the path as given, and by its real one.
+    assert_eq!(text("by-link/b/kept").as_deref(), Ok("b"));
+    assert_eq!(text("r/a/out").as_deref(), Ok("b"));
+    assert_eq!(
+        block_on(files::real_path(&temp.path("by-link/b"))),
+        Ok(temp.path("r/b"))
+    );
+    // Elsewhere, there is what the test put, on no disk.
+    temp.write("other/.git/HEAD", "ref: refs/heads/main\n");
+    assert_eq!(block_on(files::stat(&temp.path("other"))), Ok(None));
+    host.repository("/m").repository_file("/m/a", "m");
+    assert_eq!(block_on(files::read_text("/m/a")).as_deref(), Ok("m"));
 }
 
 // ---- conversations ----
