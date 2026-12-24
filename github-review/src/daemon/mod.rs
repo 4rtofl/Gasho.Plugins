@@ -58,7 +58,7 @@ impl DaemonPlugin for GithubReview {
         // { fresh: true } reads without what gasho-daemon kept of gh.
         let fresh = p["fresh"] == true;
         let answer = match method.as_str() {
-            // The repositories that can be watched (RepoOption[] of ../types.ts).
+            // The repositories that can be watched.
             "options" => reviewer::offered().await,
             // The page (Listing) for { query } (GitHub's search words).
             "list" => json(&reviewer::list(&p["query"], fresh).await?)?,

@@ -46,7 +46,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"hidden":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
+      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
       "files": {}
     },
     {
@@ -80,7 +80,7 @@
           "answer": {"timedOut":true}
         }
       ],
-      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"hidden":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
+      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
       "files": {}
     },
     {
@@ -104,7 +104,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"hidden":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
+      "result": {"answer":{"watched":["/w/app"],"requested":[],"repos":[],"errors":["/w/app：git で読めなかったので、見られません。"]}},
       "files": {}
     }
   ]

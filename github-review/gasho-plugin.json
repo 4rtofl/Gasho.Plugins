@@ -1,38 +1,49 @@
 {
   "id": "github-review",
   "name": "GitHub Review",
-  "version": "1.43.0",
+  "version": "1.44.0",
   "description": "レビューする Pull request の worktree とセッションを作る",
   "genre": "workflow",
-  "api": "1.15",
+  "api": "2.2",
   "permissions": ["session.input", "session.launch", "session.remove", "worktree.remove", "session.notification"],
-  "web": { "js": "web.js", "css": "web.css" },
-  "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "permissions": ["process", "github.read", "files.read"], "commands": ["git"] },
+  "wasm": {
+    "api": "2.2",
+    "daemon": "daemon.wasm",
+    "hub": "hub.wasm",
+    "permissions": ["process", "github.read", "files.read"],
+    "commands": ["git"],
+    "contributes": {
+      "page": [{ "id": "review", "label": "レビュー", "icon": "git-pull-request-arrow" }],
+      "pagePanel": [{ "id": "pr", "label": "Pull request", "icon": "git-pull-request-arrow" }],
+      "settings": [{ "id": "templates" }]
+    },
+    "settings": {
+      "templates": {
+        "type": "string",
+        "scope": "hub",
+        "maxLength": 10000,
+        "default": "[{\"name\":\"レビューする\",\"body\":\"{url} の Pull request #{number}「{title}」をレビューしてください。ブランチは {branch} です。\"}]",
+        "label": "worktree を作ったセッションに送る指示のテンプレート（JSON）",
+        "description": "下の欄で足す・直す・消す。worktree を作るときに選ぶ。本文の {number}・{title}・{branch}・{url} は Pull request の値に置き換わる。送るときは、レビューの結果を印付きのコメントで投稿する指示を終わりに足す"
+      }
+    }
+  },
   "methods": {
     "options": { "kind": "read", "timeoutSeconds": 60 },
     "list": { "kind": "read", "timeoutSeconds": 60 },
     "detail": { "kind": "read", "timeoutSeconds": 30 },
-    "images": { "kind": "read", "timeoutSeconds": 60 },
     "attachments": { "kind": "read", "timeoutSeconds": 60 },
     "watched": { "kind": "read" },
     "watch": { "kind": "write", "timeoutSeconds": 60 },
     "create": { "kind": "write", "timeoutSeconds": 120 },
-    "projectFiles": { "kind": "read", "timeoutSeconds": 30 },
+    "start": { "kind": "write", "timeoutSeconds": 120 },
+    "review": { "kind": "write", "timeoutSeconds": 60 },
+    "ask": { "kind": "write", "timeoutSeconds": 60 },
+    "mergeOptions": { "kind": "read" },
     "remove": { "kind": "write", "timeoutSeconds": 120 },
-    "cleanup": { "kind": "write", "timeoutSeconds": 30 },
-    "reviewSession": { "kind": "write", "timeoutSeconds": 30 },
-    "trackReview": { "kind": "write", "timeoutSeconds": 15 }
+    "tidied": { "kind": "write" }
   },
   "settings": {
-    "templates": {
-      "type": "string",
-      "scope": "server",
-      "maxLength": 10000,
-      "default": "[{\"name\":\"レビューする\",\"body\":\"{url} の Pull request #{number}「{title}」をレビューしてください。ブランチは {branch} です。\"}]",
-      "label": "worktree を作ったセッションに送る指示のテンプレート（JSON）",
-      "description": "下の欄で足す・直す・消す。worktree を作るときに選ぶ。本文の {number}・{title}・{branch}・{url} は Pull request の値に置き換わる。送るときは、レビューの結果を印付きのコメントで投稿する指示を終わりに足す"
-    },
     "mergeMethod": {
       "type": "select",
       "scope": "server",

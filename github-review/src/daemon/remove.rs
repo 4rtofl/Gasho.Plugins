@@ -32,7 +32,7 @@ pub struct Remove<'a> {
     pub any_name: bool,
 }
 
-/// What was removed, or would be (Removed of ../types.ts).
+/// What was removed, or would be.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Removed {
@@ -58,7 +58,7 @@ fn lines(text: &str) -> impl Iterator<Item = &str> {
     text.split('\n').filter(|l| !l.is_empty())
 }
 
-/// In the order of the texts of JavaScript, by UTF-16: the page may hold a token from the daemon part in TypeScript.
+/// In the order of the texts of JavaScript, by UTF-16.
 fn sort(texts: &mut [String]) {
     texts.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
 }

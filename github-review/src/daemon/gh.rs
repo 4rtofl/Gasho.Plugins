@@ -354,9 +354,6 @@ pub struct Place {
     /// Its worktree is to be removed once what was asked is done.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleanup: Option<PlaceCleanup>,
-    /// The sessions whose review is posted.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub finished_sessions: Vec<String>,
     /// The sessions sent its review.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub review_sessions: Vec<String>,

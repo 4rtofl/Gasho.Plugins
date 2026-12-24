@@ -299,7 +299,6 @@
           ],
           "requestedMore": 4,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -552,7 +551,6 @@
           ],
           "requestedMore": 4,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -805,7 +803,6 @@
           ],
           "requestedMore": 4,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1041,7 +1038,6 @@
           ],
           "requestedMore": 3,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1277,7 +1273,6 @@
           ],
           "requestedMore": 3,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1513,7 +1508,6 @@
           ],
           "requestedMore": 3,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1749,7 +1743,6 @@
           ],
           "requestedMore": 3,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1985,7 +1978,6 @@
           ],
           "requestedMore": 3,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -2179,7 +2171,6 @@
             }
           ],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -2284,7 +2275,6 @@
             }
           ],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },

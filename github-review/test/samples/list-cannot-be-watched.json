@@ -242,7 +242,6 @@
               "kept": []
             }
           ],
-          "hidden": [],
           "errors": ["/w/away：Claude Code が信頼しているフォルダーの repo ではないので、見られません。","/w/slow：git で読めなかったので、見られません。","/w/local：origin が GitHub の repo ではないので、見られません。"]
         }
       },

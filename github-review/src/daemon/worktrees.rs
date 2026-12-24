@@ -61,7 +61,7 @@ fn is_branch_name(b: &str) -> bool {
         || b.ends_with('/'))
 }
 
-/// The worktree of a pull request, made or found (Created of ../types.ts).
+/// The worktree of a pull request, made or found.
 #[derive(Serialize)]
 pub struct Created {
     path: String,

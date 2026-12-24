@@ -456,7 +456,6 @@ pub async fn detail(repo: &str, number: u32, fresh: bool) -> Result<Detail, Plug
             worktree: clone.worktree_of(pr.as_ref()),
             primary: clone.path,
             cleanup: None,
-            finished_sessions: Vec::new(),
             review_sessions: of_pr.map(|x| x.session_id).collect(),
         });
     }
@@ -490,8 +489,6 @@ pub struct Listing {
     #[serde(skip_serializing_if = "is_zero")]
     requested_more: i64,
     repos: Vec<RepoPrs>,
-    /// Not shown, but with a worktree or sessions to remove now.
-    hidden: Vec<Pr>,
     errors: Vec<String>,
 }
 
@@ -598,7 +595,6 @@ pub async fn list(words: &Value, fresh: bool) -> Result<Listing, PluginError> {
         .collect();
     let kept_all = answer.kept.iter().all(|k| k.all);
     let is_kept = |url: &String| answer.kept.iter().any(|k| k.urls.contains(url));
-    let mut hidden = Vec::new();
     for pr in &answer.lookups {
         let row = places.row(pr);
         let Some(place) = &row.place else { continue };
@@ -611,10 +607,6 @@ pub async fn list(words: &Value, fresh: bool) -> Result<Listing, PluginError> {
         let not_found =
             || is_watched(&pr.repo) || open.is_none() || !scope.has(&pr.repo) || (kept_all && !is_kept(&pr.url));
         if shown.contains(pr.url.as_str()) || (pr.state == "open" && not_found()) {
-            // Not shown, but its worktree is still removed once what was asked is done, and its sessions once they posted.
-            if place.cleanup.as_ref().is_some_and(|c| c.done) || !place.finished_sessions.is_empty() {
-                hidden.push(row);
-            }
             continue;
         }
         shown.insert(&pr.url);
@@ -634,7 +626,6 @@ pub async fn list(words: &Value, fresh: bool) -> Result<Listing, PluginError> {
         requested_more: answer.requested.more,
         watched: watched.paths,
         repos,
-        hidden,
         errors,
     })
 }
@@ -778,8 +769,7 @@ impl Places<'_> {
                 .find(|e| is_of(&e.repo, e.number) && e.may_remove(w, &clone.path))
         });
         let filled = |t: &Option<String>| t.clone().filter(|t| !t.is_empty());
-        let reviews = || self.sent.iter().filter(|x| is_of(&x.repo, x.number));
-        let posted = reviews().filter(|x| x.is_posted(pr.mark.as_ref()));
+        let reviews = self.sent.iter().filter(|x| is_of(&x.repo, x.number));
         Some(Place {
             primary: clone.path.clone(),
             cleanup: cleanup.map(|e| PlaceCleanup {
@@ -791,8 +781,7 @@ impl Places<'_> {
                 problem: filled(&e.problem),
             }),
             worktree,
-            finished_sessions: posted.map(|x| x.session_id.clone()).collect(),
-            review_sessions: reviews().map(|x| x.session_id.clone()).collect(),
+            review_sessions: reviews.map(|x| x.session_id.clone()).collect(),
         })
     }
 }

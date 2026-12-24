@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::daemon::cleanups::came_after;
+use crate::daemon::gh::Pr;
+use crate::daemon::git::same_repo;
 use crate::daemon::kept::{self, Entry, given, log};
 use crate::daemon::verdict::Mark;
 
@@ -45,6 +47,11 @@ const MAX_AGE_MS: u64 = 7 * 24 * 60 * 60_000;
 impl SessionRemoval {
     fn is_old(&self) -> bool {
         gasho_plugin::time::now().saturating_sub(self.at) > MAX_AGE_MS
+    }
+
+    /// Whether the review is of this pull request.
+    pub fn is_for(&self, pr: &Pr) -> bool {
+        self.number == pr.number && same_repo(&self.repo, &pr.repo)
     }
 
     /// Whether the latest verdict is the result of the review sent: a new comment, posted after it was sent.

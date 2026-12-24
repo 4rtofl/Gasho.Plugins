@@ -99,7 +99,9 @@ async fn round() {
 
 /// The sessions that posted the review they were sent, once they are at rest. One that cannot be removed stays.
 async fn finished_sessions(pr: &Pr) {
-    for id in pr.place.iter().flat_map(|p| &p.finished_sessions) {
+    let sent = session_removals::all().into_iter();
+    for of in sent.filter(|x| x.is_for(pr) && x.is_posted(pr.mark.as_ref())) {
+        let id = &of.session_id;
         let there = sessions::get(id);
         if there.as_ref().is_some_and(|s| !agent::at_rest(s)) {
             continue;
