@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The daemon part of OK (daemon.wasm, world gasho:plugin/daemon-plugin). node scripts/wasm.ts builds it for wasm32-wasip3
+# (npm run build). Its version is gasho-plugin.json's.
+[package]
+name = "gasho-plugin-ok"
+version = "1.4.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/daemon/lib.rs"
+# cdylib: the component; rlib: for the tests.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["daemon"]
+daemon = ["gasho-plugin/daemon"]
+
+[dependencies]
+gasho-plugin = { path = "../sdk" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[[test]]
+name = "daemon"
+path = "test/daemon.rs"
+required-features = ["daemon"]

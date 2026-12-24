@@ -29,7 +29,7 @@ Claude が返答したあと、利用者が次に送りそうな指示を予測�
 
 ## 要る API の版
 
-`gasho-plugin.json` の `api` は `1.4` のまま。プラグインの API 1.4 に対応した Gasho と gasho-daemon で動き、会話の末尾に出す。カードの下端に出すには、API 1.29 に対応した Gasho（`replyCardEnd` を持つ画面）で `ai-response-cards` を On にする。`api` を 1.29 に上げると、1.28 以前の画面（Stable など）がプラグインを読み込まなくなるので、上げない。古い画面は `replyCardEnd` を読まず、`SessionContext.replyCardEnd` も無いので、会話の末尾に出る。
+画面の部分の `api` は `1.4` のまま。daemon の部分（`wasm.api`）は `2.1` で、これに対応した gasho-daemon と Gasho サーバーが要る。画面は、プラグインの API 1.4 に対応していれば、会話の末尾に出す。カードの下端に出すには、API 1.29 に対応した Gasho（`replyCardEnd` を持つ画面）で `ai-response-cards` を On にする。`api` を 1.29 に上げると、1.28 以前の画面（Stable など）がプラグインを読み込まなくなるので、上げない。古い画面は `replyCardEnd` を読まず、`SessionContext.replyCardEnd` も無いので、会話の末尾に出る。
 
 ## キーで選ぶ
 
@@ -42,10 +42,12 @@ Claude が返答したあと、利用者が次に送りそうな指示を予測�
 
 ## 予測のしかた（daemon の部分）
 
-1. working server の Claude Code の会話の記録（`~/.claude/projects/<フォルダー>/<セッションの ID>.jsonl`、`CLAUDE_CONFIG_DIR` があればその下）の、末尾の 2MB を読む
-2. 利用者の発言と Claude の返答の文だけを取り出す。ツールの呼び出しと結果、thinking、サブエージェントの発言、`/model` などのコマンドとその出力、`<system-reminder>`、再開したときに Claude Code が書き足す「No response requested.」は除く
+daemon の部分は Rust の component（`daemon.wasm`、`src/daemon/*.rs`）で、プラグインの API 2.1 に対応した gasho-daemon と Gasho サーバーが要る。それより古い gasho-daemon では、`daemon.js` が更新を促すだけになる。
+
+1. gasho-daemon から、セッションの会話の終わりを 50 発言まで受け取る（`sessions.messages`、権限 `session.read`）
+2. 受け取るのは、利用者の発言と Claude の返答の文だけである。gasho-daemon が、ツールの呼び出しと結果、thinking、サブエージェントの発言、`/model` などのコマンドとその出力、`<system-reminder>`、再開したときに Claude Code が書き足す「No response requested.」は除く
 3. 新しいほうから 8 つの発言を、それぞれ 1500 文字まで（最後の返答だけは、末尾の 8000 文字まで）に切って、Claude Code に渡す。会話が Claude の返答で終わっていなければ予測しない。設定の `learn` が On なら、会話の前に、送った指示の記録を手本として入れる（下の「送った指示の記録と手本」）
-4. Claude Code には、設定の `count` の数の候補を、それぞれ `maxChars` の文字数までで頼む。Claude Code は、プラグインのフォルダー（`ctx.dataDir`）の中で、`-p --output-format json` と、ツール・フック・MCP サーバー・スキル・セッションの保存なしで動かす。gasho-daemon はこのフォルダーの Claude Code をセッションとして扱わない（API 1.4）
+4. Claude Code には、設定の `count` の数の候補を、それぞれ `maxChars` の文字数までで頼む。Claude Code は、プラグインのフォルダー（data-dir）の中で、90 秒まで、`-p --output-format json` と、ツール・フック・MCP サーバー・スキル・セッションの保存なしで動かす。gasho-daemon はこのフォルダーの Claude Code をセッションとして扱わない（API 1.4）
 5. 答えの JSON の配列から、重なりを除いて `count` の数まで返す。`maxChars` より長い候補は切る
 
 同じセッションと返答への予測は、ブラウザーが複数あっても、gasho-daemon のプロセスの中で 1 つの答えを分け合う（新しいほうから 100 件まで覚える）。`model`・`count`・`maxChars`・`learn` を変えたあとは、同じ返答でも予測し直す。失敗した答えと、返答がまだ会話の記録に無いときの空の答えは覚えない。
@@ -55,11 +57,11 @@ Claude が返答したあと、利用者が次に送りそうな指示を予測�
 設定の `learn` が On（既定）のとき、返答に答えて送った指示を記録し、次からの予測で手本として Claude Code に渡す。使うほど、その人の言い方と、そのフォルダーでよく送る指示が候補に出るようにするためである。
 
 - 予測するたびに、同じセッションで 1 つ前に予測した返答への記録を 1 件残す。中身は、フォルダー（セッションの `cwd`）・返答の時刻（`SessionInfo.lastActivityAt`）・返答の末尾 600 文字・出した候補・実際に送った指示（2000 文字まで）・押した候補の番号
-- 送った指示は、会話の記録（jsonl）の、その返答の次の利用者の発言である。ボタンで送ったものも、入力欄に打ったものも同じに扱う。送った文が候補のどれかと同じなら、その候補の番号（1 から）を、違えば `null` を残す
-- その返答を会話の記録の末尾 2MB に見つけられないときは、記録しない。スラッシュコマンドは会話から除くので、記録しない（そのあとの返答は、前の返答と続けて 1 つとして読む）
-- 記録は、working server のプラグインのフォルダー（`ctx.dataDir`。既定は `~/.local/share/gasho/plugin-data/ok/`）の `history.json` に置き、新しいほうから 1000 件まで残す。それより古いものから消す。gasho-hub やほかの機械には送らない
+- 送った指示は、会話の、その返答の次の利用者の発言である。ボタンで送ったものも、入力欄に打ったものも同じに扱う。送った文が候補のどれかと同じなら、その候補の番号（1 から）を、違えば `null` を残す
+- その返答を会話の終わりの 50 発言に見つけられないときは、記録しない。スラッシュコマンドは会話から除くので、記録しない（そのあとの返答は、前の返答と続けて 1 つとして読む）
+- 記録は、working server のプラグインのフォルダー（data-dir。既定は `~/.local/share/gasho/plugin-data/ok/`）の `history.json` に置き、新しいほうから 1000 件まで残す。それより古いものから消す。gasho-hub やほかの機械には送らない
 - 予測するときは、同じフォルダーの新しい記録を先に手本に入れ、8 件に足りない分を、ほかのフォルダーの新しい記録で埋める。1 件ごとに、返答の末尾 300 文字・送った指示の 300 文字までと、押されなかった候補（「選ばれなかった例」。それぞれ 120 文字まで）を入れる。手本は、モデルに `folder="this"`（同じフォルダー）か `folder="other"` かを示す
-- 記録を読み書きできなかったときは、手本なしで予測を続け、gasho-daemon のログに残す
+- 記録を読み書きできなかったときは、手本なしで予測を続け、gasho-daemon のログに残す。JSON として読めない `history.json` は、`history.json.broken-<時刻>` に移してから、新しく書く
 - `learn` が Off のときは、記録も手本も使わず、記録を残す前と同じプロンプトで予測する
 - 設定画面の、OK の設定の下に、つながっている working server ごとの記録の件数と「記録を消す」を出す。「記録を消す」を押すと、件数を示して「消す」「やめる」を出し、「消す」で、その working server の `history.json` を消す（daemon の部分の `clearHistory`、`kind` は `write`）
 

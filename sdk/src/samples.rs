@@ -38,9 +38,11 @@ use std::time::Duration;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
+use crate::daemon::sessions::{Message, MessagesCall};
 use crate::daemon::{Call, DaemonPlugin, github, process};
 use crate::error::{ExecError, PluginError};
 use crate::testing::{FakeHost, GithubCall, RunCall, block_on, current};
+use crate::text::from_json;
 use crate::view::{GithubRepo, Session, SessionRepo};
 
 /// The data-dir in a sample's texts.
@@ -215,9 +217,19 @@ struct RecordedCall {
     session: Option<Option<RecordedSession>>,
     settings: Option<Value>,
     folders: Option<Vec<String>>,
+    /// What sessions.messages gives of the call's session.
+    messages: Option<Vec<RecordedMessage>>,
     commands: Vec<RecordedCommand>,
     result: Option<Outcome>,
     files: BTreeMap<String, Option<Text>>,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RecordedMessage {
+    id: Option<String>,
+    role: String,
+    text: String,
 }
 
 fn there<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
@@ -326,11 +338,16 @@ impl Command {
 
     fn run(c: &RunCall) -> Self {
         let o = &c.options;
-        let env = o.env.iter().map(|(k, v)| (k.clone(), Value::from(v.clone())));
+        // ctx.exec gives every command NO_COLOR=1 by itself, so the sample does not name it.
+        let env = o
+            .env
+            .iter()
+            .filter(|(k, v)| (k.as_str(), v.as_str()) != ("NO_COLOR", "1"));
+        let env: Map<String, Value> = env.map(|(k, v)| (k.clone(), v.clone().into())).collect();
         let options = [
             ("via", Some("exec".into())),
             ("cwd", o.cwd.clone().map(Into::into)),
-            ("env", (!o.env.is_empty()).then(|| Value::Object(env.collect()))),
+            ("env", (!env.is_empty()).then_some(Value::Object(env))),
             ("timeoutMs", o.timeout_ms.map(Into::into)),
             ("maxBuffer", o.max_output.map(Into::into)),
             // ctx.exec has none.
@@ -386,6 +403,8 @@ struct Commands {
     data_dir: String,
     /// The call is of a method that reads: github.write fails.
     reads: bool,
+    /// The session of the call, and its conversation.
+    said: Option<(String, Vec<RecordedMessage>)>,
     recorded: Vec<(Command, Answer, bool)>,
     ran: Vec<Command>,
 }
@@ -504,6 +523,27 @@ fn gh(state: &RefCell<Commands>, call: &GithubCall) -> Result<github::Output, Ex
     Ok(github::Output { stdout, stderr })
 }
 
+/// sessions.messages, of the call's session alone.
+fn messages(state: &RefCell<Commands>, call: &MessagesCall) -> Result<Vec<Message>, PluginError> {
+    let state = state.borrow();
+    let Some((_, said)) = state.said.as_ref().filter(|(id, _)| *id == call.id) else {
+        let id = &call.id;
+        return Err(PluginError::internal(format!(
+            "the sample has no conversation of the session {id}"
+        )));
+    };
+    let inward = |s: &str| s.replace(DATA_DIR, &state.data_dir);
+    Ok(said
+        .iter()
+        .map(|m| Message {
+            id: m.id.clone(),
+            role: m.role.clone(),
+            text: inward(&m.text),
+            at: None,
+        })
+        .collect())
+}
+
 impl RecordedSession {
     fn session(&self, machine: &str, inward: &impl Fn(&str) -> String) -> Session {
         let github = |r: &Option<Repo>| {
@@ -554,6 +594,8 @@ impl Recorded {
         let (runs, ghs) = (state.clone(), state.clone());
         host.on_run(move |c| run(&runs, c, allow));
         host.on_github(move |c| gh(&ghs, c));
+        let said = state.clone();
+        host.on_messages(move |c| messages(&said, c));
 
         let mut told = Vec::new();
         for (i, c) in self.calls.iter().enumerate() {
@@ -570,8 +612,10 @@ impl Recorded {
             let folders = c.folders.as_ref().unwrap_or(&self.given.folders);
             let folders: Vec<String> = folders.iter().map(|f| inward(f)).collect();
             host.folders(&folders.iter().map(String::as_str).collect::<Vec<_>>());
+            let session = c.session.as_ref().unwrap_or(&self.given.session).as_ref();
             {
                 let mut s = state.borrow_mut();
+                s.said = session.and_then(|s| Some((s.id.clone(), c.messages.clone()?)));
                 s.reads = c.kind.as_deref() != Some("write");
                 s.recorded = c
                     .commands
@@ -580,7 +624,6 @@ impl Recorded {
                     .collect();
                 s.ran.clear();
             }
-            let session = c.session.as_ref().unwrap_or(&self.given.session).as_ref();
             let call = Call {
                 kind: c.kind.clone().unwrap_or_else(|| "read".into()),
                 session: session.map(|s| s.session(&self.given.machine.id, &inward)),
@@ -631,9 +674,10 @@ enum Held {
 }
 
 impl Held {
-    /// A file: JSON by its value when it holds an object or an array.
+    /// A file: JSON by its value when it holds an object or an array. Half of a surrogate pair that JavaScript wrote is
+    /// U+FFFD, which a part in Rust writes in its place.
     fn of(text: String) -> Self {
-        match serde_json::from_str(&text) {
+        match from_json(&text) {
             Ok(v @ (Value::Object(_) | Value::Array(_))) => Self::Json(v),
             _ => Self::Text(text),
         }
