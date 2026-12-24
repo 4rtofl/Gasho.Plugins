@@ -107,12 +107,11 @@ const VIEWS: [(&str, &str); 7] = [
     ("session-panel", "gallery-session"),
     ("worktree-view", "gallery-worktree"),
 ];
-const PLACES: [&str; 5] = [
+const PLACES: [&str; 4] = [
     "session-header",
     "worktree-tabs",
     "session-categories",
     "worktree-groupings",
-    "sidebar-badges",
 ];
 
 fn page(host: &FakeHost, kind: &str) -> FakeView<Gallery> {
@@ -352,7 +351,6 @@ fn what_is_opened_is_in_the_manifest() {
         ("worktreeTabs", PLACES[1]),
         ("sessionCategories", PLACES[2]),
         ("worktreeGroupings", PLACES[3]),
-        ("sidebarBadges", PLACES[4]),
     ] {
         assert!(ids(place).contains(id), "{place}");
         assert!(!added_to(id).nodes.is_empty(), "{id}");

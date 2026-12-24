@@ -29,8 +29,7 @@
       "worktreeView": [{ "id": "gallery-worktree", "label": "部品の見本", "icon": "box" }],
       "worktreeTabs": [{ "id": "worktree-tabs" }],
       "sessionCategories": [{ "id": "session-categories" }],
-      "worktreeGroupings": [{ "id": "worktree-groupings" }],
-      "sidebarBadges": [{ "id": "sidebar-badges" }]
+      "worktreeGroupings": [{ "id": "worktree-groupings" }]
     }
   }
 }

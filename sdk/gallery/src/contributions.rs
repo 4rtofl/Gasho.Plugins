@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! What the gallery adds to Gasho's own lists: the buttons of a session's header, the tabs of a worktree, the groups of
-//! the sidebar's sessions and worktrees, and a badge.
+//! What the gallery adds to Gasho's own lists: the buttons of a session's header, the tabs of a worktree, and the groups
+//! of the sidebar's sessions and worktrees. No app draws "sidebar-badges" yet.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -92,7 +92,6 @@ pub fn contribution(place: &str, known: &Known, session: Option<Session>, worktr
                 (group_of(&w.path), item)
             }),
         ),
-        "sidebar-badges" => t.badge(count).tooltip("一覧で届いた操作の数"),
         _ => return tree::nothing(),
     };
     t.finish(root)
