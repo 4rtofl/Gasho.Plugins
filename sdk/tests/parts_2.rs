@@ -844,9 +844,18 @@ fn two_actions_of_the_head_of_the_same_key_fail_the_test() {
 }
 
 #[test]
-fn the_same_key_in_two_parts_is_right() {
+#[should_panic(expected = "two fields that keep their drafts have the key \"17\"")]
+fn two_drafts_of_the_same_key_fail_the_test_wherever_they_are() {
     let _host = FakeHost::new();
     let t = Tree::new();
     let part = |title: &str| t.section(title, [t.field("a", "題").key("17").keep_draft()]).key(title);
+    t.finish(t.column([part("a"), part("b")]));
+}
+
+#[test]
+fn the_same_key_in_two_parts_is_right() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let part = |title: &str| t.section(title, [t.field("a", "題").key("17")]).key(title);
     assert_eq!(t.finish(t.column([part("a"), part("b")])).nodes.len(), 5);
 }
