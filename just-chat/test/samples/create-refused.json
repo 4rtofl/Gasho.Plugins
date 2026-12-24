@@ -1,0 +1,98 @@
+{
+  "plugin": "just-chat",
+  "scene": "create-refused",
+  "about": "What create does not know is refused, and nothing is written.",
+  "given": {"now":1798070400000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"method":"create","kind":"write","params":null,"commands":[],"result":{"error":"チャットの作り方が正しくありません。"},"files":{}},
+    {
+      "method": "create",
+      "kind": "write",
+      "params": "claude",
+      "commands": [],
+      "result": {"error":"チャットの作り方が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": ["claude"],
+      "commands": [],
+      "result": {"error":"チャットの作り方が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"エージェントは Claude Code・Codex・Antigravity から選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"gemini"},
+      "commands": [],
+      "result": {"error":"エージェントは Claude Code・Codex・Antigravity から選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":["claude"]},
+      "commands": [],
+      "result": {"error":"エージェントは Claude Code・Codex・Antigravity から選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":"gpt"},
+      "commands": [],
+      "result": {"error":"モデルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":null},
+      "commands": [],
+      "result": {"error":"モデルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","model":""},
+      "commands": [],
+      "result": {"error":"モデルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","effort":"huge"},
+      "commands": [],
+      "result": {"error":"effort の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude","effort":null},
+      "commands": [],
+      "result": {"error":"effort の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"gemini","model":"gpt","effort":"huge"},
+      "commands": [],
+      "result": {"error":"エージェントは Claude Code・Codex・Antigravity から選んでください。"},
+      "files": {}
+    },
+    {"method":"list","kind":"read","params":null,"commands":[],"result":{"answer":{"chats":[]}},"files":{}}
+  ]
+}

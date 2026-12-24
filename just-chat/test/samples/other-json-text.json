@@ -1,0 +1,63 @@
+{
+  "plugin": "just-chat",
+  "scene": "other-json-text",
+  "about": "JSON that is no list of chats is taken for an empty one: only a change that is made writes over it.",
+  "given": {"now":1798070400000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{"chats.json":"\"chats\""}},
+  "calls": [
+    {"method":"list","kind":"read","params":null,"commands":[],"result":{"answer":{"chats":[]}},"files":{}},
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"題"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {"json":{"chats":[{"id":"00000000-0000-4000-8000-000000000001","agent":"claude","createdAt":1798070400000}]}},
+        "chats/": "folder",
+        "chats/00000000-0000-4000-8000-000000000001/": "folder"
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}
