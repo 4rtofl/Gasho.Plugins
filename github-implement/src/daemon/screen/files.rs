@@ -189,7 +189,9 @@ pub fn files<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: &Shown) -> Node
     let read = &s.page.files;
     let mut parts = Vec::new();
     if let Some(error) = &read.error {
-        let again = t.button("読み直す", super::RELOAD).when(read.reading, NodeRef::busy);
+        let again = t
+            .button("読み直す", s.to(super::RELOAD))
+            .when(read.reading, NodeRef::busy);
         let words = format!("変更したファイルを読めませんでした：{error}");
         parts.push(t.callout(Tone::Danger, words, [again]));
     }
@@ -201,11 +203,11 @@ pub fn files<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: &Shown) -> Node
         Some(files) if files.is_empty() => parts.push(t.text("変更したファイルはありません。").muted()),
         Some(files) => {
             let tree = shown.tree(files);
-            parts.push(head(t, item, files, &tree, shown));
-            parts.push(kinds(t, files, shown));
+            parts.push(head(t, s, item, files, &tree, shown));
+            parts.push(kinds(t, s, files, shown));
             parts.push(match tree.count {
                 0 => t.text("この種類の変更はありません。").muted(),
-                _ => t.rows(rows(t, item, &tree, shown, 0)),
+                _ => t.rows(rows(t, s, item, &tree, shown, 0)),
             });
             let more = item
                 .changed_files
@@ -221,14 +223,17 @@ pub fn files<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: &Shown) -> Node
 }
 
 /// How many files and lines there are, the button that folds, and the way to the diff.
-fn head<'t>(t: &'t Tree, item: &Item, files: &[File], tree: &Folder<'_>, shown: &Shown) -> NodeRef<'t> {
+fn head<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, files: &[File], tree: &Folder<'_>, shown: &Shown) -> NodeRef<'t> {
     let count = item.changed_files.unwrap_or(files.len() as u64);
     let count = t.text(format!("{} ファイル", grouped(count))).small();
     let changes = item.additions.zip(item.deletions).map(|(a, d)| lines(t, a, d));
     let paths = tree.paths();
     let fold = (!paths.is_empty()).then(|| match paths.is_subset(&shown.folded) {
-        true => t.button("すべて開く", UNFOLD_ALL).icon("chevrons-up-down").ghost(),
-        false => t.button("すべて畳む", FOLD_ALL).icon("chevrons-down-up").ghost(),
+        true => t
+            .button("すべて開く", s.to(UNFOLD_ALL))
+            .icon("chevrons-up-down")
+            .ghost(),
+        false => t.button("すべて畳む", s.to(FOLD_ALL)).icon("chevrons-down-up").ghost(),
     });
     let there = t.button("GitHub で差分を見る", Target::url(format!("{}/files", item.url)));
     let there = there.icon("external-link").ghost();
@@ -237,24 +242,24 @@ fn head<'t>(t: &'t Tree, item: &Item, files: &[File], tree: &Folder<'_>, shown: 
 }
 
 /// The kinds of change there are, to choose which show.
-fn kinds<'t>(t: &'t Tree, files: &[File], shown: &Shown) -> NodeRef<'t> {
-    let all = t.button(format!("すべて {}", files.len()), format!("{ONLY}all"));
+fn kinds<'t>(t: &'t Tree, s: &Scope<'_>, files: &[File], shown: &Shown) -> NodeRef<'t> {
+    let all = t.button(format!("すべて {}", files.len()), s.to(format!("{ONLY}all")));
     let kinds = KINDS.into_iter().filter_map(|kind| {
         let count = files.iter().filter(|f| f.status == kind).count();
         let (icon, _, label) = kind.look();
-        let button = t.button(format!("{label} {count}"), format!("{ONLY}{}", kind.name()));
+        let button = t.button(format!("{label} {count}"), s.to(format!("{ONLY}{}", kind.name())));
         (count > 0).then(|| button.icon(icon).pressed(shown.only == Some(kind)))
     });
     let kinds: Vec<_> = kinds.collect();
     t.row([all.pressed(shown.only.is_none())].into_iter().chain(kinds))
 }
 
-fn rows<'t>(t: &'t Tree, item: &Item, of: &Folder<'_>, shown: &Shown, depth: usize) -> Vec<NodeRef<'t>> {
+fn rows<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, of: &Folder<'_>, shown: &Shown, depth: usize) -> Vec<NodeRef<'t>> {
     if depth >= NESTED_MAX {
         return of.all().into_iter().map(|f| file(t, item, f)).collect();
     }
     let folders = of.folders.iter().map(|d| {
-        let below = t.rows(rows(t, item, d, shown, depth + 1));
+        let below = t.rows(rows(t, s, item, d, shown, depth + 1));
         t.disclosure(&d.name, [below])
             .icon("folder")
             .trailing([
@@ -262,7 +267,7 @@ fn rows<'t>(t: &'t Tree, item: &Item, of: &Folder<'_>, shown: &Shown, depth: usi
                 lines(t, d.additions, d.deletions),
             ])
             .when(!shown.folded.contains(&d.path), NodeRef::open)
-            .on_toggle(FOLD)
+            .on_toggle(s.to(FOLD))
             .key(format!("folder:{}", d.path))
     });
     let folders: Vec<_> = folders.collect();

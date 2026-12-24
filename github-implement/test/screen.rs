@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The screens of the daemon part: the tabs of a worktree, and the view of one issue or pull request, on a GitHub that
-//! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493 and #494).
+//! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493 and #494). What is changed from there is in
+//! changes.rs (#495).
+
+mod changes;
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -28,23 +31,56 @@ const OTHER: &str = "4rtofl/other";
 
 // ---- GitHub ----
 
-/// What GitHub answers to each read, by the operation it is of.
+/// What GitHub answers to each read, by the operation it is of, and what was changed there.
 #[derive(Clone, Default)]
-struct GitHub(Rc<RefCell<BTreeMap<&'static str, Result<Value, String>>>>);
+struct GitHub {
+    answers: Rc<RefCell<BTreeMap<&'static str, Result<Value, String>>>>,
+    changes: Rc<RefCell<Vec<Changed>>>,
+}
+
+/// A change of GitHub: what the operations log says of it, and gh's arguments, with the text of a file in place of it.
+#[derive(Clone, Debug, PartialEq)]
+struct Changed {
+    says: String,
+    args: Vec<String>,
+}
 
 /// The operation whose read `args` is.
 fn op_of(args: &[String]) -> &'static str {
-    if args[0] != "api" {
-        return "item";
+    match &*args[0] {
+        "api" => {}
+        "label" => return "repo-labels",
+        "repo" => return "repos",
+        _ if args.last().unwrap() == "id" => return "node-id",
+        _ => return "item",
     }
-    for (path, op) in [("/files?", "files"), ("/logs", "log")] {
+    let paths = [
+        ("/files?", "files"),
+        ("/logs", "log"),
+        ("/assignees?", "assignees"),
+        ("/milestones?", "milestones"),
+        ("/actions/runs/", "jobs"),
+        ("active_lock_reason", "locked"),
+    ];
+    for (path, op) in paths {
         if args.iter().any(|a| a.contains(path)) {
             return op;
         }
     }
+    if args[1] == "user" {
+        return "user";
+    }
     let query = args.iter().find(|a| a.starts_with("query=")).expect("a query");
     // What each asks for, and no other before it.
     let marks = [
+        ("mergeStateStatus", "mergeable"),
+        ("refs(refPrefix", "branches"),
+        ("assignableUsers(query", "found-people"),
+        ("labels(query", "found-labels"),
+        ("on IssueComment { body }", "comment-body"),
+        ("pullRequest(number: $pull) { id }", "ids-to-link"),
+        ("child: repository(", "ids-of-issues"),
+        ("nodes { id project { id } }", "items-of-projects"),
         ("timelineItems(", "events"),
         ("subIssues(", "sub-issues"),
         ("projectsV2(", "projects"),
@@ -62,12 +98,12 @@ fn op_of(args: &[String]) -> &'static str {
 
 impl GitHub {
     fn answers(&self, op: &'static str, data: Value) -> &Self {
-        self.0.borrow_mut().insert(op, Ok(data));
+        self.answers.borrow_mut().insert(op, Ok(data));
         self
     }
 
     fn fails(&self, op: &'static str, why: &str) -> &Self {
-        self.0.borrow_mut().insert(op, Err(why.into()));
+        self.answers.borrow_mut().insert(op, Err(why.into()));
         self
     }
 
@@ -87,9 +123,12 @@ impl GitHub {
     }
 
     fn answer(&self, call: &GithubCall) -> Result<Output, ExecError> {
-        let op = op_of(&call.args);
+        if call.write {
+            self.changes.borrow_mut().push(Changed::of(call));
+        }
+        let op = if call.write { "change" } else { op_of(&call.args) };
         let nothing = json!({ "nodes": [] });
-        let answer = self.0.borrow().get(op).cloned().unwrap_or_else(|| {
+        let answer = self.answers.borrow().get(op).cloned().unwrap_or_else(|| {
             Ok(match op {
                 "stack" => json!({ "data": { "repository": {
                     "defaultBranchRef": { "name": "main" },
@@ -98,7 +137,21 @@ impl GitHub {
                     "children": nothing, "parent": nothing,
                 } } }),
                 "items" => json!({ "data": { "repository": { "pulls": nothing } } }),
-                "files" => json!([]),
+                "files" | "repo-labels" | "assignees" | "milestones" | "repos" => json!([]),
+                "user" | "change" => json!({}),
+                "locked" => json!({ "locked": false, "reason": null }),
+                "node-id" => json!({ "id": "PR_1" }),
+                "items-of-projects" => {
+                    let items = json!([{ "id": "PVTI_1", "project": { "id": "PVT_1" } }]);
+                    json!({ "data": { "node": { "projectItems": { "nodes": items } } } })
+                }
+                "ids-to-link" => {
+                    json!({ "data": { "repository": { "pullRequest": { "id": "PR_1" }, "issue": { "id": "I_7" } } } })
+                }
+                "ids-of-issues" => {
+                    let of = |id: &str| json!({ "issueOrPullRequest": { "__typename": "Issue", "id": id } });
+                    json!({ "data": { "parent": of("I_parent"), "child": of("I_child") } })
+                }
                 _ => json!({ "data": { "repository": {
                     "issue": { "parent": null, "subIssues": nothing },
                     "issueOrPullRequest": {
@@ -116,6 +169,36 @@ impl GitHub {
             }),
             Err(why) => Err(ExecError::exited(1, "", why)),
         }
+    }
+}
+
+impl Changed {
+    fn of(call: &GithubCall) -> Self {
+        let with_text = |arg: &String| {
+            let file = ["--body-file=", "body=@"].into_iter().find_map(|f| arg.strip_prefix(f));
+            match file {
+                Some(file) => format!("body={}", std::fs::read_to_string(file).unwrap()),
+                None => arg.clone(),
+            }
+        };
+        let repo = call.repo.as_deref().expect("whose repository it changes");
+        assert!([REPO, OTHER].contains(&repo), "{repo}");
+        Self {
+            says: call.summary.clone().expect("the operations log says what it does"),
+            args: call.args.iter().map(with_text).collect(),
+        }
+    }
+
+    /// The arguments in one line, of a query only the change it asks for.
+    fn line(&self) -> String {
+        let of = |arg: &String| match arg.strip_prefix("query=mutation(") {
+            Some(query) => {
+                let from = query.find("{ ").unwrap() + 2;
+                query[from..].split('(').next().unwrap().to_owned()
+            }
+            None => arg.clone(),
+        };
+        self.args.iter().map(of).collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -188,7 +271,7 @@ fn thread(comments: Value, over: Value) -> Value {
 }
 
 fn conversation(over: Value) -> Value {
-    let base = json!({ "id": "I_1", "comments": { "pageInfo": {}, "nodes": [] }, "reactionGroups": [] });
+    let base = json!({ "id": "I_12", "comments": { "pageInfo": {}, "nodes": [] }, "reactionGroups": [] });
     merged(base, over)
 }
 
@@ -275,7 +358,19 @@ fn press(host: &FakeHost, view: &FakeView<ItemView>, action: &str) -> WitTree {
     does(host, view, action, None, EventValue::None)
 }
 
+/// The action as the tree has it, from its name alone.
+fn of_item(view: &FakeView<ItemView>, action: &str) -> String {
+    let context = view.context().get();
+    let of = |number: String| format!("{REPO}#{number}");
+    let item = context.param("ref").or_else(|| context.param("number").map(of));
+    format!("{} {action}", item.expect("an item"))
+}
+
 fn does(host: &FakeHost, view: &FakeView<ItemView>, action: &str, key: Option<&str>, value: EventValue) -> WitTree {
+    let action = match action.contains('#') {
+        true => action.to_owned(),
+        false => of_item(view, action),
+    };
     let event = UiEvent {
         key: key.map(Into::into),
         value,
@@ -317,6 +412,9 @@ fn own_words(part: &Part) -> Vec<String> {
         Part::Button(b) if b.label.is_empty() => vec![format!("［{}］", b.tooltip.clone().unwrap_or_default())],
         Part::Button(b) => vec![format!("［{}］", b.label)],
         Part::Link(l) => one(&l.label),
+        Part::Picker(p) if !p.label.is_empty() => vec![format!("［{}］", p.label)],
+        Part::Popover(p) if !p.label.is_empty() => vec![format!("［{}］", p.label)],
+        Part::Menu(m) if !m.label.is_empty() => vec![format!("［{}］", m.label)],
         Part::Disclosure(d) => one(&d.summary),
         Part::Section(s) => one(&s.title),
         Part::Row(r) => one(&r.title),
@@ -1359,7 +1457,7 @@ fn a_project_shows_its_fields_as_github_does() {
     ]);
     let project = json!({
         "id": "P1", "number": 3, "title": "Board", "url": "https://github.com/orgs/4rtofl/projects/3", "closed": false,
-        "viewerCanUpdate": true, "fields": { "nodes": fields },
+        "viewerCanUpdate": false, "fields": { "nodes": fields },
     });
     let items = json!([{ "id": "PVTI_1", "project": project, "fieldValues": { "nodes": values } }]);
     github.of_item("projects", json!({ "id": "I_1", "projectItems": { "nodes": items } }));

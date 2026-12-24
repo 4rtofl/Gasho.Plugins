@@ -13,6 +13,8 @@ use gasho_plugin::gh::{CloseReason, State, cut};
 use gasho_plugin::js;
 use gasho_plugin::tree::{NodeRef, Target, TimeFormat, Tree};
 
+use super::Looks;
+use super::change::Doing;
 use super::model::Summary;
 use super::place::{Place, is_same_repo};
 use super::reads::Page;
@@ -47,7 +49,7 @@ impl Room {
     }
 
     /// So many bytes of JSON are in it.
-    fn take(&self, bytes: usize) {
+    pub fn take(&self, bytes: usize) {
         self.0.set(self.0.get().saturating_sub(bytes));
     }
 
@@ -69,6 +71,10 @@ pub struct Scope<'a> {
     pub page: &'a Page,
     /// The worktree's own issues and pull requests, which its tabs show.
     pub tabs: &'a [Summary],
+    /// What was changed from here, and is being.
+    pub doing: &'a Doing,
+    /// How the person looks at it.
+    pub looks: &'a Looks,
     pub room: Room,
 }
 
@@ -76,6 +82,52 @@ impl<'a> Scope<'a> {
     /// owner/name of the item.
     pub fn repo(&self) -> &'a str {
         self.place.repo.as_deref().unwrap_or_default()
+    }
+
+    /// "#17", or "owner/name#17" of a repository that is not the worktree's, as the changes of the item say it: the
+    /// operations log has nothing else to tell whose it is.
+    pub fn id(&self) -> String {
+        let number = self.place.number.unwrap_or_default();
+        let is_own = |own: &String| is_same_repo(own, self.repo());
+        match self.place.home.repo.as_ref().is_some_and(is_own) {
+            true => format!("#{number}"),
+            false => format!("{}#{number}", self.repo()),
+        }
+    }
+
+    /// The action as the parts of the screen have it, with the item it is of before it. The view stays as another item
+    /// comes to it, and a press of what was drawn before may come after that: it says of which item it was. An app also
+    /// leaves the question of a button open for as long as a button of the same action shows.
+    pub fn to(&self, action: impl AsRef<str>) -> String {
+        format!("{} {}", self.place.name(), action.as_ref())
+    }
+
+    /// Something of the item is being changed: nothing else is, until that is done.
+    pub fn waits(&self) -> bool {
+        self.doing.busy.is_some()
+    }
+
+    /// `button` of the change `id`: it shows that it runs, and cannot be pressed while another one does.
+    pub fn runs<'t>(&self, button: NodeRef<'t>, id: &str) -> NodeRef<'t> {
+        match self.doing.busy.as_deref() {
+            Some(busy) if busy == id => button.busy(),
+            Some(_) => button.disabled(),
+            None => button,
+        }
+    }
+
+    /// The words of a button of the change `id`: `doing` while it runs.
+    pub fn or_doing<'w>(&self, label: &'w str, doing: &'w str, id: &str) -> &'w str {
+        if self.doing.busy.as_deref() == Some(id) {
+            doing
+        } else {
+            label
+        }
+    }
+
+    /// A button that makes the change `id`.
+    pub fn does<'t>(&self, t: &'t Tree, label: &str, doing: &str, action: &str, id: &str) -> NodeRef<'t> {
+        self.runs(t.button(self.or_doing(label, doing, id), self.to(action)), id)
     }
 
     pub fn avatar(&self, login: Option<&str>) -> Option<&'a str> {

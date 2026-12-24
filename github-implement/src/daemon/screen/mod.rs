@@ -4,21 +4,32 @@
 
 //! The screens, drawn from here: the tabs of a worktree ([`tabs`]) and the view of one issue or pull request. The view
 //! has its title and state, the people, labels and links of it ([`rows`]), and in tabs its conversation ([`conversation`])
-//! and, of a pull request, its commits, checks and files.
+//! and, of a pull request, its commits, checks and files. What the person changes there goes to GitHub ([`act`]).
 
+mod act;
+mod branches;
+mod change;
 mod checks;
 mod commits;
 mod conversation;
+mod edit;
 mod files;
+mod labels;
+mod links;
 mod look;
 mod model;
 mod news;
+mod people;
 mod place;
+mod projects;
 mod reads;
 mod refs;
 mod rows;
+mod search;
 mod settings;
+mod state;
 pub mod tabs;
+mod tasks;
 mod thread;
 
 use std::cell::RefCell;
@@ -26,16 +37,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use gasho_plugin::PluginError;
+use gasho_plugin::gh::CloseReason;
 use gasho_plugin::tree::{EventValue, NodeRef, Tab, Target, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, View, ViewContext, Worktree};
 
+use self::act::Undos;
+use self::change::{Viewing, What};
 use self::checks::{LOG, RELOAD_LOG, job_of};
 use self::conversation::{HIDE_BOTS, PAGE, SHOW_BOTS, SHOW_OLDER, Shown};
+use self::edit::Edit;
+use self::labels::NewLabel;
 use self::look::{Scope, ago, kind_name, line, look, who};
 use self::model::{Item, Summary};
 use self::news::Open;
 use self::place::Place;
 use self::reads::{OfWorktree, Reading};
+use self::search::{List, Search};
 use self::settings::SettingsView;
 use crate::gh::Kind;
 
@@ -106,7 +123,6 @@ gasho_plugin::part_static! {
 }
 
 /// How the person looks at the item.
-#[derive(Clone, Default)]
 struct Looks {
     tab: ItemTab,
     /// The tab the params without one stand for: the one the item showed last when the screen opened.
@@ -116,6 +132,40 @@ struct Looks {
     /// The jobs whose log is open.
     jobs: BTreeSet<u64>,
     files: files::Shown,
+    /// The texts that are being written over; one comment at a time.
+    edits: BTreeMap<What, Edit>,
+    /// What the device has a draft of, to be opened again once its text was read: with the hash it was started from.
+    drafts: Vec<(What, String)>,
+    /// The lists that were opened.
+    lists: BTreeSet<List>,
+    search: Option<Search>,
+    new_label: Option<NewLabel>,
+    /// The labels the item had as their list opened: what the person changes there is told from them.
+    labels_had: Option<Vec<String>>,
+    /// How the button closes an issue.
+    reason: CloseReason,
+    /// The repository to move the issue to, once the person says so again.
+    moving: Option<String>,
+}
+
+impl Default for Looks {
+    fn default() -> Self {
+        Self {
+            tab: ItemTab::default(),
+            opened: ItemTab::default(),
+            entries: PAGE,
+            jobs: BTreeSet::new(),
+            files: files::Shown::default(),
+            edits: BTreeMap::new(),
+            drafts: Vec::new(),
+            lists: BTreeSet::new(),
+            search: None,
+            new_label: None,
+            labels_had: None,
+            reason: CloseReason::Completed,
+            moving: None,
+        }
+    }
 }
 
 impl Looks {
@@ -128,7 +178,7 @@ impl Looks {
         let mut looks = Self {
             tab: opened,
             opened,
-            entries: PAGE,
+            drafts: edit::drafts(place, &context.drafts),
             ..Self::default()
         };
         if let Some(tab) = tab_param(context) {
@@ -157,6 +207,10 @@ pub struct ItemView {
     looks: RefCell<Looks>,
     /// While somebody sees it.
     open: RefCell<Option<Open>>,
+    /// While it shows an item.
+    viewing: RefCell<Option<Viewing>>,
+    /// What puts back the changes made here, as long as their messages may show.
+    undos: RefCell<Undos>,
 }
 
 impl View for ItemView {
@@ -167,6 +221,8 @@ impl View for ItemView {
             looks: RefCell::new(Looks::at(&place, &context.get())),
             place: RefCell::new(Rc::new(place)),
             open: RefCell::new(None),
+            viewing: RefCell::new(None),
+            undos: RefCell::default(),
             instance,
             context,
         };
@@ -191,34 +247,24 @@ impl View for ItemView {
     }
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
-        let place = self.place();
-        let looks = self.looks.borrow();
-        let page = self.reading.page(&self.context, &place, looks.tab, &looks.jobs);
+        self.open_drafts();
         let context = self.context.get();
-        let shown = Shown {
-            entries: looks.entries,
-            hide_bots: context.app.kept(BOTS_HIDDEN).is_some(),
-        };
-        let of = context.worktree.as_ref().and_then(OfWorktree::of);
-        let tabs = of.and_then(|of| reads::known_tabs(&of).value);
-        let scope = Scope {
-            place: &place,
-            page: &page,
-            tabs: &tabs
-                .iter()
-                .flat_map(|i| i.in_order())
-                .cloned()
-                .collect::<Vec<Summary>>(),
-            room: Default::default(),
-        };
-        let root = screen(t, &scope, context.app.narrow, &looks, shown);
-        // Where it was scrolled, what was folded and written is of the item.
-        let number = place.number.unwrap_or_default();
-        root.key(format!("{}#{number}", place.repo.as_deref().unwrap_or_default()))
+        self.scoped(|s| {
+            let shown = Shown {
+                entries: s.looks.entries,
+                hide_bots: context.app.kept(BOTS_HIDDEN).is_some(),
+            };
+            let root = screen(t, s, context.app.narrow, s.looks, shown);
+            // Where it was scrolled, what was folded and written is of the item.
+            root.key(format!("{}#{}", s.repo(), s.place.number.unwrap_or_default()))
+        })
     }
 
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let place = self.place();
+        let Some(event) = act::of_here(event, &place)? else {
+            return Ok(());
+        };
         match (event.action.as_str(), &event.value) {
             (RELOAD, _) => {
                 self.reading.reload(&place);
@@ -234,6 +280,9 @@ impl View for ItemView {
                 }
             }
             (action, value) => {
+                if self.act(&event, &screen).await? {
+                    return Ok(());
+                }
                 let open = matches!(value, EventValue::Flag(true));
                 if let Some(job) = action.strip_prefix(RELOAD_LOG).and_then(|n| n.parse().ok()) {
                     self.reading.reload_log(&place, job);
@@ -249,6 +298,60 @@ impl View for ItemView {
 impl ItemView {
     fn place(&self) -> Rc<Place> {
         self.place.borrow().clone()
+    }
+
+    /// Does something with all that the screen is drawn from.
+    fn scoped<R>(&self, does: impl FnOnce(&Scope<'_>) -> R) -> R {
+        let place = self.place();
+        let looks = self.looks.borrow();
+        let page = self.reading.page(&self.context, &place, &looks);
+        let context = self.context.get();
+        let of = context.worktree.as_ref().and_then(OfWorktree::of);
+        let tabs = of.and_then(|of| reads::known_tabs(&of).value);
+        let tabs: Vec<Summary> = tabs.iter().flat_map(|i| i.in_order()).cloned().collect();
+        let doing = place.item().map(|(repo, number)| change::doing(repo, number));
+        does(&Scope {
+            place: &place,
+            page: &page,
+            tabs: &tabs,
+            doing: &doing.unwrap_or_default(),
+            looks: &looks,
+            room: Default::default(),
+        })
+    }
+
+    /// Opens the boxes the device has a draft for, once what they write over was read.
+    fn open_drafts(&self) {
+        if self.looks.borrow().drafts.is_empty() {
+            return;
+        }
+        let there = self.scoped(|s| {
+            let item = s.page.item.value.as_deref()?;
+            let is_read = s.page.meta.value.is_some();
+            let of = |(what, started): &(What, String)| {
+                let now = edit::now(s, item, what)?;
+                Some((what.clone(), Edit::again(now, started)))
+            };
+            let drafts = s.looks.drafts.iter();
+            // Whose the comments are comes after the item.
+            let (now, later): (Vec<_>, Vec<_>) =
+                drafts.partition(|(what, _)| is_read || !matches!(what, What::Comment(_)));
+            let later: Vec<_> = later.into_iter().cloned().collect();
+            Some((now.into_iter().filter_map(of).collect::<Vec<_>>(), later))
+        });
+        let Some((now, later)) = there else {
+            return;
+        };
+        let mut looks = self.looks.borrow_mut();
+        looks.drafts = later;
+        // The newest first: of the comments, only that one.
+        for (what, edit) in now {
+            let is_other =
+                matches!(what, What::Comment(_)) && looks.edits.keys().any(|k| matches!(k, What::Comment(_)));
+            if !is_other {
+                looks.edits.entry(what).or_insert(edit);
+            }
+        }
     }
 
     /// Changes how the person looks at it, and draws it.
@@ -293,6 +396,13 @@ impl ItemView {
     /// Whether somebody sees it now, and of what.
     fn seen(&self) {
         let place = self.place();
+        let is_viewing = |v: &Viewing| v.is_of(place.item());
+        if !self.viewing.borrow().as_ref().is_some_and(is_viewing) {
+            let viewing = place
+                .item()
+                .map(|(repo, number)| Viewing::new(repo, number, &self.instance));
+            drop(self.viewing.replace(viewing));
+        }
         let item = place.item().filter(|_| self.context.get().app.visible);
         if self.open.borrow().as_ref().is_some_and(|open| open.is_of(item)) {
             return;
@@ -370,7 +480,7 @@ fn screen<'t>(t: &'t Tree, s: &Scope<'_>, narrow: bool, looks: &Looks, shown: Sh
         parts.push(say(Tone::Neutral, words.into()));
     }
     if let Some(error) = &read.error {
-        let again = t.button("読み直す", RELOAD).when(read.reading, NodeRef::busy);
+        let again = t.button("読み直す", s.to(RELOAD)).when(read.reading, NodeRef::busy);
         parts.push(t.callout(Tone::Danger, error, [again]));
     }
     if let Some(item) = item.filter(|i| place.kind.is_some_and(|k| k != i.kind)) {
@@ -398,7 +508,7 @@ fn head(t: &Tree, s: &Scope<'_>, kind: Kind) {
         Some(format!("https://github.com/{repo}/{folder}/{number}"))
     });
     let link = url.map(|url| t.button("GitHub", Target::url(url)).icon("external-link").ghost());
-    let again = read.reload_button(t, RELOAD);
+    let again = read.reload_button(t, &s.to(RELOAD));
     let again = if place.item().is_none() {
         again.disabled()
     } else {
@@ -409,7 +519,7 @@ fn head(t: &Tree, s: &Scope<'_>, kind: Kind) {
 }
 
 /// The title, the state, and who made it when.
-fn title<'t>(t: &'t Tree, item: &Item) -> [NodeRef<'t>; 2] {
+fn title<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Vec<NodeRef<'t>> {
     let state = look(item.kind, item.state, item.draft, item.state_reason).badge(t);
     let small = |words: String| t.text(words).small();
     let made = [
@@ -420,11 +530,23 @@ fn title<'t>(t: &'t Tree, item: &Item) -> [NodeRef<'t>; 2] {
         small("更新".into()),
         ago(t, &item.updated_at),
     ];
-    [t.text(&item.title).heading(), line(t, made)]
+    let what = What::Title;
+    let title = match s.looks.edits.get(&what) {
+        Some(edit) => edit::form(t, s, item, &what, edit),
+        None => {
+            let change = t.button("", s.to(what.act(edit::EDIT))).icon("pencil").ghost();
+            let title = t.text(s.doing.text(&what, &item.title)).heading();
+            t.row([title, change.tooltip("題を変える")]).spread()
+        }
+    };
+    let actions = t.row(state::actions(t, s, item));
+    let mut parts = vec![title, t.row([line(t, made), actions]).spread()];
+    parts.extend(state::made(t, s));
+    parts
 }
 
 fn one_column<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {
-    let mut parts = title(t, item).to_vec();
+    let mut parts = title(t, s, item);
     parts.extend(rows::all(t, s, item));
     parts.push(tabs_of(t, s, item, looks, shown));
     parts.extend(s.page.item.loaded_at(t));
@@ -434,7 +556,7 @@ fn one_column<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown:
 /// The right column stays in view as the left one scrolls.
 fn two_columns<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {
     t.fill();
-    let mut parts = title(t, item).to_vec();
+    let mut parts = title(t, s, item);
     parts.extend(rows::beside_title(t, s, item));
     let side = rows::side(t, s, item);
     parts.push(tabs_of(t, s, item, looks, shown));
@@ -458,5 +580,5 @@ fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Sh
         let part = of.part(item);
         if of == tab { part.child(child) } else { part }
     });
-    t.tabs(tab.id(), tabs).on_change(PICK_TAB)
+    t.tabs(tab.id(), tabs).on_change(s.to(PICK_TAB))
 }
