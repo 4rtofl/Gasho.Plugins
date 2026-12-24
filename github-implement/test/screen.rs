@@ -1057,6 +1057,36 @@ fn a_number_in_a_text_opens_it_in_the_worktrees_screen_and_a_hash_on_github() {
 }
 
 #[test]
+fn a_text_full_of_numbers_opens_the_first_100_here_and_fits_in_a_tree() {
+    let github = GitHub::default();
+    let numbers = |from: u32, count: u32| {
+        let all = (from..from + count).map(|n| format!("#{n}"));
+        all.collect::<Vec<_>>().join(" ")
+    };
+    github.item(issue(json!({ "body": numbers(1000, 150) })));
+    let tree = show(&github, ISSUE);
+    let body = markdown(&tree, "#1000");
+    assert_eq!(body.links.len(), 100);
+    // The others go to GitHub.
+    assert!(body.text.contains("[#1149](https://github.com/4rtofl/app/issues/1149)"));
+
+    let texts: Vec<Value> = (0..50)
+        .map(|n| {
+            let at = format!("2026-11-18T10:{n:02}:00Z");
+            let url = format!("https://github.com/4rtofl/app/issues/12#issuecomment-{n}");
+            merged(
+                comment(1, "x", &numbers(10_000, 10_000)),
+                json!({ "createdAt": at, "url": url }),
+            )
+        })
+        .collect();
+    github.item(issue(json!({ "comments": texts })));
+    let tree = show(&github, ISSUE);
+    let bytes = tree::to_json(&tree).to_string().len();
+    assert!(bytes < 4 * 1024 * 1024, "{bytes}");
+}
+
+#[test]
 fn the_private_images_of_the_texts_show_as_gasho_daemon_reads_them() {
     let private = "https://github.com/user-attachments/assets/6ccdf6c6-91fd-4d53-86ba-ef9e6236b80e";
     let public = "https://github.com/user-attachments/assets/1b2c3d4e-0000-4000-8000-00000000abcd";
