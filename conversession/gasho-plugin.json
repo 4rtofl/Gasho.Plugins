@@ -1,12 +1,13 @@
 {
   "id": "conversession",
   "name": "Conversession",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "複数の AI と人間が、制限時間つきで会議のように議論し、議事録まで作る",
   "genre": "other",
   "api": "1.16",
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
+  "wasm": { "api": "2.0", "daemon": "daemon.wasm", "permissions": ["process"], "commands": ["claude", "codex", "agy"] },
   "methods": {
     "list": { "kind": "read", "timeoutSeconds": 15 },
     "models": { "kind": "read", "timeoutSeconds": 15 },

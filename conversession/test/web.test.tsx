@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MachineInfo } from "@gasho/plugin-sdk";
+import type { CallResult, MachineInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, changed, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
 import type { MeetingEntry, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
 import plugin from "../src/web/index.tsx";
@@ -700,8 +700,8 @@ describe("MeetingView while it is open", () => {
     try {
       const m = server();
       set({ machines: [m] });
-      let answer = (_: unknown) => {};
-      answerCalls({ get: () => new Promise((resolve) => (answer = resolve)) });
+      let answer = (_: CallResult<unknown>) => {};
+      answerCalls({ get: () => new Promise<CallResult<unknown>>((resolve) => (answer = resolve)) });
       render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
       await act(() => vi.advanceTimersByTimeAsync(20_000));
       expect(reads()).toBe(1);
