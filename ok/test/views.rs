@@ -287,6 +287,27 @@ fn the_prompts_come_back_when_the_message_did_not_reach_the_session() {
 }
 
 #[test]
+fn the_prompts_stay_away_while_the_message_still_waits_for_the_session() {
+    let host = host();
+    let view = open(&host);
+    click(&host, &view, "テストも足して");
+    // It wakes the session, or is in the queue of one that works on.
+    let queued = |n: u32| Session {
+        pending_inputs: n,
+        ..session("s1", "idle", 1000)
+    };
+    now(&host, &[queued(1)]);
+    host.advance(100 * SECOND);
+    assert!(is_empty(&view));
+    // It went to the session, which has yet to begin.
+    now(&host, &[queued(0)]);
+    host.advance(25 * SECOND);
+    assert!(is_empty(&view));
+    host.advance(6 * SECOND);
+    assert_eq!(prompts(&view).len(), 2);
+}
+
+#[test]
 fn without_the_permission_to_send_it_says_why_and_the_prompts_stay() {
     let host = host();
     host.without_permission("session.input");
