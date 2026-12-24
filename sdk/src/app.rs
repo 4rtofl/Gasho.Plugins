@@ -16,6 +16,8 @@ use crate::bindings::{parts, types, ui_types};
 use crate::error::PluginError;
 use crate::view::{Context, Session, View, ViewContext, Worktree};
 
+pub use crate::shared;
+
 /// This plugin's app part, in the app that runs it (WIT app-host).
 pub mod host {
     use crate::bindings::app::gasho::plugin::app_host as wit;
@@ -119,11 +121,12 @@ impl<P: AppPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
