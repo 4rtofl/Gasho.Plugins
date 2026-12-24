@@ -56,7 +56,8 @@ impl View for Settings {
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
         let latest = self.count.latest();
-        let mut parts = vec![t.text("送った指示の記録").strong()];
+        let about = "この working server の、プラグインのフォルダーに残す。新しいほうから決まった件数まで残し、gasho-hub やほかの機械には送らない。";
+        let mut parts = vec![t.text("送った指示の記録").strong(), t.text(about).small().muted()];
         parts.extend(latest.status(t));
         if let Some(&n) = latest.value.as_deref() {
             let kept = match n {
@@ -70,8 +71,6 @@ impl View for Settings {
                 if n == 0 { clear.disabled() } else { clear },
             ]));
         }
-        let about = "この working server の、プラグインのフォルダーに残す。新しいほうから決まった件数まで残し、gasho-hub やほかの機械には送らない。";
-        parts.push(t.text(about).small().muted());
         t.column(parts)
     }
 
