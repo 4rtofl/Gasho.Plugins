@@ -144,6 +144,7 @@ fn a_file_that_cannot_be_read_is_set_aside_and_never_written_over() {
 #[test]
 fn a_peek_that_cannot_be_kept_is_answered_all_the_same() {
     let host = new_host();
+    fs::create_dir_all(data("")).unwrap();
     fs::write(data("answers"), "not a folder").unwrap();
     assert_eq!(answer(&host, "s1", "a")["answer"], "s1: a");
     assert_eq!(host.logs().len(), 1);

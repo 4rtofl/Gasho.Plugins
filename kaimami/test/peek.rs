@@ -128,7 +128,7 @@ fn a_question_is_shared_by_the_setting_model_of_claude_code_and_by_the_model_of_
     let host = new_host();
     let ask = |agent, waiter: &str, model: &str| {
         let params = json!({ "waiter": waiter, "question": "a 10", "model": model });
-        host.start(call_of(agent, agent.to_owned(), "peek", params))
+        start(&host, call_of(agent, agent.to_owned(), "peek", params))
     };
     let _claude = (ask("claude", "w1", "m-1"), ask("claude", "w2", "m-2"));
     assert_eq!(asked(&host).len(), 1);

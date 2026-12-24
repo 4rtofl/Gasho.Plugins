@@ -74,7 +74,15 @@ pub async fn call(id: &str, method: &'static str, params: Value) -> Result<Value
 /// Starts a peek of the session `id`.
 pub fn peek(host: &FakeHost, id: &str, waiter: &str, question: &str) -> Started<Result<Value, PluginError>> {
     let (id, params) = (id.to_owned(), json!({ "waiter": waiter, "question": question }));
-    host.start(async move { call(&id, "peek", params).await })
+    start(host, async move { call(&id, "peek", params).await })
+}
+
+/// Starts a call, with what it starts beside it.
+pub fn start<T: 'static>(host: &FakeHost, call: impl Future<Output = T> + 'static) -> Started<T> {
+    let started = host.start(call);
+    // The fake host polls a task that a started future spawned from its next turn on.
+    host.run_tasks();
+    started
 }
 
 /// What a peek that is over gave: its answer, or its error.
