@@ -8,13 +8,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { LaunchResult } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, lastRequest, machine, NOW, respond, sdk, session, set } from "../../test/sdk.tsx";
 import type { PluginProblem, PluginSet } from "../src/board-code.ts";
-import type { BoardPlugin, BoardPlugins } from "../src/cards.ts";
-import { place } from "../src/daemon/place.ts";
+import type { BoardPlugin } from "../src/cards.ts";
 import type { PlaceAsk } from "../src/places.ts";
 import { KanbanPage } from "../src/web/board.tsx";
 import { headings as sampleHeadings, state as sampleState } from "../plugins/example/index.ts";
 import type { StateCard } from "../plugins/types.ts";
 import type { Board } from "../src/types.ts";
+import { place } from "./place.ts";
 
 const pluginSet = (version: string, plugins: string[], problems: PluginProblem[] = []): PluginSet => ({
   dir: "/data/plugins",
@@ -28,9 +28,14 @@ const pluginSet = (version: string, plugins: string[], problems: PluginProblem[]
 /** The daemon part's `place` for `repos`, with the board plugins of each version of its folder, through JSON as Gasho does. */
 const placing =
   (versions: Record<string, Record<string, BoardPlugin>>, repos: () => Board["repos"]) =>
-  (ask: PlaceAsk) => {
-    const plugins = (version: string): BoardPlugins => new Map(Object.entries(versions[version] ?? {}));
-    return { ok: true as const, data: JSON.parse(JSON.stringify(place(ask, { plugins, repo: (primary) => repos().find((m) => m.primary.path === primary) }))) as unknown };
+  (ask: PlaceAsk) => ({ ok: true as const, data: JSON.parse(JSON.stringify(place(ask, versions, repos()))) as unknown });
+
+/** The daemon part's `plugins`, with the folder as `now` says: the question every few seconds has no params, the board's names what it saw. */
+const folder =
+  (sets: PluginSet[], now: () => string) =>
+  (p?: { seen: string }) => {
+    const seen = p ? sets.findLast((s) => p.seen.includes(s.version)) : sets.find((s) => s.version === now());
+    return { data: seen, at: Date.now() };
   };
 
 const board = (over: Partial<Board> = {}): Board => ({
@@ -56,6 +61,16 @@ describe("KanbanPage", () => {
     expect(lastRequest("board")?.options?.refreshSeconds).toBe(60);
     act(() => respond({ board: { data: board({ checking: true }) } }));
     expect(lastRequest("board")?.options?.refreshSeconds).toBe(2);
+  });
+
+  it("asks for the board plugins every 5 seconds while it shows, and not of an offline working server", () => {
+    set({ machines: [machine()] });
+    respond({ board: { data: board() } });
+    render(<KanbanPage params={{}} />);
+    expect(lastRequest("plugins")).toEqual({ machine: "m1", method: "plugins", options: { staleSeconds: 0, refreshSeconds: 5 } });
+    sdk.request.mockClear();
+    act(() => set({ machines: [machine({ connected: false })] }));
+    expect(lastRequest("plugins")).toBeUndefined();
   });
 
   it("says the board stopped being read when its last reading is old, and not while it is new", () => {
@@ -501,20 +516,24 @@ describe("KanbanPage", () => {
     });
 
     it("draws the open board again when a file of the board plugins is saved, and when the board is read again", async () => {
-      set({ machines: [machine()], events: { plugins: { version: "v1" } } });
+      set({ machines: [machine()] });
       const watched = flowBoard();
-      const [before, after] = [pluginSet("v1", ["flow"]), pluginSet("v2", ["flow"])];
-      const plugins = (p: { seen: string }) => ({ data: p.seen.includes("v2") ? after : before });
+      let saved = "v1";
+      const plugins = folder([pluginSet("v1", ["flow"]), pluginSet("v2", ["flow"])], () => saved);
       respond({ board: { data: watched }, plugins });
-      const saved = { state: (_: StateCard, fetched?: { ci?: string }) => ({ column: fetched?.ci === "pending" ? "github" : "review" }) };
+      const after = { state: (_: StateCard, fetched?: { ci?: string }) => ({ column: fetched?.ci === "pending" ? "github" : "review" }) };
       let repos = watched.repos;
-      answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "agent" }) } }, v2: { flow: saved } }, () => repos) });
+      answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "agent" }) } }, v2: { flow: after } }, () => repos) });
       render(<KanbanPage params={{}} />);
       await column("エージェント作業中：2 枚");
+      expect(sdk.reload).not.toHaveBeenCalled();
 
-      act(() => set({ events: { plugins: { version: "v2" } } }));
+      saved = "v2";
+      act(() => respond({ board: { data: watched }, plugins }));
       await column("レビュー待ち：2 枚");
       expect(screen.getByRole("region", { name: "エージェント作業中：0 枚" })).toBeTruthy();
+      // Its new `fetch` runs: the board is asked for now, rather than in a minute.
+      expect(sdk.reload.mock.calls).toEqual([["board"]]);
 
       // What the saved `fetch` gave comes with the next board.
       const read = flowBoard();
@@ -567,14 +586,15 @@ describe("KanbanPage", () => {
       const before = pluginSet("v1", ["flow"]);
       // Saved while Claude works: flow moves the card, and another plugin is half written.
       const after = pluginSet("v2", ["flow"], [{ plugin: "other", file: "other/index.ts", line: 3, error: "書きかけ" }]);
+      let saved = "v1";
       const chat = (status: "busy" | "idle") => machine({ sessions: [session({ sessionId: "chat", cwd: "/data/plugins", status })] });
-      set({ machines: [chat("busy")], events: { plugins: { version: "v1" } }, pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
+      set({ machines: [chat("busy")], pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
       const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
       watched.repos[0]!.plugin = "flow";
       // Saved again later, with the card where it was: that reading is no work of Claude's to tell.
       const again = pluginSet("v3", ["flow"]);
       const answers = (data: Board) =>
-        respond({ board: { data }, plugins: (p: { seen: string }) => ({ data: p.seen.includes("v3") ? again : p.seen.includes("v2") ? after : before }), chats: { data: { flow: "chat" } } });
+        respond({ board: { data }, plugins: folder([before, after, again], () => saved), chats: { data: { flow: "chat" } } });
       answers(watched);
       answerCalls({ place: placing({ v1: { flow: mine }, v2: { flow: moves }, v3: { flow: mine } }, () => watched.repos) });
       render(<KanbanPage params={{}} />);
@@ -584,7 +604,8 @@ describe("KanbanPage", () => {
       expect(sdk.messageInput).toHaveBeenLastCalledWith(expect.objectContaining({ machine: "m1", sessionId: "chat" }));
       expect(screen.getByText("作業が終わったら、ボードを描き直します")).toBeTruthy();
 
-      await act(async () => set({ events: { plugins: { version: "v2" } } }));
+      saved = "v2";
+      await act(async () => answers(watched));
       expect((callsOf("place").at(-1) as PlaceAsk).version).toBe("v1");
       expect(lastRequest("plugins")?.params).toEqual({ seen: "v1 v1" });
       expect(screen.queryByText("読み込めないカンバン用のプラグインがあります")).toBeNull();
@@ -603,10 +624,33 @@ describe("KanbanPage", () => {
       await waitFor(() => expect(statusText("flow を読み込み直しました。列が変わったカードはありません。")).toBe(true));
       expect(screen.queryByText("自分の番から")).toBeNull();
 
-      act(() => set({ events: { plugins: { version: "v3" } } }));
+      saved = "v3";
+      act(() => answers({ ...watched, updatedAt: NOW - 10_000 }));
       await waitFor(() => expect(screen.getByRole("region", { name: "自分の番：1 枚" })).toBeTruthy());
       expect(statusText("flow を読み込み直しました。1 枚のカードの列が変わりました。")).toBe(false);
       expect(screen.queryByText("自分の番から")).toBeNull();
+    });
+
+    it("waits for the board plugins as they are after Claude's work, not as they were read last during it", async () => {
+      const chat = (status: "busy" | "idle") => machine({ sessions: [session({ sessionId: "chat", cwd: "/data/plugins", status })] });
+      set({ machines: [chat("busy")], pluginState: { chatTarget: { machine: "m1", plugin: "flow" } } });
+      const watched = board({ plugins: { "/work/app": "flow" }, pluginsVersion: "v1" });
+      watched.repos[0]!.plugin = "flow";
+      const [before, after] = [pluginSet("v1", ["flow"]), pluginSet("v2", ["flow"])];
+      const answers = (now: PluginSet, at: number) => respond({ board: { data: watched }, plugins: (p?: { seen: string }) => ({ data: p?.seen.includes("v2") ? after : p ? before : now, at }), chats: { data: { flow: "chat" } } });
+      answers(before, Date.now());
+      answerCalls({ place: placing({ v1: { flow: { state: () => ({ column: "mine" }) } }, v2: { flow: { state: () => ({ column: "review" }) } } }, () => watched.repos) });
+      render(<KanbanPage params={{}} />);
+      await screen.findByRole("region", { name: "自分の番：1 枚" });
+      await open();
+      // Saved just before the work ended: the last answer is from before that.
+      answers(before, Date.now() - 1000);
+      await act(async () => set({ machines: [chat("idle")] }));
+      expect(sdk.reload).toHaveBeenCalledWith("plugins");
+      expect(screen.queryByText(/を読み込み直しました/)).toBeNull();
+
+      act(() => answers(after, Date.now()));
+      await waitFor(() => expect(statusText("flow を読み込み直しました。1 枚のカードの列が変わりました。")).toBe(true));
     });
 
     it("makes a new board plugin: asks to trust the folder, makes it from the sample, uses it for the repositories chosen, and sends the request", async () => {
