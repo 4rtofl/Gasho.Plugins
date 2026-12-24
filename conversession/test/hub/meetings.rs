@@ -178,6 +178,24 @@ fn without_a_meeting_it_shows_the_form_of_a_new_one() {
 }
 
 #[test]
+fn the_form_stays_while_another_working_server_connects_and_a_meeting_starts_elsewhere() {
+    let (host, answers) = new_host(&[studio()]);
+    let page = page(&host, &[]);
+    let is_form = || title(&page.render()) == "新しい会議";
+    assert!(is_form());
+    answers.meetings("m2", &[meeting("b", "別の相談", HOUR)]);
+    host.working_servers(&[studio(), laptop()]);
+    ConversessionHub::changed("machines".into(), None);
+    assert!(is_form());
+    host.run_tasks();
+    assert!(is_form());
+    answers.meetings("m1", &[meeting("a", "相談", 0)]);
+    host.advance(seconds(8));
+    assert!(is_form());
+    assert_eq!(listed(&page.render()), [("今日", vec!["相談", "別の相談"])]);
+}
+
+#[test]
 fn a_link_opens_its_meeting_or_says_that_it_is_not_there() {
     let (host, answers) = new_host(&[studio(), laptop()]);
     answers.meetings("m1", &[meeting("a", "相談", HOUR), meeting("b", "別の相談", 2 * HOUR)]);
