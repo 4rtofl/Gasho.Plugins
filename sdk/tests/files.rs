@@ -8,8 +8,11 @@ use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
 
+use gasho_plugin::PluginError;
 use gasho_plugin::files::{read_json, write_json, write_whole};
 use gasho_plugin::testing::FakeHost;
+use gasho_plugin::tree::{NodeRef, Tree, UiEvent, action};
+use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use serde_json::json;
 
 /// The fake host's data-dir, removed at the end.
@@ -123,4 +126,72 @@ fn a_file_the_system_does_not_give_is_an_error_and_stays() {
     fs::create_dir_all(&folder).unwrap();
     assert!(read_json(&folder).is_err());
     assert!(folder.is_dir());
+}
+
+/// Reads a file where its param "in" says.
+struct Reader(Context);
+
+fn read_in(context: &ViewContext, place: &str) {
+    if context.param("in").as_deref() == Some(place) {
+        let _ = read_json("/nowhere/a.json");
+    }
+}
+
+impl View for Reader {
+    fn new(_instance: String, context: Context) -> Self {
+        read_in(&context.get(), "new");
+        Self(context)
+    }
+
+    fn update(&self, _before: &ViewContext) {
+        read_in(&self.0.get(), "update");
+    }
+
+    fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
+        read_in(&self.0.get(), "render");
+        let context = self.0.clone();
+        gasho_plugin::spawn(async move { read_in(&context.get(), "spawn") });
+        t.nothing()
+    }
+
+    async fn handle(&self, _event: UiEvent, _screen: Screen) -> Result<(), PluginError> {
+        read_in(&self.0.get(), "handle");
+        Ok(())
+    }
+}
+
+/// Everything that happens to a view, which reads a file in `place`.
+fn reads_in(place: &str) {
+    let host = FakeHost::new();
+    let mut context = ViewContext::default();
+    context.params.push(("in".into(), place.into()));
+    let view = host.view::<Reader>(context);
+    view.change(|c| c.app.narrow = true);
+    view.render();
+    view.handle(action("a")).unwrap();
+    host.run_tasks();
+}
+
+#[test]
+fn a_file_is_read_in_handle_and_in_a_task_that_render_started() {
+    reads_in("handle");
+    reads_in("spawn");
+}
+
+#[test]
+#[should_panic(expected = "a view's new cannot wait: read and write files in a task (gasho_plugin::spawn)")]
+fn a_file_read_as_a_view_is_made_fails_the_test() {
+    reads_in("new");
+}
+
+#[test]
+#[should_panic(expected = "a view's update cannot wait")]
+fn a_file_read_in_update_fails_the_test() {
+    reads_in("update");
+}
+
+#[test]
+#[should_panic(expected = "a view's render cannot wait")]
+fn a_file_read_in_render_fails_the_test() {
+    reads_in("render");
 }

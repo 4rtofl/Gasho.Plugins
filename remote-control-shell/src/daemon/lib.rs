@@ -7,6 +7,8 @@
 //! which ends the shell at once (README.md「パネル」).
 #![cfg(feature = "daemon")]
 
+use std::cell::RefCell;
+
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::{DaemonPlugin, host};
 use gasho_plugin::tree::{NodeRef, Tree, UiEvent};
@@ -20,11 +22,19 @@ impl DaemonPlugin for Shell {
 
 pub struct Panel {
     context: Context,
+    /// What was asked to end last, and when.
+    ending: RefCell<Option<(String, u64)>>,
 }
+
+/// How long a second press of "終了" is of the first: the app would say that no shell is open once it ended.
+const ONE_PRESS_MS: u64 = 3_000;
 
 impl View for Panel {
     fn new(_instance: String, context: Context) -> Self {
-        Self { context }
+        Self {
+            context,
+            ending: RefCell::default(),
+        }
     }
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
@@ -33,19 +43,38 @@ impl View for Panel {
         let Some(session) = &context.session else {
             return t.nothing();
         };
+        // Which shell it is of: an event of this tree may come once the panel is another session's.
+        let of = |what: &str| format!("{what} {} {}", session.machine, session.id);
         head.subtitle(format!("{} · {}", host::machine().name, session.cwd))
-            .actions([t.button("終了", "end")]);
+            .actions([t.button("終了", of("end"))]);
         t.fill();
-        t.terminal(&session.machine, &session.id).on_exit("ended")
+        t.terminal(&session.machine, &session.id).on_exit(of("ended"))
     }
 
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
-        match (event.action.as_str(), &self.context.get().session) {
+        let mut words = event.action.splitn(3, ' ');
+        let (Some(what), Some(machine), Some(id)) = (words.next(), words.next(), words.next()) else {
+            return Ok(());
+        };
+        let context = self.context.get();
+        let shown = context
+            .session
+            .as_ref()
+            .is_some_and(|s| s.machine == machine && s.id == id);
+        match what {
             // The panel stays until the shell ended: when it cannot be, the app says why.
-            ("end", Some(session)) => screen.end_terminal(&session.machine, &session.id)?,
+            "end" => {
+                let now = gasho_plugin::time::now();
+                let again = matches!(&*self.ending.borrow(), Some((of, at))
+                    if *of == event.action && now.saturating_sub(*at) < ONE_PRESS_MS);
+                if !again {
+                    screen.end_terminal(machine, id)?;
+                    self.ending.replace(Some((event.action.clone(), now)));
+                }
+            }
             // By "終了" here or on another screen, or by `exit`. The app tells it to each screen that shows the shell, and
             // says itself that a connection was lost, after which the shell may run on.
-            ("ended", _) => screen.close_panel(),
+            "ended" if shown => screen.close_panel(),
             _ => {}
         }
         Ok(())
