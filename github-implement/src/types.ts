@@ -6,8 +6,6 @@
 // pull requests of its branch, and one of them with its conversation. The daemon part (src/daemon) makes them, the web
 // part (src/web) shows them and asks the daemon part to change them on GitHub.
 import type { GitHubRepo } from "@gasho/plugin-sdk";
-import type { GitHubMilestone } from "./daemon/detail/milestone.ts";
-import type { GitHubReviewer } from "./daemon/detail/reviewers.ts";
 
 export type { GitHubRepo };
 
@@ -148,6 +146,23 @@ export interface GitHubEvent {
   assignee?: string;
   /** closed (issues): how. */
   stateReason?: CloseReason;
+}
+
+/** A milestone. */
+export interface GitHubMilestone {
+  number: number;
+  title: string;
+  /** ISO 8601 */
+  dueOn?: string;
+}
+
+/** A reviewer of a pull request and where they stand. */
+export interface GitHubReviewer {
+  /** A login, or a team as org/slug (what gh's --add-reviewer and --remove-reviewer take). */
+  name: string;
+  team?: true;
+  /** requested: asked and not reviewed since. */
+  state: "requested" | "approved" | "changes_requested" | "commented" | "dismissed";
 }
 
 /** One issue or pull request with its text and conversation, as gasho-daemon read it with `gh`. */

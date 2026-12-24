@@ -3,10 +3,4 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The milestone of an item, as detail.rs reads it.
-
-export interface GitHubMilestone {
-  number: number;
-  title: string;
-  /** ISO 8601 */
-  dueOn?: string;
-}
+export type { GitHubMilestone } from "../../types.ts";
