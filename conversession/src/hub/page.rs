@@ -18,7 +18,7 @@ use gasho_plugin::view::{Context, Screen, ViewContext};
 use super::PAGE;
 use super::meetings::{self, Around, Item, LISTS, MeetingRef, side, sorted};
 use super::new_meeting::{NewMeeting, Place};
-use super::room::{After, Room};
+use super::room::{After, Room, named_in};
 use super::servers::{self, CHOSEN, for_new_meetings};
 use crate::types::Listed;
 
@@ -163,9 +163,9 @@ impl Page {
         t.fill();
 
         let narrow = context.app.narrow;
-        // A narrow screen shows the meetings until one, or the form, is opened.
-        let is_opened =
-            context.param("list").is_none() && (context.param("new").is_some() || context.param("meeting").is_some());
+        // A narrow screen shows the meetings, or what is open.
+        let is_asked = context.param("new").is_some() || context.param("meeting").is_some();
+        let is_opened = context.param("list").is_none() && (is_asked || matches!(main, Main::Meeting(_)));
         let back = || Target::page(PAGE).param("list", "1");
         // Before the log, which takes what room there is in the tree.
         let side = side(t, &items, &self.around(&context, &servers, &main));
@@ -266,12 +266,26 @@ impl Page {
     pub async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         // Not borrowed while something is asked for: the page is drawn meanwhile.
         let room = self.room.borrow().clone();
-        if let Some(room) = room {
-            if room.handle(event).await? == After::Removed {
+        if let Some((what, at)) = named_in(&event.action) {
+            // The page may have gone on to another meeting before the press on this one came.
+            let shown = room.filter(|r| r.at == at);
+            let is_shown = shown.is_some();
+            // What was still being written there holds up nothing any more.
+            if !is_shown && matches!(what, "writing" | "written" | "hand") {
+                return Ok(());
+            }
+            let room = shown.unwrap_or_else(|| Rc::new(Room::new(&self.instance, &self.context, at)));
+            let what = what.to_owned();
+            if room.handle(&what, event).await? == After::Removed && is_shown {
                 self.first.replace(None);
                 gasho_plugin::invalidate(&self.instance);
                 screen.open_page(PAGE, &[]);
             }
+            return Ok(());
+        }
+        if let Some(room) = room {
+            let what = event.action.clone();
+            room.handle(&what, event).await?;
             return Ok(());
         }
         let Some(form) = self.new.borrow().clone() else {

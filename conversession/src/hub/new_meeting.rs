@@ -418,7 +418,7 @@ impl NewMeeting {
                         draft.add(offers[n % offers.len()].with(""));
                     }
                 }
-                ("remove", _) if draft.participants.len() > MIN_PARTICIPANTS => {
+                ("take-out", _) if draft.participants.len() > MIN_PARTICIPANTS => {
                     if let Some(Role::Participant(n)) = role(draft) {
                         draft.participants.retain(|(of, _)| *of != n);
                     }
@@ -474,7 +474,7 @@ fn participants<'t>(t: &'t Tree, draft: &Draft) -> NodeRef<'t> {
             let (sign, color) = LOOKS[at % LOOKS.len()];
             let role = Role::Participant(*n);
             let remove = t
-                .button("", "remove")
+                .button("", "take-out")
                 .icon("x")
                 .ghost()
                 .tooltip(format!("{name} を外す"))

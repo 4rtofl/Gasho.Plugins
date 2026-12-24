@@ -4,7 +4,7 @@
 
 //! One meeting: how it stands, its log and its minutes, and what the person says in it.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -12,9 +12,7 @@ use gasho_plugin::PluginError;
 use gasho_plugin::daemons::{self, CallOptions, WorkingServer};
 use gasho_plugin::js::trim;
 use gasho_plugin::reads::{Reads, Watch};
-use gasho_plugin::tasks::Stop;
 use gasho_plugin::text::from_json;
-use gasho_plugin::time::sleep;
 use gasho_plugin::tree::{
     Align, Confirmation, EventValue, FieldValue, Gap, HeaderRef, NodeRef, Press, Submit, SubmitOn, TimeFormat, Tone,
     Tree, UiEvent,
@@ -23,6 +21,7 @@ use gasho_plugin::view::Context;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::hands::{Seated, tell_hand};
 use super::meetings::{LISTS, MeetingRef};
 use super::new_meeting::LOOKS;
 use super::servers;
@@ -32,8 +31,6 @@ use crate::types::*;
 const EVERY: Duration = Duration::from_millis(1_500);
 /// Once it is finished.
 const EVERY_FINISHED: Duration = Duration::from_secs(8);
-/// How often the daemon part is told that the hand is still up: it lowers one it hears nothing of for 30 seconds.
-const HAND_EVERY: Duration = Duration::from_secs(10);
 
 /// How many entries of the log show at first, and how many more each time.
 const ENTRIES: usize = 100;
@@ -50,7 +47,7 @@ gasho_plugin::part_static! {
 /// What the daemon part tells of a meeting.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Told {
+pub struct Told {
     topic: String,
     participants: Vec<Participant>,
     status: Status,
@@ -75,7 +72,7 @@ struct Told {
 
 impl Told {
     /// The person can speak, and the meeting be paused.
-    fn goes_on(&self) -> bool {
+    pub fn goes_on(&self) -> bool {
         matches!(self.status, Status::Opening | Status::Discussing | Status::Closing)
     }
 
@@ -110,7 +107,7 @@ async fn read(at: MeetingRef, _fresh: bool) -> Result<Told, PluginError> {
 }
 
 /// Calls a method that answers with the meeting.
-async fn tell(at: &MeetingRef, method: &str, params: Value, summary: Option<&str>) -> Result<Told, PluginError> {
+pub async fn tell(at: &MeetingRef, method: &str, params: Value, summary: Option<&str>) -> Result<Told, PluginError> {
     let options = CallOptions {
         summary: summary.map(str::to_owned),
         timeout: None,
@@ -119,37 +116,24 @@ async fn tell(at: &MeetingRef, method: &str, params: Value, summary: Option<&str
     from_json(&answer).map_err(|e| PluginError::internal(format!("{method} on {}: {e}", at.machine)))
 }
 
-async fn tell_hand(
-    at: &MeetingRef,
-    raised: bool,
-    source: HandSource,
-    summary: Option<&str>,
-) -> Result<Told, PluginError> {
-    let params = json!({ "id": at.id, "raised": raised, "source": source });
-    tell(at, "handRaise", params, summary).await
+/// What was read of a meeting, also while its working server is offline.
+pub fn told_of(at: &MeetingRef) -> Option<Rc<Told>> {
+    MEETINGS.with(|m| m.latest(at).value)
 }
 
-/// The hand that is up from this page, which the daemon part is told again and again until it is let go of.
-struct Hand {
-    source: HandSource,
-    over: Stop,
+/// Shows what a method answered.
+pub fn take(at: &MeetingRef, told: Told) {
+    MEETINGS.with(|m| m.edit(at, |kept| *kept = told));
+    LISTS.with(|l| l.reload(&at.machine));
 }
 
-impl Drop for Hand {
-    fn drop(&mut self) {
-        self.over.stop();
-    }
-}
-
-async fn keep_up(at: MeetingRef, source: HandSource, over: Stop) {
-    while over.unless_stopped(sleep(HAND_EVERY)).await.is_some() {
-        let goes_on = MEETINGS.with(|m| m.latest(&at).value).is_some_and(|m| m.goes_on());
-        let is_online = servers::all().iter().any(|s| s.machine.id == at.machine && s.online);
-        if goes_on && is_online {
-            // One that fails is told again.
-            let _ = over.unless_stopped(tell_hand(&at, true, source, None)).await;
-        }
-    }
+/// The meeting that the name of an action has after what it does: a press on what was shown of one does nothing to
+/// another, though the page shows that by then.
+pub fn named_in(action: &str) -> Option<(&str, MeetingRef)> {
+    let (what, of) = action.split_once(' ')?;
+    let (machine, id) = of.rsplit_once('/')?;
+    let (machine, id) = (machine.into(), id.into());
+    Some((what, MeetingRef { machine, id }))
 }
 
 /// What the page has to do after what the person did.
@@ -163,11 +147,13 @@ pub struct Room {
     pub at: MeetingRef,
     instance: String,
     meeting: Watch<MeetingRef, Told>,
-    hand: RefCell<Option<Hand>>,
+    seat: Seated,
     /// There is something in the field; not told yet: only a draft from before.
     is_written: Cell<Option<bool>>,
     /// The first entry shown, by its place in the log.
     from: Cell<Option<usize>>,
+    /// How often something was sent: the log then shows its end.
+    sent: Cell<u32>,
     /// The method that was called and has not answered.
     doing: Cell<Option<&'static str>>,
 }
@@ -177,10 +163,11 @@ impl Room {
         Self {
             meeting: MEETINGS.with(|m| m.watch(instance, context, None)),
             instance: instance.into(),
+            seat: Seated::new(at.clone()),
             at,
-            hand: RefCell::default(),
             is_written: Cell::new(None),
             from: Cell::new(None),
+            sent: Cell::new(0),
             doing: Cell::new(None),
         }
     }
@@ -189,16 +176,35 @@ impl Room {
     pub fn look(&self, context: &Context, server: Option<&WorkingServer>) {
         let is_ready = server.is_some_and(servers::is_ready);
         self.meeting.update(context, is_ready.then(|| self.at.clone()));
+        let context = context.get();
+        let is_back = self.seat.sees(context.app.visible);
+        if is_back && self.is_written(&context.drafts) && self.told().is_some_and(|m| m.goes_on()) {
+            self.seat.raise(HandSource::Typing);
+            let at = self.at.clone();
+            gasho_plugin::spawn(async move {
+                if let Ok(told) = tell_hand(&at, true, HandSource::Typing, None).await {
+                    take(&at, told);
+                }
+            });
+        }
     }
 
-    /// What was read of it, also while its working server is offline.
     fn told(&self) -> Option<Rc<Told>> {
-        MEETINGS.with(|m| m.latest(&self.at).value)
+        told_of(&self.at)
+    }
+
+    /// `drafts`: the fields the device has a draft of.
+    fn is_written(&self, drafts: &[String]) -> bool {
+        self.is_written.get().unwrap_or_else(|| drafts.contains(&self.draft()))
+    }
+
+    fn action(&self, what: &str) -> String {
+        format!("{what} {}/{}", self.at.machine, self.at.id)
     }
 
     /// The key of the field: what is written stays on the device under it.
     fn draft(&self) -> String {
-        format!("say {}/{}", self.at.machine, self.at.id)
+        self.action("say")
     }
 
     // ---- what it shows ----
@@ -214,7 +220,7 @@ impl Room {
             actions.push(self.wrap_up_button(t, is_off));
         }
         actions.push(
-            t.button("", "remove")
+            t.button("", self.action("remove"))
                 .icon("trash-2")
                 .ghost()
                 .tooltip("会議を削除")
@@ -232,7 +238,7 @@ impl Room {
             false => ("一時停止", "pause", "pause"),
         };
         let is_doing = matches!(self.doing.get(), Some("resume" | "pause"));
-        t.button(label, action)
+        t.button(label, self.action(action))
             .icon(icon)
             .key("pause")
             .when(is_off, NodeRef::disabled)
@@ -240,7 +246,7 @@ impl Room {
     }
 
     fn wrap_up_button<'t>(&self, t: &'t Tree, is_off: bool) -> NodeRef<'t> {
-        t.button("まとめに入る", "wrapUp")
+        t.button("まとめに入る", self.action("wrapUp"))
             .icon("flag")
             .confirm(Confirmation::new("議論を終えてまとめに進みますか？").button("まとめに進む"))
             .key("wrap-up")
@@ -249,7 +255,7 @@ impl Room {
     }
 
     fn rejoin_button<'t>(&self, t: &'t Tree, label: String, p: &Participant, is_off: bool) -> NodeRef<'t> {
-        t.button(label, "rejoin")
+        t.button(label, self.action("rejoin"))
             .key(format!("rejoin {}", p.id))
             .when(is_off, NodeRef::disabled)
     }
@@ -389,8 +395,9 @@ impl Room {
         if matches!(m.status, Status::Minutes | Status::Finished) {
             shown.push(self.minutes(t, m, is_off).key("minutes"));
         }
-        // Named after the meeting: another one's opens at its own end.
-        let key = format!("log {}/{}", self.at.machine, self.at.id);
+        // Named after the meeting, and after what was sent: another one's opens at its own end, and what the person sends
+        // shows wherever they were in it.
+        let key = format!("{} {}", self.action("log"), self.sent.get());
         t.scroll(t.column(shown), None).follow_end().key(key)
     }
 
@@ -405,7 +412,10 @@ impl Room {
                     .tone(Tone::Danger)
                     .selectable(),
             );
-            let again = t.button("もう一度作る", "retryMinutes").icon("rotate-ccw").primary();
+            let again = t
+                .button("もう一度作る", self.action("retryMinutes"))
+                .icon("rotate-ccw")
+                .primary();
             shown.push(again.key("again").when(is_off, NodeRef::disabled));
         } else if let Some(written) = written {
             shown.push(t.markdown(written));
@@ -419,8 +429,8 @@ impl Room {
 
     fn input<'t>(&self, t: &'t Tree, m: &Told, is_online: bool, drafts: &[String]) -> NodeRef<'t> {
         let key = self.draft();
-        let is_written = self.is_written.get().unwrap_or_else(|| drafts.contains(&key));
-        let mut send = Submit::new("送信", "send");
+        let is_written = self.is_written(drafts);
+        let mut send = Submit::new("送信", self.action("send"));
         send.icon = Some("send".into());
         if !is_written || !is_online || self.doing.get().is_some() {
             send = send.disabled();
@@ -431,12 +441,12 @@ impl Room {
             .placeholder("メッセージを入力…")
             .max_length(MAX_MESSAGE_CHARS as u32)
             .keep_draft()
-            .on_edit("writing")
-            .on_change("written")
+            .on_edit(self.action("writing"))
+            .on_change(self.action("written"))
             .key(key)
             .when(!is_online, NodeRef::disabled);
         let hand = t
-            .button("挙手", "hand")
+            .button("挙手", self.action("hand"))
             .icon("hand")
             .pressed(m.hand_raised.is_some())
             .key("hand")
@@ -451,9 +461,10 @@ impl Room {
 
     // ---- what the person does ----
 
-    pub async fn handle(&self, event: UiEvent) -> Result<After, PluginError> {
+    /// `what` the event's action says to do.
+    pub async fn handle(&self, what: &str, event: UiEvent) -> Result<After, PluginError> {
         let id = &self.at.id;
-        match (&*event.action, event.value) {
+        match (what, event.value) {
             ("writing", EventValue::Flag(true)) => {
                 self.is_written.set(Some(true));
                 self.write_raises().await;
@@ -462,15 +473,17 @@ impl Room {
             ("written", EventValue::Text(text)) if !trim(&text).is_empty() => self.write_raises().await,
             ("writing", EventValue::Flag(false)) => {
                 self.is_written.set(Some(false));
-                self.hand.borrow_mut().take_if(|h| h.source == HandSource::Typing);
+                self.seat.acts();
+                self.seat.lower_written();
                 gasho_plugin::invalidate(&self.instance);
                 if let Ok(told) = tell_hand(&self.at, false, HandSource::Typing, None).await {
-                    self.take(told);
+                    take(&self.at, told);
                 }
             }
             ("hand", _) => self.press_hand().await?,
             ("send", EventValue::Form(fields)) => self.send(&fields).await?,
             ("pause", _) => {
+                self.seat.acts();
                 self.change("pause", json!({ "id": id }), "会議を一時停止する").await?;
             }
             ("resume", _) => self.go_on("resume", json!({ "id": id }), "会議を再開する").await?,
@@ -499,46 +512,41 @@ impl Room {
         Ok(After::Stays)
     }
 
-    /// Shows what a method answered.
-    fn take(&self, told: Told) {
-        MEETINGS.with(|m| m.edit(&self.at, |kept| *kept = told));
-        LISTS.with(|l| l.reload(&self.at.machine));
-    }
-
-    fn hold_up(&self, source: HandSource) {
-        let over = Stop::new();
-        gasho_plugin::spawn(keep_up(self.at.clone(), source, over.clone()));
-        self.hand.replace(Some(Hand { source, over }));
-    }
-
     async fn write_raises(&self) {
         gasho_plugin::invalidate(&self.instance);
-        if self.hand.borrow().is_some() || !self.told().is_some_and(|m| m.goes_on()) {
+        let is_up = self.seat.is_up();
+        if !is_up && !self.told().is_some_and(|m| m.goes_on()) {
             return;
         }
-        self.hold_up(HandSource::Typing);
+        self.seat.raise(HandSource::Typing);
+        if is_up {
+            return;
+        }
         if let Ok(told) = tell_hand(&self.at, true, HandSource::Typing, None).await {
-            self.take(told);
+            take(&self.at, told);
         }
     }
 
     async fn press_hand(&self) -> Result<(), PluginError> {
         let raises = self.told().is_some_and(|m| m.hand_raised.is_none());
+        self.seat.acts();
         let summary = match raises {
             true => {
-                self.hold_up(HandSource::Button);
+                // One that writing raised stays up as this one.
+                self.seat.lower();
+                self.seat.raise(HandSource::Button);
                 "挙手する"
             }
             false => {
-                self.hand.replace(None);
+                self.seat.lower();
                 "挙手を取り下げる"
             }
         };
         let told = tell_hand(&self.at, raises, HandSource::Button, Some(summary)).await;
         if told.is_err() && raises {
-            self.hand.replace(None);
+            self.seat.lower();
         }
-        self.take(told?);
+        take(&self.at, told?);
         Ok(())
     }
 
@@ -550,18 +558,26 @@ impl Room {
         let text = text.filter(|t| !t.is_empty());
         let text = text.ok_or_else(|| PluginError::user("発言を入力してください。"))?;
         let params = json!({ "id": self.at.id, "text": text });
-        self.go_on("send", params, "会議に発言する").await?;
+        self.may_do()?;
+        // What is written while it is sent is told as something new in the field.
         self.is_written.set(Some(false));
-        Ok(())
+        let sent = self.go_on("send", params, "会議に発言する").await;
+        match &sent {
+            Ok(()) => self.sent.set(self.sent.get() + 1),
+            Err(_) => self.is_written.set(Some(true)),
+        }
+        gasho_plugin::invalidate(&self.instance);
+        sent
     }
 
     /// Calls a method that lowers the hand, which is not to be raised again behind it; it stays up when that fails.
     async fn go_on(&self, method: &'static str, params: Value, summary: &str) -> Result<(), PluginError> {
         self.may_do()?;
-        let source = self.hand.take().map(|h| h.source);
+        self.seat.acts();
+        let source = self.seat.lower();
         let out = self.change(method, params, summary).await;
         if let (Err(_), Some(source)) = (&out, source) {
-            self.hold_up(source);
+            self.seat.raise(source);
         }
         out
     }
@@ -570,7 +586,7 @@ impl Room {
         let told = self
             .doing(method, tell(&self.at, method, params, Some(summary)))
             .await?;
-        self.take(told);
+        take(&self.at, told);
         Ok(())
     }
 
@@ -582,7 +598,7 @@ impl Room {
         let params = json!({ "id": self.at.id }).to_string();
         let call = daemons::call_with(&self.at.machine, "remove", &params, options);
         self.doing("remove", call).await?;
-        self.hand.replace(None);
+        self.seat.lower();
         LISTS.with(|l| {
             l.edit(&self.at.machine, |list| {
                 list.meetings.retain(|m| m.id != self.at.id);

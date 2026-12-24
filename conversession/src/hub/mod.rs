@@ -12,6 +12,7 @@ use gasho_plugin::hub::HubPlugin;
 use gasho_plugin::tree::{NodeRef, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, View, ViewContext};
 
+mod hands;
 mod meetings;
 mod models;
 mod new_meeting;
