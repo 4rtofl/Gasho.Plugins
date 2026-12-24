@@ -17,7 +17,7 @@ use std::rc::Rc;
 
 use gasho_plugin::daemon::{host, worktrees};
 use gasho_plugin::reads::{Latest, Reads, Watch};
-use gasho_plugin::tree::{EventValue, NodeRef, Press, Tab, Target, Tone, Tree, UiEvent};
+use gasho_plugin::tree::{EventValue, NodeRef, Tab, Target, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, SessionRepo, View, ViewContext};
 use gasho_plugin::{PluginError, invalidate, js};
 use serde::de::DeserializeOwned;
@@ -385,14 +385,13 @@ fn pairs<'a>(params: impl IntoIterator<Item = (&'a str, &'a str)>) -> Vec<(Strin
     params.into_iter().map(|(n, v)| (n.into(), v.into())).collect()
 }
 
-/// A command to copy: what adds a scope, or what installs a package.
+/// A command to copy: what adds a scope, or what installs a package. In a block of code, whose head has the app's button
+/// that copies it at any width.
 fn command<'t>(t: &'t Tree, command: &str) -> NodeRef<'t> {
-    let copy = t
-        .button("", Press::Copy(command.into()))
-        .icon("copy")
-        .tooltip("コピー")
-        .ghost();
-    t.row([t.text(command).mono().selectable(), copy])
+    // Longer than any run of backticks in it, which would end the block.
+    let longest = command.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(3.max(longest + 1));
+    t.markdown(format!("{fence}sh\n{command}\n{fence}"))
 }
 
 /// gh's login lacks a scope: what it is for, and the command that adds it.

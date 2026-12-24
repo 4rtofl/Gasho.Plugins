@@ -13,7 +13,7 @@ use gasho_plugin::ExecError;
 use gasho_plugin::daemon::{DaemonPlugin, github};
 use gasho_plugin::testing::{FakeHost, FakeView, GithubCall};
 use gasho_plugin::tree::{
-    BoardColumn, Button, Disclosure, EventValue, Part, Press, Row, Select, Tone, UiEvent, WitTree, action, to_json,
+    BoardColumn, Button, Disclosure, EventValue, Part, Row, Select, Tone, UiEvent, WitTree, action, to_json,
 };
 use gasho_plugin::view::{GithubRepo, ScreenAction, Session, SessionRepo, ViewContext, Worktree};
 use gasho_plugin_github::GitHub;
