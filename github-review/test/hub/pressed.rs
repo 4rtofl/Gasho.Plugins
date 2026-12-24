@@ -174,7 +174,7 @@ fn a_folder_is_trusted_only_once_the_person_says_so_with_what_they_saw() {
         assert!(dialog.says("・hooks があります") && dialog.says(DIR));
         // Nothing is said of the work while the person is asked, and nothing more is done.
         assert_eq!(page.notices(), []);
-        assert_eq!(all(&tree).menu("worktree を作る").unwrap().0, false);
+        assert!(!all(&tree).menu("worktree を作る").unwrap().0);
         page.press("信頼して起動する");
         let asked = [seven(json!({})), seven(json!({ "trust": ["hooks があります"] }))];
         assert_eq!(d.calls("start"), asked);
@@ -748,15 +748,15 @@ fn what_the_daemon_part_removed_is_said_once_on_each_screen_and_the_lists_are_re
     );
     let (page, panel) = (d.page(), d.panel());
     let read = d.calls("list").len();
-    d.from_daemon("m1", "tidied", json!({ "text": "片付けました。", "ok": true }))
+    d.daemon_calls("m1", "tidied", json!({ "text": "片付けました。", "ok": true }))
         .unwrap();
     assert_eq!(page.notices(), [("片付けました。".into(), false, None)]);
     // The panel is beside the page.
     assert_eq!(panel.notices(), []);
     assert_eq!(d.calls("list").len(), read + 1);
     drop(page);
-    d.from_daemon("m1", "tidied", json!({ "text": "残しました。", "ok": false }))
+    d.daemon_calls("m1", "tidied", json!({ "text": "残しました。", "ok": false }))
         .unwrap();
     assert_eq!(panel.notices(), [("残しました。".into(), true, None)]);
-    assert!(d.from_daemon("m1", "other", json!({})).is_err());
+    assert!(d.daemon_calls("m1", "other", json!({})).is_err());
 }

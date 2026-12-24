@@ -185,7 +185,7 @@ impl Desk {
     }
 
     /// The daemon part of `machine` calls a method of the hub part.
-    pub fn from_daemon(&self, machine: &str, method: &str, params: Value) -> Result<String, PluginError> {
+    pub fn daemon_calls(&self, machine: &str, method: &str, params: Value) -> Result<String, PluginError> {
         let call = Call {
             kind: "write".into(),
             caller: "daemon".into(),
