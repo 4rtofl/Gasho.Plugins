@@ -164,6 +164,11 @@ fn update<T>(key: &Key, change: impl FnOnce(&mut Doing) -> T) -> T {
     done
 }
 
+/// Has the views of an item drawn again.
+pub fn redraw(of: &Of) {
+    update(&key(&of.repo, of.number), |_| ());
+}
+
 /// `text` is saved over `over`, or was.
 pub fn saved(of: &Of, what: What, text: String, over: String) {
     update(&key(&of.repo, of.number), |d| d.saved.insert(what, (text, over)));

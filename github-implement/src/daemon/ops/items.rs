@@ -4,7 +4,7 @@
 
 //! A worktree's issues and pull requests, and the worktrees that are kept.
 
-use gasho_plugin::gh::{State, branch_arg, json_num, list, repo_arg, text};
+use gasho_plugin::gh::{State, branch_arg, json_num, num, repo_arg, text};
 use gasho_plugin::git::{basename, review_folder};
 use gasho_plugin::time::now;
 use serde_json::{Value, json};
@@ -53,19 +53,20 @@ fn is_review_worktree(path: &str) -> bool {
     review_folder(basename(trim_slash(path))).is_some()
 }
 
-/// The worktrees the screen may remove without asking once nobody uses them for "removeMergedMinutes": { shown? } →
-/// { now, worktrees: MergedWorktree[] }. Those shown in the last day (the ones read in the background) whose branch's pull
-/// request is merged at the commit the worktree has checked out, as the merged section of an item's screen takes them;
-/// never the main worktree, nor a review worktree. `shown`: the worktrees the asking page shows, which are in use now.
-/// `now` is the working server's clock, as the sessions' times are.
+/// The worktrees that may be removed without asking once nobody uses them for "removeMergedMinutes": { unseenForMs? } →
+/// { now, worktrees: MergedWorktree[] }. Those shown in the last day (the ones read in the background), but not in the
+/// last `unseenForMs`, whose branch's pull request is merged at the commit the worktree has checked out, as the merged
+/// section of an item's screen takes them; never the main worktree, nor a review worktree. `now` is the working server's
+/// clock, as the sessions' times are.
 pub async fn merged(p: &Value) -> Answer {
     let now = now();
-    for path in list(&p["shown"]).iter().take(20).filter_map(text) {
-        store::touch(path, now);
-    }
+    let unseen_for = num(&p["unseenForMs"]).unwrap_or(0.0);
     let mut lists = Lists::default();
     let mut worktrees: Vec<Value> = Vec::new();
     for (path, w) in store::shown_since(now.saturating_sub(SHOWN_WITHIN_MS)) {
+        if now as f64 - w.seen_at < unseen_for {
+            continue;
+        }
         let there = |v: &Option<String>| v.clone().filter(|t| !t.is_empty());
         let (Some(branch), Some(repo_dir)) = (there(&w.branch), there(&w.repo_dir)) else {
             continue;

@@ -21,6 +21,7 @@ mod gh;
 mod head;
 mod news;
 mod ops;
+mod removal;
 mod screen;
 mod seen;
 mod store;

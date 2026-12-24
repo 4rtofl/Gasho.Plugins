@@ -138,6 +138,10 @@ impl GitHub {
                     "children": nothing, "parent": nothing,
                 } } }),
                 "items" => json!({ "data": { "repository": { "pulls": nothing } } }),
+                "mergeable" => {
+                    let pull = json!({ "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN" });
+                    json!({ "data": { "repository": { "mergeCommitAllowed": true, "pullRequest": pull } } })
+                }
                 "files" | "repo-labels" | "assignees" | "milestones" | "repos" => json!([]),
                 "user" | "change" => json!({}),
                 "locked" => json!({ "locked": false, "reason": null }),

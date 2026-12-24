@@ -15,6 +15,7 @@ use gasho_plugin::daemon::github::{Attachment, Output};
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::{FakeHost, GithubCall, block_on};
 use gasho_plugin::time::with_timeout;
+use gasho_plugin::view::{GithubRepo, Worktree};
 use gasho_plugin_github_implement::GitHubImplement;
 use serde_json::{Map, Value, json};
 
@@ -241,12 +242,20 @@ fn only_so_many_are_kept_the_oldest_go_first() {
 }
 
 #[test]
-fn a_page_that_shows_a_worktree_without_reading_it_is_written_down_every_10_minutes() {
+fn an_app_that_shows_a_worktree_without_reading_it_is_written_down_every_10_minutes() {
     let host = host();
+    let shown = Worktree {
+        path: "/w".into(),
+        github: Some(GithubRepo {
+            owner: "o".into(),
+            name: "r".into(),
+        }),
+        ..Worktree::default()
+    };
     block_on(read("items", items("/w"))).unwrap();
     for m in 1..=25 {
         host.now(START + m * MINUTE);
-        block_on(read("merged", json!({ "shown": ["/w"] }))).unwrap();
+        GitHubImplement::contributions("worktree-tabs".into(), None, Some(shown.clone()));
     }
     assert_eq!(
         json_of(&host, "worktrees.json")["worktrees"]["/w"]["seenAt"],
@@ -713,19 +722,4 @@ fn stop_ends_the_background_while_it_waits_and_while_gh_runs() {
         minutes(&host, 5);
         assert_eq!(host.github_calls().len(), usize::from(seconds > 60));
     });
-}
-
-// ---- the worktrees removed without asking ----
-
-#[test]
-fn of_two_pages_that_claim_a_worktree_at_once_one_removes_it() {
-    let host = named(&[("w", 0)]);
-    let claim = || {
-        write(
-            "auto-remove",
-            json!({ "action": "claim", "worktree": "/w/w", "seenAt": START }),
-        )
-    };
-    let (a, b) = host.run_until(gasho_plugin::futures::future::join(claim(), claim()));
-    assert_eq!([a, b], [true, false].map(|claimed| Ok(json!({ "claimed": claimed }))));
 }

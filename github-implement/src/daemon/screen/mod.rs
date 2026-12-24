@@ -17,6 +17,8 @@ mod files;
 mod labels;
 mod links;
 mod look;
+mod merge;
+mod merged;
 mod model;
 mod news;
 mod people;
@@ -48,6 +50,8 @@ use self::conversation::{HIDE_BOTS, PAGE, SHOW_BOTS, SHOW_OLDER, Shown};
 use self::edit::Edit;
 use self::labels::NewLabel;
 use self::look::{Scope, ago, kind_name, line, look, who};
+use self::merge::Merging;
+use self::merged::Asking;
 use self::model::{Item, Summary};
 use self::news::Open;
 use self::place::Place;
@@ -139,6 +143,9 @@ struct Looks {
     reason: CloseReason,
     /// The repository to move the issue to, once the person says so again.
     moving: Option<String>,
+    merging: Merging,
+    /// The dialog that asks whether to remove the worktree.
+    removing: Option<Asking>,
 }
 
 impl Default for Looks {
@@ -156,6 +163,8 @@ impl Default for Looks {
             new_label: None,
             reason: CloseReason::Completed,
             moving: None,
+            merging: Merging::default(),
+            removing: None,
         }
     }
 }
@@ -252,6 +261,7 @@ impl View for ItemView {
         let place = self.place();
         match (event.action.as_str(), &event.value) {
             (RELOAD, _) => self.reading.reload(&place),
+            (merge::AGAIN, _) => self.reading.reload_merge(),
             (HIDE_BOTS, _) => screen.keep(BOTS_HIDDEN, Some("1")),
             (SHOW_BOTS, _) => screen.keep(BOTS_HIDDEN, None),
             (PICK_TAB, EventValue::Text(id)) => {
@@ -295,6 +305,7 @@ impl ItemView {
             place: &place,
             page: &page,
             tabs: &tabs,
+            worktree: context.worktree.as_ref(),
             doing: &doing.unwrap_or_default(),
             looks: &looks,
             room: Default::default(),
@@ -433,8 +444,10 @@ impl View for Views {
 
 /// Something the screens go by changed.
 pub fn changed(what: &str) {
-    if what == "settings" {
-        reads::settings_changed();
+    match what {
+        "settings" => reads::settings_changed(),
+        "sessions" => merged::sessions_changed(),
+        _ => {}
     }
 }
 
@@ -529,6 +542,7 @@ fn title<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Vec<NodeRef<'t>> {
 fn one_column<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {
     let mut parts = title(t, s, item);
     parts.extend(rows::all(t, s, item));
+    parts.extend(merge_of(t, s, item));
     parts.push(tabs_of(t, s, item, looks, shown));
     parts.extend(s.page.item.loaded_at(t));
     t.column(parts)
@@ -539,12 +553,18 @@ fn two_columns<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown
     t.fill();
     let mut parts = title(t, s, item);
     parts.extend(rows::beside_title(t, s, item));
+    parts.extend(merge_of(t, s, item));
     let side = rows::side(t, s, item);
     parts.push(tabs_of(t, s, item, looks, shown));
     parts.extend(s.page.item.loaded_at(t));
     t.split(t.column(parts), side)
         .side_width(SIDE_WIDTH)
         .main_width(MAIN_WIDTH)
+}
+
+/// The merge of an open pull request; of a merged one, what became needless with it.
+fn merge_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<NodeRef<'t>> {
+    merge::section(t, s, item).or_else(|| merged::section(t, s, item))
 }
 
 fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {

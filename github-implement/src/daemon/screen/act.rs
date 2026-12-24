@@ -17,10 +17,12 @@ use super::change::{self, Change, Made, Of, Op, Running, What};
 use super::edit::Edit;
 use super::labels::NewLabel;
 use super::look::Scope;
+use super::merged::Asking;
 use super::model::Item;
 use super::search::{List, Search, Which};
 use super::{
-    ItemView, branches, checks, conversation, edit, labels, links, people, projects, reads, rows, search, state,
+    ItemView, branches, checks, conversation, edit, labels, links, merge, merged, people, projects, reads, rows,
+    search, state,
 };
 
 /// The number of what it puts back follows.
@@ -146,7 +148,7 @@ fn change_of(s: &Scope<'_>, item: &Item, asked: &Asked<'_>) -> Result<Option<Cha
         checks::RERUN => arg.parse().ok().and_then(|run| checks::rerun(s, item, run)),
         conversation::REACT => conversation::react(s, item, arg),
         conversation::DELETE => Some(conversation::delete(s, arg)),
-        action => state::change(s, item, action, arg),
+        action => merge::change(s, item, action).or_else(|| state::change(s, item, action, arg)),
     })
 }
 
@@ -236,6 +238,9 @@ impl ItemView {
                 if !is_free {
                     return refused(&asked);
                 }
+                if asked.action == merge::NOW {
+                    self.look(|l| l.merging.answered());
+                }
                 self.make(&of, change, &asked, screen).await?;
                 Ok(true)
             }
@@ -279,9 +284,37 @@ impl ItemView {
             (state::MOVE_TO, _) => self.look(|l| l.moving = Some(text.into())),
             (state::STAY, _) => self.look(|l| l.moving = None),
             (state::NOTHING, _) => {}
-            _ => return false,
+            (merged::ASK, _) => {
+                let path = self.worktree_path();
+                self.look(|l| l.removing = path.map(|path| Asking::new(&self.instance, &path)));
+            }
+            (merged::NOT, _) => {
+                let path = self.worktree_path().unwrap_or_default();
+                self.look(|l| Asking::close(&mut l.removing, &path));
+            }
+            (merged::BRANCH, _) => {
+                let is_on = *asked.value == EventValue::Flag(true);
+                self.look(|l| l.removing.iter_mut().for_each(|a| a.deletes_branch = is_on));
+            }
+            (merged::NOW | merged::FORCED, _) => self.scoped(|s| {
+                if let Some(item) = s.page.item.value.as_deref() {
+                    merged::remove(s, item, &self.instance, asked.action == merged::FORCED);
+                }
+            }),
+            (action, _) => {
+                let head = self.scoped(|s| s.page.merge.value.as_ref().and_then(|m| m.head_oid.clone()));
+                let is_of_merge = self.looks.borrow_mut().merging.does(action, arg, head);
+                if is_of_merge {
+                    gasho_plugin::invalidate(&self.instance);
+                }
+                return is_of_merge;
+            }
         }
         true
+    }
+
+    fn worktree_path(&self) -> Option<String> {
+        self.context.get().worktree.as_ref().map(|w| w.path.clone())
     }
 
     fn new_label(&self, change: impl FnOnce(&mut NewLabel)) {

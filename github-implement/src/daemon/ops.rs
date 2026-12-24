@@ -5,7 +5,6 @@
 //! The operations, by the name the screen calls them with (`{ op, … }`) through the method `read` or `write`: one that
 //! changes GitHub or what is kept is of `write`, whose calls Gasho's operation log has.
 
-mod auto_remove;
 mod card;
 mod change;
 mod comment;
@@ -107,7 +106,6 @@ pub async fn run(called: Kind, p: &Value) -> Answer {
         "milestones" => lists::milestones(p).await,
         "meta" => lists::meta(p).await,
         "transfer-targets" => lists::transfer_targets(p).await,
-        "auto-remove" => auto_remove::auto_remove(p),
         "base" => change::base(p).await,
         "comment" => comment::comment(p).await,
         "comment-delete" => comment::delete(p).await,
@@ -165,8 +163,7 @@ const READS: [&str; 25] = [
 ];
 
 /// The operations of `write`.
-const WRITES: [&str; 22] = [
-    "auto-remove",
+const WRITES: [&str; 21] = [
     "base",
     "comment",
     "comment-delete",
