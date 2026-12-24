@@ -24,6 +24,8 @@ use crate::types::Listed;
 
 /// The width of the list of meetings, in pixels.
 const SIDE: u32 = 288;
+/// The least width of the main part, in pixels, where the screen is not narrow: both always show there.
+const LEAST: u32 = 160;
 
 /// What a page opened without choosing shows, until the person opens something else.
 #[derive(Clone)]
@@ -212,6 +214,9 @@ impl Page {
         t.split(main_part, side)
             .side_first()
             .side_width(SIDE)
+            // Gasho's own sidebar may leave the page less than the app's least width: without a way back to the list, it
+            // is to stay.
+            .when(!narrow, |s| s.main_width(LEAST))
             .narrow(if is_opened {
                 SplitNarrow::MainOnly
             } else {
