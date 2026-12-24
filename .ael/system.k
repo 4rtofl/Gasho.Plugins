@@ -33,7 +33,6 @@ impl.Bind(ref.component("daemon_side")) {
     owns = [
         impl.glob("*/src/daemon/**", purpose = "各プラグインの daemon.js になるファイル。")
         impl.glob("word-meaning/src/*.rs", purpose = "word-meaning の daemon.wasm になる Rust のファイル。")
-        impl.glob("conversession/src/*.rs", purpose = "conversession の daemon.wasm になる Rust のうち、hub.wasm にも入るファイル（会議の型など）。")
     ]
 }
 
@@ -52,7 +51,7 @@ impl.Bind(ref.component("hub_side")) {
     # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
     owns = [
         impl.glob("session-list-rewind/src/*.rs", purpose = "session-list-rewind の hub.wasm になる Rust のファイル。")
-        impl.glob("*/src/hub/**", purpose = "daemon の部分も持つプラグインの、hub.wasm になる Rust のファイル。")
+        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
     ]
 }
 
@@ -155,7 +154,6 @@ impl.Bind(ref.component("shared_model")) {
     owns = [impl.glob("*/src/*.ts", purpose = "daemon の部分と画面の部分の両方が import するファイル。")]
 }
 
-# No file yet: the first plugin with a hub part and a daemon part of its own binds it (README.md, 画面を Rust に移す).
 ael.Component("shared_rust") {
     title = "両方の部分が使う Rust"
     statement = "daemon の部分と hub の部分を持つプラグインの src 直下の Rust で、crate の根（lib.rs）と、両方の部分が使う問い合わせ・判断・文を置く。"
@@ -163,6 +161,13 @@ ael.Component("shared_rust") {
     satisfies = [ref.requirement("plugin_parts")]
     uses = [
         ael.Use(ref.component("plugin_sdk_crate")) {purpose = "Rust の SDK（gasho_plugin）の型と、GitHub・git の読み方を使う。"}
+    ]
+}
+
+impl.Bind(ref.component("shared_rust")) {
+    # Named one by one: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk_crate owns.
+    owns = [
+        impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }
 
