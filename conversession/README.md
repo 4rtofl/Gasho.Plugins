@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 
 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作るプラグイン（4rtofl/Gasho.Epic#723）。
 
-会議の進行は working server 上の daemon の部分が担う。ブラウザーを閉じても会議は進み、どの端末から開いても同じログと状態が見える。プラグインの API 1.16 に対応した Gasho で動く。daemon の部分は wasm の component（`daemon.wasm`）で、gasho-daemon と Gasho サーバーの 1.114.0 以上で動く。それより古いものでは、どのメソッドも更新を促す誤りになる。Gasho のセッションは使わず、`claude`・`codex`・`agy` を動かす権限（`wasm` の `process` と `commands`）だけを使う。
+会議の進行は working server 上の daemon の部分が担う。ブラウザーを閉じても会議は進み、どの端末から開いても同じログと状態が見える。プラグインの API 1.16 に対応した Gasho で動く。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。Gasho のセッションは使わず、`claude`・`codex`・`agy` を動かす権限（`wasm` の `process` と `commands`）だけを使う。
 
 ## 会議の流れ
 
