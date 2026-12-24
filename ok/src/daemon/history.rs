@@ -27,7 +27,7 @@ const PENDING_MAX: usize = 100;
 pub struct Pending {
     /// The folder of the session (its cwd).
     pub cwd: String,
-    /// When the reply ended (SessionInfo.lastActivityAt).
+    /// When the reply ended (the time of the session's last activity).
     #[serde(serialize_with = "number")]
     pub at: f64,
     /// The end of the reply (prompt.rs, reply_of).

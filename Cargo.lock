@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-ok"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "gasho-plugin",
  "serde",

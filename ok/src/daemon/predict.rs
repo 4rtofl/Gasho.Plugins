@@ -17,12 +17,12 @@ use gasho_plugin::daemon::process::{self, RunOptions};
 use gasho_plugin::daemon::sessions::{self, Message};
 use gasho_plugin::tasks::Stop;
 use gasho_plugin::view::Session;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::history::{self, Pending};
 use crate::prompt::{Limits, args_of, failure, is_reply, prompt_of, prompts_of, reply_of, sent_after};
 
-/// How long Claude Code may take; the method waits 100 s (gasho-plugin.json).
+/// How long Claude Code may take.
 const RUN_MS: u32 = 90_000;
 const MAX_OUTPUT: u32 = 1024 * 1024;
 /// The examples given to the model.
@@ -31,7 +31,7 @@ const EXAMPLES: usize = 8;
 const MESSAGES: u32 = 50;
 const KNOWN_MAX: usize = 100;
 
-type Answer = Result<Value, PluginError>;
+type Answer = Result<Rc<[String]>, PluginError>;
 
 /// A run of Claude Code, and what it gave once it is over.
 #[derive(Default)]
@@ -42,20 +42,35 @@ struct Run {
 
 gasho_plugin::part_static! {
     /// The answers already given and those on their way, the oldest first, by session, its last reply and the settings:
-    /// browsers share one run, an answer made before the settings changed is not given after, and what is recorded with
-    /// no new reply (how long the turn took, a command) starts no other run.
+    /// an answer made before the settings changed is not given after, and what is recorded with no new reply (how long
+    /// the turn took, a command) starts no other run.
     static KNOWN: RefCell<VecDeque<(String, Rc<Run>)>> = RefCell::default();
 }
 
-/// The prompts the person of `session` is likely to send next, after its last reply (Prediction of src/types.ts). `at`:
-/// the time of the session's last activity, which the history keeps as the reply's.
-pub async fn predict(session: Option<Session>, at: f64) -> Answer {
-    let session = session.ok_or_else(|| PluginError::user("セッションが見つかりません。"))?;
-    if session.agent != "claude" {
-        return Err(PluginError::user("Claude Code のセッションでだけ予測します。"));
-    }
+/// The last reply of a session, and what its prediction is made of.
+pub struct Asked {
+    session: Session,
+    at: f64,
+    model: &'static str,
+    limits: Limits,
+    learn: bool,
+    /// The end of the conversation, the oldest message first.
+    said: Vec<Message>,
+    /// The id of the last reply.
+    reply: String,
+    /// Its text.
+    last: String,
+}
+
+/// Reads the last reply of `session`; none when the conversation does not end with one, which can be recorded a moment
+/// later. `at`: the time of the session's last activity, which the history keeps as the reply's.
+pub async fn read(session: Session, at: f64) -> Result<Option<Asked>, PluginError> {
     let settings = host::settings();
-    let asked = Asked {
+    let said = sessions::messages(&session.id, MESSAGES).await?;
+    let Some(last) = said.last().filter(|m| is_reply(m)) else {
+        return Ok(None);
+    };
+    Ok(Some(Asked {
         at,
         model: match settings.get("model").and_then(Value::as_str) {
             Some("sonnet") => "sonnet",
@@ -64,65 +79,58 @@ pub async fn predict(session: Option<Session>, at: f64) -> Answer {
         limits: Limits::of(&settings),
         // On unless it is false.
         learn: settings.get("learn") != Some(&Value::Bool(false)),
-        said: sessions::messages(&session.id, MESSAGES).await?,
+        reply: last.id.clone().unwrap_or_else(|| at.to_string()),
+        last: last.text.clone(),
+        said,
         session,
-    };
-    // Not kept: the reply can be recorded a moment later.
-    let Some(last) = asked.said.last().filter(|m| is_reply(m)) else {
-        return Ok(json!({ "prompts": [] }));
-    };
-    let reply = last.id.clone().unwrap_or_else(|| at.to_string());
-    let Limits { count, chars } = asked.limits;
-    let key = format!(
-        "{}@{reply}:{}:{count}:{chars}:{}",
-        asked.session.id, asked.model, asked.learn
-    );
-
-    let had = KNOWN.with(|known| {
-        known
-            .borrow()
-            .iter()
-            .find(|(k, _)| *k == key)
-            .map(|(_, run)| run.clone())
-    });
-    if let Some(run) = had {
-        run.over.stopped().await;
-        let stopped = || Err(PluginError::internal("the prediction ended without an answer"));
-        return run.answer.get().cloned().unwrap_or_else(stopped);
-    }
-    let run = Rc::new(Run::default());
-    KNOWN.with(|known| {
-        let mut known = known.borrow_mut();
-        known.push_back((key, run.clone()));
-        if known.len() > KNOWN_MAX {
-            known.pop_front();
-        }
-    });
-    let answer = asked.ask(&last.text).await;
-    let answer = answer.map(|prompts| json!({ "prompts": prompts, "reply": reply }));
-    if answer.is_err() {
-        // A failure is not kept: the next showing tries again.
-        KNOWN.with(|known| known.borrow_mut().retain(|(_, r)| !Rc::ptr_eq(r, &run)));
-    }
-    let _ = run.answer.set(answer.clone());
-    run.over.stop();
-    answer
-}
-
-/// What a prediction is made of.
-struct Asked {
-    session: Session,
-    at: f64,
-    model: &'static str,
-    limits: Limits,
-    learn: bool,
-    /// The end of the conversation, the oldest message first.
-    said: Vec<Message>,
+    }))
 }
 
 impl Asked {
-    /// Runs Claude Code: the prompts for the reply `last`, which the history keeps.
-    async fn ask(&self, last: &str) -> Result<Vec<String>, PluginError> {
+    pub fn reply(&self) -> &str {
+        &self.reply
+    }
+
+    /// The prompts the person is likely to send next, the likeliest first: those already given for the reply, or those
+    /// of the run under way for it, else of a new one.
+    pub async fn prompts(&self) -> Answer {
+        let Limits { count, chars } = self.limits;
+        let key = format!(
+            "{}@{}:{}:{count}:{chars}:{}",
+            self.session.id, self.reply, self.model, self.learn
+        );
+        let had = KNOWN.with(|known| {
+            known
+                .borrow()
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, run)| run.clone())
+        });
+        if let Some(run) = had {
+            run.over.stopped().await;
+            let stopped = || Err(PluginError::internal("the prediction ended without an answer"));
+            return run.answer.get().cloned().unwrap_or_else(stopped);
+        }
+        let run = Rc::new(Run::default());
+        KNOWN.with(|known| {
+            let mut known = known.borrow_mut();
+            known.push_back((key, run.clone()));
+            if known.len() > KNOWN_MAX {
+                known.pop_front();
+            }
+        });
+        let answer = self.ask().await.map(Rc::from);
+        if answer.is_err() {
+            // A failure is not kept: the next showing tries again.
+            KNOWN.with(|known| known.borrow_mut().retain(|(_, r)| !Rc::ptr_eq(r, &run)));
+        }
+        let _ = run.answer.set(answer.clone());
+        run.over.stop();
+        answer
+    }
+
+    /// Runs Claude Code: the prompts for the last reply, which the history keeps.
+    async fn ask(&self) -> Result<Vec<String>, PluginError> {
         let prompt = self.prompt();
         let options = RunOptions {
             cwd: Some(host::data_dir()),
@@ -137,7 +145,7 @@ impl Asked {
             let pending = Pending {
                 cwd: self.session.cwd.clone(),
                 at: self.at,
-                reply: reply_of(last),
+                reply: reply_of(&self.last),
                 prompts: prompts.clone(),
             };
             if let Err(e) = history::keep_pending(&self.session.id, pending) {

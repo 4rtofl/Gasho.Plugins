@@ -1,19 +1,12 @@
 {
   "id": "ok",
   "name": "OK",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "次に送りそうな指示をボタンで出し、押すだけで送る",
   "genre": "other",
-  "api": "1.4",
-  "web": {
-    "js": "web.js",
-    "css": "web.css"
-  },
-  "daemon": {
-    "js": "daemon.js"
-  },
+  "api": "2.2",
   "wasm": {
-    "api": "2.1",
+    "api": "2.2",
     "daemon": "daemon.wasm",
     "permissions": [
       "session.read",
@@ -21,23 +14,27 @@
     ],
     "commands": [
       "claude"
-    ]
+    ],
+    "contributes": {
+      "replyCardEnd": [
+        {
+          "id": "suggestions"
+        }
+      ],
+      "settings": [
+        {
+          "id": "settings",
+          "parts": [
+            "daemon"
+          ],
+          "machines": "each"
+        }
+      ]
+    }
   },
   "permissions": [
     "session.input"
   ],
-  "methods": {
-    "predict": {
-      "kind": "read",
-      "timeoutSeconds": 100
-    },
-    "history": {
-      "kind": "read"
-    },
-    "clearHistory": {
-      "kind": "write"
-    }
-  },
   "settings": {
     "model": {
       "type": "select",

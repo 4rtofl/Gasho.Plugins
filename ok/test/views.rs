@@ -273,7 +273,7 @@ fn the_prompts_come_back_when_the_message_did_not_reach_the_session() {
     let host = host();
     let view = open(&host);
     click(&host, &view, "テストも足して");
-    host.advance(9 * SECOND);
+    host.advance(29 * SECOND);
     assert!(is_empty(&view));
     host.advance(2 * SECOND);
     assert_eq!(prompts(&view).len(), 2);
@@ -282,7 +282,7 @@ fn the_prompts_come_back_when_the_message_did_not_reach_the_session() {
     click(&host, &view, "テストも足して");
     now(&host, &[session("s1", "busy", 1500)]);
     now(&host, &[session("s1", "idle", 1600)]);
-    host.advance(20 * SECOND);
+    host.advance(60 * SECOND);
     assert!(is_empty(&view));
 }
 

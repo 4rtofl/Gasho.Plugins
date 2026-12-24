@@ -3,50 +3,76 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The daemon part of OK (daemon.wasm): the prompts the person is likely to send next to a session, predicted from the
-//! end of its conversation (predict.rs), and the history of what the person sent after the suggestions (history.rs),
-//! which the settings screen counts and removes.
+//! end of its conversation (predict.rs) and shown below the latest reply (suggestions.rs), and the history of what the
+//! person sent after the suggestions (history.rs), which the settings screen counts and removes (settings.rs).
 #![cfg(feature = "daemon")]
 
-mod history;
-mod predict;
+pub mod history;
+pub mod predict;
 mod prompt;
+mod settings;
+mod suggestions;
 
 use gasho_plugin::PluginError;
-use gasho_plugin::daemon::{Call, DaemonPlugin};
-use gasho_plugin::text::from_json;
-use gasho_plugin::view::NoViews;
-use serde_json::{Value, json};
+use gasho_plugin::daemon::DaemonPlugin;
+use gasho_plugin::tree::{NodeRef, Tree, UiEvent};
+use gasho_plugin::view::{Context, Screen, View, ViewContext};
+
+use settings::Settings;
+use suggestions::Suggestions;
 
 pub struct Ok;
 
 impl DaemonPlugin for Ok {
-    type View = NoViews;
+    type View = Views;
 
-    async fn call(method: String, params: String, call: Call) -> Result<String, PluginError> {
-        let failed = |e: &dyn std::fmt::Display| PluginError::internal(format!("{method}: {e}"));
-        let answer = match method.as_str() {
-            // The prediction for the last reply of the session of the call. `at`: the time of its last activity
-            // (SessionInfo.lastActivityAt), so that a new reply is a new call. It goes on without a new reply too: such
-            // a call gets the answer already given.
-            "predict" => {
-                let params: Value = from_json(&params).map_err(|e| failed(&e))?;
-                let at = params["at"].as_f64();
-                let at = at.ok_or_else(|| PluginError::user("返答の時刻が正しくありません。"))?;
-                predict::predict(call.session, at).await?
-            }
-            // How many examples the history of this working server has.
-            "history" => {
-                let count = history::read().map_err(|e| failed(&e))?.examples.len();
-                json!({ "count": count, "max": history::MAX })
-            }
-            // Removes the history of this working server.
-            "clearHistory" => {
-                history::clear().map_err(|e| failed(&e))?;
-                json!({ "count": 0, "max": history::MAX })
-            }
-            _ => return Err(failed(&"no such method")),
-        };
-        Result::Ok(answer.to_string())
+    fn changed(what: String, _key: Option<String>) {
+        if what == "sessions" {
+            suggestions::follow();
+        }
+    }
+}
+
+/// The views of gasho-plugin.json, by their ids.
+pub enum Views {
+    Suggestions(Suggestions),
+    Settings(Settings),
+    /// An id of another version's.
+    Unknown,
+}
+
+impl View for Views {
+    fn new(instance: String, context: Context) -> Self {
+        let id = context.get().id.clone();
+        match id.as_str() {
+            "suggestions" => Self::Suggestions(Suggestions::new(instance, context)),
+            "settings" => Self::Settings(Settings::new(instance, context)),
+            _ => Self::Unknown,
+        }
+    }
+
+    fn update(&self, before: &ViewContext) {
+        match self {
+            Self::Suggestions(v) => v.update(before),
+            Self::Settings(v) => v.update(before),
+            Self::Unknown => {}
+        }
+    }
+
+    fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
+        match self {
+            Self::Suggestions(v) => v.render(t),
+            Self::Settings(v) => v.render(t),
+            Self::Unknown => t.nothing(),
+        }
+    }
+
+    async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
+        match self {
+            Self::Suggestions(v) => v.handle(event, screen).await,
+            Self::Settings(v) => v.handle(event, screen).await,
+            Self::Unknown => Result::Ok(()),
+        }
     }
 }
 
