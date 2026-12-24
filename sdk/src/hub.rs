@@ -22,6 +22,7 @@ use crate::testing::FakeHost;
 use crate::view::{Context, Session, View, ViewContext, Worktree};
 
 pub use crate::call::Call;
+pub use crate::shared;
 
 /// This plugin's hub part, on the Gasho server (WIT hub-host).
 pub mod host {
@@ -186,11 +187,12 @@ impl<P: HubPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
