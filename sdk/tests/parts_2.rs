@@ -473,6 +473,7 @@ fn everything(t: &Tree) -> NodeRef<'_> {
                 .keep_draft()
                 .on_change("change")
                 .on_edit("edit")
+                .key(name)
         });
         let submit = Submit::new("送る", "send")
             .style(ButtonStyle::Primary)
@@ -805,4 +806,47 @@ fn the_menu_of_a_card_is_a_menu_or_a_popover() {
     let _host = FakeHost::new();
     let t = Tree::new();
     t.finish(t.card([t.text("題")]).menu(t.text("開く")));
+}
+
+#[test]
+#[should_panic(expected = "the field \"body\" keeps its draft by its key, and has none")]
+fn a_draft_without_a_key_fails_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    t.finish(t.form([t.field("body", "本文").keep_draft()], [Submit::new("送る", "send")]));
+}
+
+#[test]
+#[should_panic(expected = "a card of the column \"todo\" has no key")]
+fn a_card_of_a_board_without_a_key_fails_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let cards = [t.card([t.text("a")]).key("a"), t.card([t.text("b")])];
+    t.finish(t.board([BoardColumn::new("todo", "これから", cards)]));
+}
+
+#[test]
+#[should_panic(expected = "two of what a stack holds have the key \"17\"")]
+fn two_siblings_of_the_same_key_fail_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    t.finish(t.column([t.field("a", "題").key("17"), t.field("b", "題").key("17")]));
+}
+
+#[test]
+#[should_panic(expected = "two of what the head holds have the key \"open\"")]
+fn two_actions_of_the_head_of_the_same_key_fail_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let open = || t.button("開く", "open").key("open");
+    t.header("題").actions([open(), open()]);
+    t.finish(t.nothing());
+}
+
+#[test]
+fn the_same_key_in_two_parts_is_right() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let part = |title: &str| t.section(title, [t.field("a", "題").key("17").keep_draft()]).key(title);
+    assert_eq!(t.finish(t.column([part("a"), part("b")])).nodes.len(), 5);
 }
