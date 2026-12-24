@@ -1577,7 +1577,7 @@ fn no_review_is_asked_for_on_a_pull_request_that_is_closed() {
         ));
         let tree = show(&github, PULL);
         let of = |p: &&Part| matches!(p, Part::Button(b) if b.tooltip.as_deref() == Some("mona にレビューを頼み直す"));
-        assert!(!all(&tree).iter().any(|p| of(p)), "{state}");
+        assert!(!all(&tree).iter().any(of), "{state}");
     }
 }
 
