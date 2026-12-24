@@ -124,6 +124,8 @@ name = "gasho-plugin-just-chat"
 version = "1.2.3"
 dependencies = [
  "gasho-plugin",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
