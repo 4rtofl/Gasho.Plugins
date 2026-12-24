@@ -24,3 +24,27 @@ daemon = ["gasho-plugin/daemon"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
+serde.workspace = true
+serde_json.workspace = true
+# The addresses of sources, as JavaScript's URL has them.
+url = "2.5"
+
+[[test]]
+name = "samples"
+path = "test/samples.rs"
+
+[[test]]
+name = "table"
+path = "test/table.rs"
+
+[[test]]
+name = "meetings"
+path = "test/meetings.rs"
+
+[[test]]
+name = "engine"
+path = "test/engine.rs"
+
+[[test]]
+name = "agents"
+path = "test/agents.rs"
