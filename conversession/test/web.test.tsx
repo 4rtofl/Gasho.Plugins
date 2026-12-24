@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineInfo } from "@gasho/plugin-sdk";
 import { answerCalls, callsOf, changed, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
-import type { MeetingEntry, MeetingEvent, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
+import type { MeetingEntry, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
 import plugin from "../src/web/index.tsx";
 import { MeetingView } from "../src/web/meeting-view.tsx";
 import { availableMinutesModels, availableModels, computeTimelineSides, defaultMinutesWriter, defaultRouter } from "../src/web/models.ts";
@@ -91,6 +91,12 @@ const snapshot = (over: Partial<MeetingSnapshot> = {}): MeetingSnapshot => ({
   ],
   ...over,
 });
+
+/** Lets the tab be seen, or hides it. */
+function show(state: "visible" | "hidden"): void {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+}
 
 describe("models.ts", () => {
   it("lists only Claude Code and Codex models, falls back to daemonCodexModels when machine.agents.codex.models is absent, and excludes Antigravity", () => {
@@ -418,28 +424,34 @@ describe("ConversessionPage opened without choosing a meeting", () => {
     expect(screen.getByText(/この会議は見つかりません/)).toBeTruthy();
   });
 
-  it("reads the list again when a meeting is removed elsewhere, and not for the progress of a meeting", () => {
-    const progress = (over: Partial<MeetingEvent> = {}) =>
-      act(() =>
-        set({
-          events: {
-            meeting: { id: ID1, status: "discussing", paused: false, lastSeq: 1, updatedAt: NOW, activeMeetingId: ID1, revision: 1, lastRemovedAt: null, ...over } satisfies MeetingEvent,
-          },
-        }),
-      );
-    set({ machines: [m1] });
-    lists({ m1: { meetings: [older, newer] } });
-    render(<ConversessionPage params={{}} />);
-    progress();
-    sdk.reload.mockClear();
-    for (let i = 2; i < 10; i++) progress({ lastSeq: i, updatedAt: NOW + i, revision: i });
-    expect(sdk.reload).toHaveBeenCalledTimes(0);
+  it("reads the lists again within 10 seconds, over and over, while the page is seen", () => {
+    vi.useFakeTimers();
+    try {
+      const off = server({ id: "m2", connected: false });
+      set({ machines: [m1, off] });
+      lists({ m1: { meetings: [older, newer] } });
+      const { unmount } = render(<ConversessionPage params={{}} />);
+      sdk.reload.mockClear();
+      for (let n = 1; n <= 3; n++) {
+        act(() => void vi.advanceTimersByTime(8_000));
+        expect(sdk.reload.mock.calls).toEqual(Array(n).fill(["list"]));
+      }
 
-    // The event of the removal itself was replaced by the next one of the meeting going on.
-    progress({ lastSeq: 11, revision: 12, lastRemovedAt: NOW });
-    expect(sdk.reload.mock.calls).toEqual([["list"]]);
-    progress({ lastSeq: 12, revision: 13, lastRemovedAt: NOW });
-    expect(sdk.reload).toHaveBeenCalledTimes(1);
+      // Not while the tab is hidden; at once when it is back.
+      show("hidden");
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(3);
+      show("visible");
+      expect(sdk.reload).toHaveBeenCalledTimes(4);
+      act(() => void vi.advanceTimersByTime(8_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(5);
+
+      unmount();
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -585,7 +597,7 @@ describe("MeetingView", () => {
     }
   });
 
-  it("merges incremental entries on useEvent and renders copyable Markdown minutes", async () => {
+  it("merges the entries that came since and renders copyable Markdown minutes", async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -610,16 +622,9 @@ describe("MeetingView", () => {
     render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
     await waitFor(() => expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy());
 
-    // Simulate daemon emitting progress event -> triggers incremental get(afterSeq: 1).
-    await act(async () => {
-      set({
-        events: {
-          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2, lastRemovedAt: null } satisfies MeetingEvent,
-        },
-      });
-    });
-
-    await waitFor(() => expect(screen.getByText("最終まとめです。")).toBeTruthy());
+    // The next reading asks only for what came since.
+    await waitFor(() => expect(screen.getByText("最終まとめです。")).toBeTruthy(), { timeout: 2_000 });
+    expect(callsOf("get").slice(0, 2)).toEqual([{ id: ID1, afterSeq: 0 }, { id: ID1, afterSeq: 1 }]);
     // Previous entry is preserved alongside the incrementally fetched entry!
     expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy();
     expect(screen.getByRole("region", { name: "議事録" })).toBeTruthy();
@@ -649,6 +654,67 @@ describe("MeetingView", () => {
     await waitFor(() => expect(screen.getByText(/タイムアウトしました/)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "もう一度作る" }));
     expect(callsOf("retryMinutes")).toEqual([{ id: ID1 }]);
+  });
+});
+
+describe("MeetingView while it is open", () => {
+  const reads = () => callsOf("get").length;
+
+  it("reads the meeting again within 2 seconds while it is seen, and not in a hidden tab, offline or once it is closed", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      answerCalls({ get: { ok: true, data: snapshot() } });
+      const { rerender, unmount } = render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(reads()).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(reads()).toBe(5);
+
+      show("hidden");
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(5);
+      show("visible");
+      expect(reads()).toBe(6);
+
+      rerender(<MeetingView machine={{ ...m, connected: false }} meetingId={ID1} reloadList={() => {}} />);
+      const before = reads();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(before);
+
+      rerender(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      const last = reads();
+      expect(last).toBeGreaterThan(before);
+      unmount();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(last);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask again before a slow answer is back, and reads a finished meeting as seldom as the list", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      let answer = (_: unknown) => {};
+      answerCalls({ get: () => new Promise((resolve) => (answer = resolve)) });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(reads()).toBe(1);
+
+      answerCalls({ get: { ok: true, data: snapshot({ status: "finished", runningSince: null }) } });
+      await act(async () => answer({ ok: true, data: snapshot({ status: "finished", runningSince: null }) }));
+      await act(() => vi.advanceTimersByTimeAsync(7_900));
+      expect(reads()).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(reads()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

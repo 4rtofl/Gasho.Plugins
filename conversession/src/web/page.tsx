@@ -6,13 +6,14 @@
 // Left sidebar with "+ 新しい会議" and day-grouped meetings across working servers;
 // Right main pane showing either the open meeting (MeetingView) or new meeting setup (NewMeeting).
 // On narrow screens (< md), shows either the list or the open meeting / setup screen (Spec 9).
-import { cn, useDaemonReady, useEvent, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
+import { cn, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { MeetingEvent, MeetingListResponse } from "../types.ts";
+import type { MeetingListResponse } from "../types.ts";
 import { MeetingView } from "./meeting-view.tsx";
 import { byDay, DAY_NAMES, listMeetings, type ListedMeeting } from "./models.ts";
 import { NewMeeting } from "./new-meeting.tsx";
+import { LIST_MS, useReadAgain } from "./polling.ts";
 
 export interface Source {
   ready: boolean;
@@ -27,7 +28,6 @@ export type Sources = Record<string, Source>;
 function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: (id: string, s: Source | undefined) => void }) {
   const ready = useDaemonReady(machine.id).ready && machine.connected;
   const r = useRequest<MeetingListResponse>(ready ? { machine: machine.id, method: "list" } : undefined, { staleSeconds: 10 });
-  const ev = useEvent<MeetingEvent>("meeting", { machine: machine.id });
   // Until the list is asked for, useRequest gives the one kept since the page was last open as if it were just read.
   const [asked, setAsked] = useState(false);
 
@@ -35,7 +35,8 @@ function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: 
     if (!ready) return;
     r.reload();
     setAsked(true);
-  }, [ev?.status, ev?.activeMeetingId, ev?.paused, ev?.lastRemovedAt, ready, r.reload]);
+  }, [ready, r.reload]);
+  useReadAgain(r.reload, ready ? LIST_MS : undefined);
 
   useEffect(() => {
     onSource(machine.id, {
