@@ -59,7 +59,7 @@ npm run build
 - PR では `ael check --allow-spec-edit --incremental --base <base> --strict` と `ael diff --base <base> --fail-on-breaking HEAD` を、main の push では `ael check --strict` を流します。`<base>` は、checkout したマージのコミットの 1 つめの親（`HEAD^1`）で、そのマージを作ったときの base です。CI を待つあいだに base のブランチが進んでも、比べる相手は変わりません。`--allow-spec-edit` は、job が変えた `.ael/` でもコードと突き合わせるためのもので、変更を受け入れることではありません
 - `.ael/` を変える PR は、親の `bump:*` を問わず、人のレビューに回します。受け入れるかは、Gasho.Epic の Epic の PR で、CODEOWNERS の `*` の行の人が Approve して決めます（[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md)）
 - 今のコードが破っている境界は、仕様を曲げて合わせず、`impl.Gap` か Decision に書きます。仕様に合わせるためにコードを直すのは、別の Issue で行います
-- 画面の部分（`src/web`）のあるプラグインを足すときは、`.ael/system.k` の `web_side` の `owns` に、そのプラグインの glob を足します。足さないと、そのファイルは持ち主が無く（`bind/unowned-file`）、`ael` の job が落ちます。AEL は、ファイルに当たる glob の全てのコンポーネントの `forbids` を当てるので、`*/src/web/**` のようにまとめると、`github_implement_web` のファイルにまで `web_side` の `forbids` が当たります
+- 画面の部分（`src/web`）のあるプラグインを足すときは、`.ael/system.k` の `web_side` の `owns` に、そのプラグインの glob を足します。足さないと、そのファイルは持ち主が無く（`bind/unowned-file`）、`ael` の job が落ちます
 - プラグインの API 2.0 の Rust（`src/*.rs`）を持つプラグインを足すときも同じに、daemon の部分なら `daemon_side`、hub の部分なら `hub_side`、app の部分なら `app_side` の `owns` に、そのプラグインの `<プラグイン>/src/*.rs` を足します。`*/src/*.rs` とまとめると、`plugin_sdk` の `sdk/src/*.rs` にまで当たります
 - daemon の部分の Rust を `<プラグイン>/src/daemon/` に置くとき（1.x の daemon の部分を Rust に移すとき。[README](README.md#daemon-の部分を-rust-に移す)）は、`.ael/` に足しません。`daemon_side` の `*/src/daemon/**` が、もう持ち主です。同じわけで、`sdk/src/daemon/` というフォルダーは作りません（SDK のファイルが `daemon_side` のものにもなります）
 - `.ael/` の文面（title・statement・rationale・reason・Gap の reason など）は日本語で、ID・記号・glob・package の名前は英語で書きます

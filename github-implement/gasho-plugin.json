@@ -1,32 +1,20 @@
 {
   "id": "github-implement",
   "name": "GitHub Implement",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "worktree の Issue と Pull request を読み、操作する",
   "genre": "integration",
-  "api": "1.10",
+  "api": "2.2",
   "permissions": ["worktree.remove"],
-  "web": {
-    "js": "web.js",
-    "css": "web.css"
-  },
-  "daemon": {
-    "js": "daemon.js"
-  },
   "wasm": {
     "api": "2.2",
     "daemon": "daemon.wasm",
     "permissions": ["github.read", "github.write", "process"],
-    "commands": ["git"]
-  },
-  "methods": {
-    "read": {
-      "kind": "read",
-      "timeoutSeconds": 30
-    },
-    "write": {
-      "kind": "write",
-      "timeoutSeconds": 60
+    "commands": ["git"],
+    "contributes": {
+      "worktreeTabs": [{ "id": "worktree-tabs" }],
+      "worktreeView": [{ "id": "item" }],
+      "settings": [{ "id": "settings", "parts": ["daemon"], "machines": "each" }]
     }
   },
   "settings": {
@@ -48,7 +36,7 @@
       "max": 720,
       "step": 1,
       "label": "マージされた worktree を自動で削除するまでの時間（分）",
-      "description": "ここ 24 時間に開いた worktree のうち、Pull request がマージされたものを、最後に使ってからこの時間がたつと、中のセッションとローカルのブランチと一緒に削除する。最後に使ったときは、中のセッションが最後に動いたときと、その worktree の画面を最後に開いていたときの新しいほう。作業中・確認待ちのセッションがあるものと、未コミットの変更か push していない commit があるものは消さない。Gasho のセッションか worktree の画面を開いているあいだだけ動き、読み直す間隔が 0 か 10 分より長くても 10 分おきに読む。0 で止める"
+      "description": "ここ 24 時間に開いた worktree のうち、Pull request がマージされたものを、最後に使ってからこの時間がたつと、中のセッションとローカルのブランチと一緒に削除する。最後に使ったときは、中のセッションが最後に動いたときと、その worktree の画面を最後に開いていたときの新しいほう。作業中・確認待ちのセッションがあるものと、未コミットの変更か push していない commit があるものは消さない。Gasho の画面を開いていなくても動き、読み直す間隔が 0 か 10 分より長くても 10 分おきに読む。0 で止める"
     }
   }
 }

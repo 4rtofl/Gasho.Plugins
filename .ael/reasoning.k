@@ -18,26 +18,6 @@ ael.Decision("split_daemon_and_screen") {
     }
 }
 
-ael.Assumption("ael_counts_type_imports") {
-    title = "AEL は型だけの import も数える"
-    statement = "AEL v0.3.0 の forbids の検査は、import type・export type の import も、動くコードの import と同じく禁じた依存として数える。"
-    description = "crates/ael-engine/src/drift/workspace.rs の file_forbidden_imports は、import が型だけかを見ない。"
-    if_broken = "AEL が型だけの import を外せるようになれば、github_implement_web の例外は要らない。github_implement_web にも daemon_side への forbids を戻す。"
-}
-
-ael.Decision("github_implement_web_reads_daemon_types") {
-    title = "github-implement の画面は daemon の型を読む"
-    statement = "github-implement の画面の部分だけは、daemon の部分の操作が返す値の型を import type で読むことを許し、daemon_side への forbids を外す。"
-    rationale = "この境界で守るのは、画面の束に daemon の動くコードが入らないこと。github-implement の src/web の 16 のファイルは、daemon の部分（src/daemon/ops など）から型だけを import type・export type で読む。verbatimModuleSyntax なのでビルドで消え、束には入らない。AEL v0.3.0 が型だけの import を区別できないための例外として扱う。"
-    description = "Node.js の組み込みと @gasho/plugin-sdk/daemon への forbids は、親の screen から受け継ぐ。共有の型を github-implement の src/*.ts（shared_model）に移せば、この例外は要らなくなる（この初稿では移さない。4rtofl/Gasho.Epic#1200）。"
-    governs = [ref.component("github_implement_web")]
-    assumes = [ref.assumption("ael_counts_type_imports")]
-    rejected_alternatives = {
-        waive_with_change = "画面の部分全体で daemon_side を禁じ、.ael/changes/ の Change の Waiver で許す。Change は移行のあいだだけ置くもので、移す予定が無いので合わない。"
-        allow_types_everywhere = "画面の部分全体で daemon_side を禁じない。破っていないほかの 11 のプラグインの守りまで外れる。"
-    }
-}
-
 ael.Decision("shared_model_runs_on_both") {
     title = "共有の型と処理はどちらでも動かす"
     statement = "各プラグインの src 直下のファイルは、daemon の部分と画面の部分の両方から import されるので、片方にしか無いものを import しない。"

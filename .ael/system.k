@@ -76,7 +76,7 @@ impl.Bind(ref.component("app_side")) {
 ael.Component("screen") {
     title = "プラグインの画面の部分"
     statement = "各プラグインの src/web で、Gasho の画面（ブラウザー）の中で動き、パネルやページを描いて、daemon の部分のメソッドを呼ぶ。"
-    description = "プラグインごとに web.js と web.css に束ねられる。daemon の部分とは、SDK のメソッドの呼び出し（read・write）だけでつながる。子の web_side と github_implement_web に分かれる。"
+    description = "プラグインごとに web.js と web.css に束ねられる。daemon の部分とは、SDK のメソッドの呼び出し（read・write）だけでつながる。ファイルを持つのは子の web_side。github-implement には画面の部分が無い（画面も daemon.wasm が描く）。"
     runtime = "Gasho の画面（ブラウザー）"
     satisfies = [ref.requirement("plugin_parts")]
     forbids = [
@@ -86,8 +86,8 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 11）"
-    statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
+    title = "画面の部分のファイル"
+    statement = "各プラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
         ael.Use(ref.component("shared_model")) {purpose = "daemon の部分と分け合う型と、純粋な処理を使う。"}
@@ -99,8 +99,7 @@ ael.Component("web_side") {
 }
 
 impl.Bind(ref.component("web_side")) {
-    # One glob per plugin: AEL applies the forbids of every component whose glob matches a file, so a */src/web/**
-    # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
+    # One glob per plugin: a new plugin's src/web is unowned until it is named here.
     owns = [
         impl.glob("conversession/src/web/**")
         impl.glob("git/src/web/**")
@@ -114,21 +113,6 @@ impl.Bind(ref.component("web_side")) {
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
     ]
-}
-
-ael.Component("github_implement_web") {
-    title = "github-implement の画面の部分"
-    statement = "github-implement の src/web で、daemon の部分の操作が返す値の型を import type で読み、動くコードは読まない。"
-    parent = ref.component("screen")
-    uses = [
-        ael.Use(ref.component("daemon_side")) {purpose = "daemon の部分の操作（src/daemon/ops など）が返す値の型だけを import type で読む。"}
-        ael.Use(ref.component("shared_model")) {purpose = "daemon の部分と分け合う型と、純粋な処理を使う。"}
-        ael.Use(ref.component("react_ui")) {purpose = "タブと 1 件の画面を React で描く。"}
-    ]
-}
-
-impl.Bind(ref.component("github_implement_web")) {
-    owns = [impl.glob("github-implement/src/web/**", purpose = "github-implement の web.js になるファイル。")]
 }
 
 ael.Component("shared_model") {
