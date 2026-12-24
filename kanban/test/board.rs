@@ -399,6 +399,11 @@ fn the_cards_of_two_working_servers_are_in_one_board_in_the_columns_and_the_orde
         (header.title.as_str(), header.subtitle.as_deref()),
         ("カンバン", Some("2 個の repo・7 枚のカード"))
     );
+    let widths = view.render().nodes.iter().find_map(|n| match &n.part {
+        Part::Board(b) => Some(b.columns.iter().map(|c| c.width.unwrap()).collect::<Vec<_>>()),
+        _ => None,
+    });
+    assert_eq!(widths.unwrap(), [300, 220, 220, 220, 220, 200]);
     // With cards of two working servers, each says whose it is.
     assert!(card_says(&view, "new").contains(&"m1-name".into()));
 }
@@ -433,13 +438,13 @@ fn a_card_shows_its_pull_request_its_title_why_it_is_there_its_marks_when_it_cha
         texts(&[
             "a",
             "title of a",
+            &format!("at {changed}"),
+            "CI を待っている",
             "PR #7",
             "Issue #5",
             "dev1 デプロイ中",
             "Claude Code 答え待ち",
             "直す",
-            &format!("at {changed}"),
-            "CI を待っている",
         ])
     );
     assert_eq!(card_says(&view, "b"), texts(&["b", "title of b", "rebase 中"]));
@@ -665,7 +670,12 @@ fn count(view: &FakeView<Views>) -> usize {
 
 #[test]
 fn a_thousand_cards_show() {
-    let (_, _, view) = shown(board(many(1_000)));
+    // Of two repositories, on two working servers: each card says whose it is.
+    let mut cards = many(1_000);
+    let theirs = cards.split_off(500);
+    cards.iter_mut().for_each(|c| c.state.repo = "o/other".into());
+    let (host, _) = hub(&[("m1", board(cards)), ("m2", board(theirs))]);
+    let view = open(&host);
     assert_eq!(count(&view), 1_000);
     assert!(!page(&view).iter().any(|t| t.starts_with("ほか ")));
 }
@@ -681,6 +691,13 @@ fn the_cards_an_app_does_not_take_are_counted_and_a_short_column_shows_all_of_it
     let hidden = |t: &String| t.strip_prefix("ほか ")?.strip_suffix(" 枚")?.parse::<usize>().ok();
     assert_eq!(drawn + page(&view).iter().filter_map(hidden).sum::<usize>(), 4_001);
     assert_eq!(columns(&view).last().unwrap().1, ["only"]);
+    // The number after its title counts those too.
+    let tree = view.render();
+    let counts = tree.nodes.iter().find_map(|n| match &n.part {
+        Part::Board(b) => Some(b.columns.iter().map(|c| c.count.unwrap()).collect::<Vec<_>>()),
+        _ => None,
+    });
+    assert_eq!(counts.unwrap(), [1_000, 1_000, 1_000, 1_000, 0, 1]);
 }
 
 #[test]
