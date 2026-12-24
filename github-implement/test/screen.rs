@@ -2192,9 +2192,11 @@ fn the_settings_say_what_the_reads_take_of_githubs_limit_on_the_working_server()
     let view = settings_of(&host);
     settled(&host, &view);
     let tree = view.render();
-    let words = said(&tree);
+    // A settings screen has one for each working server: the long words are folded in all of them.
+    let (rules, is_open) = fold(&tree, "読み直す間隔の決まり");
+    assert!(!is_open);
     assert_in_order(
-        &words,
+        &said_at(&tree, rules),
         &[
             "GitHub の API は、1 時間に 5,000 点まで使えます。読み直すたびに、worktree 1 つにつき 1 点使います。",
             "10 分たったときは、さらに最大 3 点使います。",
@@ -2209,7 +2211,8 @@ fn the_settings_say_what_the_reads_take_of_githubs_limit_on_the_working_server()
     );
     // One read in the last hour (78 points) and three before it (24 each).
     let load = "作業機：ここ 24 時間に開いた worktree は 4 個（うち 1 時間以内に開いたものは 1 個）です。60 秒おきに読み直すと、Issue や Pull request が変わらなければ 1 時間に 150 点使います。";
-    assert!(words.contains(load), "{words}");
+    let words = said(&tree);
+    assert!(words.contains(load) && !said_at(&tree, rules).contains(load), "{words}");
     let gauge = |tree: &WitTree| {
         let found = all(tree).into_iter().find_map(|p| match p {
             Part::Progress(p) => Some((p.label.clone().unwrap(), p.value.unwrap(), p.tone)),
