@@ -973,6 +973,49 @@ fn the_repositories_are_read_again_when_the_person_asks_and_an_old_reading_is_to
 // ---- 13: the cards that moved ----
 
 #[test]
+fn a_card_in_one_line_that_moved_says_where_it_was_in_place_of_when_it_changed() {
+    // 2 days before NOW.
+    let at = "2026-12-22T03:04:05Z";
+    let blocked = |mut c: Card| {
+        c.blocked = Some(Blocked {
+            path: Some("/r/c".into()),
+            pr: None,
+            note: "返事待ち".into(),
+            at: (NOW - 3 * 3_600_000) as f64,
+        });
+        c
+    };
+    let read = |n: u64, column, was_blocked| Cards {
+        updated_at: Some(NOW + n),
+        ..board(vec![
+            with_session(with_pr(card("a", column), 1, "open", at), "s", "busy", true),
+            with_pr(card("b", Column::Review), 2, "open", at),
+            blocked(card("c", was_blocked)),
+        ])
+    };
+    let (host, daemons, view) = shown(read(0, Column::Mine, Column::Mine));
+    daemons.board("m1", &read(1, Column::Review, Column::Done));
+    host.advance(60 * SECOND);
+    let has = |label: &str, text: &str| card_says(&view, label).iter().any(|t| t.starts_with(text));
+    assert!(has("a", "自分の番から") && !has("a", "at "));
+    assert!(has("c", "自分の番から") && has("c", "Blocked") && !has("c", "at "));
+    assert!(!has("b", "自分の番から") && has("b", "at "));
+    // What it does shows still, and the time where the card is pointed at.
+    assert!(has("a", "作業中"), "{:?}", card_says(&view, "a"));
+    let tip = |label: &str| {
+        let tree = view.render();
+        let rows = tree.nodes.iter().filter_map(|n| match &n.part {
+            Part::Row(r) if r.title == label => r.tooltip.clone(),
+            _ => None,
+        });
+        rows.last().unwrap().lines().last().unwrap().to_owned()
+    };
+    assert_eq!(tip("a"), "最終更新：2 日前");
+    assert_eq!(tip("c"), "Blocked に置いた時刻：3 時間前");
+    assert!(!tip("b").contains("前"));
+}
+
+#[test]
 fn the_cards_the_last_reading_moved_are_counted_and_say_where_they_were() {
     let read = |at: u64, cards: Vec<Card>| Cards {
         updated_at: Some(NOW + at),
