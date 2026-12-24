@@ -22,12 +22,17 @@ use crate::testing::{FakeHost, current};
 /// Now, in milliseconds since the Unix epoch (JavaScript's `Date.now()`; WIT types.timestamp).
 pub fn now() -> u64 {
     let since_epoch = match current() {
-        Some(f) => f.0.borrow().clock.now,
+        Some(f) => return now_of(&f),
         None => SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap_or_default(),
     };
     millis(since_epoch)
+}
+
+/// Now, by the clock of `host`.
+pub(crate) fn now_of(host: &FakeHost) -> u64 {
+    millis(host.0.borrow().clock.now)
 }
 
 fn millis(d: Duration) -> u64 {

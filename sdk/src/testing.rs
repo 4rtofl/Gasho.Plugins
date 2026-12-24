@@ -92,7 +92,14 @@ impl<A, R> Default for Asked<A, R> {
 /// What gasho-daemon says when gasho-plugin.json has no permission for what is asked.
 #[cfg(feature = "daemon")]
 pub(crate) fn not_permitted(permission: &str) -> String {
-    format!("gasho-plugin.json の permissions に、この操作の権限がありません：{permission}")
+    let what = match permission {
+        "github.read" => "GitHub を読む権限",
+        "files.read" => "リポジトリのファイルを読む権限",
+        "session.read" => "セッションの会話を読む権限",
+        "session.ask" => "セッションの写しに聞く権限",
+        _ => return format!("gasho-plugin.json の permissions に、この操作の権限がありません：{permission}"),
+    };
+    format!("このプラグインには、{what}（{permission}）がありません。")
 }
 
 type Task = Pin<Box<dyn Future<Output = ()>>>;
@@ -123,6 +130,10 @@ pub(crate) struct State {
     runs: Asked<RunCall, Result<process::Output, ExecError>>,
     #[cfg(feature = "daemon")]
     github: Asked<GithubCall, Result<github::Output, ExecError>>,
+    #[cfg(feature = "daemon")]
+    attachments: Asked<String, Result<Option<github::Attachment>, ExecError>>,
+    #[cfg(feature = "daemon")]
+    pub(crate) files: crate::daemon::files::Fake,
     #[cfg(feature = "daemon")]
     pub(crate) spawns: crate::daemon::FakeSpawns,
     #[cfg(feature = "daemon")]
@@ -168,7 +179,7 @@ impl Default for FakeHost {
 
 impl FakeHost {
     /// A host in place of the real one on this thread, until another is made: the plugin "plugin" 0.0.0 on the working
-    /// server "machine-1", with plugin API 2.0, no settings, and a data-dir of its own in the system's temporary folder.
+    /// server "machine-1", with plugin API 2.1, no settings, and a data-dir of its own in the system's temporary folder.
     /// A command or a gh the plugin runs fails as not found until [`FakeHost::on_run`] or [`FakeHost::on_github`].
     pub fn new() -> Self {
         static NEXT: AtomicU32 = AtomicU32::new(0);
@@ -183,7 +194,7 @@ impl FakeHost {
         let state = Rc::new(RefCell::new(State {
             id: "plugin".into(),
             version: "0.0.0".into(),
-            api: "2.0".into(),
+            api: "2.1".into(),
             machine: MachineInfo {
                 id: "machine-1".into(),
                 name: "machine".into(),
@@ -206,6 +217,10 @@ impl FakeHost {
             runs: Default::default(),
             #[cfg(feature = "daemon")]
             github: Default::default(),
+            #[cfg(feature = "daemon")]
+            attachments: Default::default(),
+            #[cfg(feature = "daemon")]
+            files: Default::default(),
             #[cfg(feature = "daemon")]
             spawns: Default::default(),
             #[cfg(feature = "daemon")]
@@ -260,7 +275,7 @@ impl FakeHost {
         format!("00000000-0000-4000-8000-{:012}", s.uuids)
     }
 
-    /// The plugin API the host serves ("2.0").
+    /// The plugin API the host serves ("2.1").
     pub fn api(&self, api: &str) -> &Self {
         self.0.borrow_mut().api = api.into();
         self
@@ -278,6 +293,23 @@ impl FakeHost {
     pub fn on_github(&self, f: impl FnMut(&GithubCall) -> Result<github::Output, ExecError> + 'static) -> &Self {
         self.0.borrow_mut().github.on = Some(Box::new(f));
         self
+    }
+
+    /// What reading an image of GitHub gives ([`github::read_attachment`]): none for one that anyone may read. Without
+    /// it, it fails as without the permission.
+    #[cfg(feature = "daemon")]
+    pub fn on_read_attachment(
+        &self,
+        mut f: impl FnMut(&str) -> Result<Option<github::Attachment>, ExecError> + 'static,
+    ) -> &Self {
+        self.0.borrow_mut().attachments.on = Some(Box::new(move |url| f(url)));
+        self
+    }
+
+    /// The URLs of the images of GitHub the plugin asked for, in order.
+    #[cfg(feature = "daemon")]
+    pub fn attachments_read(&self) -> Vec<String> {
+        self.0.borrow().attachments.calls.clone()
     }
 
     /// How long each answer of the daemon part's imports takes, by the clock ([`FakeHost::advance`]): none until then.
@@ -482,6 +514,26 @@ impl FakeHost {
             .await
     }
 
+    #[cfg(feature = "daemon")]
+    pub(crate) async fn attachment(&self, url: String) -> Result<Option<github::Attachment>, ExecError> {
+        self.asked(
+            |s| &mut s.attachments,
+            url,
+            |_| {
+                Err(ExecError {
+                    message: not_permitted("github.read"),
+                    exit_code: None,
+                    not_found: false,
+                    killed: false,
+                    stdout: String::new(),
+                    stderr: String::new(),
+                    for_person: true,
+                })
+            },
+        )
+        .await
+    }
+
     /// Keeps `call` in `of`, and gives the test's answer, or `otherwise` without one.
     #[cfg(feature = "daemon")]
     pub(crate) async fn asked<A: Clone, R>(
@@ -491,18 +543,28 @@ impl FakeHost {
         otherwise: impl FnOnce(&A) -> R,
     ) -> R {
         of(&mut self.0.borrow_mut()).calls.push(call.clone());
+        self.delay().await;
+        self.answer(of, &call).unwrap_or_else(|| otherwise(&call))
+    }
+
+    /// Waits as long as an answer takes ([`FakeHost::answers_after`]).
+    #[cfg(feature = "daemon")]
+    pub(crate) async fn delay(&self) {
         let delay = self.0.borrow().delay;
         if !delay.is_zero() {
             crate::time::sleep(delay).await;
         }
+    }
+
+    /// The test's answer to `call`, when it gave one.
+    #[cfg(feature = "daemon")]
+    pub(crate) fn answer<A, R>(&self, of: fn(&mut State) -> &mut Asked<A, R>, call: &A) -> Option<R> {
         // Not borrowed while it answers: it may read the host.
         let answer = of(&mut self.0.borrow_mut()).on.take();
-        let Some(mut answer) = answer else {
-            return otherwise(&call);
-        };
-        let out = answer(&call);
+        let mut answer = answer?;
+        let out = answer(call);
         of(&mut self.0.borrow_mut()).on.get_or_insert(answer);
-        out
+        Some(out)
     }
 }
 

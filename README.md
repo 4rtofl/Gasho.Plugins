@@ -84,7 +84,7 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 ## Rust で書く（プラグインの API 2.x）
 
-プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.0.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分と app の部分、session-list-rewind の hub の部分を移した。
+プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.1.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。2.0 のあとに足したものには `@since(version = 2.1.0)` のように足したバージョンを書き、前からあるものは変えない（`scripts/test/component.test.ts` が見る）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分と app の部分、session-list-rewind の hub の部分を移した。
 
 Rust と道具は、`rust-toolchain.toml` の版（1.100.1、target `wasm32-wasip3`）を rustup が入れる。component を確かめる wasm-tools は、別に入れる。
 
@@ -125,7 +125,7 @@ gasho-plugin = { path = "../sdk" }
 
 ```json
 "wasm": {
-  "api": "2.0",
+  "api": "2.1",
   "daemon": "daemon.wasm",
   "app": "app.wasm",
   "permissions": ["process"],
@@ -138,8 +138,13 @@ gasho-plugin = { path = "../sdk" }
 
 - `api`：component を作った API の版（`2.N`）。host は、自分より新しい版の component を動かさない
 - `daemon`・`hub`・`app`：component のファイル（`dist/` の中の `.wasm`）。どれも省ける
-- `permissions`：2.x だけの権限。いまは `process`（`commands` に書いたコマンドを動かす。daemon の部分だけ）。1.x の権限は上の `permissions` に書く
-- `commands`：`process` で動かせるコマンドの名前。`process` が無いときは書けない
+- `permissions`：2.x だけの権限。どれも daemon の部分だけが使う。1.x の権限は上の `permissions` に書く
+  - `process`：`commands` に書いたコマンドを動かす
+  - `github.read`・`github.write`（`api` が `2.1` 以上）：GitHub を読む・変える。`2.0` のプラグインは、書かなくても使えていた。`2.1` 以上で `gasho:plugin/github` を使うなら、どちらかを書く
+  - `files.read`（`2.1` 以上）：git のリポジトリのファイルを読む
+  - `session.read`（`2.1` 以上）：セッションの会話を読む
+  - `session.ask`（`2.1` 以上）：セッションの写しに聞く
+- `commands`：`process` で動かせるコマンドの名前。`process` が無いときは書けない。`gh` は書けない（GitHub は `github.read`・`github.write` で読み書きする）
 - `contributes`：場所（`answerSelection`・`sessionPanel`・`page` など）ごとの view。`id` は a-z・0-9・- の 1〜64 字。`parts` は描く part を使う順に並べる（省くと、その場所の part。Gasho.Web は `app` を飛ばす）
 - `contributes` の `sessionCategories`・`worktreeGroupings`・`sidebarBadges`：Gasho の一覧（サイドバーのセッション・worktree の一覧、サイドバーのバッジ）に hub の部分が足すもの。項目は 1 つで、`id` は場所の名前（`session-categories` など）。書いた場所だけ、画面が hub の部分の `ui.contributions` を求める。`sessionCategories` の `hideSessionTabs: true` は、1.x の同じ名前の値と同じく、一覧を出すあいだセッション画面の上のセッションのタブを隠す
 - `settings`：scope `hub` の設定（Gasho サーバーに 1 つ。hub の部分が `hub-host.settings` で読む）。形は上の `settings` と同じで、scope は `hub` だけ。上の `settings` には `hub` を書けない（1.x の Gasho サーバーが知らない scope で断るため）
@@ -152,6 +157,7 @@ gasho-plugin = { path = "../sdk" }
 - `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
 - `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
 - `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、gasho-hub と分け合う値の `shared`、自分の hub の部分を呼ぶ `hub`
+  - 2.1 で足したもの：GitHub に付けた画像を読む `github::read_attachment`、git のリポジトリのファイルを読む `files`（`stat`・`read_folder`・`read_text`・`real_path`。data-dir のファイルは、下の crate の根の `files`）、会話の終わりを読む `sessions::messages`、セッションの写しに 1 回聞く `sessions::ask_copy`（聞けるかは `can_ask_copy`。答えの前に `Asked` を捨てると、写しも止まる）
 - `hub`：hub の部分の host（`host`。設定は scope `hub`）と、`HubPlugin` を export する `hub_plugin!`。コマンドも gh も無い。hub の部分の `daemons::sessions` は最後に使った順で、`daemons::worktrees` はセッションのものと、登録したリポジトリのほかの worktree（gasho-hub が約束する）
 - `app`：app の部分の host（`host`）と、`AppPlugin` を export する `app_plugin!`。app の部分はコマンドを動かさず、仕事は daemon の部分のメソッドを `daemons::call` で呼ぶ
 - `daemons`：hub と app の部分から見た working server（`all`・`sessions`・`worktrees`）と、その daemon の部分のメソッドを呼ぶ `call`
@@ -165,7 +171,7 @@ gasho-plugin = { path = "../sdk" }
 - 待っているものや `Child` は、async の関数の中で捨てる。`init`・`changed`・`render`・`contributions` の中で捨てると、host がその部分を止める。そこからは `Stop` で伝える
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
 - `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
-- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
 
 ```rust
 impl View for Meaning {
@@ -306,7 +312,7 @@ import { updateNeeded } from "../../../old-daemon/src/daemon/index.ts";
 export default updateNeeded(manifest);
 ```
 
-公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・大きさ（16 MiB まで）を wasm-tools で確かめる。
+公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・使うものの権限が `wasm.permissions` にある（`wasm.api` が `2.1` 以上のとき）・大きさ（16 MiB まで）を wasm-tools で確かめる。
 
 ## 公開する
 

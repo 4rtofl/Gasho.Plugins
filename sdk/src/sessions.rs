@@ -9,8 +9,15 @@ use std::collections::HashMap;
 
 use crate::bindings::daemon::gasho::plugin::sessions as wit;
 use crate::error::PluginError;
-use crate::testing::{Asked, FakeHost, current, not_permitted};
+use crate::testing::{self, FakeHost, current, not_permitted};
 
+#[path = "ask_copy.rs"]
+mod ask_copy;
+
+pub(crate) use ask_copy::Fake as FakeCopies;
+pub use ask_copy::{Answer, AskCall, AskOptions, Asked, FakeCopy, ask_copy, can_ask_copy};
+
+use crate::bindings::types::Timestamp;
 pub use crate::view::Session;
 pub use wit::{InputResult, LaunchError, Resumed, RunningTool, SessionActivity};
 
@@ -212,6 +219,62 @@ pub async fn remove(id: &str) -> Result<(), PluginError> {
     }
 }
 
+/// What the person sent in a conversation, or what the agent answered (WIT sessions.message).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Message {
+    /// Its id in the agent's own record of the conversation (the last one's, when several were joined): the same each
+    /// time.
+    pub id: Option<String>,
+    /// "user" or "assistant".
+    pub role: String,
+    /// All of its text.
+    pub text: String,
+    pub at: Option<Timestamp>,
+}
+
+/// The most messages [`messages`] gives.
+const MAX_MESSAGES: u32 = 50;
+
+/// The end of a session's conversation, the oldest message first (needs "session.read"): at most `max_messages` of them,
+/// 50 at most. Left out: tools and their results, thinking, subagents, commands and their output, and what the agent
+/// adds to a message by itself. Texts that one side wrote in a row are one message, with an empty line between them.
+/// Since plugin API 2.1.
+pub async fn messages(id: &str, max_messages: u32) -> Result<Vec<Message>, PluginError> {
+    let Some(f) = current() else {
+        let said = wit::messages(id.to_owned(), max_messages).await?;
+        return Ok(said
+            .iter()
+            .map(|m| Message {
+                id: m.id(),
+                role: m.role(),
+                text: m.text(),
+                at: m.at(),
+            })
+            .collect());
+    };
+    let call = MessagesCall {
+        id: id.to_owned(),
+        max_messages,
+    };
+    let mut said = f
+        .asked(
+            |s| &mut s.sessions.messages,
+            call,
+            |_| Err(PluginError::User(not_permitted("session.read"))),
+        )
+        .await?;
+    let most = max_messages.min(MAX_MESSAGES) as usize;
+    said.drain(..said.len().saturating_sub(most));
+    Ok(said)
+}
+
+/// A conversation the plugin read ([`messages`]), as the fake host keeps it ([`FakeHost::messages_read`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct MessagesCall {
+    pub id: String,
+    pub max_messages: u32,
+}
+
 /// A message the plugin sent to a session ([`send_input`]), as the fake host keeps it ([`FakeHost::inputs`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct InputCall {
@@ -225,11 +288,13 @@ pub struct InputCall {
 pub(crate) struct Fake {
     all: Vec<Session>,
     activity: HashMap<String, SessionActivity>,
-    inputs: Asked<InputCall, Result<InputResult, PluginError>>,
-    launches: Asked<LaunchOptions, Result<String, LaunchError>>,
-    resumes: Asked<String, Result<Resumed, PluginError>>,
-    wakes: Asked<String, Result<(), PluginError>>,
-    removes: Asked<String, Result<(), PluginError>>,
+    inputs: testing::Asked<InputCall, Result<InputResult, PluginError>>,
+    launches: testing::Asked<LaunchOptions, Result<String, LaunchError>>,
+    resumes: testing::Asked<String, Result<Resumed, PluginError>>,
+    wakes: testing::Asked<String, Result<(), PluginError>>,
+    removes: testing::Asked<String, Result<(), PluginError>>,
+    messages: testing::Asked<MessagesCall, Result<Vec<Message>, PluginError>>,
+    copies: FakeCopies,
 }
 
 /// What is asked of sessions fails as without the permission, until the test answers it.
@@ -274,6 +339,18 @@ impl FakeHost {
     pub fn on_remove_session(&self, mut f: impl FnMut(&str) -> Result<(), PluginError> + 'static) -> &Self {
         self.0.borrow_mut().sessions.removes.on = Some(Box::new(move |id| f(id)));
         self
+    }
+
+    /// The conversation of a session ([`messages`]), the oldest message first: the plugin gets as many of the last ones
+    /// as it asked for.
+    pub fn on_messages(&self, f: impl FnMut(&MessagesCall) -> Result<Vec<Message>, PluginError> + 'static) -> &Self {
+        self.0.borrow_mut().sessions.messages.on = Some(Box::new(f));
+        self
+    }
+
+    /// The conversations the plugin read, in order.
+    pub fn messages_read(&self) -> Vec<MessagesCall> {
+        self.0.borrow().sessions.messages.calls.clone()
     }
 
     /// The messages the plugin sent, in order.
