@@ -34,5 +34,9 @@ name = "peek"
 path = "test/peek.rs"
 
 [[test]]
+name = "panel"
+path = "test/panel.rs"
+
+[[test]]
 name = "history"
 path = "test/history.rs"
