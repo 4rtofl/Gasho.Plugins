@@ -94,6 +94,7 @@ export interface CatalogEntry {
   genre: string;
   api: string;
   permissions: string[];
+  /** Whether it has a part that runs on the working servers: a daemon.js or a daemon.wasm. */
   daemon: boolean;
   release: string;
   file: string;
@@ -182,7 +183,7 @@ export function entryOf(m: CheckedManifest, file: { sha256: string; size: number
     genre: m.genre,
     api: m.api,
     permissions: m.permissions ?? [],
-    daemon: Boolean(m.daemon),
+    daemon: Boolean(m.daemon || m.wasm?.daemon),
     release: releaseOf(m),
     file: fileOf(m),
     sha256: file.sha256,
