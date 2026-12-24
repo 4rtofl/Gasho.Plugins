@@ -108,8 +108,8 @@ fn each_state_check_and_decision_has_its_words() {
         assert!(all(&alone(over)).hints().contains(&hint), "{hint}");
     }
     let tree = alone(json!({ "review": "changes_requested" }));
-    assert_eq!(all(&tree).tone_of("変更を求められている"), Some(Tone::Danger));
-    assert!(all(&alone(json!({ "review": "review_required" }))).says("レビューが必要"));
+    assert_eq!(all(&tree).tone_of("修正の依頼あり"), Some(Tone::Warning));
+    assert!(all(&alone(json!({ "review": "review_required" }))).says("レビュー待ち"));
 }
 
 #[test]

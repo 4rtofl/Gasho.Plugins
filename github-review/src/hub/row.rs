@@ -6,6 +6,8 @@
 //! author, when it was opened, its review decision and its comments), where the Agent's review of it is (progress.rs), and
 //! the worktrees it has on the working servers. Pressing it opens its panel beside the page.
 
+use gasho_plugin::gh;
+use gasho_plugin::gh::parts::{self, Look};
 use gasho_plugin::tree::{Gap, Icon, NodeRef, Target, Tone, Tree};
 use gasho_plugin::view::Session;
 
@@ -33,31 +35,30 @@ impl<'a> Around<'a> {
 }
 
 /// A pull request's state as GitHub shows it.
-pub fn state_icon(pr: &Pr) -> Icon {
-    let (icon, tone, label) = match pr.state {
-        State::Merged => ("git-merge", Tone::Merged, "Merged"),
-        State::Closed => ("git-pull-request-closed", Tone::Danger, "Closed"),
-        State::Open if pr.draft => ("git-pull-request-draft", Tone::Neutral, "Draft"),
-        State::Open => ("git-pull-request", Tone::Success, "Open"),
+pub fn state_look(pr: &Pr) -> Look {
+    let state = match pr.state {
+        State::Open => gh::State::Open,
+        State::Closed => gh::State::Closed,
+        State::Merged => gh::State::Merged,
     };
-    Icon::new(icon).tone(tone).label(label)
+    parts::pull(state, pr.draft)
 }
 
-pub fn checks_icon(checks: Checks) -> Icon {
-    let (icon, tone, label) = match checks {
-        Checks::Success => ("check", Tone::Success, "チェックはすべて成功"),
-        Checks::Failure => ("x", Tone::Danger, "失敗したチェックがある"),
-        Checks::Pending => ("dot", Tone::Warning, "チェックを実行中"),
+fn checks_icon(checks: Checks) -> Icon {
+    let (state, label) = match checks {
+        Checks::Success => (gh::CheckState::Success, "チェックはすべて成功"),
+        Checks::Failure => (gh::CheckState::Failure, "失敗したチェックがある"),
+        Checks::Pending => (gh::CheckState::Pending, "チェックを実行中"),
     };
-    Icon::new(icon).tone(tone).label(label)
+    parts::check(state).icon().label(label)
 }
 
-fn decision(decision: Decision) -> (&'static str, Tone) {
-    match decision {
-        Decision::Approved => ("承認済み", Tone::Success),
-        Decision::ChangesRequested => ("変更を求められている", Tone::Danger),
-        Decision::ReviewRequired => ("レビューが必要", Tone::Neutral),
-    }
+fn decision(decision: Decision) -> Look {
+    parts::decision(match decision {
+        Decision::Approved => gh::Decision::Approved,
+        Decision::ChangesRequested => gh::Decision::ChangesRequested,
+        Decision::ReviewRequired => gh::Decision::ReviewRequired,
+    })
 }
 
 /// Where the Agent's review is, as the row and the panel show it.
@@ -141,7 +142,7 @@ pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> No
     });
     t.item(&pr.title)
         .wrap()
-        .icon(state_icon(pr))
+        .icon(state_look(pr).icon())
         .meta(meta)
         .children(children)
         .trailing(comments)
@@ -160,9 +161,9 @@ fn about<'t>(t: &'t Tree, pr: &Pr, around: &Around) -> NodeRef<'t> {
     let draft = if pr.draft { " · Draft" } else { "" };
     let small = |text: String| t.text(text).small();
     let mut line = vec![small(format!("#{} · {opened}{draft}", pr.number))];
-    if let Some((text, tone)) = pr.review.map(decision) {
+    if let Some(look) = pr.review.map(decision) {
         line.push(small("·".into()));
-        line.push(small(text.into()).tone(tone));
+        line.push(look.text(t));
     }
     if pr.fork {
         line.push(small("· fork から".into()));
