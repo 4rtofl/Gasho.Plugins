@@ -1,0 +1,504 @@
+{
+  "plugin": "github",
+  "scene": "runs-failures",
+  "about": "The words for each failure of gh; which of the reads at the same time fails.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"notFound":true}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"timedOut":true}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"tooLarge":true}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway","more",""]}}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Server Error"}}}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Server Error"}}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stdout":"said on stdout\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stdout":"said on stdout\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：said on stdout"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: of the workflows\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: of the workflows"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: of run\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: of workflow\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: of run"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName","--branch","main"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: of every branch\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: of every branch"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"authentication-app","url":"https://github.com/o/authentication-app"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/authentication-app","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/authentication-app","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    }
+  ]
+}

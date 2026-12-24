@@ -1,0 +1,1152 @@
+{
+  "plugin": "github",
+  "scene": "runs-refused",
+  "about": "Params that are not right, in the order they are looked at; a repository whose name is not one of GitHub's.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w",
+      "managed": true,
+      "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+      "repos": [{"path":"local"}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x"},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x","repo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x","repo":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {
+        "workflow": "x",
+        "repo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x","repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x","repo":"local"},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x"},
+      "session": {"id":"s1","cwd":"/w","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"x"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":null},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":0},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":-1},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":1.5},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"1e3"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"-1"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":"12345678901234567"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":" 7"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":true},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":9007199254740992},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"-x"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a..b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a~1"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a^"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a:b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a?"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a*"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a["},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a\\b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a@{1"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a　b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":"a\u0000"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":3},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"branch":{}},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {
+        "branch": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {
+        "branch": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "run",
+            "list",
+            "--repo",
+            "o/r",
+            "--limit",
+            "51",
+            "--json",
+            "attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName",
+            "--branch",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","o/r","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T12:20:55Z",
+                  "databaseId": 43713374887,
+                  "displayTitle": "Merge pull request #90 from 4rtofl/feat/81-tab-icon",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 82,
+                  "startedAt": "2026-11-15T12:20:55Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T12:21:25Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43713374887",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:42:32Z",
+                  "databaseId": 43705380788,
+                  "displayTitle": "github-almighty で、worktree に無い Issue・PR も、リポジトリの一覧から探して開けるようにする",
+                  "event": "pull_request",
+                  "headBranch": "feat/94-almighty-list",
+                  "number": 81,
+                  "startedAt": "2026-11-15T10:42:32Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:43:00Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43705380788",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:23:57Z",
+                  "databaseId": 43703888277,
+                  "displayTitle": "github-almighty の Issue・PR の画面から、worktree を作ってセッションを起動する",
+                  "event": "pull_request",
+                  "headBranch": "feat/92-almighty-worktree",
+                  "number": 80,
+                  "startedAt": "2026-11-15T10:23:57Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:24:26Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43703888277",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:31Z",
+                  "databaseId": 43696750950,
+                  "displayTitle": "Merge pull request #87: github-almighty の Issue・PR を閉じるボタンを、何を閉じるかと状態…",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 79,
+                  "startedAt": "2026-11-15T08:55:31Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:30Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696750950",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:28Z",
+                  "databaseId": 43696747079,
+                  "displayTitle": "Merge pull request #79: ayu Dark と VS Code Dark 2026 のテーマのプラグインを足す",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 78,
+                  "startedAt": "2026-11-15T08:55:28Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:05Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696747079",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:45:20Z",
+                  "databaseId": 43695974721,
+                  "displayTitle": "github-almighty の会話の #番号 をリンクの色で出し、カードを GitHub と同じ中身にする",
+                  "event": "pull_request",
+                  "headBranch": "feat/85-hovercard",
+                  "number": 77,
+                  "startedAt": "2026-11-15T08:45:20Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:45:52Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43695974721",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","o/r","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": "[{\"id\":418449472,\"name\":\"Plugins\",\"path\":\".github/workflows/release.yml\",\"state\":\"active\"}]\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "workflows": [{"id":418449472,"name":"Plugins","path":".github/workflows/release.yml","active":true}],
+          "runs": [],
+          "truncated": false,
+          "branches": ["main","feat/94-almighty-list","feat/92-almighty-worktree","feat/85-hovercard"]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {"workflow":0,"branch":"-x"},
+      "commands": [],
+      "result": {"error":"ワークフローの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"-x","name":"r","url":"https://github.com/-x/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"-r","url":"https://github.com/o/-r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o/x","name":"r","url":"https://github.com/o/x/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r/s","url":"https://github.com/o/r/s"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"..","url":"https://github.com/o/.."},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":".","url":"https://github.com/o/."},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r --web","url":"https://github.com/o/r --web"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"","name":"r","url":"https://github.com//r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"","url":"https://github.com/o/"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o_x","name":"r","url":"https://github.com/o_x/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {
+          "owner": "oooooooooooooooooooooooooooooooooooooooo",
+          "name": "r",
+          "url": "https://github.com/oooooooooooooooooooooooooooooooooooooooo/r"
+        },
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {
+          "owner": "o",
+          "name": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "url": "https://github.com/o/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        },
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリの名前は GitHub のものとして読めません。"},
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"a-b","name":"x.y_z-1","url":"https://github.com/a-b/x.y_z-1"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","list","--repo","a-b/x.y_z-1","--limit","51","--json","attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T12:20:55Z",
+                  "databaseId": 43713374887,
+                  "displayTitle": "Merge pull request #90 from 4rtofl/feat/81-tab-icon",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 82,
+                  "startedAt": "2026-11-15T12:20:55Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T12:21:25Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43713374887",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:42:32Z",
+                  "databaseId": 43705380788,
+                  "displayTitle": "github-almighty で、worktree に無い Issue・PR も、リポジトリの一覧から探して開けるようにする",
+                  "event": "pull_request",
+                  "headBranch": "feat/94-almighty-list",
+                  "number": 81,
+                  "startedAt": "2026-11-15T10:42:32Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:43:00Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43705380788",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:23:57Z",
+                  "databaseId": 43703888277,
+                  "displayTitle": "github-almighty の Issue・PR の画面から、worktree を作ってセッションを起動する",
+                  "event": "pull_request",
+                  "headBranch": "feat/92-almighty-worktree",
+                  "number": 80,
+                  "startedAt": "2026-11-15T10:23:57Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:24:26Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43703888277",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:31Z",
+                  "databaseId": 43696750950,
+                  "displayTitle": "Merge pull request #87: github-almighty の Issue・PR を閉じるボタンを、何を閉じるかと状態…",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 79,
+                  "startedAt": "2026-11-15T08:55:31Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:30Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696750950",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:28Z",
+                  "databaseId": 43696747079,
+                  "displayTitle": "Merge pull request #79: ayu Dark と VS Code Dark 2026 のテーマのプラグインを足す",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 78,
+                  "startedAt": "2026-11-15T08:55:28Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:05Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696747079",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:45:20Z",
+                  "databaseId": 43695974721,
+                  "displayTitle": "github-almighty の会話の #番号 をリンクの色で出し、カードを GitHub と同じ中身にする",
+                  "event": "pull_request",
+                  "headBranch": "feat/85-hovercard",
+                  "number": 77,
+                  "startedAt": "2026-11-15T08:45:20Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:45:52Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43695974721",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","a-b/x.y_z-1","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": "[{\"id\":418449472,\"name\":\"Plugins\",\"path\":\".github/workflows/release.yml\",\"state\":\"active\"}]\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"a-b","name":"x.y_z-1","url":"https://github.com/a-b/x.y_z-1"},
+          "workflows": [{"id":418449472,"name":"Plugins","path":".github/workflows/release.yml","active":true}],
+          "runs": [
+            {
+              "id": 43713374887,
+              "number": 82,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #90 from 4rtofl/feat/81-tab-icon",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T12:20:55Z",
+              "startedAt": "2026-11-15T12:20:55Z",
+              "updatedAt": "2026-11-15T12:21:25Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43713374887"
+            },
+            {
+              "id": 43705380788,
+              "number": 81,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty で、worktree に無い Issue・PR も、リポジトリの一覧から探して開けるようにする",
+              "branch": "feat/94-almighty-list",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T10:42:32Z",
+              "startedAt": "2026-11-15T10:42:32Z",
+              "updatedAt": "2026-11-15T10:43:00Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43705380788"
+            },
+            {
+              "id": 43703888277,
+              "number": 80,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty の Issue・PR の画面から、worktree を作ってセッションを起動する",
+              "branch": "feat/92-almighty-worktree",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T10:23:57Z",
+              "startedAt": "2026-11-15T10:23:57Z",
+              "updatedAt": "2026-11-15T10:24:26Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43703888277"
+            },
+            {
+              "id": 43696750950,
+              "number": 79,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #87: github-almighty の Issue・PR を閉じるボタンを、何を閉じるかと状態…",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:55:31Z",
+              "startedAt": "2026-11-15T08:55:31Z",
+              "updatedAt": "2026-11-15T08:56:30Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696750950"
+            },
+            {
+              "id": 43696747079,
+              "number": 78,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #79: ayu Dark と VS Code Dark 2026 のテーマのプラグインを足す",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:55:28Z",
+              "startedAt": "2026-11-15T08:55:28Z",
+              "updatedAt": "2026-11-15T08:56:05Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696747079"
+            },
+            {
+              "id": 43695974721,
+              "number": 77,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty の会話の #番号 をリンクの色で出し、カードを GitHub と同じ中身にする",
+              "branch": "feat/85-hovercard",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:45:20Z",
+              "startedAt": "2026-11-15T08:45:20Z",
+              "updatedAt": "2026-11-15T08:45:52Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43695974721"
+            }
+          ],
+          "truncated": false,
+          "branches": ["main","feat/94-almighty-list","feat/92-almighty-worktree","feat/85-hovercard"]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "runs",
+      "kind": "read",
+      "params": {},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {
+          "owner": "ooooooooooooooooooooooooooooooooooooooo",
+          "name": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "url": "https://github.com/ooooooooooooooooooooooooooooooooooooooo/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        },
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "run",
+            "list",
+            "--repo",
+            "ooooooooooooooooooooooooooooooooooooooo/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+            "--limit",
+            "51",
+            "--json",
+            "attempt,conclusion,createdAt,databaseId,displayTitle,event,headBranch,name,number,startedAt,status,updatedAt,url,workflowDatabaseId,workflowName"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T12:20:55Z",
+                  "databaseId": 43713374887,
+                  "displayTitle": "Merge pull request #90 from 4rtofl/feat/81-tab-icon",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 82,
+                  "startedAt": "2026-11-15T12:20:55Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T12:21:25Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43713374887",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:42:32Z",
+                  "databaseId": 43705380788,
+                  "displayTitle": "github-almighty で、worktree に無い Issue・PR も、リポジトリの一覧から探して開けるようにする",
+                  "event": "pull_request",
+                  "headBranch": "feat/94-almighty-list",
+                  "number": 81,
+                  "startedAt": "2026-11-15T10:42:32Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:43:00Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43705380788",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T10:23:57Z",
+                  "databaseId": 43703888277,
+                  "displayTitle": "github-almighty の Issue・PR の画面から、worktree を作ってセッションを起動する",
+                  "event": "pull_request",
+                  "headBranch": "feat/92-almighty-worktree",
+                  "number": 80,
+                  "startedAt": "2026-11-15T10:23:57Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T10:24:26Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43703888277",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:31Z",
+                  "databaseId": 43696750950,
+                  "displayTitle": "Merge pull request #87: github-almighty の Issue・PR を閉じるボタンを、何を閉じるかと状態…",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 79,
+                  "startedAt": "2026-11-15T08:55:31Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:30Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696750950",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:55:28Z",
+                  "databaseId": 43696747079,
+                  "displayTitle": "Merge pull request #79: ayu Dark と VS Code Dark 2026 のテーマのプラグインを足す",
+                  "event": "push",
+                  "headBranch": "main",
+                  "number": 78,
+                  "startedAt": "2026-11-15T08:55:28Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:56:05Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696747079",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                },
+                {
+                  "attempt": 1,
+                  "conclusion": "success",
+                  "createdAt": "2026-11-15T08:45:20Z",
+                  "databaseId": 43695974721,
+                  "displayTitle": "github-almighty の会話の #番号 をリンクの色で出し、カードを GitHub と同じ中身にする",
+                  "event": "pull_request",
+                  "headBranch": "feat/85-hovercard",
+                  "number": 77,
+                  "startedAt": "2026-11-15T08:45:20Z",
+                  "status": "completed",
+                  "updatedAt": "2026-11-15T08:45:52Z",
+                  "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43695974721",
+                  "workflowDatabaseId": 418449472,
+                  "workflowName": "Plugins"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["workflow","list","--repo","ooooooooooooooooooooooooooooooooooooooo/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr","--all","--limit","200","--json","id,name,path,state"],
+          "via": "github.read",
+          "maxAgeSeconds": 300,
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": "[{\"id\":418449472,\"name\":\"Plugins\",\"path\":\".github/workflows/release.yml\",\"state\":\"active\"}]\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {
+            "owner": "ooooooooooooooooooooooooooooooooooooooo",
+            "name": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+            "url": "https://github.com/ooooooooooooooooooooooooooooooooooooooo/rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+          },
+          "workflows": [{"id":418449472,"name":"Plugins","path":".github/workflows/release.yml","active":true}],
+          "runs": [
+            {
+              "id": 43713374887,
+              "number": 82,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #90 from 4rtofl/feat/81-tab-icon",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T12:20:55Z",
+              "startedAt": "2026-11-15T12:20:55Z",
+              "updatedAt": "2026-11-15T12:21:25Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43713374887"
+            },
+            {
+              "id": 43705380788,
+              "number": 81,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty で、worktree に無い Issue・PR も、リポジトリの一覧から探して開けるようにする",
+              "branch": "feat/94-almighty-list",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T10:42:32Z",
+              "startedAt": "2026-11-15T10:42:32Z",
+              "updatedAt": "2026-11-15T10:43:00Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43705380788"
+            },
+            {
+              "id": 43703888277,
+              "number": 80,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty の Issue・PR の画面から、worktree を作ってセッションを起動する",
+              "branch": "feat/92-almighty-worktree",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T10:23:57Z",
+              "startedAt": "2026-11-15T10:23:57Z",
+              "updatedAt": "2026-11-15T10:24:26Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43703888277"
+            },
+            {
+              "id": 43696750950,
+              "number": 79,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #87: github-almighty の Issue・PR を閉じるボタンを、何を閉じるかと状態…",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:55:31Z",
+              "startedAt": "2026-11-15T08:55:31Z",
+              "updatedAt": "2026-11-15T08:56:30Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696750950"
+            },
+            {
+              "id": 43696747079,
+              "number": 78,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "Merge pull request #79: ayu Dark と VS Code Dark 2026 のテーマのプラグインを足す",
+              "branch": "main",
+              "event": "push",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:55:28Z",
+              "startedAt": "2026-11-15T08:55:28Z",
+              "updatedAt": "2026-11-15T08:56:05Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43696747079"
+            },
+            {
+              "id": 43695974721,
+              "number": 77,
+              "workflow": "Plugins",
+              "workflowId": 418449472,
+              "title": "github-almighty の会話の #番号 をリンクの色で出し、カードを GitHub と同じ中身にする",
+              "branch": "feat/85-hovercard",
+              "event": "pull_request",
+              "state": "success",
+              "attempt": 1,
+              "createdAt": "2026-11-15T08:45:20Z",
+              "startedAt": "2026-11-15T08:45:20Z",
+              "updatedAt": "2026-11-15T08:45:52Z",
+              "url": "https://github.com/4rtofl/GashoPlugins/actions/runs/43695974721"
+            }
+          ],
+          "truncated": false,
+          "branches": ["main","feat/94-almighty-list","feat/92-almighty-worktree","feat/85-hovercard"]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

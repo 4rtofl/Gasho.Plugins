@@ -1,0 +1,1044 @@
+{
+  "plugin": "github",
+  "scene": "package-refused",
+  "about": "A package that is not there, params that are not right, a scope that is lacking, and failures of gh.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w",
+      "managed": true,
+      "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+      "repos": [{"path":"local"}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"repo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"repo":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {
+        "repo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"repo":"local"},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"s1","cwd":"/w","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"other","name":"a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"name":"a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":null,"name":"a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"NPM","name":"a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":3,"name":"a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"-x"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"../x"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a b"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":""},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":3},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a?b"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"/a"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {
+        "type": "npm",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a..b"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"é"},
+      "commands": [],
+      "result": {"error":"パッケージの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {
+        "type": "npm",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "error": "このリポジトリのパッケージ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx は見つかりません。"
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"error":"このリポジトリのパッケージ a は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Package not found."}},
+            "stderr": "gh: Package not found. (HTTP 404)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Package not found."}},
+            "stderr": "gh: Package not found. (HTTP 404)\n"
+          }
+        }
+      ],
+      "result": {"error":"このリポジトリのパッケージ a は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Package not found."}},
+            "stderr": "gh: Package not found. (HTTP 404)\n"
+          }
+        }
+      ],
+      "result": {"error":"このリポジトリのパッケージ a は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Not Found"}},"stderr":"gh: Not Found (HTTP 404)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Not Found"}},"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Not Found"}},"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "package": {"type":"npm","name":"a","visibility":"","url":"https://github.com/o/r/packages"},
+          "versions": [],
+          "truncated": false,
+          "missing": {"scope":"read:packages","command":"gh auth refresh -h github.com -s read:packages"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "package": {"type":"npm","name":"a","visibility":"","url":"https://github.com/o/r/packages"},
+          "versions": [],
+          "truncated": false,
+          "missing": {"scope":"read:packages","command":"gh auth refresh -h github.com -s read:packages"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"o/r","owner":{"__typename":"Organization","login":"o"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/o/packages/npm/a/versions?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "o/r",
+          "timeoutMs": 25000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "package": {"type":"npm","name":"a","visibility":"","url":"https://github.com/o/r/packages"},
+          "versions": [],
+          "truncated": false,
+          "missing": {"scope":"read:packages","command":"gh auth refresh -h github.com -s read:packages"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub で読めませんでした。gh でログインしているアカウントに権限がないか、見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Server Error"}}}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stdout":"said on stdout\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：said on stdout"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "package",
+      "kind": "read",
+      "params": {"type":"npm","name":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub から読み込めませんでした：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    }
+  ]
+}
