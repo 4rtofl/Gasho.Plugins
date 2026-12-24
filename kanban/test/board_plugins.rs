@@ -266,6 +266,39 @@ fn a_board_plugin_that_does_not_end_while_it_loads_is_told_as_a_problem() {
     );
 }
 
+// 完了の条件 3. The samples have every reason (problems.json); this is the invariant board_plugin_failure_contained.
+#[test]
+fn a_broken_board_plugin_says_which_file_and_why_and_the_others_go_on() {
+    let host = server(&[
+        ("a/index.ts", "import { x } from \"./x.ts\";\nexport const state = x;"),
+        ("a/x.ts", "export const y = 1;\nenum E { A }\nexport const x = E;"),
+        (
+            "b/index.ts",
+            "export const state = () => { throw new Error(\"boom\"); };",
+        ),
+        ("c/index.ts", "export const state = () => ({ column: \"nowhere\" });"),
+        ("good/index.ts", STATE),
+    ]);
+    let set = call(&host, "plugins", Value::Null).unwrap();
+    let problems = set["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{set}");
+    let told = ["plugin", "file", "line"].map(|k| problems[0][k].clone());
+    assert_eq!(told, [json!("a"), json!("a/x.ts"), json!(2)]);
+    assert!(problems[0]["error"].as_str().unwrap().contains("enum"), "{set}");
+
+    watch(&host, "good");
+    for (plugin, why) in [
+        ("a", "enum"),
+        ("b", "boom"),
+        ("c", "nowhere"),
+        ("none", "none/index.ts"),
+    ] {
+        let card = place(&host, plugin, "x");
+        assert!(error_of(&card).contains(why), "{plugin}: {card}");
+    }
+    assert_eq!(place(&host, "good", "x")["column"], "agent");
+}
+
 // 完了の条件 5
 #[test]
 fn exec_tells_why_it_cannot_run_a_command() {
