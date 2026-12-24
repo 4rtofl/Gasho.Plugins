@@ -33,3 +33,8 @@ sha2 = { version = "0.11", optional = true }
 name = "daemon"
 path = "test/daemon.rs"
 required-features = ["daemon"]
+
+[[test]]
+name = "hub"
+path = "test/hub/main.rs"
+required-features = ["hub"]
