@@ -87,7 +87,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 9）"
+    title = "画面の部分（github-implement のほかの 8）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -104,7 +104,6 @@ impl.Bind(ref.component("web_side")) {
     # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
     owns = [
         impl.glob("conversession/src/web/**")
-        impl.glob("github/src/web/**")
         impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
         impl.glob("kaimami/src/web/**")
