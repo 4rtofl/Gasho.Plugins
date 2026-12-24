@@ -26,17 +26,25 @@
     },
     "invariant.peek_leaves_nothing": {
       "verifier_symbols": {
-        "kaimami::test::peek.test::claude_code_forks_the_parent_from_a_link_to_its_transcript_without_tools_or_a_saved_session_and_leaves_nothing": {
-          "file": "kaimami/test/peek.test.ts",
-          "body_hash": "6ea628ff16782f06e9d4be7cf48bd43ff942561ac6c6c5d4c7ab554d55bc849d"
+        "kaimami::test::peek::a_copy_that_fails_or_takes_too_long_gives_its_turn_back": {
+          "file": "kaimami/test/peek.rs",
+          "signature_hash": "b43d1898683b2af375870947747862411743ca7d13795cf8229cfba7550514f8",
+          "body_hash": "854f739592569a75bbf4433f66f34dc13441a3ef360d5060f473df29816138ab"
         },
-        "kaimami::test::peek.test::claude_code_says_why_it_could_not_peek_and_cleans_up_all_the_same": {
-          "file": "kaimami/test/peek.test.ts",
-          "body_hash": "955cc9bc27705fdcb068f58207d3cc953dfe22dab8d425cb1667aa053f6efdfe"
+        "kaimami::test::peek::a_peek_asks_a_copy_once_and_runs_nothing_else": {
+          "file": "kaimami/test/peek.rs",
+          "signature_hash": "0366dc692b9a1f95a61993ccb4a2aad2fc76b3329694007537f3f228e4b595c0",
+          "body_hash": "ff66045d392552396bb955838ca6a27422222eefb1f81719dc103acb93134ed3"
         },
-        "kaimami::test::peek.test::cleans_up_when_it_starts_what_a_daemon_part_that_ended_in_the_middle_of_peeks_left": {
-          "file": "kaimami/test/peek.test.ts",
-          "body_hash": "045049f660cf944027a2eb81cbc930bc9de4401f5467bd9ad8c6e20047bbf835"
+        "kaimami::test::peek::a_shared_copy_is_let_go_of_only_once_nobody_waits_for_it": {
+          "file": "kaimami/test/peek.rs",
+          "signature_hash": "bc37f1c8ef4fa3a86e1db829ab2430a886377f6cd4caceb1653e49f257be8d41",
+          "body_hash": "7214477c49c2194cf08f3f2a019e8ee49a46fe7475f48222711178886ab0333f"
+        },
+        "kaimami::test::peek::what_the_daemon_js_before_left_of_its_peeks_is_removed": {
+          "file": "kaimami/test/peek.rs",
+          "signature_hash": "ea8e3cc1e92f8f82ee1c45c6cf001c4a8615bcddb63ce3b0195cc1bac66e7a45",
+          "body_hash": "d66f3b007a6d5a16cfa532ed6b47dfc2d568b5a2a116a8210d04015fd7c7f6d9"
         }
       }
     },
