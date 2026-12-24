@@ -150,12 +150,20 @@ gasho-plugin = { path = "../sdk" }
 - `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
 - `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
 - `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
-- `daemon`：daemon の部分の host（`host`・`process`・`github`）と、`DaemonPlugin` を export する `daemon_plugin!`
+- `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、gasho-hub と分け合う値の `shared`、自分の hub の部分を呼ぶ `hub`
 - `hub`：hub の部分の host（`host`。設定は scope `hub`）と、`HubPlugin` を export する `hub_plugin!`。コマンドも gh も無い。hub の部分の `daemons::sessions` は最後に使った順で、`daemons::worktrees` はセッションのものと、登録したリポジトリのほかの worktree（gasho-hub が約束する）
 - `app`：app の部分の host（`host`）と、`AppPlugin` を export する `app_plugin!`。app の部分はコマンドを動かさず、仕事は daemon の部分のメソッドを `daemons::call` で呼ぶ
 - `daemons`：hub と app の部分から見た working server（`all`・`sessions`・`worktrees`）と、その daemon の部分のメソッドを呼ぶ `call`
+- `gh`・`git`：gh と git の答えの読み方。gh の失敗の種類（`gh::failure`。見分けるものは `Tell` で選び、文は `Failure::message` か、違う所だけ呼ぶ側で足す）、JSON の項目、番号と `owner/name` の確かめ、長い文の切り詰め、コメント・レビュー・チェック、worktree の一覧、レビュー用の worktree の名前（`review-<リポジトリ>-<番号>`）。daemon の部分では、`git::run` が git を動かす。TypeScript と同じ答えになることを、録った表（`sdk/tests/fixtures/github.json`）で確かめる
+- `js`：JavaScript の `trim`・`Number`・`Date.parse` の写し
+- `time`：今の時刻（`now`）・`sleep`・時間の上限（`with_timeout`）
+- `tasks`：いくつかを同時に動かす `map_concurrent`（同時に動かす数を決める）、外から止める `Stop`、動いているあいだ持ち続ける値の `part_static!`。もっと細かく待つときは、crate `futures-util` を `gasho_plugin::futures` で使える
+- `files`：data-dir のファイル。`write_json` は、途中で止まっても前の中身を残し、TypeScript の部分と同じ形（字下げ 2 と改行）で書く。`read_json` は、片方だけのサロゲートを U+FFFD にして読み、それでも読めないファイルは別の名前（`<名前>.broken-<時刻>`）に移してログに書く
+- `text`：JavaScript と同じ数え方（UTF-16）の長さと、切り詰め（`js_len`・`js_head`・`js_tail`）
+- 呼び出しのあいだで持つ値は、`thread_local!` ではなく `part_static!` で置く。wasm32-wasip3 では、export の呼び出し（`run`・メソッド・`render`）ごとに `thread_local!` の値が別になる。手元の `cargo test` ではこの違いが出ない
+- 待っているものや `Child` は、async の関数の中で捨てる。`init`・`changed`・`render`・`contributions` の中で捨てると、host がその部分を止める。そこからは `Stop` で伝える
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
-- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
 
 ```rust
 impl View for Meaning {
@@ -167,6 +175,33 @@ impl View for Meaning {
         t.column([text, buttons])
     }
 }
+```
+
+コマンドと話し、結果をファイルに残す：
+
+```rust
+let mut child = process::spawn("codex", ["app-server"], SpawnOptions::default())?;
+child.write(format!("{request}\n")).await.map_err(|_| PluginError::user("codex が終わりました。"))?;
+let line = with_timeout(Duration::from_secs(20), child.next_line()).await; // Err は時間切れ
+child.kill();
+files::write_json(format!("{}/models.json", host::data_dir()), &models)?;
+```
+
+その試験（プロセスは起動せず、時間も実際には待たない）：
+
+```rust
+let host = FakeHost::new();
+host.on_spawn(|_call, child| {
+    Ok(Box::pin(async move {
+        while let Some(line) = child.read_line().await {
+            sleep(Duration::from_secs(1)).await;
+            child.println(answer_to(&line)).await;
+        }
+        0 // 終了コード
+    }))
+});
+let models = host.run_until(list_models());
+assert!(host.children()[0].is_killed());
 ```
 
 公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・大きさ（16 MiB まで）を wasm-tools で確かめる。

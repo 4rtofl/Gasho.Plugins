@@ -64,4 +64,34 @@ impl ExecError {
             for_person: false,
         }
     }
+
+    /// The failure of process.run as exec of plugin API 1 told it, for the plugins whose words for a failure come from
+    /// its message: "Command failed: git -C /r status (exit code 128)", then what it wrote to stderr. gasho-daemon says
+    /// how the command ended in words of its own (Gasho.Daemon's wasm_plugins/imports.rs), which are for no person. One
+    /// that is for the person, and one that is not of the command's end, stay as they are. gh's failures have these words
+    /// already.
+    pub fn of_command(mut self, command: &str, args: &[String]) -> Self {
+        if self.for_person {
+            return self;
+        }
+        if self.not_found {
+            self.message = format!("{command}: spawn {command} ENOENT");
+            return self;
+        }
+        // Ended by a signal that gasho-daemon did not send: 1.x had it as no stop.
+        if self.killed && self.message.starts_with(&format!("{command} が失敗しました（")) {
+            self.killed = false;
+        } else if !self.killed && self.exit_code.is_none() {
+            return self;
+        }
+        let why = if self.killed && self.message.ends_with("バイトを超えました。") {
+            "output too large".to_owned()
+        } else if self.killed {
+            "stopped (took too long or was aborted)".to_owned()
+        } else {
+            format!("exit code {}", self.exit_code.map_or("null".into(), |c| c.to_string()))
+        };
+        self.message = format!("Command failed: {command} {} ({why})\n{}", args.join(" "), self.stderr);
+        self
+    }
 }

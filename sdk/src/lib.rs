@@ -25,6 +25,8 @@
 //! What the part keeps for as long as it runs is declared with [`part_static!`]: a `thread_local!` is not shared by the
 //! part's calls on wasm32-wasip3, though a test on this machine's CPU does not show it.
 //!
+//! [`gh`] and [`git`] read what gh and git answer, for the plugins that use them.
+//!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
 //! starts work that goes on after an event's handle returns. [`time`] waits and tells the time, [`tasks`] does several
 //! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake
@@ -40,8 +42,11 @@ pub mod daemon;
 pub mod daemons;
 pub mod error;
 pub mod files;
+pub mod gh;
+pub mod git;
 #[cfg(feature = "hub")]
 pub mod hub;
+pub mod js;
 pub mod tasks;
 pub mod testing;
 pub mod text;

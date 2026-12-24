@@ -22,5 +22,7 @@ app = []
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false }
 serde_json = { workspace = true }
+# Characters as shown (gh.rs, cut), as Intl.Segmenter has them. Of Unicode 17, as Node.js 24 is: 1.14 is of Unicode 18.
+unicode-segmentation = "=1.13.3"
 # async-spawn: spawn, for work that goes on after an export returns.
 wit-bindgen = { workspace = true, features = ["async-spawn"] }
