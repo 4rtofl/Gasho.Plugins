@@ -1,0 +1,1528 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+//! The meetings, and what makes them go on: the opening round, the discussion with its searches beside it, the last
+//! round and the minutes. They go on in tasks of their own (work.rs), with or without a screen that looks.
+//!
+//! The part has one thread, and its work takes turns where it waits: [`Engine::with`] is the only way to a meeting and
+//! holds it for no longer than a step, and gives none once the meeting is gone, so that the work for it ends there.
+//!
+//! A meeting that was going on when the part starts is paused, in memory only: its file is written at the first thing
+//! done with it. Until then the file may be another's, the part of the version before, which goes on for a while with
+//! what it began: it is read again when it changed ([`Engine::look`]).
+
+use std::cell::{Cell, RefCell};
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
+use std::hash::{BuildHasher, Hasher, RandomState};
+use std::io;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gasho_plugin::daemon::host::{self, LogLevel};
+use gasho_plugin::futures::future::{join, join_all};
+use gasho_plugin::js::trim;
+use gasho_plugin::tasks::Stop;
+use gasho_plugin::text::{from_json, js_head, js_len};
+use gasho_plugin::time::sleep;
+use gasho_plugin::{PluginError, random_uuid, time};
+use serde_json::{Value, json};
+
+use crate::cli::{self, Ask, Failure, FailureKind, Outcome, Turn};
+use crate::prompts::{self, DEFAULT_OPENING_PROMPTS, TurnOptions};
+use crate::store::{Stamp, Store, code_of, is_id};
+use crate::types::*;
+use crate::{agy, codex_models, work};
+
+/// How long after a save that failed it is tried again.
+const SAVE_RETRY: Duration = Duration::from_secs(10);
+/// How long a list of models is kept.
+const MODELS_TTL_MS: i64 = 5 * 60_000;
+/// What a CLI has to end by itself when the part is stopped, which gasho-daemon gives 5 s.
+const STOP_LIMIT: Duration = Duration::from_secs(4);
+
+const NOT_FOUND: &str = "この会議は見つかりません。削除されたかもしれません。";
+const RESTARTED: &str = "サーバーが再起動したため、一時停止しました。";
+
+type Answer = Result<String, PluginError>;
+
+/// A meeting in memory.
+struct Live {
+    meeting: Meeting,
+    /// The file it was read from; none once the meeting is this part's, which wrote it since.
+    read: Option<Stamp>,
+    /// Stops what runs for it, once it is removed or the part stops.
+    abort: Stop,
+    /// Those that wait for something to be done with it ([`Engine::wake`]).
+    waiting: Vec<Stop>,
+    /// Its loop goes on.
+    is_running: bool,
+    /// Stops the timer that lowers a raised hand.
+    hand_timer: Option<Stop>,
+    /// Its last save failed.
+    is_unsaved: bool,
+    /// Stops the timer that saves it again.
+    save_timer: Option<Stop>,
+}
+
+impl Live {
+    fn new(meeting: Meeting, read: Option<Stamp>) -> Self {
+        Self {
+            meeting,
+            read,
+            abort: Stop::new(),
+            waiting: Vec::new(),
+            is_running: false,
+            hand_timer: None,
+            is_unsaved: false,
+            save_timer: None,
+        }
+    }
+
+    fn wake(&mut self) {
+        self.waiting.drain(..).for_each(|w| w.stop());
+    }
+
+    fn stop_timers(&mut self) {
+        for timer in [self.hand_timer.take(), self.save_timer.take()].into_iter().flatten() {
+            timer.stop();
+        }
+    }
+
+    fn stop(&mut self) {
+        self.stop_timers();
+        self.wake();
+        self.abort.stop();
+    }
+}
+
+#[derive(Default)]
+struct State {
+    is_loaded: bool,
+    lives: Vec<Live>,
+    /// Those whose file may still be there because it could not be removed.
+    removed: BTreeSet<String>,
+    /// The meeting that goes on: there is one at most on a working server.
+    active: Option<String>,
+}
+
+impl State {
+    fn live(&mut self, id: &str) -> Option<&mut Live> {
+        self.lives.iter_mut().find(|l| l.meeting.id == id)
+    }
+}
+
+/// The models an agent gave, and when.
+type Models = RefCell<Option<(i64, Vec<ModelInfo>)>>;
+
+pub struct Engine {
+    store: Store,
+    /// Math.random.
+    random: fn() -> f64,
+    state: RefCell<State>,
+    is_stopped: Cell<bool>,
+    codex_models: Models,
+    agy_models: Models,
+}
+
+/// Who speaks next.
+struct Picked {
+    id: String,
+    router_prompt: Option<String>,
+    research: Option<PendingResearch>,
+}
+
+fn now() -> i64 {
+    i64::try_from(time::now()).unwrap_or(i64::MAX)
+}
+
+fn random() -> f64 {
+    (RandomState::new().build_hasher().finish() >> 11) as f64 / (1_u64 << 53) as f64
+}
+
+fn refuse<T>(message: impl Into<String>) -> Result<T, PluginError> {
+    Err(PluginError::user(message))
+}
+
+fn failed(e: io::Error) -> PluginError {
+    PluginError::internal(e.to_string())
+}
+
+fn text_of(value: &impl serde::Serialize) -> Answer {
+    serde_json::to_string(value).map_err(|e| PluginError::internal(e.to_string()))
+}
+
+fn snapshot(m: &Meeting, now: i64) -> Answer {
+    text_of(&Snapshot::new(m, 0, now))
+}
+
+// ---- what `start` is given ----
+
+fn model_config(raw: &Value, label: &str, for_minutes: bool) -> Result<ModelConfig, PluginError> {
+    if !raw.is_object() {
+        return refuse(format!("{label}のモデル設定が正しくありません。"));
+    }
+    let (agent, name) = match raw["agent"].as_str() {
+        Some("claude") => (Agent::Claude, "Claude"),
+        Some("codex") => (Agent::Codex, "Codex"),
+        Some("antigravity") if for_minutes => (Agent::Antigravity, "Antigravity"),
+        _ if for_minutes => {
+            return refuse(format!(
+                "{label}には Claude Code、Codex、または Antigravity のみ指定できます。"
+            ));
+        }
+        _ => return refuse(format!("{label}には Claude Code または Codex のみ指定できます。")),
+    };
+    let field = |key: &str| trim(raw[key].as_str().unwrap_or_default());
+    let model = field("model");
+    let label = match (field("modelLabel"), model) {
+        ("", "") => name.to_owned(),
+        ("", model) => model.to_owned(),
+        (label, _) => js_head(label, 60),
+    };
+    Ok(ModelConfig {
+        agent,
+        model: model.to_owned(),
+        model_label: label,
+        effort: js_head(field("effort"), 32),
+    })
+}
+
+fn whole_number(raw: &Value, usual: i64, min: i64, max: i64, label: &str) -> Result<i64, PluginError> {
+    if raw.is_null() {
+        return Ok(usual);
+    }
+    let Some(n) = raw.as_f64() else {
+        return refuse(format!("{label}は数値で指定してください。"));
+    };
+    // Math.round. What is too large for i64 is its largest.
+    let n = (n + 0.5).floor() as i64;
+    if !(min..=max).contains(&n) {
+        return refuse(format!("{label}は {min}〜{max} の範囲で指定してください。"));
+    }
+    Ok(n)
+}
+
+fn new_meeting(params: &Value, t: i64) -> Result<Meeting, PluginError> {
+    if !params.is_object() {
+        return refuse("会議の設定が正しくありません。");
+    }
+    let topic = trim(params["topic"].as_str().unwrap_or_default());
+    if topic.is_empty() {
+        return refuse("議題を入力してください。");
+    }
+    if topic.chars().count() > MAX_TOPIC_CHARS {
+        return refuse(format!("議題は {MAX_TOPIC_CHARS} 文字以内にしてください。"));
+    }
+    let duration_minutes = whole_number(
+        &params["durationMinutes"],
+        DEFAULT_DURATION_MINUTES,
+        MIN_DURATION_MINUTES,
+        MAX_DURATION_MINUTES,
+        "制限時間（分）",
+    )?;
+    let max_turns = whole_number(
+        &params["maxTurns"],
+        DEFAULT_MAX_TURNS,
+        MIN_MAX_TURNS,
+        MAX_MAX_TURNS,
+        "発言数の上限",
+    )?;
+    let given = params["participants"].as_array().map_or(&[][..], Vec::as_slice);
+    if !(MIN_PARTICIPANTS..=MAX_PARTICIPANTS).contains(&given.len()) {
+        return refuse(format!(
+            "参加 AI は {MIN_PARTICIPANTS}〜{MAX_PARTICIPANTS} 体で選んでください。"
+        ));
+    }
+    let configs = (1..)
+        .zip(given)
+        .map(|(n, p)| model_config(p, &format!("参加 AI {n}"), false))
+        .collect::<Result<Vec<_>, _>>()?;
+    let router = model_config(&params["router"], "ルーター", false)?;
+    let minutes_writer = model_config(&params["minutesWriter"], "議事録担当", true)?;
+    let names = display_names(&configs);
+    let participants = (0..).zip(configs).zip(names).map(|((n, config), name)| Participant {
+        id: format!("p{}", n + 1),
+        config,
+        name,
+        color_index: n,
+        ..Participant::default()
+    });
+    Ok(Meeting {
+        id: random_uuid(),
+        topic: topic.to_owned(),
+        created_at: t,
+        updated_at: t,
+        duration_minutes,
+        max_turns,
+        participants: participants.collect(),
+        router,
+        minutes_writer,
+        status: Status::Opening,
+        ..Meeting::default()
+    })
+}
+
+// ---- who speaks ----
+
+fn shuffle(items: &mut [String], random: fn() -> f64) {
+    for i in (1..items.len()).rev() {
+        let j = (random() * (i + 1) as f64) as usize;
+        items.swap(i, j.min(i));
+    }
+}
+
+/// The one of `pool` whom the last utterance calls by the name it is shown by.
+pub fn mentioned<'a>(m: &Meeting, pool: &'a [Participant]) -> Option<&'a Participant> {
+    let (text, speaker) = m.entries.iter().rev().find_map(|e| match &e.what {
+        Said::System { .. } => None,
+        Said::Human { text } => Some((text.as_str(), None)),
+        Said::Ai {
+            participant_id, speech, ..
+        } => Some((speech.as_deref().unwrap_or_default(), Some(participant_id))),
+    })?;
+    let text = text.to_lowercase();
+    // The longest names first: "Opus 2" is not "Opus".
+    let mut by_length: Vec<&Participant> = m.participants.iter().collect();
+    by_length.sort_by_key(|p| Reverse(js_len(&p.name)));
+
+    let is_ascii_word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit();
+    let mut taken: Vec<(usize, usize)> = Vec::new();
+    for p in by_length {
+        let name = p.name.to_lowercase();
+        let Some(first) = name.chars().next() else { continue };
+        let mut from = 0;
+        while let Some(found) = text[from..].find(&name) {
+            let (start, end) = (from + found, from + found + name.len());
+            from = start + first.len_utf8();
+            // "opus" in "octopus" is no name.
+            let cut = (name.starts_with(is_ascii_word) && text[..start].ends_with(is_ascii_word))
+                || (name.ends_with(is_ascii_word) && text[end..].starts_with(is_ascii_word));
+            if cut || taken.iter().any(|(s, e)| start < *e && end > *s) {
+                continue;
+            }
+            taken.push((start, end));
+            if speaker != Some(&p.id)
+                && let Some(p) = pool.iter().find(|q| q.id == p.id)
+            {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+/// The one that spoke least, the first of them.
+fn least_spoken(pool: &[Participant]) -> Option<&Participant> {
+    pool.iter().min_by_key(|p| p.turn_count)
+}
+
+/// Pauses for having one AI at most: whether the meeting waits for another now.
+fn pause_for_too_few(m: &mut Meeting, t: i64) -> bool {
+    // From the last round on, nothing waits for another AI: those left speak, then the minutes are written.
+    if m.status == Status::Closing || m.is_past_discussion() || m.active().count() > 1 || m.wrap_up_requested {
+        return false;
+    }
+    if m.system_paused_reason != Some(SystemPause::TooFewAis) {
+        m.stop_timer(t);
+        m.system_paused_reason = Some(SystemPause::TooFewAis);
+        m.paused = true;
+        let text = "参加できる AI が 1 体以下になったため一時停止しました。AI を戻すか、まとめに入ってください。";
+        m.push_system(t, text.into(), None);
+    }
+    true
+}
+
+/// Lets a meeting that nothing holds any more go on.
+fn unpause(m: &mut Meeting, t: i64) {
+    if !m.wants_pause() && m.paused {
+        m.paused = false;
+        m.start_timer(t);
+    }
+}
+
+fn depart(m: &mut Meeting, id: &str, reason: &str, t: i64) {
+    m.pending_research.remove(id);
+    let Some(p) = m.participant_mut(id) else { return };
+    p.status = Presence::Departed;
+    p.departed_reason = Some(reason.to_owned());
+    p.researching = None;
+    let text = format!("{} が退席しました（{reason}）。", p.name);
+    m.push_system(t, text, Some(id.to_owned()));
+    pause_for_too_few(m, t);
+}
+
+/// A turn that failed: skipped, or the AI leaves.
+fn skip_turn(m: &mut Meeting, id: &str, failure: &Failure, t: i64) {
+    let reason = &failure.reason;
+    if matches!(
+        failure.kind,
+        FailureKind::CommandViolation | FailureKind::Auth | FailureKind::Quota
+    ) {
+        return depart(m, id, reason, t);
+    }
+    let Some(p) = m.participant_mut(id) else { return };
+    p.consecutive_failures += 1;
+    let failures = p.consecutive_failures;
+    let text = format!("{} の発言を飛ばしました（{reason}）。", p.name);
+    m.push_system(t, text, Some(id.to_owned()));
+    if failures >= MAX_CONSECUTIVE_FAILURES {
+        depart(m, id, &format!("{MAX_CONSECUTIVE_FAILURES}回続けて失敗しました"), t);
+    }
+}
+
+/// Counts a turn that went well.
+fn count_turn(m: &mut Meeting, id: &str) {
+    if let Some(p) = m.participant_mut(id) {
+        p.consecutive_failures = 0;
+        p.turn_count += 1;
+    }
+}
+
+/// Whether an AI that asks for a search now may have one.
+fn may_research(m: &Meeting, id: &str, t: i64) -> bool {
+    m.phase(t) != Phase::Late
+        && m.research_count < MAX_RESEARCH_PER_MEETING
+        && m.participant(id).is_some_and(|p| p.researching.is_none())
+}
+
+/// What is left of a meeting that was going on when the part before ended: paused, or its minutes to be tried again.
+fn recover(m: &mut Meeting, t: i64) {
+    m.speaking_participant_ids.clear();
+    m.generating_minutes = false;
+    m.hand_raised = None;
+    // When it stopped is not known: the time counts up to the last save.
+    m.stop_timer(m.updated_at);
+    for p in &mut m.participants {
+        p.researching = None;
+    }
+    if m.status == Status::Minutes && m.minutes.as_deref().is_none_or(str::is_empty) {
+        m.paused = false;
+        m.manual_paused = false;
+        m.system_paused_reason = None;
+        m.minutes_error
+            .get_or_insert_with(|| "再起動により議事録の作成が中断されました。".into());
+    } else {
+        m.paused = true;
+        m.system_paused_reason = Some(SystemPause::Restarted);
+        let is_told = m
+            .entries
+            .last()
+            .is_some_and(|e| matches!(&e.what, Said::System { text, .. } if text == RESTARTED));
+        if !is_told {
+            m.push_system(t, RESTARTED.into(), None);
+        }
+    }
+    m.updated_at = t;
+}
+
+impl Engine {
+    pub fn new(data_dir: &str) -> Self {
+        Self {
+            store: Store::new(data_dir),
+            random,
+            state: RefCell::default(),
+            is_stopped: Cell::new(false),
+            codex_models: RefCell::default(),
+            agy_models: RefCell::default(),
+        }
+    }
+
+    /// With numbers of a test's own in place of Math.random's.
+    pub fn with_random(mut self, random: fn() -> f64) -> Self {
+        self.random = random;
+        self
+    }
+
+    // ---- the files ----
+
+    /// Reads the meetings, the first time.
+    pub fn ready(&self) -> io::Result<()> {
+        if self.state.borrow().is_loaded {
+            return Ok(());
+        }
+        self.store.ensure_dirs()?;
+        let mut lives: Vec<Live> = Vec::new();
+        for id in self.store.ids()? {
+            let read = self.store.stamp(&id);
+            if let Some(meeting) = self.store.read(&id) {
+                lives.push(Live::new(meeting, read));
+            } else {
+                host::log(
+                    LogLevel::Warn,
+                    &format!("meetings/{id}.json is no meeting: left as it is"),
+                );
+            }
+        }
+        lives.sort_by_key(|l| Reverse((l.meeting.updated_at, l.meeting.created_at)));
+        let t = now();
+        for l in lives.iter_mut().filter(|l| l.meeting.status != Status::Finished) {
+            recover(&mut l.meeting, t);
+        }
+        let mut s = self.state.borrow_mut();
+        s.active = (lives.iter().find(|l| l.meeting.status != Status::Finished)).map(|l| l.meeting.id.clone());
+        s.lives = lives;
+        s.is_loaded = true;
+        Ok(())
+    }
+
+    /// Reads the file of a meeting again when nothing was done with it here and the file is not as it was.
+    fn look(&self, id: &str) {
+        let s = &mut *self.state.borrow_mut();
+        let at = s.lives.iter().position(|l| l.meeting.id == id);
+        let before = at.and_then(|at| s.lives[at].read);
+        if (at.is_some() && before.is_none()) || s.removed.contains(id) {
+            return;
+        }
+        let stamp = self.store.stamp(id);
+        if stamp == before {
+            return;
+        }
+        if s.active.as_deref() == Some(id) {
+            s.active = None;
+        }
+        let Some(mut meeting) = stamp.and_then(|_| self.store.read(id)) else {
+            s.lives.retain(|l| l.meeting.id != id);
+            return;
+        };
+        if meeting.status != Status::Finished {
+            recover(&mut meeting, now());
+            s.active.get_or_insert_with(|| id.to_owned());
+        }
+        let live = Live::new(meeting, stamp);
+        match at {
+            Some(at) => s.lives[at] = live,
+            None => s.lives.push(live),
+        }
+    }
+
+    fn look_at_all(&self) -> io::Result<()> {
+        let mut ids: BTreeSet<String> = self.store.ids()?.into_iter().collect();
+        ids.extend(self.state.borrow().lives.iter().map(|l| l.meeting.id.clone()));
+        ids.iter().for_each(|id| self.look(id));
+        Ok(())
+    }
+
+    /// Writes a meeting. A failure does not stop it: its log says so once until a save goes well, and the save is tried
+    /// again by itself, as the next one may be far off (paused) or never come (finished).
+    fn save(self: &Rc<Self>, id: &str) {
+        let s = &mut *self.state.borrow_mut();
+        let Some(live) = s.live(id) else { return };
+        live.read = None;
+        let Err(e) = self.store.save(&live.meeting) else {
+            live.is_unsaved = false;
+            return;
+        };
+        host::log(LogLevel::Error, &format!("saving the meeting failed: {e}"));
+        if !live.is_unsaved {
+            live.is_unsaved = true;
+            let text = format!(
+                "会議を保存できませんでした（{}）。保存できるまで繰り返し試します。",
+                code_of(&e)
+            );
+            live.meeting.push_system(now(), text, None);
+        }
+        // Not stopped when another save goes well first: that one may have been made before the log said the failure.
+        if live.save_timer.is_none() {
+            live.save_timer = Some(self.after(SAVE_RETRY, id, |engine, id| {
+                if engine.live(id, |l| l.save_timer = None).is_some() {
+                    engine.save(id);
+                }
+            }));
+        }
+    }
+
+    // ---- the meetings in memory ----
+
+    fn live<T>(&self, id: &str, f: impl FnOnce(&mut Live) -> T) -> Option<T> {
+        if self.is_stopped.get() {
+            return None;
+        }
+        self.state.borrow_mut().live(id).map(f)
+    }
+
+    /// A step of the meeting's; none once it is gone (removed, or the part stops).
+    fn with<T>(&self, id: &str, f: impl FnOnce(&mut Meeting) -> T) -> Option<T> {
+        self.live(id, |l| f(&mut l.meeting))
+    }
+
+    /// A step that is saved.
+    fn change<T>(self: &Rc<Self>, id: &str, f: impl FnOnce(&mut Meeting) -> T) -> Option<T> {
+        let out = self.with(id, f)?;
+        self.save(id);
+        Some(out)
+    }
+
+    /// Lets what waits for something to be done with the meeting look again.
+    fn wake(&self, id: &str) {
+        self.live(id, Live::wake);
+    }
+
+    async fn wait_for_wake(&self, id: &str) {
+        let woken = Stop::new();
+        if self.live(id, |l| l.waiting.push(woken.clone())).is_some() {
+            woken.stopped().await;
+        }
+    }
+
+    /// Does `f` after `delay`, unless what it gives is stopped before.
+    fn after(self: &Rc<Self>, delay: Duration, id: &str, f: fn(&Rc<Self>, &str)) -> Stop {
+        let stop = Stop::new();
+        let (engine, id, stopped) = (self.clone(), id.to_owned(), stop.clone());
+        work::start(async move {
+            if stopped.unless_stopped(sleep(delay)).await.is_some() {
+                f(&engine, &id);
+            }
+        });
+        stop
+    }
+
+    fn stop_hand_timer(&self, id: &str) {
+        if let Some(Some(timer)) = self.live(id, |l| l.hand_timer.take()) {
+            timer.stop();
+        }
+    }
+
+    /// Lowers the hand after a while: the one who raised it may have closed the screen. The pause button holds.
+    fn arm_hand_timer(self: &Rc<Self>, id: &str) {
+        self.stop_hand_timer(id);
+        let timer = self.after(Duration::from_millis(HAND_RAISE_TIMEOUT_MS.into()), id, |engine, id| {
+            engine.live(id, |l| l.hand_timer = None);
+            let lowered = engine.with(id, |m| m.hand_raised.take().is_some());
+            if lowered != Some(true) {
+                return;
+            }
+            engine.change(id, |m| {
+                m.updated_at = now();
+                unpause(m, now());
+            });
+            engine.go_on(id);
+        });
+        self.live(id, |l| l.hand_timer = Some(timer));
+    }
+
+    /// Wakes the meeting, and starts its loop unless something holds it.
+    fn go_on(self: &Rc<Self>, id: &str) {
+        self.wake(id);
+        if self.with(id, |m| !m.wants_pause()) == Some(true) {
+            self.ensure_loop(id);
+        }
+    }
+
+    // ---- the methods ----
+
+    pub async fn call(self: &Rc<Self>, method: &str, params: &str) -> Answer {
+        self.ready().map_err(failed)?;
+        let params: Value = from_json(params).unwrap_or_default();
+        match method {
+            "list" => self.list(),
+            "models" => self.models(&params).await,
+            "get" => self.get(&params),
+            "start" => self.start(&params),
+            "send" => self.send(&params),
+            "handRaise" => self.hand_raise(&params),
+            "pause" => self.pause(&params),
+            "resume" => self.resume(&params),
+            "wrapUp" => self.wrap_up(&params),
+            "rejoin" => self.rejoin(&params),
+            "retryMinutes" => self.retry_minutes(&params),
+            "remove" => self.remove(&params),
+            _ => Err(PluginError::internal(format!("there is no method {method}"))),
+        }
+    }
+
+    /// The id of the meeting that `params` names, which is there.
+    fn named<'a>(&self, params: &'a Value) -> Result<&'a str, PluginError> {
+        let Some(id) = params["id"].as_str().filter(|id| is_id(id)) else {
+            return refuse("会議の ID が正しくありません。");
+        };
+        self.look(id);
+        self.read(id, |_| id)
+    }
+
+    /// Reads a meeting that is there.
+    fn read<T>(&self, id: &str, f: impl FnOnce(&Meeting) -> T) -> Result<T, PluginError> {
+        self.with(id, |m| f(m)).ok_or_else(|| PluginError::user(NOT_FOUND))
+    }
+
+    fn snapshot(&self, id: &str, now: i64) -> Answer {
+        self.read(id, |m| snapshot(m, now))?
+    }
+
+    fn list(&self) -> Answer {
+        self.look_at_all().map_err(failed)?;
+        let s = self.state.borrow();
+        let mut meetings: Vec<Summary<'_>> = s.lives.iter().map(|l| Summary::from(&l.meeting)).collect();
+        meetings.sort_by_key(|m| Reverse((m.updated_at, m.created_at)));
+        text_of(&json!({ "meetings": meetings, "activeMeetingId": s.active }))
+    }
+
+    async fn models(&self, params: &Value) -> Answer {
+        let cwd = &self.store.work_dir;
+        let codex = async {
+            match params["wantCodex"] {
+                Value::Bool(false) => Vec::new(),
+                _ => kept(&self.codex_models, codex_models::read(cwd)).await,
+            }
+        };
+        let agy = async {
+            match params["wantAntigravity"] {
+                Value::Bool(true) => Some(kept(&self.agy_models, agy::read_models(cwd)).await),
+                _ => None,
+            }
+        };
+        let (codex, agy) = join(codex, agy).await;
+        let mut models = json!({ "codex": codex });
+        if let Some(agy) = agy {
+            models["antigravity"] = json!(agy);
+        }
+        text_of(&models)
+    }
+
+    fn get(&self, params: &Value) -> Answer {
+        let after = params["afterSeq"].as_f64().unwrap_or(0.0).floor() as i64;
+        let id = self.named(params)?;
+        self.read(id, |m| text_of(&Snapshot::new(m, after, now())))?
+    }
+
+    fn start(self: &Rc<Self>, params: &Value) -> Answer {
+        self.look_at_all().map_err(failed)?;
+        let active = self.state.borrow().active.clone();
+        if active.is_some_and(|id| self.with(&id, |m| m.status != Status::Finished) == Some(true)) {
+            return refuse(
+                "この working server ではすでに別の会議が進行中です。終了または削除してから新しい会議を始めてください。",
+            );
+        }
+        self.state.borrow_mut().active = None;
+        let t = now();
+        let meeting = new_meeting(params, t)?;
+        self.store.ensure_dirs().map_err(failed)?;
+        let id = meeting.id.clone();
+        {
+            let mut s = self.state.borrow_mut();
+            s.lives.push(Live::new(meeting, None));
+            s.active = Some(id.clone());
+        }
+        self.save(&id);
+        self.ensure_loop(&id);
+        self.snapshot(&id, t)
+    }
+
+    fn send(self: &Rc<Self>, params: &Value) -> Answer {
+        if !params.is_object() {
+            return refuse("発言の内容が正しくありません。");
+        }
+        let id = self.named(params)?;
+        if self.read(id, Meeting::is_past_discussion)? {
+            return refuse("議事録の作成が始まったため、発言できません。");
+        }
+        let text = trim(params["text"].as_str().unwrap_or_default());
+        if text.is_empty() {
+            return refuse("発言を入力してください。");
+        }
+        if text.chars().count() > MAX_MESSAGE_CHARS {
+            return refuse(format!("発言は {MAX_MESSAGE_CHARS} 文字以内にしてください。"));
+        }
+        let t = now();
+        self.stop_hand_timer(id);
+        self.change(id, |m| {
+            m.push(t, Said::Human { text: text.to_owned() });
+            m.mention_chain_count = 0;
+            // Sending lowers the hand and ends the pause of the button.
+            m.hand_raised = None;
+            m.manual_paused = false;
+            if m.system_paused_reason == Some(SystemPause::Restarted) {
+                m.system_paused_reason = None;
+            }
+            unpause(m, t);
+        });
+        self.go_on(id);
+        self.snapshot(id, t)
+    }
+
+    fn hand_raise(self: &Rc<Self>, params: &Value) -> Answer {
+        if !params.is_object() {
+            return refuse("挙手の指定が正しくありません。");
+        }
+        let id = self.named(params)?;
+        let t = now();
+        if self.read(id, Meeting::is_past_discussion)? {
+            return self.snapshot(id, t);
+        }
+        let source = match params["source"].as_str() {
+            Some("button") => HandSource::Button,
+            _ => HandSource::Typing,
+        };
+        if params["raised"] == true {
+            self.arm_hand_timer(id);
+            self.change(id, |m| {
+                // One raised with the button stays so while its owner types.
+                let source = match &m.hand_raised {
+                    Some(h) if h.source == HandSource::Button => HandSource::Button,
+                    _ => source,
+                };
+                m.hand_raised = Some(HandRaised { source, updated_at: t });
+                m.updated_at = t;
+                pause_when_silent(m, t);
+            });
+        } else {
+            // An empty box lowers only the hand that typing raised.
+            let lowers = self.with(id, |m| {
+                (m.hand_raised.as_ref()).is_some_and(|h| source == HandSource::Button || h.source == HandSource::Typing)
+            });
+            if lowers == Some(true) {
+                self.stop_hand_timer(id);
+            }
+            self.change(id, |m| {
+                if lowers == Some(true) {
+                    m.hand_raised = None;
+                    m.updated_at = t;
+                    unpause(m, t);
+                }
+            });
+        }
+        self.go_on(id);
+        self.snapshot(id, t)
+    }
+
+    fn pause(self: &Rc<Self>, params: &Value) -> Answer {
+        let id = self.named(params)?;
+        let t = now();
+        if !self.read(id, Meeting::is_past_discussion)? {
+            self.change(id, |m| {
+                m.manual_paused = true;
+                m.updated_at = t;
+                pause_when_silent(m, t);
+            });
+        }
+        self.snapshot(id, t)
+    }
+
+    fn resume(self: &Rc<Self>, params: &Value) -> Answer {
+        let id = self.named(params)?;
+        let t = now();
+        if self.read(id, Meeting::is_past_discussion)? {
+            return self.snapshot(id, t);
+        }
+        if self.read(id, |m| {
+            m.system_paused_reason == Some(SystemPause::TooFewAis) && m.active().count() <= 1
+        })? {
+            return refuse(
+                "参加できる AI が 1 体以下のため再開できません。退席した AI を戻すか、まとめに入ってください。",
+            );
+        }
+        self.stop_hand_timer(id);
+        self.change(id, |m| {
+            m.manual_paused = false;
+            m.hand_raised = None;
+            m.system_paused_reason = None;
+            m.paused = false;
+            m.start_timer(t);
+            m.updated_at = t;
+        });
+        self.go_on(id);
+        self.snapshot(id, t)
+    }
+
+    fn wrap_up(self: &Rc<Self>, params: &Value) -> Answer {
+        let id = self.named(params)?;
+        let t = now();
+        if self.read(id, |m| m.status == Status::Closing || m.is_past_discussion())? {
+            return self.snapshot(id, t);
+        }
+        self.stop_hand_timer(id);
+        self.change(id, |m| {
+            m.wrap_up_requested = true;
+            m.manual_paused = false;
+            m.hand_raised = None;
+            m.system_paused_reason = None;
+            m.paused = false;
+            m.updated_at = t;
+        });
+        self.go_on(id);
+        self.snapshot(id, t)
+    }
+
+    fn rejoin(self: &Rc<Self>, params: &Value) -> Answer {
+        if !params.is_object() {
+            return refuse("指定が正しくありません。");
+        }
+        let id = self.named(params)?;
+        let t = now();
+        let who = params["participantId"].as_str().unwrap_or_default();
+        match self.read(id, |m| m.participant(who).map(Participant::is_active))? {
+            None => return refuse("指定された参加 AI が見つかりません。"),
+            Some(true) => return self.snapshot(id, t),
+            Some(false) => {}
+        }
+        self.change(id, |m| {
+            if let Some(p) = m.participant_mut(who) {
+                p.status = Presence::Active;
+                p.consecutive_failures = 0;
+                p.departed_reason = None;
+                let text = format!("{} が会議に戻りました。", p.name);
+                m.push_system(t, text, Some(who.to_owned()));
+            }
+            if m.system_paused_reason == Some(SystemPause::TooFewAis) && m.active().count() >= 2 {
+                m.system_paused_reason = None;
+                unpause(m, t);
+            }
+        });
+        if self.read(id, Meeting::is_past_discussion)? {
+            self.wake(id);
+        } else {
+            self.go_on(id);
+        }
+        self.snapshot(id, t)
+    }
+
+    fn retry_minutes(self: &Rc<Self>, params: &Value) -> Answer {
+        let id = self.named(params)?;
+        if self.read(id, |m| m.status != Status::Minutes)? {
+            return refuse("議事録の再生成は議事録作成段階でのみ行えます。");
+        }
+        if !self.read(id, |m| m.generating_minutes)? {
+            self.change(id, |m| {
+                m.minutes_error = None;
+                m.updated_at = now();
+            });
+            self.ensure_loop(id);
+        }
+        self.snapshot(id, now())
+    }
+
+    fn remove(&self, params: &Value) -> Answer {
+        let id = self.named(params)?;
+        {
+            let s = &mut *self.state.borrow_mut();
+            for mut live in s.lives.extract_if(.., |l| l.meeting.id == id) {
+                live.stop();
+            }
+            s.removed.insert(id.to_owned());
+            if s.active.as_deref() == Some(id) {
+                s.active = None;
+            }
+        }
+        self.store.remove(id).map_err(failed)?;
+        text_of(&json!({ "id": id }))
+    }
+
+    /// Ends all that goes on, and waits for the CLIs to end.
+    pub async fn stop(&self) {
+        self.is_stopped.set(true);
+        self.state.borrow_mut().lives.iter_mut().for_each(Live::stop);
+        work::all_ended(STOP_LIMIT).await;
+    }
+
+    // ---- how a meeting goes on ----
+
+    fn ensure_loop(self: &Rc<Self>, id: &str) {
+        let starts = self.live(id, |l| {
+            let starts = !l.is_running && l.meeting.status != Status::Finished;
+            l.is_running |= starts;
+            starts
+        });
+        if starts != Some(true) {
+            return;
+        }
+        // What asked for the minutes again is told that they are being written.
+        let is_writing = self.with(id, |m| m.status == Status::Minutes) == Some(true) && self.begin_minutes(id);
+        let (engine, id) = (self.clone(), id.to_owned());
+        work::start(async move {
+            engine.run_meeting(&id, is_writing).await;
+            engine.live(&id, |l| l.is_running = false);
+        });
+    }
+
+    /// The meeting from where it is to its end; none when it is gone.
+    async fn run_meeting(self: &Rc<Self>, id: &str, is_writing: bool) -> Option<()> {
+        let status = |id| self.with(id, |m| m.status);
+        if status(id)? == Status::Opening {
+            self.run_opening(id).await?;
+        }
+        if status(id)? == Status::Discussing {
+            self.run_discussion(id).await?;
+        }
+        if status(id)? == Status::Closing {
+            self.run_closing(id).await?;
+        }
+        if is_writing || (status(id)? == Status::Minutes && self.begin_minutes(id)) {
+            self.write_minutes(id).await?;
+        }
+        Some(())
+    }
+
+    /// Waits while something holds the meeting; being told to wrap up ends the wait of the discussion.
+    async fn wait_while_paused(self: &Rc<Self>, id: &str, until_wrap_up: bool) -> Option<()> {
+        loop {
+            let (wants_pause, paused, wraps_up) =
+                self.with(id, |m| (m.wants_pause(), m.paused, m.wrap_up_requested))?;
+            if until_wrap_up && wraps_up {
+                return Some(());
+            }
+            if !wants_pause {
+                if paused {
+                    self.change(id, |m| unpause(m, now()))?;
+                }
+                return Some(());
+            }
+            if !paused {
+                self.change(id, |m| {
+                    m.stop_timer(now());
+                    m.paused = true;
+                    m.updated_at = now();
+                })?;
+            }
+            self.wait_for_wake(id).await;
+        }
+    }
+
+    async fn ask(&self, id: &str, ask: Ask<'_>) -> Outcome {
+        let Some(stop) = self.live(id, |l| l.abort.clone()) else {
+            return Err(Failure::stopped());
+        };
+        cli::ask(ask, &self.store.work_dir, &stop).await
+    }
+
+    async fn ask_router(&self, id: &str, prompt: String) -> Outcome {
+        let Some(config) = self.with(id, |m| m.router.clone()) else {
+            return Err(Failure::stopped());
+        };
+        let ask = Ask {
+            config: &config,
+            prompt,
+            timeout_ms: TURN_TIMEOUT_MS,
+            web_search: false,
+        };
+        self.ask(id, ask).await
+    }
+
+    /// Asks a participant to speak, and once more when what it says is not of the shape it was asked for.
+    async fn ask_participant(&self, id: &str, config: &ModelConfig, prompt: String) -> Result<Turn, Failure> {
+        let again = format!(
+            "{prompt}\n\n前回の応答は指定の JSON 形式ではありませんでした。必ず {} の形の JSON オブジェクトのみを返してください。",
+            r#"{"speech": "...", "monologue": null, "research": null}"#
+        );
+        for prompt in [prompt, again] {
+            let ask = Ask {
+                config,
+                prompt,
+                timeout_ms: TURN_TIMEOUT_MS,
+                web_search: false,
+            };
+            if let Some(turn) = cli::parse_turn(&self.ask(id, ask).await?) {
+                return Ok(turn);
+            }
+        }
+        Err(Failure::error("応答の形式が崩れていました"))
+    }
+
+    // ---- the opening round ----
+
+    async fn run_opening(self: &Rc<Self>, id: &str) -> Option<()> {
+        self.wait_while_paused(id, true).await?;
+        if self.with(id, |m| m.wrap_up_requested)? {
+            return self.enter_closing(id);
+        }
+        if self.with(id, |m| m.opening_prompts.is_empty())? {
+            self.choose_opening_prompts(id).await?;
+        }
+
+        let turns: Vec<(String, ModelConfig, String)> = self.with(id, |m| {
+            let turns = m.active().filter(|p| !m.opening_done_ids.contains(&p.id)).map(|p| {
+                let question = m.opening_prompts.get(&p.id).map_or(DEFAULT_OPENING_PROMPTS[0], |q| q);
+                (p.id.clone(), p.config.clone(), prompts::opening_turn(m, p, question))
+            });
+            turns.collect()
+        })?;
+        if !turns.is_empty() {
+            self.change(id, |m| {
+                m.start_timer(now());
+                m.speaking_participant_ids = turns.iter().map(|(who, ..)| who.clone()).collect();
+                m.updated_at = now();
+            })?;
+            // All at once, each shown as it comes.
+            join_all(turns.into_iter().map(|(who, config, prompt)| async move {
+                let turn = self.ask_participant(id, &config, prompt).await;
+                self.end_opening_turn(id, &who, turn)
+            }))
+            .await;
+        }
+
+        if self.with(id, |m| {
+            m.speaking_participant_ids.clear();
+            m.is_over(now())
+        })? {
+            return self.enter_closing(id);
+        }
+        self.change(id, |m| {
+            pause_for_too_few(m, now());
+            m.status = Status::Discussing;
+            m.updated_at = now();
+        })
+    }
+
+    /// Gives each participant its first question: the usual ones, or the router's when the topic needs others.
+    async fn choose_opening_prompts(self: &Rc<Self>, id: &str) -> Option<()> {
+        let (topic, count) = self.with(id, |m| (m.topic.clone(), m.participants.len()))?;
+        let answer = self.ask_router(id, prompts::opening_rewrite(&topic, count)).await;
+        let rewritten = answer.ok().and_then(|text| cli::parse_opening_rewrite(&text, count));
+        let mut questions = match rewritten {
+            Some((true, questions)) => questions,
+            _ => DEFAULT_OPENING_PROMPTS
+                .iter()
+                .take(count)
+                .map(|q| (*q).to_owned())
+                .collect(),
+        };
+        shuffle(&mut questions, self.random);
+        self.change(id, |m| {
+            let ids = m.participants.iter().map(|p| p.id.clone());
+            m.opening_prompts = ids.zip(questions).collect();
+        })
+    }
+
+    fn end_opening_turn(self: &Rc<Self>, id: &str, who: &str, turn: Result<Turn, Failure>) -> Option<()> {
+        let t = now();
+        let research = self.change(id, |m| {
+            m.speaking_participant_ids.retain(|s| s != who);
+            let turn = match turn {
+                Ok(turn) => turn,
+                Err(failure) => {
+                    skip_turn(m, who, &failure, t);
+                    return None;
+                }
+            };
+            count_turn(m, who);
+            m.ai_turn_count += 1;
+            m.opening_done_ids.push(who.to_owned());
+            m.last_speaker_id = Some(who.to_owned());
+            m.consecutive_speak_count = 1;
+            let research = turn.research.filter(|_| may_research(m, who, t));
+            let said = Said::Ai {
+                participant_id: who.to_owned(),
+                stage: Status::Opening,
+                phase: Some(m.phase(t)),
+                speech: turn.speech,
+                monologue: turn.monologue,
+                research_query: research.clone(),
+                sources: turn.sources,
+            };
+            m.push(t, said);
+            research
+        })?;
+        if let Some(query) = research {
+            self.start_research(id, who, query)?;
+        }
+        Some(())
+    }
+
+    // ---- the discussion ----
+
+    async fn run_discussion(self: &Rc<Self>, id: &str) -> Option<()> {
+        while self.with(id, |m| m.status == Status::Discussing)? {
+            self.wait_while_paused(id, true).await?;
+            if self.with(id, |m| m.is_over(now()))? {
+                return self.enter_closing(id);
+            }
+            let was_told = self.with(id, |m| m.system_paused_reason == Some(SystemPause::TooFewAis))?;
+            if self.with(id, |m| pause_for_too_few(m, now()))? {
+                if !was_told {
+                    self.save(id);
+                }
+                continue;
+            }
+            let eligible: Vec<Participant> = self.with(id, |m| {
+                m.active().filter(|p| p.researching.is_none()).cloned().collect()
+            })?;
+            if eligible.is_empty() {
+                // All of them search: until one is back.
+                self.wait_for_wake(id).await;
+                continue;
+            }
+            self.with(id, |m| m.start_timer(now()))?;
+            let Some(picked) = self.pick_speaker(id, eligible).await? else {
+                continue;
+            };
+            if self.with(id, |m| m.wrap_up_requested)? {
+                return self.enter_closing(id);
+            }
+            if self.with(id, |m| m.wants_pause())? {
+                continue;
+            }
+            self.discussion_turn(id, picked).await?;
+        }
+        Some(())
+    }
+
+    async fn discussion_turn(self: &Rc<Self>, id: &str, picked: Picked) -> Option<()> {
+        let who = picked.id.as_str();
+        let t = now();
+        let (config, prompt, can_research) = self.change(id, |m| {
+            m.speaking_participant_ids = vec![who.to_owned()];
+            m.updated_at = t;
+            let can_research = picked.research.is_none() && may_research(m, who, t);
+            let options = TurnOptions {
+                router_prompt: picked.router_prompt.as_deref(),
+                pending_research: picked.research.as_ref(),
+                is_closing: false,
+                can_research,
+            };
+            let p = m.participant(who)?;
+            Some((
+                p.config.clone(),
+                prompts::discussion_turn(m, p, t, &options),
+                can_research,
+            ))
+        })??;
+        let turn = self.ask_participant(id, &config, prompt).await;
+
+        let t = now();
+        let research = self.change(id, |m| {
+            m.speaking_participant_ids.clear();
+            // Told or not: what was found is not tried again without an end.
+            if picked.research.is_some() {
+                m.pending_research.remove(who);
+            }
+            let turn = match turn {
+                Ok(turn) => turn,
+                Err(failure) => {
+                    skip_turn(m, who, &failure, t);
+                    return None;
+                }
+            };
+            count_turn(m, who);
+            m.ai_turn_count += 1;
+            if m.last_speaker_id.as_deref() == Some(who) {
+                m.consecutive_speak_count += 1;
+            } else {
+                m.last_speaker_id = Some(who.to_owned());
+                m.consecutive_speak_count = 1;
+            }
+            let research = turn.research.filter(|_| can_research);
+            let found = picked.research.map(|r| r.sources).filter(|s| !s.is_empty());
+            let said = Said::Ai {
+                participant_id: who.to_owned(),
+                stage: Status::Discussing,
+                phase: Some(m.phase(t)),
+                speech: turn.speech,
+                monologue: turn.monologue,
+                research_query: research.clone(),
+                sources: turn.sources.or(found),
+            };
+            m.push(t, said);
+            // A pause or a raised hand that came meanwhile holds from here.
+            if m.wants_pause() && !m.wrap_up_requested {
+                m.stop_timer(t);
+                m.paused = true;
+            }
+            research
+        })?;
+        if let Some(query) = research {
+            self.start_research(id, who, query)?;
+        }
+        Some(())
+    }
+
+    /// Who speaks next: the one whose search is back, the one who was called by name, or the one the router says.
+    async fn pick_speaker(self: &Rc<Self>, id: &str, eligible: Vec<Participant>) -> Option<Option<Picked>> {
+        let back = self.with(id, |m| {
+            let found = eligible
+                .iter()
+                .filter_map(|p| Some((p, m.pending_research.get(&p.id)?)));
+            let (p, research) = found.min_by_key(|(_, r)| r.finished_at)?;
+            let picked = Picked {
+                id: p.id.clone(),
+                router_prompt: None,
+                research: Some(research.clone()),
+            };
+            m.mention_chain_count = 0;
+            Some(picked)
+        })?;
+        if back.is_some() {
+            return Some(back);
+        }
+
+        // Nobody has three turns of its own in a row while another can speak.
+        let (last, count) = self.with(id, |m| (m.last_speaker_id.clone(), m.consecutive_speak_count))?;
+        let is_over = |p: &Participant| last.as_deref() == Some(&p.id) && count >= MAX_CONSECUTIVE_SPEAKS;
+        let under: Vec<Participant> = eligible.iter().filter(|p| !is_over(p)).cloned().collect();
+        let pool = if under.is_empty() { eligible } else { under };
+        let speaks = |p: &Participant, router_prompt| {
+            Some(Some(Picked {
+                id: p.id.clone(),
+                router_prompt,
+                research: None,
+            }))
+        };
+
+        let called = self.with(id, |m| {
+            let called = (m.mention_chain_count < MAX_MENTION_CHAIN)
+                .then(|| mentioned(m, &pool))
+                .flatten();
+            m.mention_chain_count = if called.is_some() { m.mention_chain_count + 1 } else { 0 };
+            called
+        })?;
+        if let Some(p) = called {
+            return speaks(p, None);
+        }
+
+        let prompt = self.with(id, |m| prompts::router(m, &pool, now()))?;
+        let answer = self.ask_router(id, prompt).await;
+        if let Some((next, prompt)) = answer.ok().and_then(|text| cli::parse_router(&text)) {
+            let by_name = |p: &&Participant| p.name.to_lowercase() == next.to_lowercase();
+            if let Some(p) = pool.iter().find(|p| p.id == next).or_else(|| pool.iter().find(by_name)) {
+                return speaks(p, prompt);
+            }
+        }
+        match least_spoken(&pool) {
+            Some(p) => speaks(p, None),
+            None => Some(None),
+        }
+    }
+
+    /// Searches beside the discussion for the one who asked for it, who speaks next once it is done.
+    fn start_research(self: &Rc<Self>, id: &str, who: &str, query: String) -> Option<()> {
+        let (config, prompt) = self.change(id, |m| {
+            let t = now();
+            m.research_count += 1;
+            m.updated_at = t;
+            let topic = m.topic.clone();
+            let p = m.participant_mut(who)?;
+            p.researching = Some(Researching {
+                query: query.clone(),
+                started_at: t,
+            });
+            Some((p.config.clone(), prompts::research(&topic, &p.name, &query)))
+        })??;
+        let (engine, id, who) = (self.clone(), id.to_owned(), who.to_owned());
+        work::start(async move {
+            let ask = Ask {
+                config: &config,
+                prompt,
+                timeout_ms: RESEARCH_TIMEOUT_MS,
+                web_search: true,
+            };
+            let outcome = engine.ask(&id, ask).await;
+            engine.end_research(&id, &who, query, outcome);
+        });
+        Some(())
+    }
+
+    fn end_research(self: &Rc<Self>, id: &str, who: &str, query: String, outcome: Outcome) {
+        let t = now();
+        let is_back = self.change(id, |m| {
+            if let Some(p) = m.participant_mut(who) {
+                p.researching = None;
+            }
+            let (found, failure) = match outcome {
+                Err(f) if f.kind == FailureKind::CommandViolation => {
+                    depart(m, who, &f.reason, t);
+                    return false;
+                }
+                // Too late: the last round has begun.
+                _ if m.status == Status::Closing || m.is_past_discussion() => return false,
+                Ok(text) => (Some(cli::parse_research(&text)), None),
+                Err(f) => (None, Some(f.reason)),
+            };
+            let research = PendingResearch {
+                query,
+                found: found.as_ref().is_some_and(|f| f.found),
+                summary: found.as_ref().map(|f| f.summary.clone()).unwrap_or_default(),
+                sources: found.map(|f| f.sources).unwrap_or_default(),
+                failure,
+                finished_at: t,
+            };
+            m.pending_research.insert(who.to_owned(), research);
+            m.updated_at = t;
+            true
+        });
+        if is_back == Some(true) {
+            self.wake(id);
+        }
+    }
+
+    // ---- the last round ----
+
+    fn enter_closing(self: &Rc<Self>, id: &str) -> Option<()> {
+        self.change(id, |m| {
+            let t = now();
+            m.stop_timer(t);
+            m.status = Status::Closing;
+            // An AI that left in the opening round may have set it: nothing waits for another from here on.
+            if m.system_paused_reason == Some(SystemPause::TooFewAis) {
+                m.system_paused_reason = None;
+            }
+            m.pending_research.clear();
+            for p in &mut m.participants {
+                p.researching = None;
+            }
+            let why = if m.wrap_up_requested {
+                "まとめに入ります（ラスト1周）。"
+            } else if m.remaining_ms(t) <= 0 {
+                "制限時間に達したため、ラスト1周に入ります。"
+            } else {
+                "発言数の上限に達したため、ラスト1周に入ります。"
+            };
+            m.push_system(t, why.into(), None);
+        })
+    }
+
+    /// Each speaks once more, those who spoke least first. People can still pause it and speak.
+    async fn run_closing(self: &Rc<Self>, id: &str) -> Option<()> {
+        let mut order: Vec<(i64, String)> = self.with(id, |m| {
+            let left = m.active().filter(|p| !m.closing_done_ids.contains(&p.id));
+            left.map(|p| (p.turn_count, p.id.clone())).collect()
+        })?;
+        order.sort_by_key(|(turns, _)| *turns);
+        for (_, who) in order {
+            self.wait_while_paused(id, false).await?;
+            if self.with(id, |m| {
+                m.closing_done_ids.contains(&who) || !m.participant(&who).is_some_and(Participant::is_active)
+            })? {
+                continue;
+            }
+            self.closing_turn(id, &who).await?;
+        }
+        self.wait_while_paused(id, false).await?;
+        self.stop_hand_timer(id);
+        self.change(id, |m| {
+            m.status = Status::Minutes;
+            m.manual_paused = false;
+            m.hand_raised = None;
+            m.system_paused_reason = None;
+            m.paused = false;
+            m.updated_at = now();
+        })
+    }
+
+    async fn closing_turn(self: &Rc<Self>, id: &str, who: &str) -> Option<()> {
+        let t = now();
+        let (config, prompt) = self.change(id, |m| {
+            m.speaking_participant_ids = vec![who.to_owned()];
+            m.updated_at = t;
+            let options = TurnOptions {
+                is_closing: true,
+                ..TurnOptions::default()
+            };
+            let p = m.participant(who)?;
+            Some((p.config.clone(), prompts::discussion_turn(m, p, t, &options)))
+        })??;
+        let turn = self.ask_participant(id, &config, prompt).await;
+        let t = now();
+        self.change(id, |m| {
+            m.speaking_participant_ids.clear();
+            m.closing_done_ids.push(who.to_owned());
+            let turn = match turn {
+                Ok(turn) => turn,
+                Err(failure) => return skip_turn(m, who, &failure, t),
+            };
+            count_turn(m, who);
+            let said = Said::Ai {
+                participant_id: who.to_owned(),
+                stage: Status::Closing,
+                phase: None,
+                speech: turn.speech,
+                monologue: turn.monologue,
+                research_query: None,
+                sources: None,
+            };
+            m.push(t, said);
+            if m.wants_pause() {
+                m.paused = true;
+            }
+        })
+    }
+
+    // ---- the minutes ----
+
+    /// Whether they are to be written: they may have been when the part before ended.
+    fn begin_minutes(self: &Rc<Self>, id: &str) -> bool {
+        let is_new = self.change(id, |m| {
+            let is_new = m.minutes.is_none();
+            if is_new {
+                m.generating_minutes = true;
+                m.minutes_error = None;
+                m.updated_at = now();
+            } else {
+                m.status = Status::Finished;
+                m.finished_at.get_or_insert_with(now);
+            }
+            is_new
+        });
+        if is_new == Some(false) {
+            self.end_active(id);
+        }
+        is_new == Some(true)
+    }
+
+    /// Another meeting can begin.
+    fn end_active(&self, id: &str) {
+        let active = &mut self.state.borrow_mut().active;
+        if active.as_deref() == Some(id) {
+            *active = None;
+        }
+    }
+
+    async fn write_minutes(self: &Rc<Self>, id: &str) -> Option<()> {
+        let (config, prompt) = self.with(id, |m| (m.minutes_writer.clone(), prompts::minutes(m)))?;
+        let outcome = if config.agent == Agent::Antigravity {
+            let stop = self.live(id, |l| l.abort.clone())?;
+            agy::write_minutes(&config, &prompt, &self.store.agy_dir, MINUTES_TIMEOUT_MS, &stop).await
+        } else {
+            let ask = Ask {
+                config: &config,
+                prompt,
+                timeout_ms: MINUTES_TIMEOUT_MS,
+                web_search: false,
+            };
+            self.ask(id, ask).await
+        };
+        let is_done = self.change(id, |m| {
+            let t = now();
+            m.generating_minutes = false;
+            m.updated_at = t;
+            match outcome {
+                Ok(text) => {
+                    m.minutes = Some(trim(&text).to_owned());
+                    m.minutes_error = None;
+                    m.status = Status::Finished;
+                    m.finished_at = Some(t);
+                    true
+                }
+                Err(failure) => {
+                    m.minutes_error = Some(failure.reason);
+                    false
+                }
+            }
+        })?;
+        if is_done {
+            self.end_active(id);
+        }
+        Some(())
+    }
+}
+
+/// Pauses at once when nobody speaks; else the turn under way ends first.
+fn pause_when_silent(m: &mut Meeting, t: i64) {
+    if m.speaking_participant_ids.is_empty() && !m.paused {
+        m.stop_timer(t);
+        m.paused = true;
+    }
+}
+
+/// The models `read` gives, kept for a while. None are not kept: the agent may be there the next time.
+async fn kept(models: &Models, read: impl Future<Output = Vec<ModelInfo>>) -> Vec<ModelInfo> {
+    let known = models.borrow().clone();
+    if let Some((at, models)) = known
+        && now().saturating_sub(at) < MODELS_TTL_MS
+    {
+        return models;
+    }
+    let read = read.await;
+    if !read.is_empty() {
+        *models.borrow_mut() = Some((now(), read.clone()));
+    }
+    read
+}
