@@ -10,7 +10,9 @@ use std::collections::BTreeSet;
 use gasho_plugin::gh::{self, CheckState, parts};
 use gasho_plugin::reads::Latest;
 use gasho_plugin::tree::{NodeRef, Target, Tone, Tree};
+use serde_json::json;
 
+use super::change::{Change, Op};
 use super::look::Scope;
 use super::model::{Check, Item, Level, Log};
 
@@ -20,6 +22,8 @@ pub const LOG: &str = "log";
 pub const RELOAD_LOG: &str = "reload-log:";
 /// Of a log, in pixels: then it scrolls.
 const LOG_HEIGHT: u32 = 320;
+/// The run of a workflow follows.
+pub const RERUN: &str = "rerun";
 
 fn key(job: u64) -> String {
     format!("job:{job}")
@@ -78,6 +82,11 @@ pub fn checks<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, open: &BTreeSet<u64>)
 }
 
 fn failed<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Check, job: u64, open: bool) -> NodeRef<'t> {
+    let again = c.run.map(|run| {
+        let button = t.button("再実行", format!("{RERUN}:{run}")).icon("rotate-ccw").ghost();
+        let button = button.tooltip("このワークフローの失敗したジョブを、すべて再実行する");
+        s.runs(button, &format!("rerun:{run}"))
+    });
     let there = c.link(item).map(|url| {
         t.button("", Target::url(url))
             .icon("external-link")
@@ -90,7 +99,7 @@ fn failed<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Check, job: u64, open
     };
     t.disclosure(&c.name, under)
         .icon(parts::check(c.state).icon())
-        .trailing(there)
+        .trailing(again.into_iter().chain(there))
         .when(open, NodeRef::open)
         .on_toggle(LOG)
         .key(key(job))
@@ -122,4 +131,20 @@ fn log<'t>(t: &'t Tree, read: &Latest<Log>, job: u64) -> Vec<NodeRef<'t>> {
         }
     }
     parts
+}
+
+/// Runs the failed jobs of the run `run` again.
+pub fn rerun(s: &Scope<'_>, item: &Item, run: u64) -> Option<Change> {
+    let check = item.checks.iter().find(|c| c.run == Some(run))?;
+    let summary = format!(
+        "{} の失敗したジョブを再実行する（{} のワークフロー）",
+        s.id(),
+        check.name
+    );
+    let op = Op::new("rerun", json!({ "run": run }), summary);
+    Some(Change::new(
+        format!("rerun:{run}"),
+        op,
+        "失敗したジョブを再実行しました",
+    ))
 }

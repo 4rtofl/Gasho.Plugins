@@ -8,6 +8,8 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::future::poll_fn;
+use std::pin::pin;
 
 use gasho_plugin::daemon::github::{self, ReadOptions, WriteOptions};
 use gasho_plugin::daemon::host::{self, LogLevel};
@@ -122,9 +124,33 @@ pub async fn read_json(args: Vec<String>, options: ReadOptions) -> Result<Value,
     gh::parse(&github::read(args, options).await?.stdout)
 }
 
+gasho_plugin::part_static! {
+    /// What the change that runs now does, in the words of the operations log ([`noted`]).
+    static NOTE: RefCell<Option<String>> = RefCell::default();
+}
+
+/// Runs `change`, whose writes the operations log then says as `summary` ("#17 の担当から octocat を外す"), not as gh's
+/// command: for what the person did in a view. (A `write` method is in the log with the words it was called with.)
+pub async fn noted<T>(summary: &str, change: impl Future<Output = T>) -> T {
+    let mut change = pin!(change);
+    // Another change may run while this one waits: its words are there only while it goes on.
+    poll_fn(|cx| {
+        let before = NOTE.with(|n| n.replace(Some(summary.to_owned())));
+        let polled = change.as_mut().poll(cx);
+        NOTE.with(|n| n.replace(before));
+        polled
+    })
+    .await
+}
+
 /// What gh prints when it changes something of `repo`. gasho-daemon keeps no answer of the repository from before.
 pub async fn write(repo: &str, args: Vec<String>) -> Result<String, ExecError> {
-    Ok(github::write(args, WriteOptions::repo(repo)).await?.stdout)
+    let options = WriteOptions::repo(repo);
+    let done = match NOTE.with(|n| n.borrow().clone()) {
+        Some(summary) => github::write_noted(&summary, args, options).await?,
+        None => github::write(args, options).await?,
+    };
+    Ok(done.stdout)
 }
 
 /// From now on, the reads of the repository's worktree items and of their parts use only what gh reads from now.

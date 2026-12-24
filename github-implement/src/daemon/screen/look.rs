@@ -13,6 +13,8 @@ use gasho_plugin::gh::{CloseReason, State, cut};
 use gasho_plugin::js;
 use gasho_plugin::tree::{NodeRef, Target, TimeFormat, Tree};
 
+use super::Looks;
+use super::change::Doing;
 use super::model::Summary;
 use super::place::{Place, is_same_repo};
 use super::reads::Page;
@@ -47,7 +49,7 @@ impl Room {
     }
 
     /// So many bytes of JSON are in it.
-    fn take(&self, bytes: usize) {
+    pub fn take(&self, bytes: usize) {
         self.0.set(self.0.get().saturating_sub(bytes));
     }
 
@@ -69,6 +71,10 @@ pub struct Scope<'a> {
     pub page: &'a Page,
     /// The worktree's own issues and pull requests, which its tabs show.
     pub tabs: &'a [Summary],
+    /// What was changed from here, and is being.
+    pub doing: &'a Doing,
+    /// How the person looks at it.
+    pub looks: &'a Looks,
     pub room: Room,
 }
 
@@ -76,6 +82,39 @@ impl<'a> Scope<'a> {
     /// owner/name of the item.
     pub fn repo(&self) -> &'a str {
         self.place.repo.as_deref().unwrap_or_default()
+    }
+
+    /// "#17", as the changes of the item say it.
+    pub fn id(&self) -> String {
+        format!("#{}", self.place.number.unwrap_or_default())
+    }
+
+    /// Something of the item is being changed: nothing else is, until that is done.
+    pub fn waits(&self) -> bool {
+        self.doing.busy.is_some()
+    }
+
+    /// `button` of the change `id`: it shows that it runs, and cannot be pressed while another one does.
+    pub fn runs<'t>(&self, button: NodeRef<'t>, id: &str) -> NodeRef<'t> {
+        match self.doing.busy.as_deref() {
+            Some(busy) if busy == id => button.busy(),
+            Some(_) => button.disabled(),
+            None => button,
+        }
+    }
+
+    /// The words of a button of the change `id`: `doing` while it runs.
+    pub fn or_doing<'w>(&self, label: &'w str, doing: &'w str, id: &str) -> &'w str {
+        if self.doing.busy.as_deref() == Some(id) {
+            doing
+        } else {
+            label
+        }
+    }
+
+    /// A button that makes the change `id`.
+    pub fn does<'t>(&self, t: &'t Tree, label: &str, doing: &str, action: impl Into<String>, id: &str) -> NodeRef<'t> {
+        self.runs(t.button(self.or_doing(label, doing, id), action.into()), id)
     }
 
     pub fn avatar(&self, login: Option<&str>) -> Option<&'a str> {

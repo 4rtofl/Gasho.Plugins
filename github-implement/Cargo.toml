@@ -26,6 +26,8 @@ daemon = ["gasho-plugin/daemon"]
 gasho-plugin = { path = "../sdk" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The items of task lists are where GitHub has them: found as CommonMark is read, not by the looks of a line.
+pulldown-cmark = { version = "0.13", default-features = false }
 sha2 = "0.11"
 
 [[test]]

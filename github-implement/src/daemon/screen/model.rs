@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use gasho_plugin::gh::{self, CheckState, CloseReason, Decision, Label, ReviewState, State};
 use serde::de::Error;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::gh::Kind;
@@ -104,6 +104,9 @@ pub struct Item {
     #[serde(default)]
     pub reviewers: Vec<Reviewer>,
     pub milestone: Option<Milestone>,
+    /// Of an issue.
+    #[serde(default)]
+    pub pinned: bool,
     pub changed_files: Option<u64>,
     /// Oldest first, the 100 oldest at most.
     #[serde(default)]
@@ -134,8 +137,9 @@ pub struct Check {
     #[serde(deserialize_with = "check_state")]
     pub state: CheckState,
     pub url: Option<String>,
-    /// The job of GitHub Actions it is.
+    /// The job of GitHub Actions it is, and the run of a workflow that is of.
     pub job: Option<u64>,
+    pub run: Option<u64>,
 }
 
 /// The end of a job's log ("log").
@@ -240,6 +244,7 @@ pub enum ReviewerState {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Milestone {
+    pub number: u32,
     pub title: String,
     pub due_on: Option<String>,
 }
@@ -300,6 +305,9 @@ impl News {
 /// What the conversation has besides the item's texts ("comments").
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Meta {
+    /// The node id of the item: what the reactions of its body are given to.
+    #[serde(default)]
+    pub id: String,
     /// Of the body.
     #[serde(default)]
     pub reactions: Vec<Reaction>,
@@ -326,6 +334,7 @@ pub struct Reaction {
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+/// In GitHub's order.
 pub enum ReactionContent {
     ThumbsUp,
     ThumbsDown,
@@ -340,6 +349,13 @@ pub enum ReactionContent {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct CommentMeta {
     pub url: String,
+    /// Its node id.
+    pub id: String,
+    /// gh's login wrote it, and may change it now, or delete it.
+    #[serde(default)]
+    pub editable: bool,
+    #[serde(default)]
+    pub deletable: bool,
     #[serde(default)]
     pub bot: bool,
     #[serde(default)]
@@ -459,6 +475,15 @@ pub struct Links {
     pub closes: Vec<Linked>,
     #[serde(default)]
     pub closed_by: Vec<Linked>,
+    /// The open issues a pull request can be linked to.
+    #[serde(default)]
+    pub open: Vec<OpenIssue>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct OpenIssue {
+    pub number: u32,
+    pub title: String,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -477,6 +502,9 @@ pub struct Linked {
     /// Linked by the words of the body or of a commit.
     #[serde(default)]
     pub keyword: bool,
+    /// Linked by hand.
+    #[serde(default)]
+    pub manual: bool,
 }
 
 /// The pull requests around one: those it is on, and those on it ("stack").
@@ -492,6 +520,8 @@ pub struct Stack {
     /// The parent was merged: the branch its commits went into.
     #[serde(rename = "mergedInto")]
     pub merged_into: Option<String>,
+    #[serde(rename = "defaultBranch")]
+    pub default_branch: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -548,8 +578,14 @@ pub struct Projects {
     /// gh's login may not read them.
     #[serde(default)]
     pub no_scope: bool,
+    /// The node id of the item.
+    #[serde(default)]
+    pub content_id: String,
     #[serde(default)]
     pub items: Vec<InProject>,
+    /// Those it can be put in.
+    #[serde(default)]
+    pub choices: Vec<Project>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -561,16 +597,24 @@ pub struct InProject {
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct Project {
+    pub id: String,
     pub number: u32,
     pub title: String,
     pub url: String,
+    /// gh's login may change its items.
+    #[serde(default)]
+    pub can_update: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Field {
+    pub id: String,
     pub name: String,
+    #[serde(rename = "type")]
+    pub kind: ValueKind,
     #[serde(default)]
     pub options: Vec<Choice>,
     pub value: Option<FieldValue>,
@@ -586,7 +630,18 @@ pub struct Choice {
     pub color: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum ValueKind {
+    SingleSelect,
+    Date,
+    Number,
+    Text,
+    Iteration,
+}
+
+/// As the operation "project" takes it.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FieldValue {
     Text(String),
@@ -595,4 +650,68 @@ pub enum FieldValue {
     Date(String),
     SingleSelectOptionId(String),
     IterationId(String),
+}
+
+// ---- what the parts that change it choose from ----
+
+/// Of the repository ("meta").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RepoMeta {
+    #[serde(default, deserialize_with = "labels")]
+    pub labels: Vec<Label>,
+    /// There are more labels than those.
+    #[serde(default)]
+    pub labels_more: bool,
+    /// The people who can be assigned.
+    #[serde(default)]
+    pub assignable: Vec<String>,
+    #[serde(default)]
+    pub assignable_more: bool,
+    /// gh's own login.
+    pub me: Option<String>,
+}
+
+/// Whether the conversation is locked ("locked").
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+pub struct Lock {
+    #[serde(default)]
+    pub locked: bool,
+    pub reason: Option<LockReason>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LockReason {
+    OffTopic,
+    TooHeated,
+    Resolved,
+    Spam,
+}
+
+/// How a pull request can be merged ("mergeable").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Merge {
+    #[serde(default)]
+    pub blockers: Vec<Blocker>,
+}
+
+/// What keeps it from being merged.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Blocker {
+    pub kind: String,
+}
+
+impl Merge {
+    pub fn conflicts(&self) -> bool {
+        self.blockers.iter().any(|b| b.kind == "conflict")
+    }
+}
+
+/// Where a pull request that was made is ("revert"), or an issue that was moved ("transfer"): of that one, GitHub may not
+/// say.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct MadeAt {
+    pub number: Option<u32>,
+    pub url: Option<String>,
 }
