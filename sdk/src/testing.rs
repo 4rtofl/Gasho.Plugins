@@ -29,7 +29,6 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
-use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -38,6 +37,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::background::Task;
 use crate::bindings::types::{LogLevel, MachineInfo};
 #[cfg(feature = "daemon")]
 use crate::error::ExecError;
@@ -75,16 +75,16 @@ pub struct GithubCall {
 }
 
 /// What an import was asked, and what the test answers.
-#[cfg(feature = "daemon")]
+#[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
 pub(crate) struct Asked<A, R> {
     pub(crate) calls: Vec<A>,
     pub(crate) on: Option<Answer<A, R>>,
 }
 
-#[cfg(feature = "daemon")]
+#[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
 type Answer<A, R> = Box<dyn FnMut(&A) -> R>;
 
-#[cfg(feature = "daemon")]
+#[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
 impl<A, R> Default for Asked<A, R> {
     fn default() -> Self {
         Self {
@@ -109,8 +109,6 @@ pub(crate) fn not_permitted(permission: &str) -> String {
 /// What was asked of a screen.
 type Actions = Rc<RefCell<Vec<ScreenAction>>>;
 
-type Task = Pin<Box<dyn Future<Output = ()>>>;
-
 pub(crate) struct State {
     id: String,
     version: String,
@@ -126,6 +124,8 @@ pub(crate) struct State {
     pub(crate) clock: crate::time::Clock,
     /// What the plugin started (crate::spawn).
     tasks: Vec<Task>,
+    /// FakeHost::stop.
+    stopped: bool,
     /// What the test started (FakeHost::start), and the scripts of commands.
     started: Vec<Task>,
     /// A task is being polled: what it calls does not poll others.
@@ -139,7 +139,7 @@ pub(crate) struct State {
     kept: BTreeMap<String, String>,
     denied: BTreeSet<String>,
     pub(crate) operations: Vec<String>,
-    #[cfg(feature = "daemon")]
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     delay: Duration,
     #[cfg(feature = "daemon")]
     runs: Asked<RunCall, Result<process::Output, ExecError>>,
@@ -155,8 +155,8 @@ pub(crate) struct State {
     pub(crate) sessions: crate::daemon::sessions::Fake,
     #[cfg(feature = "daemon")]
     pub(crate) worktrees: crate::daemon::worktrees::Fake,
-    #[cfg(feature = "daemon")]
-    pub(crate) shared: crate::daemon::shared::Fake,
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
+    pub(crate) shared: crate::shared::Fake,
     #[cfg(feature = "daemon")]
     pub(crate) hub: crate::daemon::hub::Fake,
     #[cfg(any(feature = "hub", feature = "app"))]
@@ -225,6 +225,7 @@ impl FakeHost {
             refreshes: 0,
             clock: Default::default(),
             tasks: Vec::new(),
+            stopped: false,
             started: Vec::new(),
             polling: false,
             screen: Rc::default(),
@@ -234,7 +235,7 @@ impl FakeHost {
             kept: BTreeMap::new(),
             denied: BTreeSet::new(),
             operations: Vec::new(),
-            #[cfg(feature = "daemon")]
+            #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
             delay: Duration::ZERO,
             #[cfg(feature = "daemon")]
             runs: Default::default(),
@@ -250,7 +251,7 @@ impl FakeHost {
             sessions: Default::default(),
             #[cfg(feature = "daemon")]
             worktrees: Default::default(),
-            #[cfg(feature = "daemon")]
+            #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
             shared: Default::default(),
             #[cfg(feature = "daemon")]
             hub: Default::default(),
@@ -342,9 +343,9 @@ impl FakeHost {
         self.0.borrow().attachments.calls.clone()
     }
 
-    /// How long each answer of the daemon part's imports takes, by the clock ([`FakeHost::advance`]): none until then.
+    /// How long each answer of the daemon part's imports, and of `shared`, takes, by the clock ([`FakeHost::advance`]): none until then.
     /// It shows what the plugin does while it waits, and how much it asks at once.
-    #[cfg(feature = "daemon")]
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     pub fn answers_after(&self, delay: Duration) -> &Self {
         self.0.borrow_mut().delay = delay;
         self
@@ -462,6 +463,18 @@ impl FakeHost {
     /// for what is not there yet (the clock, a [`crate::tasks::Stop`]): these stay in [`FakeHost::pending_tasks`].
     pub fn run_tasks(&self) {
         self.turn();
+    }
+
+    /// The part is stopped, after its own `stop`, which a test calls itself: what it started ([`crate::spawn`]) ends, and
+    /// nothing starts any more.
+    pub fn stop(&self) {
+        let tasks = {
+            let mut s = self.0.borrow_mut();
+            s.stopped = true;
+            std::mem::take(&mut s.tasks)
+        };
+        // Not borrowed while they end: they may ask the host.
+        drop(tasks);
     }
 
     /// Starts a future of the plugin and runs it to where it waits. It goes on with [`FakeHost::advance`] and
@@ -595,7 +608,9 @@ impl FakeHost {
     }
 
     pub(crate) fn spawn(&self, task: Task) {
-        self.0.borrow_mut().tasks.push(task);
+        if !self.0.borrow().stopped {
+            self.0.borrow_mut().tasks.push(task);
+        }
     }
 
     #[cfg(feature = "daemon")]
@@ -636,7 +651,7 @@ impl FakeHost {
     }
 
     /// Keeps `call` in `of`, and gives the test's answer, or `otherwise` without one.
-    #[cfg(feature = "daemon")]
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     pub(crate) async fn asked<A: Clone, R>(
         &self,
         of: fn(&mut State) -> &mut Asked<A, R>,
@@ -649,7 +664,7 @@ impl FakeHost {
     }
 
     /// Waits as long as an answer takes ([`FakeHost::answers_after`]).
-    #[cfg(feature = "daemon")]
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     pub(crate) async fn delay(&self) {
         let delay = self.0.borrow().delay;
         if !delay.is_zero() {
@@ -658,7 +673,7 @@ impl FakeHost {
     }
 
     /// The test's answer to `call`, when it gave one.
-    #[cfg(feature = "daemon")]
+    #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     pub(crate) fn answer<A, R>(&self, of: fn(&mut State) -> &mut Asked<A, R>, call: &A) -> Option<R> {
         // Not borrowed while it answers: it may read the host.
         let answer = of(&mut self.0.borrow_mut()).on.take();

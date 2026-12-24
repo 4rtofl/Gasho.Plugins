@@ -3,16 +3,26 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! JSON values the Gasho server keeps for this plugin: the same for its hub part, on every working server and in every
-//! app (WIT shared). Up to 64 KB a key, 256 KB in all. When one changes, [`DaemonPlugin::changed`] hears of it
+//! app (WIT shared). Up to 64 KB a key, 256 KB in all. When one changes, `changed` of the part's trait hears of it
 //! ("shared", with its key).
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use super::DaemonPlugin;
+#[cfg(feature = "app")]
+use crate::app::AppPlugin as Plugin;
+#[cfg(feature = "app")]
+use crate::bindings::app::gasho::plugin::shared as wit;
+#[cfg(feature = "daemon")]
 use crate::bindings::daemon::gasho::plugin::shared as wit;
+#[cfg(feature = "hub")]
+use crate::bindings::hub::gasho::plugin::shared as wit;
+#[cfg(feature = "daemon")]
+use crate::daemon::DaemonPlugin as Plugin;
 use crate::error::PluginError;
+#[cfg(feature = "hub")]
+use crate::hub::HubPlugin as Plugin;
 use crate::testing::{Asked, FakeHost, current};
 use crate::text::from_json;
 
@@ -70,8 +80,8 @@ impl FakeHost {
     }
 
     /// Changes the value of `key` as another part of the plugin `P` does, and tells `P` of it
-    /// ([`DaemonPlugin::changed`]). The Gasho server tells a part of its own [`set`] too: that is for the test to do.
-    pub fn change_shared<P: DaemonPlugin>(&self, key: &str, value: Value) -> &Self {
+    /// (its `changed`). The Gasho server tells a part of its own [`set`] too: that is for the test to do.
+    pub fn change_shared<P: Plugin>(&self, key: &str, value: Value) -> &Self {
         self.shared_value(key, value);
         P::changed("shared".into(), Some(key.to_owned()));
         self
