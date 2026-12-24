@@ -74,7 +74,9 @@ impl View for SettingsView {
 
     fn render<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
         let refresh = refresh_seconds();
-        let mut parts = vec![t.text(explained()).small(), intervals(t, refresh)];
+        // Closed: the settings screen has one of these for each working server, with the same words.
+        let rules = [t.text(explained()).small(), intervals(t, refresh)];
+        let mut parts = vec![t.disclosure("読み直す間隔の決まり", rules)];
         parts.extend(self.status.latest().value.map(|status| load(t, &status)));
         t.column(parts)
     }
