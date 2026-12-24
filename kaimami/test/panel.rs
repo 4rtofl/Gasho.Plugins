@@ -12,20 +12,14 @@ use common::*;
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::DaemonPlugin;
 use gasho_plugin::testing::{FakeHost, FakeView, Started};
-use gasho_plugin::tree::{
-    EventValue, Field, FieldKind, FieldValue, Form, Part, SubmitOn, UiEvent, WitTree, action, children,
-};
+use gasho_plugin::tree::{EventValue, Field, FieldKind, Form, Part, SubmitOn, UiEvent, WitTree, action};
 use gasho_plugin::view::{Session, ViewContext};
-use gasho_plugin_kaimami::Kaimami;
+use gasho_plugin_kaimami::{Kaimami, Panel};
 use serde_json::json;
-
-type Panel = <Kaimami as DaemonPlugin>::View;
 
 /// 2026-11-18 12:00:00 in Japan.
 const NOW: u64 = 1_794_970_800_000;
 const DAY: u64 = 24 * 60 * 60 * 1000;
-const WAITING: &str = "順番を待っています…";
-const PEEKING: &str = "覗いています…";
 
 // ---- a panel on a fake gasho-daemon ----
 
@@ -42,61 +36,6 @@ fn running() -> Running {
     Running { host, run }
 }
 
-fn session(id: &str) -> Session {
-    Session {
-        id: id.into(),
-        machine: "m1".into(),
-        agent: "claude".into(),
-        cwd: "/work/app".into(),
-        name: Some("123-markdown-perf".into()),
-        ..Session::default()
-    }
-}
-
-fn panel_of(session: Session) -> ViewContext {
-    ViewContext {
-        slot: "session-panel".into(),
-        id: "peek".into(),
-        session: Some(session),
-        ..ViewContext::default()
-    }
-}
-
-fn open(host: &FakeHost, session: Session) -> FakeView<Panel> {
-    let view = host.view(panel_of(session));
-    // It reads the answers kept.
-    host.run_tasks();
-    view
-}
-
-/// Sends the form with this question.
-fn ask(host: &FakeHost, view: &FakeView<Panel>, question: &str) {
-    let fields = vec![("question".to_owned(), FieldValue::Text(question.into()))];
-    let event = UiEvent {
-        value: EventValue::Form(fields),
-        ..action("peek")
-    };
-    view.handle(event).unwrap();
-    host.run_tasks();
-}
-
-/// Presses × of the card `at`.
-fn stop(host: &FakeHost, view: &FakeView<Panel>, at: usize) {
-    let tree = view.render();
-    let card = cards_of(&tree)[at];
-    let button = below(&tree, card)
-        .into_iter()
-        .find(|i| matches!(&tree.nodes[*i as usize].part, Part::Button(b) if b.tooltip.as_deref() == Some("止める")));
-    let button = &tree.nodes[button.expect("the card has ×") as usize];
-    assert!(matches!(&button.part, Part::Button(b) if b.label.is_empty() && b.icon.as_deref() == Some("x")));
-    let event = UiEvent {
-        key: button.key.clone(),
-        ..action("stop")
-    };
-    view.handle(event).unwrap();
-    host.run_tasks();
-}
-
 /// The person started to write in the field, or emptied it.
 fn edited(view: &FakeView<Panel>, something: bool) {
     let action_of = field(&view.render()).on_edit.expect("the field tells");
@@ -105,42 +44,6 @@ fn edited(view: &FakeView<Panel>, something: bool) {
         ..action(action_of)
     };
     view.handle(event).unwrap();
-}
-
-// ---- what a tree shows ----
-
-/// The node and all it holds, in the order they show.
-fn below(tree: &WitTree, node: u32) -> Vec<u32> {
-    let held = children(&tree.nodes[node as usize].part);
-    let held = held.into_iter().flat_map(|c| below(tree, c));
-    std::iter::once(node).chain(held).collect()
-}
-
-fn root(tree: &WitTree) -> u32 {
-    tree.nodes.len() as u32 - 1
-}
-
-fn cards_of(tree: &WitTree) -> Vec<u32> {
-    let all = below(tree, root(tree)).into_iter();
-    all.filter(|i| matches!(tree.nodes[*i as usize].part, Part::Card(_)))
-        .collect()
-}
-
-/// The words of the node and of all it holds.
-fn words(tree: &WitTree, node: u32) -> Vec<String> {
-    let of = |i: u32| match &tree.nodes[i as usize].part {
-        Part::Text(t) => Some(t.text.clone()),
-        Part::Markdown(m) => Some(m.text.clone()),
-        Part::Progress(p) => p.label.clone(),
-        _ => None,
-    };
-    below(tree, node).into_iter().filter_map(of).collect()
-}
-
-/// The words of each card, the first shown first.
-fn cards(view: &FakeView<Panel>) -> Vec<Vec<String>> {
-    let tree = view.render();
-    cards_of(&tree).into_iter().map(|c| words(&tree, c)).collect()
 }
 
 fn form(tree: &WitTree) -> Form {
@@ -349,25 +252,65 @@ fn a_peek_that_failed_says_why() {
         ask(&host, &view, question);
     }
     host.advance(secs(90));
-    let failed = "処理に失敗しました。詳しくは、working server の gasho-daemon のログを見てください。";
     assert_eq!(
         cards(&view),
         [
-            ["質問: broken", failed],
+            ["質問: broken", FAILED],
             ["質問: refused", "このセッションは見つかりません。"],
             ["質問: never", "90 秒のうちに答えが返らなかったので、止めました。"],
         ]
     );
     let logged = host.logs();
     assert!(logged.iter().any(|(_, l)| l.contains("no such file")), "{logged:?}");
+}
 
-    // One that cannot even start: its session has no copy that can be asked.
+#[test]
+fn a_session_that_cannot_be_peeked_at_says_why_and_the_button_cannot_be_pressed() {
+    let Running { host, .. } = running();
+    let said = |view: &FakeView<Panel>| {
+        let tree = view.render();
+        words(&tree, root(&tree))[0].clone()
+    };
     let why = "このセッションのアカウントは、Claude Code にログインしていません。";
     host.on_can_ask_copy(move |_| Err(why.into()));
+    let view = open(&host, session("s1"));
+    assert_eq!(said(&view), why);
+    assert!(!can_peek(&view));
+    // Pressed before that was known: the card says so.
     ask(&host, &view, "");
-    assert_eq!(cards(&view)[0], ["いまの様子", why]);
-    // It may be asked again.
+    assert_eq!(cards(&view), [["いまの様子", why]]);
+
+    host.on_can_ask_copy(|_| Ok(()));
     assert!(can_peek(&view));
+    ask(&host, &view, "");
+    assert_eq!(cards(&view)[0][2], "s1: ");
+
+    // What the button in the header is not shown for, opened with a link.
+    let qwen = Session {
+        agent: "qwen".into(),
+        ..session("s1")
+    };
+    for (session, why) in [
+        (qwen, "このエージェントのセッションは覗けません。"),
+        (session("../s1"), "セッションの ID が正しくありません。"),
+    ] {
+        let view = open(&host, session);
+        assert_eq!(said(&view), why);
+        assert!(!can_peek(&view));
+    }
+    let view: FakeView<Panel> = host.view(ViewContext::default());
+    assert_eq!(said(&view), "セッションが見つかりません。");
+    assert_eq!(host.copies().len(), 1);
+}
+
+#[test]
+fn a_question_is_at_most_as_long_as_the_field_takes() {
+    let Running { host, .. } = running();
+    let view = open(&host, session("s1"));
+    ask(&host, &view, &"あ".repeat(1001));
+    assert_eq!(cards(&view)[0][1], "質問は 1000 字までです。");
+    ask(&host, &view, &"あ".repeat(1000));
+    assert_eq!(host.copies().len(), 1);
 }
 
 // ---- stopping ----

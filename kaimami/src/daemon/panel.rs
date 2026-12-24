@@ -20,7 +20,7 @@ use gasho_plugin::view::{Context, Screen, Session, View, ViewContext};
 use crate::PEEKS;
 use crate::clock::peeked_at;
 use crate::history::history;
-use crate::peek::{MAX_QUESTION, NO_SESSION};
+use crate::peek::{MAX_QUESTION, can_peek};
 
 /// What gasho-daemon says in place of an error that is not for the person.
 const FAILED: &str = "処理に失敗しました。詳しくは、working server の gasho-daemon のログを見てください。";
@@ -137,8 +137,9 @@ impl View for Panel {
         // The same question shares the copy that is asked: a second press would add nothing. What is written is known
         // only once it is sent (`ask`).
         let nothing_to_ask = !state.written && state.is_asking("");
+        let cannot = can_peek(context.session.as_ref()).err().map(why);
         let mut submit = Submit::new("覗く", "peek").icon("eye").style(ButtonStyle::Secondary);
-        if nothing_to_ask {
+        if nothing_to_ask || cannot.is_some() {
             submit = submit.disabled();
         }
         let form = t
@@ -147,7 +148,12 @@ impl View for Panel {
             .submit_on(SubmitOn::ModEnter)
             .reset()
             .key("form");
-        let mut shown = vec![form];
+        let mut shown = Vec::new();
+        // Gasho shows the button for the sessions that can be peeked at, but a link opens the panel for any.
+        if let Some(why) = cannot {
+            shown.push(t.text(why).tone(Tone::Warning).key("cannot"));
+        }
+        shown.push(form);
         if let Some(why) = &state.unread {
             let text = format!("前に覗いた答えを読めませんでした（{why}）");
             shown.push(t.text(text).small().tone(Tone::Danger).key("unread"));
@@ -228,11 +234,7 @@ impl Panel {
             return;
         }
         let context = self.context.get();
-        let waiter = format!("{}/{}", self.instance, state.made);
-        let asked = match &context.session {
-            Some(s) => PEEKS.with(|peeks| peeks.ask(s, &waiter, question, s.model.as_deref())),
-            None => Err(PluginError::user(NO_SESSION)),
-        };
+        let asked = PEEKS.with(|peeks| peeks.ask(context.session.as_ref(), question));
         let waits = match asked {
             Ok(waits) => waits,
             Err(e) => {

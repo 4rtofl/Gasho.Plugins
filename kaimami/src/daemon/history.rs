@@ -16,11 +16,10 @@ use gasho_plugin::daemon::host;
 use gasho_plugin::files::{set_aside, write_whole};
 use gasho_plugin::text::from_json;
 use gasho_plugin::time::now;
-use gasho_plugin::view::Session;
 use serde::Serialize;
-use serde_json::{Number, Value, json};
+use serde_json::{Number, Value};
 
-use crate::peek::{NO_SESSION, checked_id, is_id};
+use crate::peek::is_id;
 
 /// The peeks kept for a session (the newest), and the days a session's are kept after its last peek. Not settings.
 const MAX: usize = 50;
@@ -75,18 +74,6 @@ fn read(file: &Path) -> io::Result<File> {
         Some(peeks) => File::Peeks(peeks.iter().filter_map(saved_of).collect()),
         None => File::Unreadable,
     })
-}
-
-/// `history`: the saved peeks of the session of the call.
-pub fn method(data_dir: &Path, params: &Value, session: Option<&Session>) -> Result<Value, PluginError> {
-    let session = session.ok_or_else(|| PluginError::user(NO_SESSION))?;
-    let id = checked_id(session)?;
-    let earlier: Vec<String> = match params.get("previousSessionIds") {
-        None => Vec::new(),
-        Some(Value::Array(ids)) => ids.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
-        Some(_) => return Err(PluginError::user("セッションの前の ID が正しくありません。")),
-    };
-    Ok(json!({ "peeks": history(data_dir, id, &earlier)? }))
 }
 
 /// The saved peeks of the session `id`, and of the ids it had before /clear or /resume, the newest MAX of them all, the

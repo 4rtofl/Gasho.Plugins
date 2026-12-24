@@ -26,10 +26,6 @@ serde.workspace = true
 serde_json.workspace = true
 
 [[test]]
-name = "samples"
-path = "test/samples.rs"
-
-[[test]]
 name = "peek"
 path = "test/peek.rs"
 
