@@ -1,0 +1,489 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+//! What the operations of [`crate::ops`] answer, as an item's screen draws it. What an answer leaves out is none, or
+//! empty: the screen shows then what it shows of an item without it.
+
+use std::collections::BTreeMap;
+
+use gasho_plugin::gh::{self, CloseReason, Decision, Label, ReviewState, State};
+use serde::de::Error;
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+
+use crate::gh::Kind;
+
+fn kind<'de, D: Deserializer<'de>>(d: D) -> Result<Kind, D::Error> {
+    Ok(match String::deserialize(d)?.as_str() {
+        "pulls" => Kind::Pulls,
+        _ => Kind::Issues,
+    })
+}
+
+fn state<'de, D: Deserializer<'de>>(d: D) -> Result<State, D::Error> {
+    Ok(State::of(&Value::deserialize(d)?))
+}
+
+fn reason<'de, D: Deserializer<'de>>(d: D) -> Result<Option<CloseReason>, D::Error> {
+    Ok(CloseReason::of(&Value::deserialize(d)?))
+}
+
+fn decision<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Decision>, D::Error> {
+    let of = Option::<String>::deserialize(d)?;
+    Ok(of.and_then(|of| Decision::of(&of.to_uppercase().into())))
+}
+
+fn review_state<'de, D: Deserializer<'de>>(d: D) -> Result<ReviewState, D::Error> {
+    ReviewState::of(&Value::deserialize(d)?).ok_or_else(|| D::Error::custom("no state of a review"))
+}
+
+fn labels<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Label>, D::Error> {
+    Ok(gh::labels(&Value::deserialize(d)?))
+}
+
+fn label<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Label>, D::Error> {
+    let one = Value::Array(vec![Value::deserialize(d)?]);
+    Ok(gh::labels(&one).pop())
+}
+
+/// One issue or pull request with its text and conversation ("item").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+    #[serde(deserialize_with = "kind")]
+    pub kind: Kind,
+    pub number: u32,
+    pub title: String,
+    pub url: String,
+    pub author: Option<String>,
+    /// ISO 8601, as every time here.
+    pub created_at: String,
+    pub updated_at: String,
+    #[serde(default, deserialize_with = "labels")]
+    pub labels: Vec<Label>,
+    #[serde(deserialize_with = "state")]
+    pub state: State,
+    #[serde(default, deserialize_with = "reason")]
+    pub state_reason: Option<CloseReason>,
+    #[serde(default)]
+    pub assignees: Vec<String>,
+    #[serde(default)]
+    pub body: String,
+    /// Oldest first, without the `comments_left_out` oldest.
+    #[serde(default)]
+    pub comments: Vec<Comment>,
+    #[serde(default)]
+    pub comments_left_out: u32,
+    #[serde(default)]
+    pub draft: bool,
+    pub head: Option<String>,
+    pub base: Option<String>,
+    #[serde(default, deserialize_with = "decision")]
+    pub review: Option<Decision>,
+    #[serde(default)]
+    pub reviews: Vec<Review>,
+    #[serde(default)]
+    pub reviews_left_out: u32,
+    pub additions: Option<u64>,
+    pub deletions: Option<u64>,
+    #[serde(default)]
+    pub reviewers: Vec<Reviewer>,
+    pub milestone: Option<Milestone>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Comment {
+    pub author: Option<String>,
+    pub created_at: String,
+    #[serde(default)]
+    pub body: String,
+    pub url: Option<String>,
+    /// Hidden on GitHub.
+    #[serde(default)]
+    pub minimized: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Review {
+    pub id: Option<String>,
+    pub author: Option<String>,
+    pub submitted_at: String,
+    #[serde(deserialize_with = "review_state")]
+    pub state: ReviewState,
+    #[serde(default)]
+    pub body: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Reviewer {
+    /// A login, or a team as org/slug.
+    pub name: String,
+    pub state: ReviewerState,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewerState {
+    Requested,
+    Approved,
+    ChangesRequested,
+    Commented,
+    Dismissed,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Milestone {
+    pub title: String,
+    pub due_on: Option<String>,
+}
+
+/// An issue or pull request of a worktree, as its tab names it ("items").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Summary {
+    #[serde(deserialize_with = "kind")]
+    pub kind: Kind,
+    pub number: u32,
+    pub title: String,
+    #[serde(deserialize_with = "state")]
+    pub state: State,
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default, deserialize_with = "reason")]
+    pub state_reason: Option<CloseReason>,
+}
+
+/// A worktree's issues and pull requests ("items").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Items {
+    /// The one its branch is named after.
+    pub named: Option<Summary>,
+    /// Those whose head is its branch, newest first.
+    #[serde(default)]
+    pub pulls: Vec<Summary>,
+}
+
+impl Items {
+    /// Each once, in the order of the tabs.
+    pub fn in_order(&self) -> Vec<&Summary> {
+        let mut all: Vec<&Summary> = Vec::new();
+        for i in self.named.iter().chain(&self.pulls) {
+            if !all.iter().any(|a| a.number == i.number) {
+                all.push(i);
+            }
+        }
+        all
+    }
+}
+
+/// What came since an item's screen was last open ("news").
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+pub struct News {
+    pub comments: u32,
+    pub reviews: u32,
+    pub checks: u32,
+}
+
+/// What the conversation has besides the item's texts ("comments").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Meta {
+    /// Of the body.
+    #[serde(default)]
+    pub reactions: Vec<Reaction>,
+    #[serde(default)]
+    pub comments: Vec<CommentMeta>,
+    #[serde(default)]
+    pub reviews: Vec<ReviewMeta>,
+    /// The pictures of the people the screen names, by login (a team's by org/slug).
+    #[serde(default)]
+    pub avatars: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Reaction {
+    pub content: ReactionContent,
+    pub count: u32,
+    /// The first who gave it.
+    #[serde(default)]
+    pub users: Vec<String>,
+    /// gh's login is one of them.
+    #[serde(default)]
+    pub mine: bool,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ReactionContent {
+    ThumbsUp,
+    ThumbsDown,
+    Laugh,
+    Hooray,
+    Confused,
+    Heart,
+    Rocket,
+    Eyes,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct CommentMeta {
+    pub url: String,
+    #[serde(default)]
+    pub bot: bool,
+    #[serde(default)]
+    pub reactions: Vec<Reaction>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewMeta {
+    pub id: String,
+    #[serde(default)]
+    pub reactions: Vec<Reaction>,
+    /// Its comments on lines of the code, also those of threads that were not read.
+    #[serde(default)]
+    pub line_comments: u32,
+    pub url: Option<String>,
+    /// Those its comments start, oldest first.
+    #[serde(default)]
+    pub threads: Vec<Thread>,
+    /// Its comments in threads under other reviews.
+    #[serde(default)]
+    pub replies: Vec<Reply>,
+}
+
+/// Comments on a line of the code: the first and its replies.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Thread {
+    pub path: String,
+    /// None: on the whole file.
+    pub line: Option<u32>,
+    pub start_line: Option<u32>,
+    /// On lines the diff takes away: the numbers are the old file's.
+    #[serde(default)]
+    pub old: bool,
+    #[serde(default)]
+    pub resolved: bool,
+    #[serde(default)]
+    pub outdated: bool,
+    #[serde(default)]
+    pub diff: Vec<DiffLine>,
+    #[serde(default)]
+    pub comments: Vec<LineComment>,
+    /// The replies that were not read.
+    #[serde(default)]
+    pub more: u32,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct DiffLine {
+    pub kind: LineKind,
+    pub old: Option<u32>,
+    pub new: Option<u32>,
+    pub text: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum LineKind {
+    Add,
+    Del,
+    Same,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LineComment {
+    pub url: String,
+    pub author: Option<String>,
+    pub created_at: String,
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub minimized: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Reply {
+    pub path: String,
+    pub url: String,
+    /// The review the thread is under.
+    pub review: String,
+}
+
+/// A change between the comments ("events").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Event {
+    #[serde(rename = "type")]
+    pub change: Change,
+    pub at: String,
+    pub actor: Option<String>,
+    #[serde(default, deserialize_with = "label")]
+    pub label: Option<Label>,
+    pub assignee: Option<String>,
+    #[serde(default, deserialize_with = "reason")]
+    pub state_reason: Option<CloseReason>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Change {
+    Labeled,
+    Unlabeled,
+    Assigned,
+    Unassigned,
+    Closed,
+    Reopened,
+    Merged,
+}
+
+/// What a pull request closes, or what closes an issue ("links").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Links {
+    #[serde(default)]
+    pub closes: Vec<Linked>,
+    #[serde(default)]
+    pub closed_by: Vec<Linked>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Linked {
+    pub number: u32,
+    pub title: String,
+    #[serde(deserialize_with = "state")]
+    pub state: State,
+    #[serde(default, deserialize_with = "reason")]
+    pub state_reason: Option<CloseReason>,
+    #[serde(default)]
+    pub draft: bool,
+    /// owner/name, when it is of another repository.
+    pub repo: Option<String>,
+    /// Linked by the words of the body or of a commit.
+    #[serde(default)]
+    pub keyword: bool,
+}
+
+/// The pull requests around one: those it is on, and those on it ("stack").
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Stack {
+    pub root: Root,
+    /// From the root's side.
+    #[serde(default)]
+    pub parents: Vec<Pull>,
+    #[serde(default)]
+    pub children: Vec<Pull>,
+    pub base: Base,
+    /// The parent was merged: the branch its commits went into.
+    #[serde(rename = "mergedInto")]
+    pub merged_into: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Root {
+    pub name: String,
+    #[serde(default)]
+    pub gone: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Pull {
+    pub number: u32,
+    pub title: String,
+    #[serde(deserialize_with = "state")]
+    pub state: State,
+    #[serde(default)]
+    pub draft: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Base {
+    #[serde(default)]
+    pub gone: bool,
+    /// The commits of the base its head does not have.
+    #[serde(default)]
+    pub behind_by: u32,
+}
+
+/// An issue's parent and sub-issues ("sub-issues").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Family {
+    pub parent: Option<IssueRef>,
+    #[serde(default)]
+    pub children: Vec<IssueRef>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueRef {
+    pub repo: String,
+    pub number: u32,
+    pub title: String,
+    #[serde(deserialize_with = "state")]
+    pub state: State,
+    #[serde(default, deserialize_with = "reason")]
+    pub state_reason: Option<CloseReason>,
+}
+
+/// The projects an item is in ("projects").
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Projects {
+    /// gh's login may not read them.
+    #[serde(default)]
+    pub no_scope: bool,
+    #[serde(default)]
+    pub items: Vec<InProject>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct InProject {
+    pub id: String,
+    pub project: Project,
+    #[serde(default)]
+    pub fields: Vec<Field>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Project {
+    pub number: u32,
+    pub title: String,
+    pub url: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Field {
+    pub name: String,
+    #[serde(default)]
+    pub options: Vec<Choice>,
+    pub value: Option<FieldValue>,
+    /// The option's name, or the iteration's title.
+    pub value_name: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Choice {
+    pub id: String,
+    pub name: String,
+    /// GitHub's name of it.
+    pub color: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum FieldValue {
+    Text(String),
+    Number(f64),
+    /// YYYY-MM-DD.
+    Date(String),
+    SingleSelectOptionId(String),
+    IterationId(String),
+}

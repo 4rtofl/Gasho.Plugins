@@ -21,6 +21,7 @@ mod gh;
 mod head;
 mod news;
 mod ops;
+mod screen;
 mod seen;
 mod store;
 mod text_file;
@@ -29,7 +30,8 @@ mod threads;
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::text::from_json;
-use gasho_plugin::view::NoViews;
+use gasho_plugin::tree::WitTree;
+use gasho_plugin::view::{Session, Worktree};
 use serde_json::Value;
 
 use crate::ops::Kind;
@@ -37,7 +39,7 @@ use crate::ops::Kind;
 pub struct GitHubImplement;
 
 impl DaemonPlugin for GitHubImplement {
-    type View = NoViews;
+    type View = screen::ItemView;
 
     async fn run() -> Result<(), PluginError> {
         background::run().await;
@@ -46,6 +48,10 @@ impl DaemonPlugin for GitHubImplement {
 
     async fn stop() {
         background::stop();
+    }
+
+    fn contributions(place: String, _: Option<Session>, worktree: Option<Worktree>) -> WitTree {
+        screen::contributions(&place, worktree.as_ref())
     }
 
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
