@@ -10,12 +10,16 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+use std::time::Duration;
 
 use gasho_plugin::daemon::host;
-use gasho_plugin::daemon::worktrees::{self, Changes, RemoveError, RemoveOptions};
+use gasho_plugin::daemon::worktrees::{self, Changes, RemoveError, RemoveOptions, Removed};
 use gasho_plugin::gh::State;
+use gasho_plugin::tasks::Stop;
+use gasho_plugin::time::with_timeout;
 use gasho_plugin::tree::{NodeRef, Tone, Tree};
-use gasho_plugin::view::{Context, Notice, NoticeTone, Session, Worktree};
+use gasho_plugin::view::{Context, Notice, NoticeTone, Screen, Session, Worktree};
 
 use super::change::{self, Of};
 use super::look::Scope;
@@ -36,6 +40,8 @@ pub const FORCED: &str = "remove-worktree-forced";
 
 /// The sessions that end scroll past this height, in pixels.
 const SESSIONS_HEIGHT: u32 = 160;
+/// How long a handler waits for a removal: less than Gasho gives it.
+const WAITED: Duration = Duration::from_secs(50);
 
 /// How far the removal of a worktree got.
 #[derive(Clone)]
@@ -221,18 +227,52 @@ fn name(s: &Session) -> String {
     there(&s.name).or_else(|| there(&s.title)).unwrap_or_else(id)
 }
 
-/// Removes the worktree at `path`, beside the handler that asks for it. Once it is gone, so is what the view `view` is
-/// of: it goes to Gasho's home.
-pub fn remove(s: &Scope<'_>, item: &Item, (view, context): (&str, &Context), path: &str, forced: bool) {
+/// A removal that goes on beside the handler that asked for it, which Gasho gives 60 seconds.
+pub struct Removal {
+    path: String,
+    /// What it gave, once it ended: nothing when the worktree stays. Its work has this too, and sees by the count
+    /// whether a handler waits.
+    gave: Rc<RefCell<Option<Removed>>>,
+    ended: Stop,
+}
+
+impl Removal {
+    /// Waits for it, not longer than a handler may, and leaves the screen of what is gone. The app does what a handler
+    /// asks of its screen also when it closed the view meanwhile, as it does once the worktree is off its list.
+    pub async fn leave(self, context: &Context, screen: &Screen) {
+        let _ = with_timeout(WAITED, self.ended.stopped()).await;
+        if let Some(removed) = self.gave.take() {
+            go_home(removed, &self.path, context, screen);
+        }
+    }
+}
+
+fn go_home(removed: Removed, path: &str, context: &Context, screen: &Screen) {
+    // Gasho may have forgotten the worktree by now; the view may also have gone to another one.
+    if context.get().worktree.as_ref().is_none_or(|w| w.path == path) {
+        if let Some(warning) = removed.warning {
+            screen.notify(&warning, Notice::default().tone(NoticeTone::Warning));
+        }
+        screen.open_gasho("home");
+    }
+}
+
+/// Removes the worktree at `path`. Once it is gone, so is what the view `view` is of: it goes to Gasho's home, by its
+/// handler ([`Removal::leave`]), or by itself when that waits no more.
+pub fn remove(
+    s: &Scope<'_>,
+    item: &Item,
+    (view, context): (&str, &Context),
+    path: &str,
+    forced: bool,
+) -> Option<Removal> {
     let w = worktree(s, item).filter(|w| w.path == path);
-    let Some((w, asking)) = w.zip(s.looks.removing.as_ref()) else {
-        return;
-    };
+    let (w, asking) = w.zip(s.looks.removing.as_ref())?;
     let path = w.path.clone();
     // The second press is of the changes that were counted.
     let is_next = matches!(step(&path), Some(Step::HasChanges(_))) == forced;
     if is_removing(&path) || !is_next {
-        return;
+        return None;
     }
     let options = RemoveOptions {
         branch: w.branch.clone().filter(|_| asking.deletes_branch),
@@ -245,18 +285,22 @@ pub fn remove(s: &Scope<'_>, item: &Item, (view, context): (&str, &Context), pat
         kind: item.kind,
     };
     let (view, context) = (view.to_owned(), context.clone());
+    let (gave, ended) = (Rc::default(), Stop::new());
+    let removal = Removal {
+        path: path.clone(),
+        gave: Rc::clone(&gave),
+        ended: ended.clone(),
+    };
     set_step(&path, Some(Step::Removing { forced }));
     change::redraw(&of);
     gasho_plugin::spawn(async move {
         let next = match worktrees::remove(&path, options).await {
             Ok(removed) => {
-                // Gasho may have forgotten the worktree by now; the view may also have gone to another one.
-                let is_there = context.get().worktree.as_ref().is_none_or(|w| w.path == path);
-                if let Some(screen) = gasho_plugin::screen_of(&view).filter(|_| is_there) {
-                    if let Some(warning) = removed.warning {
-                        screen.notify(&warning, Notice::default().tone(NoticeTone::Warning));
-                    }
-                    screen.open_gasho("home");
+                if Rc::strong_count(&gave) > 1 {
+                    gave.replace(Some(removed));
+                } else if let Some(screen) = gasho_plugin::screen_of(&view) {
+                    // The handler waits no more, and the view may still be there.
+                    go_home(removed, &path, &context, &screen);
                 }
                 None
             }
@@ -266,5 +310,7 @@ pub fn remove(s: &Scope<'_>, item: &Item, (view, context): (&str, &Context), pat
         };
         set_step(&path, next);
         change::redraw(&of);
+        ended.stop();
     });
+    Some(removal)
 }

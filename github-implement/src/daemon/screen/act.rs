@@ -182,6 +182,17 @@ impl ItemView {
         if is_removal && self.worktree_path().is_none_or(|path| path != asked.arg) {
             return Err(PluginError::user(OF_ANOTHER));
         }
+        if [merged::NOW, merged::FORCED].contains(&asked.action) {
+            let of = (&*self.instance, &self.context);
+            let removal = self.scoped(|s| {
+                let item = s.page.item.value.as_deref()?;
+                merged::remove(s, item, of, asked.arg, asked.action == merged::FORCED)
+            });
+            if let Some(removal) = removal {
+                removal.leave(&self.context, screen).await;
+            }
+            return Ok(true);
+        }
         if self.only_looks(&asked).await {
             return Ok(true);
         }
@@ -321,17 +332,6 @@ impl ItemView {
                 let is_on = *asked.value == EventValue::Flag(true);
                 self.look(|l| l.removing.iter_mut().for_each(|a| a.deletes_branch = is_on));
             }
-            (merged::NOW | merged::FORCED, _) => self.scoped(|s| {
-                if let Some(item) = s.page.item.value.as_deref() {
-                    merged::remove(
-                        s,
-                        item,
-                        (&self.instance, &self.context),
-                        arg,
-                        asked.action == merged::FORCED,
-                    );
-                }
-            }),
             (action, _) => {
                 let head = self.scoped(|s| s.page.merge.value.as_ref().and_then(|m| m.head_oid.clone()));
                 let is_of_merge = self.looks.borrow_mut().merging.does(action, arg, head);

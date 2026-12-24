@@ -5,8 +5,10 @@
 //! Merging a pull request from its screen, and removing its worktree once it is merged: from there, and without asking
 //! ("removeMergedMinutes", 4rtofl/Gasho.Plugins#496).
 
+use gasho_plugin::PluginError;
 use gasho_plugin::daemon::process;
 use gasho_plugin::daemon::worktrees::{Changes, RemoveError, RemoveOptions, RemoveUnusedError, Removed};
+use gasho_plugin::testing::Started;
 use gasho_plugin::tree::MenuEntry;
 use gasho_plugin::view::{NoticeTone, Session};
 
@@ -688,12 +690,13 @@ fn the_dialog_says_what_goes_and_removes_it() {
     assert_eq!(dialog(&tree), None);
     done(&host, &view, &Does::Press(REMOVE));
     host.on_remove_worktree(went);
-    view.handle(event(&host, &view, &Does::Press("削除する"))).unwrap();
-    // It may take longer than a press: it goes on after the handler.
+    host.answers_after(Duration::from_secs(5));
+    let removing = view.start(event(&host, &view, &Does::Press("削除する")));
     let tree = view.render();
     assert!(pressable(&tree, "削除しています…").busy);
     assert!(pressable(&tree, "やめる").disabled);
-    host.run_tasks();
+    host.advance(Duration::from_secs(5));
+    assert_eq!(removing.take(), Some(Ok(())));
     let options = RemoveOptions {
         branch: Some("feat/12-test".into()),
         force: false,
@@ -723,25 +726,67 @@ fn a_removal_asked_on_another_screen_or_of_another_worktree_removes_nothing() {
     assert!(host.removed_worktrees().is_empty());
 }
 
+/// Presses what removes the worktree, whose handler waits for its end.
+fn removed(host: &FakeHost, view: &FakeView<ItemView>, button: &str) -> WitTree {
+    let removing = view.start(event(host, view, &Does::Press(button)));
+    host.run_tasks();
+    assert_eq!(removing.take(), Some(Ok(())));
+    settled(host, view)
+}
+
+/// The worktree is being removed, which takes `seconds`: what its handler gives.
+fn removing(seconds: u64) -> (FakeHost, FakeView<ItemView>, Started<Result<(), PluginError>>) {
+    let host = host_with(&merged_pull(), HEAD);
+    host.on_remove_worktree(went);
+    let view = opened_in(&host, merged_worktree(), PULL);
+    done(&host, &view, &Does::Press(REMOVE));
+    host.answers_after(Duration::from_secs(seconds));
+    let removing = view.start(event(&host, &view, &Does::Press("削除する")));
+    (host, view, removing)
+}
+
+const HOME: &str = "home";
+
+fn goes_home(actions: &[ScreenAction]) -> bool {
+    actions.contains(&ScreenAction::OpenGasho(HOME.into()))
+}
+
 #[test]
-fn the_screen_goes_home_also_when_gasho_forgot_the_worktree_first_but_not_from_another_one() {
+fn the_handler_goes_home_also_when_the_app_closed_the_view_of_the_worktree_first() {
+    let (host, view, removing) = removing(5);
+    let instance = view.instance().to_owned();
+    drop(view);
+    host.advance(Duration::from_secs(6));
+    assert_eq!(removing.take(), Some(Ok(())));
+    assert!(goes_home(&host.screen_actions_of(&instance)));
+}
+
+#[test]
+fn the_screen_goes_home_when_gasho_forgot_the_worktree_but_not_from_another_one() {
     for (then, goes) in [(None, true), (Some("/work/other"), false)] {
-        let github = merged_pull();
-        let host = host_with(&github, HEAD);
-        host.on_remove_worktree(went);
-        let view = opened_in(&host, merged_worktree(), PULL);
-        done(&host, &view, &Does::Press(REMOVE));
-        view.handle(event(&host, &view, &Does::Press("削除する"))).unwrap();
+        let (host, view, removing) = removing(5);
         view.change(|c| {
             c.worktree = then.map(|path| Worktree {
                 path: path.into(),
                 ..merged_worktree()
             });
         });
-        host.run_tasks();
-        let home = ScreenAction::OpenGasho("home".into());
-        assert_eq!(view.screen_actions().contains(&home), goes, "{then:?}");
+        host.advance(Duration::from_secs(6));
+        assert_eq!(removing.take(), Some(Ok(())));
+        assert_eq!(goes_home(&view.screen_actions()), goes, "{then:?}");
     }
+}
+
+#[test]
+fn a_removal_longer_than_a_handler_may_take_goes_on_and_goes_home_by_itself() {
+    let (host, view, removing) = removing(70);
+    host.advance(Duration::from_secs(51));
+    assert_eq!(removing.take(), Some(Ok(())));
+    assert!(!goes_home(&view.screen_actions()));
+    assert!(pressable(&view.render(), "削除しています…").busy);
+    host.advance(Duration::from_secs(20));
+    assert_eq!(host.removed_worktrees().len(), 1);
+    assert!(goes_home(&view.screen_actions()));
 }
 
 #[test]
@@ -773,7 +818,7 @@ fn what_would_be_lost_is_counted_and_only_a_second_press_removes_it() {
     let of = checkbox(&tree);
     assert!(of.checked);
     does(&host, &view, &of.on_change.unwrap(), None, EventValue::Flag(false));
-    let tree = done(&host, &view, &Does::Press("削除する"));
+    let tree = removed(&host, &view, "削除する");
     let words = dialog(&tree).unwrap();
     assert_in_order(
         &words,
@@ -785,7 +830,7 @@ fn what_would_be_lost_is_counted_and_only_a_second_press_removes_it() {
     );
     assert!(checkbox(&tree).disabled && !checkbox(&tree).checked);
     assert!(!words.contains("［削除する］"));
-    let tree = done(&host, &view, &Does::Press("変更を捨てて削除"));
+    let tree = removed(&host, &view, "変更を捨てて削除");
     let words = dialog(&tree).unwrap();
     assert!(
         words.contains("git が答えません。") && words.contains("［削除する］"),
