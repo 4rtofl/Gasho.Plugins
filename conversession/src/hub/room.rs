@@ -16,8 +16,8 @@ use gasho_plugin::tasks::Stop;
 use gasho_plugin::text::from_json;
 use gasho_plugin::time::sleep;
 use gasho_plugin::tree::{
-    Align, Confirmation, EventValue, FieldValue, HeaderRef, NodeRef, Press, Submit, SubmitOn, TimeFormat, Tone, Tree,
-    UiEvent,
+    Align, Confirmation, EventValue, FieldValue, Gap, HeaderRef, NodeRef, Press, Submit, SubmitOn, TimeFormat, Tone,
+    Tree, UiEvent,
 };
 use gasho_plugin::view::Context;
 use serde::Deserialize;
@@ -389,7 +389,9 @@ impl Room {
         if matches!(m.status, Status::Minutes | Status::Finished) {
             shown.push(self.minutes(t, m, is_off).key("minutes"));
         }
-        t.scroll(t.column(shown), None).follow_end().key("log")
+        // Named after the meeting: another one's opens at its own end.
+        let key = format!("log {}/{}", self.at.machine, self.at.id);
+        t.scroll(t.column(shown), None).follow_end().key(key)
     }
 
     fn minutes<'t>(&self, t: &'t Tree, m: &Told, is_off: bool) -> NodeRef<'t> {
@@ -622,15 +624,15 @@ fn state<'t>(t: &'t Tree, m: &Told, server: &str) -> NodeRef<'t> {
         Phase::Late => "終盤",
     };
     let left = m.duration_minutes.saturating_mul(60_000).saturating_sub(m.elapsed_ms);
-    let mut shown = match (m.status, m.running_since) {
+    let stands = match (m.status, m.running_since) {
         // The app counts it down.
-        (Status::Discussing, Some(since)) => vec![
+        (Status::Discussing, Some(since)) => t.row([
             t.text(format!("{phase}・残り")).small().muted(),
             t.time(since.saturating_add(left).max(0) as u64, TimeFormat::Remaining),
-        ],
+        ]),
         (Status::Discussing, None) => {
             let text = format!("{phase}・残り {}", clock(left));
-            vec![t.text(text).small().muted()]
+            t.text(text).small().muted()
         }
         (status, _) => {
             let text = match status {
@@ -640,12 +642,12 @@ fn state<'t>(t: &'t Tree, m: &Told, server: &str) -> NodeRef<'t> {
                 Status::Minutes => "議事録を作成中…",
                 _ => "終了",
             };
-            vec![t.text(text).small().muted()]
+            t.text(text).small().muted()
         }
     };
     let turns = format!("発言 {} / {}", m.ai_turn_count, m.max_turns);
-    shown.extend([t.text(turns).small().muted(), t.text(server).small().muted()]);
-    t.row(shown).key("state")
+    let others = [turns, server.to_owned()].map(|text| t.text(text).small().muted());
+    t.row([stands].into_iter().chain(others)).gap(Gap::Large).key("state")
 }
 
 /// "04:05".

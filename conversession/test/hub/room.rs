@@ -347,7 +347,7 @@ fn the_log_has_what_was_said_in_its_order_and_who_speaks_now() {
     let sides = ["entry-1", "entry-3", "entry-4", "typing-p1"].map(side);
     assert_eq!(sides, [Align::Start, Align::Center, Align::End, Align::Start]);
     assert!(matches!(node(&tree, "entry-2"), Part::Card(c) if c.tone == Tone::Accent));
-    assert!(matches!(node(&tree, "log"), Part::Scroll(s) if s.follow_end && s.max_height.is_none()));
+    assert!(matches!(node(&tree, "log m1/a"), Part::Scroll(s) if s.follow_end && s.max_height.is_none()));
     assert!(tree.fill);
 }
 
@@ -461,7 +461,7 @@ fn writing_raises_the_hand_and_emptying_the_field_lowers_it() {
     assert!(say(&page.render()).unwrap().submits[0].disabled);
     page.handle(writing(true)).unwrap();
     let up = json!({ "id": "a", "raised": true, "source": "typing" });
-    assert_eq!(params(&host, "handRaise"), [up.clone()]);
+    assert_eq!(params(&host, "handRaise"), std::slice::from_ref(&up));
     let tree = page.render();
     assert_eq!(button(&tree, "挙手").pressed, Some(true));
     assert!(!say(&tree).unwrap().submits[0].disabled);
