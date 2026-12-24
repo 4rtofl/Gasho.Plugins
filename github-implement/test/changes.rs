@@ -13,7 +13,7 @@ use super::*;
 
 /// Something the person does, by the words they see.
 #[derive(Clone, Debug)]
-enum Does<'a> {
+pub enum Does<'a> {
     /// A button, by its label, or its tooltip without one.
     Press(&'a str),
     /// The × of a badge.
@@ -50,7 +50,7 @@ fn picker<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::part
     found.unwrap_or_else(|| panic!("no list {name} in {}", said(tree)))
 }
 
-fn menu<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::parts::Menu {
+pub fn menu<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::parts::Menu {
     let found = all(tree).into_iter().find_map(|p| match p {
         Part::Menu(m) if is_named(&m.label, &m.tooltip, name) => Some(m),
         _ => None,
@@ -58,7 +58,7 @@ fn menu<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::parts:
     found.unwrap_or_else(|| panic!("no menu {name} in {}", said(tree)))
 }
 
-fn pressable<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::parts::Button {
+pub fn pressable<'t>(tree: &'t WitTree, name: &str) -> &'t gasho_plugin::bindings::parts::Button {
     let found = all(tree).into_iter().find_map(|p| match p {
         Part::Button(b) if is_named(&b.label, &b.tooltip, name) => Some(b),
         _ => None,
@@ -95,7 +95,7 @@ fn values(tree: &WitTree, form: u32, typed: &[(&str, &str)]) -> EventValue {
 }
 
 /// What the app sends for it. Of a part that cannot be used now, it sends nothing: that panics.
-fn event(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> UiEvent {
+pub fn event(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> UiEvent {
     let mut tree = view.render();
     let badge_of = |tree: &WitTree, label: &str| badge(tree, label).clone();
     let (action, value) = match does {
@@ -157,16 +157,16 @@ fn event(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> UiEvent
 }
 
 /// Does it, and gives what shows once all of it was done.
-fn done(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> WitTree {
+pub fn done(host: &FakeHost, view: &FakeView<ItemView>, does: &Does<'_>) -> WitTree {
     view.handle(event(host, view, does)).unwrap();
     settled(host, view)
 }
 
 /// A message: its words, how it looks, the second line, and the button with its action.
-type Notified = (String, NoticeTone, Option<String>, Option<(String, String)>);
+pub type Notified = (String, NoticeTone, Option<String>, Option<(String, String)>);
 
 /// The messages that came.
-fn notices(view: &FakeView<ItemView>) -> Vec<Notified> {
+pub fn notices(view: &FakeView<ItemView>) -> Vec<Notified> {
     let actions = view.screen_actions().into_iter();
     let notices = actions.filter_map(|a| match a {
         ScreenAction::Notify { message, notice } => Some((message, notice.tone, notice.detail, notice.action)),
@@ -175,7 +175,7 @@ fn notices(view: &FakeView<ItemView>) -> Vec<Notified> {
     notices.collect()
 }
 
-fn last_words(view: &FakeView<ItemView>) -> String {
+pub fn last_words(view: &FakeView<ItemView>) -> String {
     notices(view).last().expect("a message").0.clone()
 }
 
@@ -187,7 +187,7 @@ fn undo(view: &FakeView<ItemView>) -> UiEvent {
 }
 
 /// What the operations log says of each change, and what gh was asked for.
-fn changes(github: &GitHub) -> Vec<(String, String)> {
+pub fn changes(github: &GitHub) -> Vec<(String, String)> {
     let all = github.changes.borrow();
     all.iter().map(|c| (c.says.clone(), c.line())).collect()
 }
@@ -200,14 +200,14 @@ fn words(e: gasho_plugin::PluginError) -> String {
     }
 }
 
-fn opened(github: &GitHub, params: &[(&str, &str)]) -> (FakeHost, FakeView<ItemView>) {
+pub fn opened(github: &GitHub, params: &[(&str, &str)]) -> (FakeHost, FakeView<ItemView>) {
     let host = host(github);
     let view = host.view(at(params));
     settled(&host, &view);
     (host, view)
 }
 
-fn asked(host: &FakeHost, op: &str) -> usize {
+pub fn asked(host: &FakeHost, op: &str) -> usize {
     let calls = host.github_calls();
     calls.iter().filter(|c| !c.write && op_of(&c.args) == op).count()
 }
@@ -347,11 +347,11 @@ fn mergeable(github: &GitHub, is: &str) {
 // ---- 1, 4, 10: each change, and what puts it back ----
 
 /// What the person does; what the log says of it and gh is asked for; the message; the same of what puts it back.
-type Case<'a> = (Does<'a>, (&'a str, &'a str), &'a str, Option<(&'a str, &'a str)>);
+pub type Case<'a> = (Does<'a>, (&'a str, &'a str), &'a str, Option<(&'a str, &'a str)>);
 
 /// Each on a screen of its own.
 #[track_caller]
-fn each_is_made_once_and_put_back(github: impl Fn() -> GitHub, params: &[(&str, &str)], cases: &[Case<'_>]) {
+pub fn each_is_made_once_and_put_back(github: impl Fn() -> GitHub, params: &[(&str, &str)], cases: &[Case<'_>]) {
     for (does, (says, args), message, back) in cases {
         let github = github();
         let (host, view) = opened(&github, params);

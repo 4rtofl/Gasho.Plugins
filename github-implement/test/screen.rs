@@ -4,9 +4,10 @@
 
 //! The screens of the daemon part: the tabs of a worktree, and the view of one issue or pull request, on a GitHub that
 //! answers each of the reads they are drawn from (4rtofl/Gasho.Plugins#493 and #494). What is changed from there is in
-//! changes.rs (#495).
+//! changes.rs (#495), and what merges it and removes its worktree in merging.rs (#496).
 
 mod changes;
+mod merging;
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
