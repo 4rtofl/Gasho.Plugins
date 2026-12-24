@@ -1097,6 +1097,35 @@ fn a_text_saved_as_it_was_is_not_sent_and_an_empty_title_is_refused() {
     assert!(changes(&github).is_empty());
 }
 
+#[test]
+fn a_text_is_put_back_only_over_the_one_saved_here() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    let save = |title: &str| {
+        done(&host, &view, &Does::Press("題を変える"));
+        done(&host, &view, &Does::Send("保存する", &[("text", title)]));
+        github.item(issue(json!({ "title": title })));
+        settled(&host, &view);
+    };
+    save("新しい題");
+    view.handle(undo(&view)).unwrap();
+    assert_eq!(last_words(&view), "元に戻しました");
+    let back = (
+        "#12 の題を戻す（取り消し）".into(),
+        format!("{EDIT} --title=テストを足す"),
+    );
+    assert_eq!(changes(&github)[1], back);
+
+    github.item(issue(json!({})));
+    press(&host, &view, "reload");
+    save("もっと新しい題");
+    let sent = changes(&github).len();
+    github.item(issue(json!({ "title": "よそで変えた" })));
+    view.handle(undo(&view)).unwrap();
+    assert_eq!(last_words(&view), "元に戻せませんでした");
+    assert_eq!(changes(&github).len(), sent);
+}
+
 // ---- 6: the checkboxes of a text ----
 
 #[test]
@@ -1129,6 +1158,22 @@ fn a_checkbox_changes_its_item_alone_and_shows_at_once() {
     assert_eq!(changes(&github), [(says.into(), edit.into())]);
     // Those of other people are not to be changed here.
     assert_eq!(markdown(&view.render(), "見ました").on_task, None);
+}
+
+#[test]
+fn an_edit_starts_from_the_text_with_the_checkbox_just_pressed() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    // GitHub's answer still has the body from before.
+    done(&host, &view, &Does::Task("書く", 0, true));
+    let tree = press(&host, &view, "edit:body");
+    let checked = "- [x] 書く\n- [x] 読む\n";
+    assert_eq!(field(&tree, "本文").value, checked);
+    github.item(issue(json!({ "body": checked })));
+    let tree = press(&host, &view, "reload");
+    assert!(!said(&tree).contains("編集を始めたあとに"), "{}", said(&tree));
+    done(&host, &view, &Does::Send("保存する", &[("text", "書き直した")]));
+    assert_eq!(changes(&github)[1].1, format!("{EDIT} body=書き直した"));
 }
 
 #[test]
@@ -1500,6 +1545,40 @@ fn a_merged_pull_request_is_reverted_from_a_box_that_says_what_it_does() {
     view.change(|c| c.params = vec![("kind".into(), "pulls".into()), ("number".into(), "13".into())]);
     github.item(pull(json!({ "number": 13 })));
     assert!(!said(&settled(&host, &view)).contains("を作りました。"));
+}
+
+// ---- where it goes, and what is read after ----
+
+#[test]
+fn a_comment_goes_to_the_other_repository_whose_item_shows() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, &[("kind", "issues"), ("ref", "4rtofl/other#12")]);
+    done(&host, &view, &Does::Send("コメントする", &[("text", "直しました")]));
+    let says = "4rtofl/other#12 にコメントする";
+    let args = "issue comment 12 --repo 4rtofl/other body=直しました";
+    assert_eq!(changes(&github), [(says.into(), args.into())]);
+}
+
+#[test]
+fn the_files_are_read_again_after_a_change() {
+    let github = busy_pull();
+    let (host, view) = opened(&github, &[("kind", "pulls"), ("number", "12"), ("tab", "files")]);
+    let before = asked(&host, "files");
+    done(&host, &view, &Does::Pick("base を変える", "dev"));
+    assert_eq!(asked(&host, "files"), before + 1);
+}
+
+#[test]
+fn no_review_is_asked_for_on_a_pull_request_that_is_closed() {
+    for state in ["CLOSED", "MERGED"] {
+        let github = busy_pull();
+        github.item(pull(
+            json!({ "state": state, "reviews": [review("PRR_1", "mona", "APPROVED", 11, "")] }),
+        ));
+        let tree = show(&github, PULL);
+        let of = |p: &&Part| matches!(p, Part::Button(b) if b.tooltip.as_deref() == Some("mona にレビューを頼み直す"));
+        assert!(!all(&tree).iter().any(|p| of(p)), "{state}");
+    }
 }
 
 // ---- the base of a pull request ----

@@ -181,7 +181,8 @@ impl Changed {
                 None => arg.clone(),
             }
         };
-        assert_eq!(call.repo.as_deref(), Some(REPO));
+        let repo = call.repo.as_deref().expect("whose repository it changes");
+        assert!([REPO, OTHER].contains(&repo), "{repo}");
         Self {
             says: call.summary.clone().expect("the operations log says what it does"),
             args: call.args.iter().map(with_text).collect(),
