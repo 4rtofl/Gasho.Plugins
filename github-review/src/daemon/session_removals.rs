@@ -10,9 +10,9 @@ use gasho_plugin::{PluginError, part_static};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::cleanups::came_after;
-use crate::kept::{self, Claims, Entry, given, log};
-use crate::verdict::Mark;
+use crate::daemon::cleanups::came_after;
+use crate::daemon::kept::{self, Claims, Entry, given, log};
+use crate::daemon::verdict::Mark;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

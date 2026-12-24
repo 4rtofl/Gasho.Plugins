@@ -17,7 +17,7 @@ use gasho_plugin::daemon::github::Output;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::{FakeHost, GithubCall};
 use gasho_plugin::{ExecError, PluginError};
-use gasho_plugin_github_review::GithubReview;
+use gasho_plugin_github_review::daemon::GithubReview;
 use serde::Deserialize;
 use serde_json::Value;
 

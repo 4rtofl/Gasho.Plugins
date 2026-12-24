@@ -23,15 +23,15 @@ use gasho_plugin::{PluginError, js, part_static};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::gh::{self, Answer, Ask, Detail, Lookup, Place, PlaceCleanup, Pr, SEARCH_LIMIT, Scope};
-use crate::git::{
+use crate::daemon::gh::{self, Answer, Ask, Detail, Lookup, Place, PlaceCleanup, Pr, SEARCH_LIMIT, Scope};
+use crate::daemon::git::{
     PARALLEL_GIT, PrRef, RepoClone, RepoOption, ReposRead, read_clone, repo_options, same_repo, worktrees_stamp,
 };
-use crate::kept::{self, log};
+use crate::daemon::kept::{self, log};
+use crate::daemon::waiting::{Shared, Turns};
+use crate::daemon::worktrees::Target;
+use crate::daemon::{cleanups, session_removals};
 use crate::search::{in_order, open_words};
-use crate::waiting::{Shared, Turns};
-use crate::worktrees::Target;
-use crate::{cleanups, session_removals};
 
 /// Repositories watched on one working server, at most.
 const MAX_REPOS: usize = 30;

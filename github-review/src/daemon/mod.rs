@@ -6,7 +6,6 @@
 //! folders Gasho can start sessions in), the pull requests of the review page with where each is here, their review
 //! worktrees, and the notification of a review that ended. gh runs through gasho-daemon (`github::read`); git only in the
 //! clones of those folders.
-#![cfg(feature = "daemon")]
 
 mod cleanups;
 mod gh;
@@ -15,7 +14,6 @@ mod kept;
 mod remove;
 mod review_sessions;
 mod reviewer;
-mod search;
 mod session_removals;
 mod submodules;
 mod verdict;
@@ -29,8 +27,8 @@ use gasho_plugin::text::from_json;
 use gasho_plugin::view::{NoViews, Session};
 use serde_json::{Value, json};
 
-use crate::remove::Remove;
-use crate::worktrees::Target;
+use crate::daemon::remove::Remove;
+use crate::daemon::worktrees::Target;
 
 pub struct GithubReview;
 

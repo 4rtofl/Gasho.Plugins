@@ -11,9 +11,9 @@ use gasho_plugin::daemon::github::{self, ReadOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::cleanups::came_after;
-use crate::gh::{self, Pr};
-use crate::kept::{self, Entry};
+use crate::daemon::cleanups::came_after;
+use crate::daemon::gh::{self, Pr};
+use crate::daemon::kept::{self, Entry};
 use crate::verdict::same_head;
 
 #[derive(Clone, Deserialize, Serialize)]

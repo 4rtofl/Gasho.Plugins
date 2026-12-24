@@ -19,9 +19,9 @@ use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::git::{PrRef, PrWorktree};
-use crate::search::{direction, open_words, split_words, time_of};
-use crate::verdict::{Mark, latest_mark};
+use crate::daemon::git::{PrRef, PrWorktree};
+use crate::daemon::verdict::{Mark, latest_mark};
+use crate::search::{Dated, direction, open_words, split_words, time_of};
 
 /// How many pull requests one search reads, at most: each part of the page shows no more.
 pub const SEARCH_LIMIT: usize = 50;
@@ -364,7 +364,7 @@ pub struct Place {
 
 #[derive(Clone, Serialize)]
 pub struct PlaceCleanup {
-    pub kind: crate::cleanups::Kind,
+    pub kind: crate::daemon::cleanups::Kind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sha: Option<String>,
     pub at: u64,
@@ -438,6 +438,16 @@ impl Pr {
     /// The same, with where it is here.
     pub fn at(&self, place: Option<Place>) -> Self {
         Self { place, ..self.clone() }
+    }
+}
+
+impl Dated for Pr {
+    fn created_at(&self) -> Option<&str> {
+        self.created_at.as_deref()
+    }
+
+    fn updated_at(&self) -> Option<&str> {
+        self.updated_at.as_deref()
     }
 }
 
