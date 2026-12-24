@@ -6,7 +6,12 @@
 //! a folder that has a `.git`, and those in the git folder it names. Outside them, a plugin opens only its data-dir
 //! ([`crate::files`]). Since plugin API 2.1.
 //!
-//! In a test, they are those [`FakeHost::repository_file`] was given, in no real folder.
+//! In a test, they are those [`FakeHost::repository_file`] was given, in no real folder, and those of the folders
+//! [`FakeHost::repositories_on_disk`] was given, on disk.
+
+#[cfg(unix)]
+#[path = "repository_files_on_disk.rs"]
+mod disk;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -84,6 +89,8 @@ pub(crate) struct Fake {
     failing: HashMap<String, PluginError>,
     written: u64,
     read: Vec<String>,
+    #[cfg(unix)]
+    disk: disk::Disk,
 }
 
 fn user<T>(message: &str) -> Result<T, PluginError> {
@@ -97,6 +104,8 @@ fn parent(path: &str) -> &str {
 impl Fake {
     fn put(&mut self, path: &str, node: Node, now: u64) {
         assert!(path.starts_with('/'), "{path} is not an absolute path");
+        #[cfg(unix)]
+        assert!(!self.disk.has(path), "{path} is read on disk: write it there");
         let path = path.trim_end_matches('/');
         self.failing.remove(path);
         self.written += 1;
@@ -120,6 +129,15 @@ impl Fake {
 
     fn node(&self, path: &str) -> Option<&Node> {
         self.entries.get(path).map(|e| &e.node)
+    }
+
+    /// The test gave no file and no folder on disk.
+    fn is_empty(&self) -> bool {
+        #[cfg(unix)]
+        if !self.disk.is_empty() {
+            return false;
+        }
+        self.entries.is_empty()
     }
 
     /// `path` with the links of its folders followed, and its own when `last`: none when nothing is there.
@@ -188,6 +206,10 @@ impl Fake {
     }
 
     fn real(&self, path: &str) -> Result<String, PluginError> {
+        #[cfg(unix)]
+        if self.disk.has(path) {
+            return self.disk.real(path);
+        }
         let Some(real) = self.follow(path, true)? else {
             return user(NOTHING);
         };
@@ -204,6 +226,10 @@ impl Fake {
     }
 
     fn stat(&self, path: &str) -> Result<Option<FileInfo>, PluginError> {
+        #[cfg(unix)]
+        if self.disk.has(path) {
+            return self.disk.stat(path);
+        }
         let Some(real) = self.follow(path, false)? else {
             return Ok(None);
         };
@@ -220,6 +246,10 @@ impl Fake {
     }
 
     fn read_folder(&self, path: &str) -> Result<Vec<FolderEntry>, PluginError> {
+        #[cfg(unix)]
+        if self.disk.has(path) {
+            return self.disk.read_folder(path);
+        }
         let real = self.real(path)?;
         if !matches!(self.node(&real), Some(Node::Folder)) {
             return user(NOT_A_FOLDER);
@@ -238,6 +268,10 @@ impl Fake {
     }
 
     fn read_text(&self, path: &str) -> Result<String, PluginError> {
+        #[cfg(unix)]
+        if self.disk.has(path) {
+            return self.disk.read_text(path);
+        }
         match self.node(&self.real(path)?) {
             Some(Node::File(text)) if text.len() > MAX_TEXT => user(TOO_LARGE),
             Some(Node::File(text)) => Ok(text.clone()),
@@ -271,6 +305,17 @@ impl FakeHost {
         self.put_file(path, Node::Link(to.to_owned()))
     }
 
+    /// Reads what is in the folder `root`, by its path as given or its real one, on disk: such as the temporary folder a
+    /// test makes repositories in with git, whose later changes are seen. The rules are the same (of a repository, a
+    /// worktree or a submodule, or in a git folder), for which no folder around `root` counts. Several can be given.
+    ///
+    /// Outside them there is what [`FakeHost::repository_file`] was given, which writes nothing in them.
+    #[cfg(unix)]
+    pub fn repositories_on_disk(&self, root: &std::path::Path) -> &Self {
+        self.0.borrow_mut().files.disk.add(root);
+        self
+    }
+
     /// Removes a file, or a folder with what it holds.
     pub fn remove_repository_file(&self, path: &str) -> &Self {
         let inside = format!("{path}/");
@@ -279,7 +324,7 @@ impl FakeHost {
         self
     }
 
-    /// Whatever is asked of `path` fails with `error`, until it is written again.
+    /// Whatever is asked of `path` fails with `error`, until it is written again ([`FakeHost::repository_file`]).
     pub fn fail_repository_file(&self, path: &str, error: PluginError) -> &Self {
         self.0.borrow_mut().files.failing.insert(path.to_owned(), error);
         self
@@ -304,7 +349,7 @@ impl FakeHost {
         self.0.borrow_mut().files.read.push(path.to_owned());
         self.delay().await;
         let files = &self.0.borrow().files;
-        if files.entries.is_empty() {
+        if files.is_empty() {
             return Err(PluginError::User(not_permitted("files.read")));
         }
         match files.failing.get(path) {

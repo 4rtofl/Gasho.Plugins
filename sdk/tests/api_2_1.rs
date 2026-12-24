@@ -253,6 +253,13 @@ fn repositories_that_git_made_are_read_on_disk() {
         Ok("ref: refs/heads/later\n")
     );
     assert_eq!(host.files_read()[0], temp.path("r/src/a.rs"));
+
+    // A worktree whose folder was removed by hand: nothing is there, which stat tells and the others fail with.
+    fs::remove_dir_all(temp.0.join("w")).unwrap();
+    assert_eq!(block_on(files::stat(&temp.path("w/.git"))), Ok(None));
+    let gone = Err(PluginError::user("ファイルがありません。"));
+    assert_eq!(block_on(files::real_path(&temp.path("w/.git"))), gone);
+    assert!(text("r/.git/worktrees/w/gitdir").is_ok());
 }
 
 #[test]
