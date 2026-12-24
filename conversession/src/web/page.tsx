@@ -8,7 +8,7 @@
 // On narrow screens (< md), shows either the list or the open meeting / setup screen (Spec 9).
 import { cn, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MeetingListResponse } from "../types.ts";
 import { MeetingView } from "./meeting-view.tsx";
 import { byDay, DAY_NAMES, listMeetings, type ListedMeeting } from "./models.ts";
@@ -37,6 +37,10 @@ function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: 
     setAsked(true);
   }, [ready, r.reload]);
   useReadAgain(r.reload, ready ? LIST_MS : undefined);
+  // useRequest has no error while it reads again: the last one stays until the list is read.
+  const lastError = useRef<string>(undefined);
+  if (r.error || !r.loading) lastError.current = r.error;
+  const error = lastError.current;
 
   useEffect(() => {
     onSource(machine.id, {
@@ -44,9 +48,9 @@ function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: 
       loading: r.loading || (ready && !asked),
       reload: r.reload,
       ...(r.data ? { list: r.data } : {}),
-      ...(r.error ? { error: r.error } : {}),
+      ...(error ? { error } : {}),
     });
-  }, [machine.id, ready, asked, r.data, r.error, r.loading, r.reload, onSource]);
+  }, [machine.id, ready, asked, r.data, error, r.loading, r.reload, onSource]);
 
   useEffect(() => () => onSource(machine.id, undefined), [machine.id, onSource]);
   return null;

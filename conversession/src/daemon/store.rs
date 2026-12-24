@@ -93,9 +93,10 @@ impl Store {
     }
 }
 
-/// The code Node.js has for an error of the system ("ENOSPC"), which the person was told until now.
-pub fn code_of(e: &io::Error) -> Option<&'static str> {
-    Some(match e.kind() {
+/// The code Node.js has for an error of the system ("ENOSPC"), which the person was told until now; for one that is not
+/// here, the words and the number of the system.
+pub fn code_of(e: &io::Error) -> String {
+    let code = match e.kind() {
         ErrorKind::NotFound => "ENOENT",
         ErrorKind::PermissionDenied => "EACCES",
         ErrorKind::AlreadyExists => "EEXIST",
@@ -107,6 +108,7 @@ pub fn code_of(e: &io::Error) -> Option<&'static str> {
         ErrorKind::FileTooLarge => "EFBIG",
         ErrorKind::OutOfMemory => "ENOMEM",
         ErrorKind::InvalidInput => "EINVAL",
-        _ => return None,
-    })
+        _ => return e.to_string(),
+    };
+    code.to_owned()
 }

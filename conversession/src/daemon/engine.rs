@@ -517,8 +517,10 @@ impl Engine {
         host::log(LogLevel::Error, &format!("saving the meeting failed: {e}"));
         if !live.is_unsaved {
             live.is_unsaved = true;
-            let code = code_of(&e).map_or_else(String::new, |c| format!("（{c}）"));
-            let text = format!("会議を保存できませんでした{code}。保存できるまで繰り返し試します。");
+            let text = format!(
+                "会議を保存できませんでした（{}）。保存できるまで繰り返し試します。",
+                code_of(&e)
+            );
             live.meeting.push_system(now(), text, None);
         }
         // Not stopped when another save goes well first: that one may have been made before the log said the failure.

@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 use std::fs;
+use std::io;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
@@ -13,6 +14,7 @@ use std::time::Duration;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::FakeHost;
 use gasho_plugin_conversession::Conversession;
+use gasho_plugin_conversession::store::code_of;
 use serde_json::{Value, json};
 
 mod fake;
@@ -284,6 +286,13 @@ fn a_save_that_fails_is_told_once_and_tried_again_until_it_goes_well() {
         (&json!("finished"), &done["entries"])
     );
     assert_eq!(host.pending_tasks(), 0);
+}
+
+#[test]
+fn an_error_of_the_system_is_told_by_its_code_or_else_by_its_number() {
+    assert_eq!(code_of(&io::Error::from(io::ErrorKind::StorageFull)), "ENOSPC");
+    let told = code_of(&io::Error::from_raw_os_error(5));
+    assert!(told.contains("os error 5"), "{told}");
 }
 
 // ---- a meeting goes on by itself ----

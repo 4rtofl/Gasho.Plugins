@@ -424,6 +424,25 @@ describe("ConversessionPage opened without choosing a meeting", () => {
     expect(screen.getByText(/この会議は見つかりません/)).toBeTruthy();
   });
 
+  it("keeps the last error while the list is read again, until it is read", () => {
+    const list = (state: Parameters<typeof respond>[0][string]) => act(() => respond({ list: state }));
+    set({ machines: [m1] });
+    list({ loading: false, error: "つながりません" });
+    render(<ConversessionPage params={{}} />);
+    for (let n = 0; n < 2; n++) {
+      expect(screen.getByText(/つながりません/)).toBeTruthy();
+      expect(screen.getByText("会議はまだありません。")).toBeTruthy();
+      list(undefined);
+      expect(screen.getByText(/つながりません/)).toBeTruthy();
+      expect(screen.getByText("会議はまだありません。")).toBeTruthy();
+      list({ loading: false, error: "つながりません" });
+    }
+    list({ loading: false, data: { meetings: [newer], activeMeetingId: null } });
+    expect(screen.queryByText(/つながりません/)).toBeNull();
+    list({ loading: true, data: { meetings: [newer], activeMeetingId: null } });
+    expect(screen.queryByText(/つながりません/)).toBeNull();
+  });
+
   it("reads the lists again within 10 seconds, over and over, while the page is seen", () => {
     vi.useFakeTimers();
     try {

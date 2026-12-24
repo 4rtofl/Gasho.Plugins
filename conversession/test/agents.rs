@@ -236,6 +236,24 @@ fn agy_writes_the_minutes_with_the_model_and_level_asked_for_and_no_tool() {
 }
 
 #[test]
+fn agy_may_say_much_before_the_minutes() {
+    let host = FakeHost::new();
+    agy_that(&host, |r| match r["method"].as_str() {
+        Some("session/prompt") => {
+            let thought = |size: usize| {
+                let update = json!({ "sessionUpdate": "agent_thought_chunk", "content": { "type": "text", "text": "x".repeat(size) } });
+                json!({ "method": "session/update", "params": { "sessionId": "s1", "update": update } })
+            };
+            let mut said = vec![thought(9 << 20), thought(3 << 20)];
+            said.extend(well(r));
+            said
+        }
+        _ => well(r),
+    });
+    assert_eq!(minutes(&host, "", ""), Ok("## 合意点\n- テスト".into()));
+}
+
+#[test]
 fn agy_that_already_has_the_model_and_level_is_not_told_them() {
     let host = FakeHost::new();
     let asked = agy_that(&host, well);

@@ -191,7 +191,7 @@ fn told(text: &str, fallback: &str) -> Failure {
 /// Writes the minutes once. It does not try again, nor another model.
 pub async fn write_minutes(config: &ModelConfig, prompt: &str, dir: &Path, timeout_ms: u32, stop: &Stop) -> Outcome {
     if let Err(e) = prepare(dir) {
-        let why = code_of(&e).map_or_else(|| e.to_string(), str::to_owned);
+        let why = code_of(&e);
         let dir = dir.display();
         return Err(Failure::error(format!(
             "Antigravity の作業フォルダー {dir} を用意できませんでした（{why}）"
@@ -205,7 +205,7 @@ pub async fn write_minutes(config: &ModelConfig, prompt: &str, dir: &Path, timeo
         env: env(),
     };
     let child = match process::spawn("agy", ["acp", "--agent", AGENT], options) {
-        Ok(child) => child.max_stderr(16 << 10),
+        Ok(child) => child.max_line(16 << 20).max_stdout(64 << 20).max_stderr(16 << 10),
         Err(e) if e.not_found => return Err(not_found()),
         Err(e) => return Err(told(&e.message, "Antigravity を起動できませんでした")),
     };
