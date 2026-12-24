@@ -75,6 +75,16 @@ path = "test/send.rs"
 required-features = ["daemon"]
 
 [[test]]
+name = "chats"
+path = "test/chats.rs"
+required-features = ["daemon"]
+
+[[test]]
 name = "board"
 path = "test/board.rs"
+required-features = ["hub"]
+
+[[test]]
+name = "panels"
+path = "test/panels.rs"
 required-features = ["hub"]
