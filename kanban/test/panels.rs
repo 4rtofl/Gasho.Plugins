@@ -46,7 +46,7 @@ fn desks(all: &[(&str, &Desk)]) -> (FakeHost, Daemons) {
     for (id, desk) in all {
         daemons.desk(id, desk);
         daemons.give(id, "options", Ok(options(&[])));
-        daemons.give(id, "watch", Ok(json!({})));
+        daemons.give(id, "choose", Ok(json!({})));
         daemons.give(id, "hold", Ok(json!({})));
         daemons.give(id, "forget", Ok(json!({})));
         daemons.give(id, "tell", Ok(json!({ "sessionId": "launched" })));
@@ -155,7 +155,7 @@ fn plugins_of(view: &FakeView<Views>, repo: &str) -> (String, Vec<String>, Strin
 fn nothing_is_asked_when_nothing_changed() {
     let (host, _, view) = repos(&desk(&["example"], None), &OFFERED);
     wait(&host, &view, button(&view, "保存")).unwrap();
-    assert!(closed(&view) && calls(&host, "watch") == 0);
+    assert!(closed(&view) && calls(&host, "choose") == 0);
 }
 
 #[test]
@@ -167,10 +167,10 @@ fn a_repository_added_is_saved_and_the_board_is_read_again() {
     assert!(says(&view, "選択中 2") && says(&view, "2 / 30"));
     wait(&host, &view, button(&view, "保存")).unwrap();
     assert_eq!(
-        asked(&host, "watch"),
-        [json!({ "paths": ["/work/app", "/work/lib"], "plugins": {} })]
+        asked(&host, "choose"),
+        [json!({ "add": ["/work/lib"], "drop": [], "plugins": {} })]
     );
-    assert_eq!(summaries(&host, "watch"), ["表示するリポジトリを 2 個にする"]);
+    assert_eq!(summaries(&host, "choose"), ["表示するリポジトリを 2 個にする"]);
     assert!(closed(&view));
     host.run_tasks();
     assert_eq!(calls(&host, "cards"), read + 1);
@@ -180,7 +180,7 @@ fn a_repository_added_is_saved_and_the_board_is_read_again() {
 #[test]
 fn why_it_could_not_be_saved_shows_and_the_panel_stays() {
     let (host, daemons, view) = repos(&desk(&["example"], None), &OFFERED);
-    daemons.give("m1", "watch", Err("書き込めません".into()));
+    daemons.give("m1", "choose", Err("書き込めません".into()));
     view.handle(button(&view, "4rtofl/lib を追加")).unwrap();
     let failed = wait(&host, &view, button(&view, "保存")).unwrap_err();
     assert_eq!(failed.message(), "m1-name：書き込めません");
@@ -197,8 +197,32 @@ fn only_the_working_servers_whose_choice_changed_are_told() {
     let view = panel(&host, "repos", &[]);
     view.handle(button(&view, "4rtofl/lib を追加")).unwrap();
     wait(&host, &view, button(&view, "保存")).unwrap();
-    let told = host.daemon_calls().into_iter().filter(|c| c.method == "watch");
+    let told = host.daemon_calls().into_iter().filter(|c| c.method == "choose");
     assert_eq!(told.map(|c| c.machine).collect::<Vec<_>>(), ["m2"]);
+}
+
+#[test]
+fn what_others_changed_since_the_panel_opened_stays() {
+    let mut now = desk(&["example"], None);
+    let (host, daemons, view) = repos(&now, &OFFERED);
+    // Another screen added one and chose a board plugin.
+    now.watched = vec![
+        watched("/work/app", "4rtofl/app", Some("example")),
+        watched("/work/new", "4rtofl/new", None),
+    ];
+    daemons.desk("m1", &now);
+    host.advance(60 * SECOND);
+    let other = panel(&host, "repos", &[]);
+    wait(&host, &other, button(&other, "保存")).unwrap();
+    wait(&host, &view, button(&view, "保存")).unwrap();
+    assert!(closed(&view) && calls(&host, "choose") == 0);
+    view.handle(button(&view, "4rtofl/lib を追加")).unwrap();
+    wait(&host, &view, button(&view, "保存")).unwrap();
+    assert_eq!(
+        asked(&host, "choose"),
+        [json!({ "add": ["/work/lib"], "drop": [], "plugins": {} })]
+    );
+    assert_eq!(summaries(&host, "choose"), ["表示するリポジトリを 3 個にする"]);
 }
 
 #[test]
@@ -211,8 +235,8 @@ fn a_repository_taken_off_can_be_added_again_without_its_board_plugin() {
     view.handle(button(&view, "4rtofl/app を追加")).unwrap();
     wait(&host, &view, button(&view, "保存")).unwrap();
     assert_eq!(
-        asked(&host, "watch"),
-        [json!({ "paths": ["/work/app"], "plugins": {} })]
+        asked(&host, "choose"),
+        [json!({ "add": [], "drop": [], "plugins": { "/work/app": null } })]
     );
 }
 
@@ -229,8 +253,8 @@ fn a_repository_chosen_before_that_is_gone_or_not_on_github_can_be_taken_off() {
     view.handle(button(&view, "/work/local を外す")).unwrap();
     wait(&host, &view, button(&view, "保存")).unwrap();
     assert_eq!(
-        asked(&host, "watch"),
-        [json!({ "paths": ["/work/app"], "plugins": {} })]
+        asked(&host, "choose"),
+        [json!({ "add": [], "drop": ["/work/gone", "/work/local"], "plugins": {} })]
     );
 }
 
@@ -284,7 +308,7 @@ fn a_working_server_that_answers_later_starts_from_what_it_watches() {
     // What it answers after that changes nothing here.
     host.advance(5 * SECOND);
     wait(&host, &view, button(&view, "保存")).unwrap();
-    assert_eq!(asked(&host, "watch")[0]["paths"], json!(["/work/app", "/work/lib"]));
+    assert_eq!(asked(&host, "choose")[0]["add"], json!(["/work/lib"]));
 }
 
 #[test]
@@ -299,10 +323,13 @@ fn the_board_plugin_chosen_for_a_repository_is_saved() {
     .unwrap();
     wait(&host, &view, button(&view, "保存")).unwrap();
     assert_eq!(
-        asked(&host, "watch"),
-        [json!({ "paths": ["/work/app"], "plugins": { "/work/app": "example" } })]
+        asked(&host, "choose"),
+        [json!({ "add": [], "drop": [], "plugins": { "/work/app": "example" } })]
     );
-    assert_eq!(summaries(&host, "watch"), ["repo ごとのカンバン用のプラグインを変える"]);
+    assert_eq!(
+        summaries(&host, "choose"),
+        ["repo ごとのカンバン用のプラグインを変える"]
+    );
 }
 
 #[test]
@@ -689,7 +716,7 @@ fn a_conversation_that_ended_again_after_it_was_opened_waits_for_the_person() {
     view.render();
     host.run_tasks();
     assert_eq!(calls(&host, "open"), 1);
-    assert_eq!(told(&view), ["前の会話を、続きから開けませんでした。 | "]);
+    assert_eq!(told(&view), ["会話のセッションが終わりました。 | "]);
     view.handle(button(&view, "もう一度開く")).unwrap();
     host.run_tasks();
     assert_eq!(calls(&host, "open"), 2);
@@ -816,6 +843,12 @@ fn a_new_board_plugin_is_made_for_the_repositories_chosen_and_its_conversation_b
     assert_eq!(hint().unwrap(), "送ると ci-flow を作り、app で使います");
     change(&view, "4rtofl/app", EventValue::Flag(false));
     assert_eq!(hint().unwrap(), "送ると ci-flow を作ります");
+    // Enter in the name's field sends nothing.
+    let submit_on = part(&view, |p| match p {
+        Part::Form(f) => Some(f.submit_on),
+        _ => None,
+    });
+    assert_eq!(submit_on, Some(SubmitOn::ModEnter));
 
     // One of the requests offered goes in the box.
     let tree = view.render();
@@ -855,6 +888,84 @@ fn a_new_board_plugin_is_made_for_the_repositories_chosen_and_its_conversation_b
     view.change(|c| c.params = NEW.iter().map(|(n, v)| ((*n).into(), (*v).into())).collect());
     assert_eq!(own_box(&view).unwrap().0, "");
     assert_ne!(own_key(&view), before);
+}
+
+#[test]
+fn a_name_that_cannot_be_taken_is_not_said_to_be_made() {
+    let desk = with_chat(desk(&["example"], None), "gone", "old", ChatState::Gone);
+    let (host, _) = desks(&[("m1", &desk)]);
+    let view = panel(&host, "plugin", &NEW);
+    for (name, made) in [
+        ("my flow", false),
+        ("example", false),
+        ("gone", false),
+        ("-x", false),
+        ("", false),
+        ("x", true),
+    ] {
+        change(&view, "名前", EventValue::Text(name.into()));
+        let hint = part(&view, |p| match p {
+            Part::Field(f) if f.name == "text" => Some(f.hint.clone()),
+            _ => None,
+        });
+        assert_eq!(hint.unwrap().is_some(), made, "{name}");
+    }
+}
+
+#[test]
+fn what_is_chosen_for_a_new_plugin_is_there_again_when_the_panel_opens_again() {
+    let (host, daemons) = desks(&[("m1", &desk(&["example"], None)), ("m2", &desk(&[], None))]);
+    daemons.give("m1", "make", Ok(json!({ "repos": [] })));
+    let chosen = |view: &FakeView<Views>| {
+        let checked = |label: &str| {
+            part(view, |p| match p {
+                Part::Checkbox(c) if c.label == label => Some(c.checked),
+                _ => None,
+            })
+        };
+        let hint = part(view, |p| match p {
+            Part::Field(f) if f.name == "text" => f.hint.clone(),
+            _ => None,
+        });
+        (
+            checked("4rtofl/app").unwrap(),
+            checked("見本（example）を写して始める").unwrap(),
+            own_box(view).unwrap().0,
+            hint,
+        )
+    };
+    let view = panel(&host, "plugin", &NEW);
+    let idea = "CI が落ちている PR のカードを「自分の番」に置く";
+    change(&view, "名前", EventValue::Text("ci".into()));
+    change(&view, "4rtofl/app", EventValue::Flag(true));
+    change(&view, "見本（example）を写して始める", EventValue::Flag(false));
+    let tree = view.render();
+    let press = tree.nodes.iter().find_map(|n| match &n.part {
+        Part::Row(r) if r.title == idea => r.press.clone(),
+        _ => None,
+    });
+    let Some(Press::Action(press)) = press else {
+        panic!("a row")
+    };
+    view.handle(action(press)).unwrap();
+    let (written, key) = (chosen(&view), own_key(&view));
+    let hint = Some("送ると ci を作り、app で使います".into());
+    assert_eq!(written, (true, false, idea.into(), hint));
+    drop(view);
+
+    let again = panel(&host, "plugin", &NEW);
+    assert_eq!((chosen(&again), own_key(&again)), (written, key.clone()));
+    // Another working server's is its own.
+    let other = panel(&host, "plugin", &[("server", "m2"), ("new", "1")]);
+    let nothing = (false, true, String::new(), None);
+    assert_eq!(chosen(&other), nothing);
+
+    // Once it is made, the next starts with nothing, in a box of its own.
+    wait(&host, &again, request(&again, "ci", idea)).unwrap();
+    drop(again);
+    let next = panel(&host, "plugin", &NEW);
+    assert_eq!(chosen(&next), nothing);
+    assert_ne!(own_key(&next), key);
 }
 
 /// The key a device keeps what is written in the box by.
@@ -918,6 +1029,30 @@ fn a_first_message_that_did_not_go_is_in_the_new_plugin_s_box_and_goes_again_as_
 }
 
 // ---- the board, while and after Claude works ----
+
+#[test]
+fn the_board_says_that_its_columns_wait_for_the_work_and_opens_its_conversation() {
+    let works = Cards {
+        working: Some("flow".into()),
+        ..board(vec![card("a", Column::Mine)])
+    };
+    let (host, daemons, view) = shown(works);
+    let waits = "flow を Claude が書き換えているので、カードの列は、作業が終わると描き直します。";
+    assert!(says(&view, waits));
+    let opens = part(&view, |p| match p {
+        Part::Button(b) if b.label == "会話を開く" => Some(b.press.clone()),
+        _ => None,
+    });
+    assert_eq!(
+        opens,
+        Some(Press::Open(
+            Target::panel("plugin").param("server", "m1").param("plugin", "flow")
+        ))
+    );
+    daemons.board("m1", &board(vec![card("a", Column::Mine)]));
+    host.advance(60 * SECOND);
+    assert!(!says(&view, waits));
+}
 
 #[test]
 fn the_board_tells_once_what_claude_s_work_on_a_board_plugin_moved() {

@@ -16,7 +16,7 @@ pub use gasho_plugin::daemons::{Agent, WorkingServer};
 pub use gasho_plugin::hub::HubPlugin;
 pub use gasho_plugin::testing::{FakeHost, FakeView};
 pub use gasho_plugin::tree::{
-    EventValue, FieldValue, MenuEntry, Part, Press, Target, Tone, UiEvent, WitTree, action, children, to_json,
+    EventValue, FieldValue, MenuEntry, Part, Press, SubmitOn, Target, Tone, UiEvent, WitTree, action, children, to_json,
 };
 pub use gasho_plugin::view::{MachineInfo, Notice, NoticeTone, ScreenAction, Session, ViewContext};
 pub use gasho_plugin_kanban::Kanban;

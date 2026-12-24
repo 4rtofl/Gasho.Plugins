@@ -11,8 +11,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gasho_plugin::PluginError;
-use gasho_plugin::daemon::DaemonPlugin;
 use gasho_plugin::daemon::sessions::{InputResult, LaunchError, Resumed, Session, Started};
+use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::FakeHost;
 use gasho_plugin_kanban::Kanban;
 use gasho_plugin_kanban::card::{Cards, ChatState, Column, Desk};
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 mod server;
 
-use server::{Repo, call, card, cards, managed, repo, save, server};
+use server::{NOW, Repo, call, card, cards, managed, repo, save, server};
 
 const MINE: &str = r#"export const state = () => ({ column: "mine" });"#;
 const REVIEW: &str = r#"export const state = () => ({ column: "review" });"#;
@@ -76,7 +76,7 @@ fn keep_chat(host: &FakeHost, plugin: &str, id: &str) {
 
 /// The session of a conversation, in the board plugins' folder.
 fn talk(host: &FakeHost, id: &str, status: &str) -> Session {
-    managed(id, &format!("{}/plugins", host.data_dir()), status, 1)
+    managed(id, &format!("{}/plugins", host.data_dir()), status, NOW)
 }
 
 /// Gasho has these sessions from now on.
@@ -154,6 +154,67 @@ fn a_name_that_cannot_be_taken_says_why_and_changes_nothing() {
     }
     assert_eq!(kept(&host, "watched.json"), before);
     assert_eq!(cards(&host).working, None);
+}
+
+#[test]
+fn the_name_of_a_plugin_that_is_gone_is_taken_while_its_conversation_stays() {
+    let host = host();
+    keep_chat(&host, "gone", "old");
+    let make = || call(&host, "make", json!({ "name": "gone", "sample": false, "repos": [] }));
+    assert_eq!(make().unwrap_err(), "gone は、もう置き場にあります。");
+    assert!(!fs::exists(format!("{}/plugins/gone", host.data_dir())).unwrap());
+    call(&host, "forget", json!({ "plugin": "gone" })).unwrap();
+    make().unwrap();
+}
+
+// ---- which repositories are watched ----
+
+fn two_repos() -> FakeHost {
+    let one = Repo {
+        plugin: Some("flow"),
+        ..repo("r")
+    };
+    server(&[one, repo("s")], &[("flow/index.ts", MINE)])
+}
+
+#[test]
+fn a_change_of_the_repositories_leaves_what_others_chose_meanwhile() {
+    let host = two_repos();
+    // Each says what it changed, whatever it saw before.
+    let choose = |change: Value| call(&host, "choose", change).unwrap();
+    choose(json!({ "add": [], "drop": ["/r/s"], "plugins": {} }));
+    choose(json!({ "add": [], "drop": [], "plugins": { "/r/r": null } }));
+    assert_eq!(kept(&host, "watched.json"), json!({ "paths": ["/r/r"], "plugins": {} }));
+    choose(json!({ "add": ["/r/s", "/r/r"], "drop": [], "plugins": { "/r/s": "flow" } }));
+    assert_eq!(
+        kept(&host, "watched.json"),
+        json!({ "paths": ["/r/r", "/r/s"], "plugins": { "/r/s": "flow" } })
+    );
+    // One taken off meanwhile stays off, though its board plugin is changed here.
+    choose(json!({ "add": [], "drop": ["/r/s"], "plugins": {} }));
+    choose(json!({ "add": [], "drop": [], "plugins": { "/r/s": "other" } }));
+    assert_eq!(kept(&host, "watched.json"), json!({ "paths": ["/r/r"], "plugins": {} }));
+}
+
+#[test]
+fn a_new_plugin_and_a_change_of_the_repositories_at_once_are_both_kept() {
+    let host = two_repos();
+    call(&host, "choose", json!({ "add": [], "drop": ["/r/s"], "plugins": {} })).unwrap();
+    // Adding one asks git, a while.
+    host.answers_after(SECOND);
+    host.advance(Duration::from_secs(3600));
+    let start =
+        |method: &str, params: Value| host.start(Kanban::call(method.into(), params.to_string(), Call::default()));
+    let choosing = start("choose", json!({ "add": ["/r/s"], "drop": [], "plugins": {} }));
+    let making = start("make", json!({ "name": "ci", "sample": false, "repos": ["/r/r"] }));
+    host.advance(30 * SECOND);
+    choosing.take().expect("an answer").unwrap();
+    let made: Value = serde_json::from_str(&making.take().expect("an answer").unwrap()).unwrap();
+    assert_eq!(made, json!({ "repos": ["o/r"] }));
+    assert_eq!(
+        kept(&host, "watched.json"),
+        json!({ "paths": ["/r/r", "/r/s"], "plugins": { "/r/r": "ci" } })
+    );
 }
 
 #[test]
@@ -294,6 +355,77 @@ fn the_board_waits_for_the_new_fetch_after_the_work_and_no_longer_than_10_second
     host.run_tasks();
     let after = cards(&host);
     assert_eq!((after.working.as_deref(), column(&after)), (None, Column::Review));
+}
+
+#[test]
+fn the_board_does_not_wait_longer_than_10_seconds_for_a_reading_after_the_work() {
+    let host = host();
+    keep_chat(&host, "flow", "chat");
+    list(&host, &[talk(&host, "chat", "busy")]);
+    assert_eq!(cards(&host).working.as_deref(), Some("flow"));
+    // git takes longer than the board waits.
+    host.answers_after(60 * SECOND);
+    save(&host, "flow/index.ts", FETCHES);
+    list(&host, &[talk(&host, "chat", "idle")]);
+    let now = || -> Cards {
+        let text = host.start(Kanban::call("cards".into(), "{}".into(), Call::default()));
+        host.run_tasks();
+        serde_json::from_str(&text.take().expect("at once").unwrap()).unwrap()
+    };
+    host.advance(9 * SECOND);
+    let during = now();
+    assert_eq!(
+        (during.checking, during.working.as_deref(), column(&during)),
+        (true, Some("flow"), Column::Mine)
+    );
+    host.advance(2 * SECOND);
+    let after = now();
+    assert_eq!((after.checking, after.working), (true, None));
+}
+
+#[test]
+fn a_question_left_unanswered_holds_the_board_no_longer_than_10_minutes() {
+    let host = host();
+    keep_chat(&host, "flow", "chat");
+    list(&host, &[talk(&host, "chat", "busy")]);
+    save(&host, "flow/index.ts", REVIEW);
+    list(&host, &[talk(&host, "chat", "waiting")]);
+    host.advance(9 * 60 * SECOND);
+    let waits = cards(&host);
+    assert_eq!((waits.working.as_deref(), column(&waits)), (Some("flow"), Column::Mine));
+    host.advance(61 * SECOND);
+    let over = cards(&host);
+    assert_eq!((over.working.as_deref(), column(&over)), (None, Column::Review));
+    // Work that goes on longer than that is work still.
+    list(&host, &[talk(&host, "chat", "busy")]);
+    host.advance(60 * 60 * SECOND);
+    assert_eq!(cards(&host).working.as_deref(), Some("flow"));
+}
+
+#[test]
+fn work_that_ended_while_no_one_looked_is_on_the_board_the_next_work_holds() {
+    let host = host();
+    keep_chat(&host, "flow", "chat");
+    let list_as = |status: &str| list(&host, &[talk(&host, "chat", status)]);
+    list_as("busy");
+    save(&host, "flow/index.ts", REVIEW);
+    list_as("idle");
+    host.advance(11 * SECOND);
+    list_as("busy");
+    save(&host, "flow/index.ts", MINE);
+    let during = cards(&host);
+    assert_eq!(
+        (during.working.as_deref(), column(&during)),
+        (Some("flow"), Column::Review)
+    );
+    // Also after a message whose work never showed, and a question left unanswered.
+    list_as("waiting");
+    host.advance(11 * 60 * SECOND);
+    save(&host, "flow/index.ts", REVIEW);
+    host.advance(11 * SECOND);
+    list_as("busy");
+    save(&host, "flow/index.ts", MINE);
+    assert_eq!(column(&cards(&host)), Column::Review);
 }
 
 #[test]
