@@ -138,6 +138,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gasho-plugin-ok"
+version = "1.4.0"
+dependencies = [
+ "gasho-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "gasho-plugin-session-list-rewind"
 version = "1.1.0"
 dependencies = [
