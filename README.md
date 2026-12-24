@@ -145,6 +145,19 @@ gasho-plugin = { path = "../sdk" }
 
 規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
 
+### `github` と `process` で動かせるもの
+
+gasho-daemon は、一覧にあるものだけを通す。ほかは gh もコマンドも起動せず、どの引数がなぜだめかを書いた誤り（`exec-error`）を返す。オプションごとの一覧は Gasho.Daemon の [docs/wasm-plugins.md](https://github.com/4rtofl/Gasho.Daemon/blob/main/docs/wasm-plugins.md) にある。足りないものがあるときは、その一覧と試験に足す。
+
+- `github.read`：`issue list|view`、`pr list|view|checks`、`run list|view`、`workflow list`、`label list`、`repo list`、`api`（GET と、query だけの `graphql`。`graphql` のほかで `-f`・`-F` を付けると POST になるので使えない）
+- `github.write`：`issue close|reopen|edit|lock|unlock|pin|unpin|transfer|comment`、`pr close|reopen|edit|lock|unlock|comment|merge|ready|update-branch`、`run rerun`、`api`（`--method` を付けたものと、`graphql` の query・mutation）
+- 行き先は github.com だけ。`--repo OWNER/REPO` を必ず付け（`repo list` と `api` のほか）、Issue・Pull request・実行は番号で指す（URL とブランチの名前は使えない）。`api` には path を渡し、`{owner}` などの置き換えは使わない
+- 長い本文は、`github.write` の `--body-file=<ファイル>` か `-F <名前>=@<ファイル>` で渡せる。`host.data-dir` の中の普通のファイル（1 MiB まで）だけを、絶対パスで受ける。1.x の `os.tmpdir()` のファイルは使えない。`github.read` は、ファイルも標準入力も受けない
+- `--web`・`--template`・`--input`・`--hostname`・`--jq` の中の `env` と、別名・拡張・`gh auth token` は使えない
+- `process` のプログラムは、gasho-daemon の `PATH` の絶対パスのフォルダーから探す（`cwd` からは探さない）。claude・codex などと gh は、gasho-daemon が使うもの（`GASHO_CLAUDE_BIN` など）
+- `process` の `env` に渡せるのは、`GIT_OPTIONAL_LOCKS`・`LC_ALL`・`LANG`・`NO_COLOR` だけ
+- `process` の `cwd` は、data-dir とその中（省くと data-dir）、`host.folders` のフォルダーとその中、セッションのフォルダー。`..` と symlink を解いた先で確かめる
+
 ### SDK（`sdk/`、crate `gasho-plugin`）
 
 - `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
