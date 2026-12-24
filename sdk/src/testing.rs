@@ -343,8 +343,8 @@ impl FakeHost {
         self.0.borrow().attachments.calls.clone()
     }
 
-    /// How long each answer of the daemon part's imports, and of `shared`, takes, by the clock ([`FakeHost::advance`]): none until then.
-    /// It shows what the plugin does while it waits, and how much it asks at once.
+    /// How long each answer of the daemon part's imports, of `shared` and of the working servers' daemon parts takes, by
+    /// the clock ([`FakeHost::advance`]): none until then. It shows what the plugin does while it waits, and how much it asks at once.
     #[cfg(any(feature = "daemon", feature = "hub", feature = "app"))]
     pub fn answers_after(&self, delay: Duration) -> &Self {
         self.0.borrow_mut().delay = delay;

@@ -177,12 +177,18 @@ pub fn worktrees() -> Vec<Worktree> {
 /// with it, and not for being stuck.
 pub async fn call(machine: &str, method: &str, params: &str) -> Result<String, PluginError> {
     match current() {
-        Some(f) => f.daemon_call(DaemonCall {
-            machine: machine.to_owned(),
-            method: method.to_owned(),
-            params: params.to_owned(),
-            options: CallOptions::default(),
-        }),
+        Some(f) => {
+            let call = f.daemon_called(DaemonCall {
+                machine: machine.to_owned(),
+                method: method.to_owned(),
+                params: params.to_owned(),
+                options: CallOptions::default(),
+            });
+            // Left out of a component, whose future of a call would be larger for it.
+            #[cfg(not(target_family = "wasm"))]
+            f.delay().await;
+            f.daemon_answer(&call)
+        }
         None => wit::call(machine.to_owned(), method.to_owned(), params.to_owned()).await,
     }
 }
@@ -191,12 +197,17 @@ pub async fn call(machine: &str, method: &str, params: &str) -> Result<String, P
 pub async fn call_with(machine: &str, method: &str, params: &str, options: CallOptions) -> Result<String, PluginError> {
     let (machine, method, params) = (machine.to_owned(), method.to_owned(), params.to_owned());
     match current() {
-        Some(f) => f.daemon_call(DaemonCall {
-            machine,
-            method,
-            params,
-            options,
-        }),
+        Some(f) => {
+            let call = f.daemon_called(DaemonCall {
+                machine,
+                method,
+                params,
+                options,
+            });
+            #[cfg(not(target_family = "wasm"))]
+            f.delay().await;
+            f.daemon_answer(&call)
+        }
         None => wit::call_with(machine, method, params, options.into()).await,
     }
 }
@@ -244,12 +255,14 @@ impl FakeHost {
         self.0.borrow().daemons.calls.clone()
     }
 
-    fn daemon_call(&self, call: DaemonCall) -> Result<String, PluginError> {
-        {
-            let mut s = self.0.borrow_mut();
-            s.daemons.calls.push(call.clone());
-            s.operations.extend(call.options.summary.clone());
-        }
+    fn daemon_called(&self, call: DaemonCall) -> DaemonCall {
+        let mut s = self.0.borrow_mut();
+        s.daemons.calls.push(call.clone());
+        s.operations.extend(call.options.summary.clone());
+        call
+    }
+
+    fn daemon_answer(&self, call: &DaemonCall) -> Result<String, PluginError> {
         // Not borrowed while it runs: it may read the host.
         let f = self.0.borrow_mut().daemons.on_call.take();
         let Some(mut f) = f else {
@@ -258,7 +271,7 @@ impl FakeHost {
                 call.machine
             )));
         };
-        let out = f(&call);
+        let out = f(call);
         self.0.borrow_mut().daemons.on_call.get_or_insert(f);
         out
     }
