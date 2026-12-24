@@ -24,8 +24,9 @@
 //!
 //! What a part has to have is an argument, and the rest is given after it ([`NodeRef`]), as is what the parts of a part
 //! have ([`MenuItem`], [`PickerOption`], [`Icon`], …). A method that is not for the part it is called on panics, so that
-//! the plugin's tests tell. With a fake host ([`crate::testing::FakeHost`]), so does an icon that not every app draws, and
-//! the menu of a card or a row that is no [`Tree::menu`] and no [`Tree::popover`].
+//! the plugin's tests tell. With a fake host ([`crate::testing::FakeHost`]), so does a tree of more than 10,000 nodes or
+//! more than 64 deep, an icon that not every app draws, and the menu of a card or a row that is no [`Tree::menu`] and no
+//! [`Tree::popover`].
 
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
@@ -151,8 +152,8 @@ impl Tree {
         self.fill.set(true);
     }
 
-    /// The root of a view that has nothing to show now: its place is not drawn either, but for the head of a page or a
-    /// panel ([`Tree::header`], without [`HeaderRef::actions`], which are nodes).
+    /// The root of a view that has nothing to show now: its place is not drawn either, but for its head ([`Tree::header`]),
+    /// with nothing below it.
     pub fn nothing(&self) -> NodeRef<'_> {
         NodeRef {
             tree: self,
@@ -683,17 +684,13 @@ impl Tree {
         let mut header = self.header.take();
         let fill = self.fill.take();
         let actions = header.as_mut().map(|h| &mut h.actions);
-        if root == NOTHING {
-            assert!(
-                actions.is_none_or(|a| a.is_empty()),
-                "a view that shows nothing has no buttons in its head: give it a root"
-            );
-            nodes.clear();
-        } else {
-            let root = root.0 as usize;
-            assert!(root < nodes.len(), "the root is not a node of this tree");
-            nodes = keep_held(nodes, root, actions);
-        }
+        // Without a root, the last node is one of the head's: that is how a tree says that there is nothing below it.
+        let root = (root != NOTHING).then_some(root.0 as usize);
+        assert!(
+            root.is_none_or(|r| r < nodes.len()),
+            "the root is not a node of this tree"
+        );
+        nodes = keep_held(nodes, root, actions);
         let tree = WitTree { nodes, header, fill };
         if crate::testing::current().is_some() {
             check(&tree);
@@ -704,11 +701,11 @@ impl Tree {
 
 /// The nodes that `root` and `actions` (those of the head) hold, and `root` last, with their new indexes. A node comes
 /// after those it holds, which may have been made after it (a section's `trailing`, say).
-fn keep_held(mut nodes: Vec<Node>, root: usize, actions: Option<&mut Vec<u32>>) -> Vec<Node> {
+fn keep_held(mut nodes: Vec<Node>, root: Option<usize>, actions: Option<&mut Vec<u32>>) -> Vec<Node> {
     let mut actions: Vec<&mut u32> = actions.into_iter().flatten().collect();
     let mut held = vec![false; nodes.len()];
-    let mut left = vec![root];
-    held[root] = true;
+    let mut left: Vec<usize> = root.into_iter().collect();
+    left.iter().for_each(|i| held[*i] = true);
     let mut hold = |i: u32, left: &mut Vec<usize>| {
         let i = i as usize;
         assert!(!held[i], "node {i} is held twice");
@@ -725,7 +722,7 @@ fn keep_held(mut nodes: Vec<Node>, root: usize, actions: Option<&mut Vec<u32>>) 
     }
     let mut new_index: Vec<Option<u32>> = vec![None; nodes.len()];
     let mut order: Vec<usize> = Vec::new();
-    for i in (0..nodes.len()).filter(|i| held[*i] && *i != root).chain([root]) {
+    for i in (0..nodes.len()).filter(|i| held[*i] && Some(*i) != root).chain(root) {
         let mut left = vec![i];
         while let Some(&i) = left.last() {
             let before = left.len();
@@ -759,8 +756,22 @@ fn keep_held(mut nodes: Vec<Node>, root: usize, actions: Option<&mut Vec<u32>>) 
         .collect()
 }
 
-/// What a tree has that an app would not draw as it was meant: the plugin's tests fail with it.
+/// What a tree may have at most: gasho-daemon gives a larger or a deeper one to no app.
+const MAX_NODES: usize = 10_000;
+const MAX_DEPTH: u32 = 64;
+
+/// What a tree has that an app would not draw, or not as it was meant: the plugin's tests fail with it.
 fn check(tree: &WitTree) {
+    let nodes = tree.nodes.len();
+    assert!(nodes <= MAX_NODES, "the tree has {nodes} nodes: at most {MAX_NODES}");
+    let mut depths: Vec<u32> = Vec::with_capacity(nodes);
+    for node in &tree.nodes {
+        let below = children(&node.part).into_iter().map(|c| depths[c as usize]).max();
+        depths.push(1 + below.unwrap_or(0));
+    }
+    let depth = depths.into_iter().max().unwrap_or(0);
+    assert!(depth <= MAX_DEPTH, "the tree is {depth} deep: at most {MAX_DEPTH}");
+
     /// The values of "icon" anywhere in the JSON of a tree.
     fn icons(v: &serde_json::Value) {
         use serde_json::Value;

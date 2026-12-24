@@ -661,6 +661,59 @@ fn a_view_can_show_nothing_and_a_page_its_head() {
 }
 
 #[test]
+fn a_head_with_buttons_can_have_nothing_below_it() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    t.text("使わない");
+    let menu = t.section("章", [t.text("中")]);
+    t.header("題")
+        .actions([t.button("読み直す", "refresh"), t.badge("3"), menu]);
+    let tree = to_json(&t.finish(t.nothing()));
+    // The last node is one of the head's: gasho-daemon and the apps take it for a head alone.
+    assert_eq!(tree["header"]["actions"], json!([2, 3, 1]));
+    let tags: Vec<_> = tree["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| &n["part"]["tag"])
+        .collect();
+    assert_eq!(tags, ["text", "section", "button", "badge"]);
+}
+
+/// `depth` nodes one in the other.
+fn nested(t: &Tree, depth: usize) -> NodeRef<'_> {
+    (1..depth).fold(t.text("底"), |n, _| t.column([n]))
+}
+
+#[test]
+fn a_tree_is_64_deep_at_most() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    assert_eq!(t.finish(nested(&t, 64)).nodes.len(), 64);
+    // What is beside does not count, and the head's buttons are no deeper for it.
+    let two = [nested(&t, 63), nested(&t, 63)];
+    t.header("題").actions([nested(&t, 64)]);
+    t.finish(t.column(two));
+}
+
+#[test]
+#[should_panic(expected = "the tree is 65 deep: at most 64")]
+fn a_deeper_tree_fails_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    t.finish(nested(&t, 65));
+}
+
+#[test]
+#[should_panic(expected = "the tree has 10001 nodes: at most 10000")]
+fn a_tree_of_too_many_nodes_fails_the_test() {
+    let _host = FakeHost::new();
+    let t = Tree::new();
+    let many: Vec<_> = (0..10_000).map(|i| t.text(i.to_string())).collect();
+    t.finish(t.column(many));
+}
+
+#[test]
 #[should_panic(expected = "is held twice")]
 fn a_button_of_the_head_is_in_no_other_place() {
     let t = Tree::new();
