@@ -219,13 +219,13 @@ fn a_narrow_screen_shows_the_newest_meeting_or_the_list_when_asked_for() {
     let narrow = |page: &Page| {
         let tree = page.render();
         let split = parts(&tree).into_iter().find_map(|p| match p {
-            Part::Split(s) => Some((s.narrow, s.side_first, s.side_width)),
+            Part::Split(s) => Some((s.narrow, s.side_first, s.side_width, s.main_width)),
             _ => None,
         });
         let back = tree.header.as_ref().map(|h| h.back.clone());
         (split.unwrap(), back)
     };
-    let side = |narrow| (narrow, true, Some(288));
+    let side = |narrow| (narrow, true, Some(288), None);
     // Opened without choosing: the newest, as on a wide one.
     let list = Target::page("conversession").param("list", "1");
     assert_eq!(narrow(&page), (side(SplitNarrow::MainOnly), Some(Some(list.clone()))));
@@ -235,6 +235,11 @@ fn a_narrow_screen_shows_the_newest_meeting_or_the_list_when_asked_for() {
         page.change(|c| c.params = params_of(params));
         assert_eq!(narrow(&page), (side(SplitNarrow::MainOnly), Some(Some(list.clone()))));
     }
+
+    // On a wider one, both always show: there is no way back. The page is as wide as the window less Gasho's sidebar.
+    page.change(|c| c.app.narrow = false);
+    let (split, back) = narrow(&page);
+    assert_eq!((split.3, back), (Some(160), Some(None)));
 }
 
 #[test]
