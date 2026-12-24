@@ -191,7 +191,7 @@ pub fn form<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, what: &What, edit: &Edi
         .field(TEXT, noun)
         .value(edit.value.as_str())
         .keep_draft()
-        .on_change(what.act(TYPED))
+        .on_change(s.to(what.act(TYPED)))
         .key(format!("{}{}", key(s.place, what), edit.started));
     let is_title = *what == What::Title;
     let field = if is_title {
@@ -219,7 +219,7 @@ pub fn form<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, what: &What, edit: &Edi
     let is_saving = s.doing.busy.as_deref() == Some(&what.saving());
     let waits = s.waits();
     let submit = |label: String, action: &str, disabled: bool| {
-        let submit = Submit::new(label, what.act(action));
+        let submit = Submit::new(label, s.to(what.act(action)));
         if disabled { submit.disabled() } else { submit }
     };
     let beside = |submit: Submit| submit.style(ButtonStyle::Secondary);
@@ -244,7 +244,7 @@ pub fn new_comment<'t>(t: &'t Tree, s: &Scope<'_>) -> NodeRef<'t> {
         .multiline()
         .keep_draft()
         .key(format!("new-comment:{}#{number}", s.repo().to_ascii_lowercase()));
-    let send = Submit::new("コメントする", COMMENT);
+    let send = Submit::new("コメントする", s.to(COMMENT));
     let is_sending = s.doing.busy.as_deref() == Some(COMMENT);
     let send = if s.waits() && !is_sending {
         send.disabled()

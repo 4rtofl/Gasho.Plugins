@@ -193,7 +193,7 @@ pub fn changed(of: &Of) {
     LINKS.with(|r| r.outdate(|k| is_repo(&k.0)));
     FAMILY.with(|r| r.outdate(|k| is_repo(&k.0)));
     STACK.with(|r| r.outdate(|k| is_repo(&k.0)));
-    TABS.with(|r| r.outdate(|k| is_repo(&k.repo)));
+    outdate_tabs(|k| is_repo(&k.repo));
     NEWS.with(|r| r.outdate(|k| is_repo(&k.0)));
 }
 
@@ -208,6 +208,7 @@ pub fn label_made(repo: &str) {
 pub struct Page {
     pub item: Latest<Item>,
     pub meta: Latest<Meta>,
+    /// Read while the conversation shows.
     pub events: Latest<Vec<Event>>,
     pub links: Latest<Links>,
     pub stack: Latest<Stack>,
@@ -292,7 +293,9 @@ impl Reading {
         let key = read.map(|(i, repo)| (repo.clone(), i.number, i.kind));
         let of = |kind: Kind| key.clone().filter(|k| k.2 == kind);
         self.meta.update(context, key.clone());
-        self.events.update(context, key.clone());
+        let tab = read.map_or(tab, |(i, _)| tab.shown(i.kind));
+        self.events
+            .update(context, key.clone().filter(|_| tab == ItemTab::Conversation));
         self.links.update(context, key.clone());
         self.projects.update(context, key.clone());
         self.family.update(context, of(Kind::Issues));
@@ -443,6 +446,13 @@ impl OfWorktree {
 /// For its tabs: read when they are asked for.
 pub fn tabs(of: &OfWorktree) -> Latest<Items> {
     TABS.with(|r| r.glance(of))
+}
+
+/// These tabs are not as they were read any more. Nothing here looks at them but the apps that show them, which are told
+/// to ask for them again: they are read then ([`tabs`]).
+pub fn outdate_tabs(which: impl Fn(&OfWorktree) -> bool) {
+    TABS.with(|r| r.outdate(which));
+    gasho_plugin::refresh();
 }
 
 /// What its tabs show now.

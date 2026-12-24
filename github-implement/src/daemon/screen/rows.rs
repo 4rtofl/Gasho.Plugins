@@ -121,7 +121,7 @@ fn milestone<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
     let values = now.into_iter().flat_map(|m| {
         let words = due(m).map(|d| t.text(d).small());
         let badge = t.badge(&m.title).when_some(due(m), NodeRef::tooltip);
-        [badge.on_remove(NO_MILESTONE)].into_iter().chain(words)
+        [badge.on_remove(s.to(NO_MILESTONE))].into_iter().chain(words)
     });
     let mut values = or_none(t, values.collect());
     let read = &s.page.milestones;
@@ -138,7 +138,7 @@ fn milestone<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
         Some(_) => "マイルストーンを変える",
         None => "マイルストーンを選ぶ",
     };
-    let picker = search::plus(t, s, label, MILESTONE, options).on_open(List::Milestones.on_open());
+    let picker = search::plus(t, s, label, MILESTONE, options).on_open(s.to(List::Milestones.on_open()));
     values.push(search::of_read(picker, read));
     Row::new("マイルストーン", values)
 }

@@ -163,7 +163,7 @@ pub fn section<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<NodeRef<'t
     let read = &s.page.merge;
     let mut parts = Vec::new();
     if let Some(error) = &read.error {
-        let again = t.button("読み直す", AGAIN).when(read.reading, NodeRef::busy);
+        let again = t.button("読み直す", s.to(AGAIN)).when(read.reading, NodeRef::busy);
         parts.push(t.callout(Tone::Danger, error, [again]));
     }
     match read.value.as_deref() {
@@ -200,7 +200,7 @@ fn line<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, m: &Merge) -> Line<'t> {
     let deletes = m.deletable().filter(|_| choice.deletes_branch);
     let off = |button: NodeRef<'t>| button.when(s.waits(), NodeRef::disabled);
     if let (Some(head), Some(method), true) = (&choice.asked, method, m.can_merge()) {
-        let not = off(t.button("やめる", NOT));
+        let not = off(t.button("やめる", s.to(NOT)));
         if *head != m.head_oid {
             let first = |oid: &str| oid.chars().take(7).collect::<String>();
             let moved = head.as_ref().zip(m.head_oid.as_ref());
@@ -210,7 +210,7 @@ fn line<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, m: &Merge) -> Line<'t> {
                 moved.unwrap_or_default()
             );
             let title = "確認のあとに、head のブランチに push がありました";
-            let again = off(t.button("もう一度確認する", ASK).primary());
+            let again = off(t.button("もう一度確認する", s.to(ASK)).primary());
             return Line::new(t, "triangle-alert", title, why).buttons([not, again]);
         }
         let title = match m.queue {
@@ -226,13 +226,15 @@ fn line<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, m: &Merge) -> Line<'t> {
         } else {
             "マージする"
         };
-        let yes = off(t.button(yes, NOW).primary());
+        let yes = off(t.button(yes, s.to(NOW)).primary());
         return Line::new(t, "git-merge", title, why).accent().buttons([not, yes]);
     }
 
     if !m.blockers.is_empty() && m.blockers.iter().all(|b| *b == Blocker::Unknown) {
         let why = "GitHub がまだ確かめています。少し待って読み直してください";
-        let again = t.button("読み直す", AGAIN).when(s.page.merge.reading, NodeRef::busy);
+        let again = t
+            .button("読み直す", s.to(AGAIN))
+            .when(s.page.merge.reading, NodeRef::busy);
         return Line::new(t, "circle-dashed", "マージできるかを確かめています", why).buttons([again]);
     }
     let mut why = reasons(&m.blockers, base);
@@ -283,7 +285,7 @@ fn line<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, m: &Merge) -> Line<'t> {
     let ask = s.does(t, "マージする…", "マージしています…", ASK, NOW);
     let mut buttons = vec![ask.icon("git-merge").primary()];
     if m.methods.len() > 1 || m.head.is_some() {
-        buttons.push(off(menu(t, m, method, choice.deletes_branch)));
+        buttons.push(off(menu(t, s, m, method, choice.deletes_branch)));
     }
     Line::new(t, "circle-check", "マージできます", words.join("・"))
         .accent()
@@ -314,13 +316,13 @@ fn auto<'t>(t: &'t Tree, on: &AutoMerge) -> Line<'t> {
 }
 
 /// The methods, and whether the head branch goes with the merge.
-fn menu<'t>(t: &'t Tree, m: &Merge, method: Method, deletes_branch: bool) -> NodeRef<'t> {
+fn menu<'t>(t: &'t Tree, s: &Scope<'_>, m: &Merge, method: Method, deletes_branch: bool) -> NodeRef<'t> {
     let of = |x: &Method| {
         let hint = match m.can(*x) {
             true => x.hint(),
             false => "衝突するので、並べ直せません",
         };
-        let item = MenuItem::new(x.label(), format!("{METHOD}:{}", x.id()));
+        let item = MenuItem::new(x.label(), s.to(format!("{METHOD}:{}", x.id())));
         let item = item.hint(hint).checked(*x == method);
         MenuEntry::from(if m.can(*x) { item } else { item.disabled() })
     };
@@ -328,10 +330,10 @@ fn menu<'t>(t: &'t Tree, m: &Merge, method: Method, deletes_branch: bool) -> Nod
     if let Some(head) = &m.head {
         entries.push(MenuEntry::Divider);
         let item = match m.deletes_branch {
-            true => MenuItem::new("マージしたらブランチを消す（repo の設定）", BRANCH)
+            true => MenuItem::new("マージしたらブランチを消す（repo の設定）", s.to(BRANCH))
                 .checked(true)
                 .disabled(),
-            false => MenuItem::new("マージしたらブランチを消す", BRANCH).checked(deletes_branch),
+            false => MenuItem::new("マージしたらブランチを消す", s.to(BRANCH)).checked(deletes_branch),
         };
         entries.push(item.hint(head).into());
     }

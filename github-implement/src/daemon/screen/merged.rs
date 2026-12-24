@@ -15,7 +15,7 @@ use gasho_plugin::daemon::host;
 use gasho_plugin::daemon::worktrees::{self, Changes, RemoveError, RemoveOptions};
 use gasho_plugin::gh::State;
 use gasho_plugin::tree::{NodeRef, Tone, Tree};
-use gasho_plugin::view::{Notice, NoticeTone, Session, Worktree};
+use gasho_plugin::view::{Context, Notice, NoticeTone, Session, Worktree};
 
 use super::change::{self, Of};
 use super::look::Scope;
@@ -139,7 +139,10 @@ pub fn section<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<NodeRef<'t
     let words = format!(
         "この Pull request はマージされました。{head} の worktree が要らなければ、中のセッションと一緒に削除できます。"
     );
-    let remove = t.button("worktree とセッションを削除…", ASK).icon("trash-2").danger();
+    let remove = t
+        .button("worktree とセッションを削除…", of_worktree(s, ASK, w))
+        .icon("trash-2")
+        .danger();
     let mut parts = vec![
         t.row([t.icon("folder-x"), t.text("マージ済み").strong()]),
         t.text(words).small(),
@@ -150,12 +153,17 @@ pub fn section<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<NodeRef<'t
         parts.push(t.callout(Tone::Warning, words, [] as [NodeRef<'_>; 0]));
     }
     if let Some(asking) = &s.looks.removing {
-        parts.push(dialog(t, w, head, asking));
+        parts.push(dialog(t, s, w, head, asking));
     }
     Some(t.card(parts).key("merged"))
 }
 
-fn dialog<'t>(t: &'t Tree, w: &Worktree, branch: &str, asking: &Asking) -> NodeRef<'t> {
+/// The action, which says of which worktree it is besides the item.
+fn of_worktree(s: &Scope<'_>, action: &str, w: &Worktree) -> String {
+    s.to(format!("{action}:{}", w.path))
+}
+
+fn dialog<'t>(t: &'t Tree, s: &Scope<'_>, w: &Worktree, branch: &str, asking: &Asking) -> NodeRef<'t> {
     let step = step(&w.path);
     let removing = matches!(step, Some(Step::Removing { .. }));
     let machine = host::machine().name;
@@ -178,7 +186,7 @@ fn dialog<'t>(t: &'t Tree, w: &Worktree, branch: &str, asking: &Asking) -> NodeR
     let has_changes = matches!(step, Some(Step::HasChanges(_)));
     parts.push(
         t.checkbox("branch", label, asking.deletes_branch)
-            .on_change(BRANCH)
+            .on_change(s.to(BRANCH))
             .when(removing || has_changes, NodeRef::disabled),
     );
     match &step {
@@ -196,12 +204,15 @@ fn dialog<'t>(t: &'t Tree, w: &Worktree, branch: &str, asking: &Asking) -> NodeR
         false => ("削除する", NOW),
     };
     let label = if removing { "削除しています…" } else { label };
-    let remove = t.button(label, action).danger().when(removing, NodeRef::busy);
+    let remove = t
+        .button(label, of_worktree(s, action, w))
+        .danger()
+        .when(removing, NodeRef::busy);
     let remove = remove.when(!forced, |b| b.icon("trash-2"));
-    let not = t.button("やめる", NOT).when(removing, NodeRef::disabled);
+    let not = t.button("やめる", s.to(NOT)).when(removing, NodeRef::disabled);
     t.dialog("worktree とセッションを削除", parts)
         .actions([not, remove])
-        .on_close(NOT)
+        .on_close(s.to(NOT))
 }
 
 fn name(s: &Session) -> String {
@@ -210,10 +221,11 @@ fn name(s: &Session) -> String {
     there(&s.name).or_else(|| there(&s.title)).unwrap_or_else(id)
 }
 
-/// Removes the worktree, beside the handler that asks for it. Once it is gone, so is what the view `view` is of: it goes
-/// to Gasho's home.
-pub fn remove(s: &Scope<'_>, item: &Item, view: &str, forced: bool) {
-    let Some((w, asking)) = worktree(s, item).zip(s.looks.removing.as_ref()) else {
+/// Removes the worktree at `path`, beside the handler that asks for it. Once it is gone, so is what the view `view` is
+/// of: it goes to Gasho's home.
+pub fn remove(s: &Scope<'_>, item: &Item, (view, context): (&str, &Context), path: &str, forced: bool) {
+    let w = worktree(s, item).filter(|w| w.path == path);
+    let Some((w, asking)) = w.zip(s.looks.removing.as_ref()) else {
         return;
     };
     let path = w.path.clone();
@@ -232,13 +244,14 @@ pub fn remove(s: &Scope<'_>, item: &Item, view: &str, forced: bool) {
         number: item.number,
         kind: item.kind,
     };
-    let view = view.to_owned();
+    let (view, context) = (view.to_owned(), context.clone());
     set_step(&path, Some(Step::Removing { forced }));
     change::redraw(&of);
     gasho_plugin::spawn(async move {
         let next = match worktrees::remove(&path, options).await {
             Ok(removed) => {
-                if let Some(screen) = gasho_plugin::screen_of(&view) {
+                let is_there = context.get().worktree.as_ref().is_some_and(|w| w.path == path);
+                if let Some(screen) = gasho_plugin::screen_of(&view).filter(|_| is_there) {
                     if let Some(warning) = removed.warning {
                         screen.notify(&warning, Notice::default().tone(NoticeTone::Warning));
                     }

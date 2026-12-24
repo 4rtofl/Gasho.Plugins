@@ -101,6 +101,11 @@ impl ItemTab {
         kind == Kind::Pulls || self == Self::Conversation
     }
 
+    /// The one that shows of an item when this one was asked for.
+    fn shown(self, kind: Kind) -> Self {
+        if self.is_of(kind) { self } else { Self::default() }
+    }
+
     fn part(self, item: &Item) -> Tab {
         let (label, icon, badge) = match self {
             Self::Conversation => ("会話", "messages-square", None),
@@ -176,12 +181,16 @@ impl Looks {
             LAST_TABS.with(|all| all.borrow().get(&key).copied())
         });
         let opened = last.unwrap_or_default();
-        Self {
-            tab: tab_param(context).unwrap_or(opened),
+        let mut looks = Self {
+            tab: opened,
             opened,
             drafts: edit::drafts(place, &context.drafts),
             ..Self::default()
+        };
+        if let Some(tab) = tab_param(context) {
+            looks.picked(place, tab);
         }
+        looks
     }
 
     fn picked(&mut self, place: &Place, tab: ItemTab) {
@@ -259,8 +268,15 @@ impl View for ItemView {
 
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let place = self.place();
+        let Some(event) = act::of_here(event, &place, &screen) else {
+            return Ok(());
+        };
         match (event.action.as_str(), &event.value) {
-            (RELOAD, _) => self.reading.reload(&place),
+            (RELOAD, _) => {
+                self.reading.reload(&place);
+                let worktree = self.context.get().worktree.as_ref().and_then(OfWorktree::of);
+                worktree.iter().for_each(|of| reads::outdate_tabs(|k| k == of));
+            }
             (merge::AGAIN, _) => self.reading.reload_merge(),
             (HIDE_BOTS, _) => screen.keep(BOTS_HIDDEN, Some("1")),
             (SHOW_BOTS, _) => screen.keep(BOTS_HIDDEN, None),
@@ -474,7 +490,7 @@ fn screen<'t>(t: &'t Tree, s: &Scope<'_>, narrow: bool, looks: &Looks, shown: Sh
         parts.push(say(Tone::Neutral, words.into()));
     }
     if let Some(error) = &read.error {
-        let again = t.button("読み直す", RELOAD).when(read.reading, NodeRef::busy);
+        let again = t.button("読み直す", s.to(RELOAD)).when(read.reading, NodeRef::busy);
         parts.push(t.callout(Tone::Danger, error, [again]));
     }
     if let Some(item) = item.filter(|i| place.kind.is_some_and(|k| k != i.kind)) {
@@ -502,7 +518,7 @@ fn head(t: &Tree, s: &Scope<'_>, kind: Kind) {
         Some(format!("https://github.com/{repo}/{folder}/{number}"))
     });
     let link = url.map(|url| t.button("GitHub", Target::url(url)).icon("external-link").ghost());
-    let again = read.reload_button(t, RELOAD);
+    let again = read.reload_button(t, &s.to(RELOAD));
     let again = if place.item().is_none() {
         again.disabled()
     } else {
@@ -528,7 +544,7 @@ fn title<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Vec<NodeRef<'t>> {
     let title = match s.looks.edits.get(&what) {
         Some(edit) => edit::form(t, s, item, &what, edit),
         None => {
-            let change = t.button("", what.act(edit::EDIT)).icon("pencil").ghost();
+            let change = t.button("", s.to(what.act(edit::EDIT))).icon("pencil").ghost();
             let title = t.text(s.doing.text(&what, &item.title)).heading();
             t.row([title, change.tooltip("題を変える")]).spread()
         }
@@ -568,11 +584,7 @@ fn merge_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<NodeRef<'t>> 
 }
 
 fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Shown) -> NodeRef<'t> {
-    let tab = if looks.tab.is_of(item.kind) {
-        looks.tab
-    } else {
-        ItemTab::default()
-    };
+    let tab = looks.tab.shown(item.kind);
     // Only the tab that shows: the others may be large.
     let child = match tab {
         ItemTab::Conversation => conversation::conversation(t, s, item, shown),
@@ -585,5 +597,5 @@ fn tabs_of<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, looks: &Looks, shown: Sh
         let part = of.part(item);
         if of == tab { part.child(child) } else { part }
     });
-    t.tabs(tab.id(), tabs).on_change(PICK_TAB)
+    t.tabs(tab.id(), tabs).on_change(s.to(PICK_TAB))
 }

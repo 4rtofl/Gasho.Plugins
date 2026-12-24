@@ -457,6 +457,29 @@ fn a_push_after_the_question_has_it_asked_again() {
     assert_eq!(changes(&github), change("#12 を Squash でマージする", &args));
 }
 
+/// Another pull request, of the same worktree.
+fn to_15(view: &FakeView<ItemView>) {
+    view.change(|c| c.params = vec![("kind".into(), "pulls".into()), ("number".into(), "15".into())]);
+}
+
+#[test]
+fn a_merge_asked_of_the_pull_request_that_showed_before_does_not_merge_the_one_that_shows_now() {
+    let github = open_pull();
+    can_merge(&github, json!({}), json!({}));
+    let (host, view) = opened_pull(&github);
+    done(&host, &view, &Does::Press("マージする…"));
+    let yes = event(&host, &view, &Does::Press("マージする"));
+    github.item(pull(json!({ "number": 15 })));
+    to_15(&view);
+    settled(&host, &view);
+    // Of the other one, asked too.
+    done(&host, &view, &Does::Press("マージする…"));
+    view.handle(yes).unwrap();
+    settled(&host, &view);
+    assert_eq!(last_words(&view), "4rtofl/app#12 には、何もしていません");
+    assert!(changes(&github).is_empty());
+}
+
 #[test]
 fn a_push_that_github_knows_of_first_merges_nothing_and_says_so() {
     let github = open_pull();
@@ -685,6 +708,22 @@ fn the_dialog_says_what_goes_and_removes_it() {
     assert_eq!((&*removed[0].path, &removed[0].options), (PATH, &options));
     let last = view.screen_actions().pop();
     assert_eq!(last, Some(ScreenAction::OpenGasho("home".into())));
+}
+
+#[test]
+fn a_removal_asked_on_another_screen_or_of_another_worktree_removes_nothing() {
+    let github = merged_pull();
+    let host = host_with(&github, HEAD);
+    host.on_remove_worktree(went);
+    let view = opened_in(&host, merged_worktree(), PULL);
+    done(&host, &view, &Does::Press(REMOVE));
+    let yes = event(&host, &view, &Does::Press("削除する"));
+    let of_other = tree::action(yes.action.replace(PATH, "/work/other"));
+    view.handle(of_other).unwrap();
+    to_15(&view);
+    view.handle(yes).unwrap();
+    host.run_tasks();
+    assert!(host.removed_worktrees().is_empty());
 }
 
 #[test]

@@ -204,6 +204,7 @@ pub fn picker_by<'t>(
     }
     shown.sort_by_key(later);
     asking(
+        s,
         plus(t, s, label, on_pick, shown.into_iter().map(Choice::option)),
         which,
         search,
@@ -224,9 +225,9 @@ fn is_choice(s: &Scope<'_>, which: Which, name: &str) -> bool {
 }
 
 /// `picker` tells what is typed, and shows how far GitHub's answer is.
-pub fn asking<'t>(picker: NodeRef<'t>, which: Which, search: Option<&Search>) -> NodeRef<'t> {
-    let picker = picker.on_search(which.on_search()).on_open(which.on_open());
-    match search.map(|s| &s.found) {
+pub fn asking<'t>(s: &Scope<'_>, picker: NodeRef<'t>, which: Which, search: Option<&Search>) -> NodeRef<'t> {
+    let picker = picker.on_search(s.to(which.on_search())).on_open(s.to(which.on_open()));
+    match search.map(|search| &search.found) {
         // Not opened yet: the first of them, and there are more.
         None => picker.more(),
         Some(None) => picker.busy(),
@@ -242,7 +243,7 @@ pub fn plus<'t>(
     on_pick: &str,
     options: impl Iterator<Item = PickerOption>,
 ) -> NodeRef<'t> {
-    t.picker("", on_pick, options)
+    t.picker("", s.to(on_pick), options)
         .icon("plus")
         .ghost()
         .tooltip(label)

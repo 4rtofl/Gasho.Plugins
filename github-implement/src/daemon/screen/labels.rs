@@ -40,7 +40,7 @@ pub fn labels<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
     let badge = |l: &Label| {
         t.badge(&l.name)
             .when_some(l.color.as_ref(), |b, c| b.color(format!("#{c}")))
-            .on_remove(format!("{TAKE_OFF}:{}", l.name))
+            .on_remove(s.to(format!("{TAKE_OFF}:{}", l.name)))
     };
     let mut values: Vec<NodeRef<'t>> = item.labels.iter().map(badge).collect();
     if values.is_empty() {
@@ -73,7 +73,7 @@ pub fn labels<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
     let picker = picker
         .multiple()
         .placeholder("名前で探す・新しく作る")
-        .when(meta.is_some() && knows_all, |p| p.on_create(NEW));
+        .when(meta.is_some() && knows_all, |p| p.on_create(s.to(NEW)));
     values.push(search::of_read(picker, read));
     values.extend(s.looks.new_label.as_ref().map(|new| new.dialog(t, s)));
     Row::new("ラベル", values)
@@ -182,7 +182,7 @@ impl NewLabel {
             .placeholder("名前")
             .max_length(50)
             .autofocus()
-            .on_change(typed("name"))
+            .on_change(s.to(typed("name")))
             // Not before a name was typed.
             .when_some(of_name.filter(|_| !self.typed_name.trim().is_empty()), NodeRef::error);
         let description = t
@@ -193,10 +193,10 @@ impl NewLabel {
             .field("color", "色（16 進数 6 桁）")
             .value(self.color.as_str())
             .max_length(7)
-            .on_change(typed("color"))
+            .on_change(s.to(typed("color")))
             .when_some(of_color, NodeRef::error);
         let choices = COLORS.map(|c| PickerOption::new(c, format!("#{c}")).color(format!("#{c}")));
-        let choose = t.picker("ラベルの色", NEW_COLOR, choices);
+        let choose = t.picker("ラベルの色", s.to(NEW_COLOR), choices);
         let shown = match self.typed_name.trim() {
             "" => "ラベル",
             name => name,
@@ -206,12 +206,12 @@ impl NewLabel {
             .badge(shown)
             .when(is_color, |b| b.color(format!("#{}", self.typed_color)));
         let submits = [
-            Submit::new("作って付ける", MAKE),
-            Submit::new("戻る", NOT_NEW).style(ButtonStyle::Ghost),
+            Submit::new("作って付ける", s.to(MAKE)),
+            Submit::new("戻る", s.to(NOT_NEW)).style(ButtonStyle::Ghost),
         ];
         let form = t.form([name, description, t.row([choose, looks]), color], submits);
         t.dialog("新しいラベル", [form.when(s.waits(), NodeRef::busy).key("new-label")])
-            .on_close(NOT_NEW)
+            .on_close(s.to(NOT_NEW))
     }
 }
 

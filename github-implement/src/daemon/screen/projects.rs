@@ -69,7 +69,7 @@ fn project<'t>(t: &'t Tree, s: &Scope<'_>, i: &InProject) -> NodeRef<'t> {
     let number = t.text(format!("#{}", p.number)).small();
     let title = line(t, [t.icon("table-2"), t.link(&p.title, &p.url), number]);
     let take_out = p.can_update.then(|| {
-        let button = t.button("", format!("{TAKE_OUT}:{}", p.id)).icon("x").ghost();
+        let button = t.button("", s.to(format!("{TAKE_OUT}:{}", p.id))).icon("x").ghost();
         s.runs(button.tooltip("この Project から外す"), &format!("project-{}", p.id))
     });
     let head = match take_out {
@@ -110,7 +110,7 @@ fn changes<'t>(t: &'t Tree, s: &Scope<'_>, i: &InProject, f: &Field) -> NodeRef<
         let clear = now.map(|_| PickerOption::new(NO_VALUE, "空にする"));
         let options = f.options.iter().map(option).chain(clear);
         return t
-            .picker(label, set, options)
+            .picker(label, s.to(set), options)
             .ghost()
             .tooltip(tooltip)
             .when(s.waits(), NodeRef::disabled);
@@ -125,8 +125,8 @@ fn changes<'t>(t: &'t Tree, s: &Scope<'_>, i: &InProject, f: &Field) -> NodeRef<
     };
     let field = t.field("value", &f.name).kind(kind).value(now).autofocus();
     let field = field.when(kind == FieldKind::Text, |f| f.max_length(1024));
-    let clear = Submit::new("空にする", format!("{CLEAR}:{of}")).style(ButtonStyle::Secondary);
-    let submits = [Submit::new("保存する", set)];
+    let clear = Submit::new("空にする", s.to(format!("{CLEAR}:{of}"))).style(ButtonStyle::Secondary);
+    let submits = [Submit::new("保存する", s.to(set))];
     let submits = submits.into_iter().chain(f.value.is_some().then_some(clear));
     t.popover(label, [t.form([field.key(&of)], submits)])
         .ghost()

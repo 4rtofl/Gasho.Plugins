@@ -51,7 +51,7 @@ pub fn links<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
             .icon(l.icon)
             .tooltip(tooltip)
             .press(target)
-            .when(is_removable, |b| b.on_remove(format!("{UNLINK}:{}", i.number)))
+            .when(is_removable, |b| b.on_remove(s.to(format!("{UNLINK}:{}", i.number))))
     };
     let read = &s.page.links;
     let mut values = of_read(t, read, |links| {
@@ -114,7 +114,7 @@ pub fn family<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Vec<Row<'t>> {
             .key(format!("{}#{}", i.repo, i.number))
     };
     let remove = |action: String, words: String, id: &str| {
-        let button = t.button("", action).icon("x").ghost().tooltip(words);
+        let button = t.button("", s.to(action)).icon("x").ghost().tooltip(words);
         s.runs(button, id)
     };
     let mut parent = Row::new("親", Vec::new());
@@ -155,7 +155,10 @@ fn name(s: &Scope<'_>, i: &IssueRef) -> String {
 /// A "+" that opens a box for the number of an issue of the item's repository.
 fn by_number<'t>(t: &'t Tree, s: &Scope<'_>, label: &str, action: &str) -> NodeRef<'t> {
     let field = t.field("number", "").placeholder("番号（#17）か URL").autofocus();
-    let form = t.form([field.key(format!("{action}-number"))], [Submit::new("決める", action)]);
+    let form = t.form(
+        [field.key(format!("{action}-number"))],
+        [Submit::new("決める", s.to(action))],
+    );
     t.popover("", [form.reset()])
         .icon("plus")
         .ghost()
