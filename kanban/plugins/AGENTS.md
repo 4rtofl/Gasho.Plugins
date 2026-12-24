@@ -39,12 +39,21 @@ export const state: State = (card) => {
 
 ### 書き方の決まり
 
-カンバンは、各ファイルから型を取り除いただけのものを動かす（Node.js の型の除去と同じ）。`fetch`・`state`・`headings` は、どれも working server の Node.js で動かし、ブラウザーには、返した値だけを送る。
+カンバンは、各ファイルから型を取り除いただけのものを動かす（Node.js の型の除去と同じ）。`fetch`・`state`・`headings` は、どれも working server の、カンバンの中の JavaScript のエンジンで動かし、ブラウザーには、返した値だけを送る。
 
 - 型だけを読む import は `import type` にする（`import { type X }` でもよい）。値を読む import には、拡張子 `.ts` を付ける（`./stacks.ts`）
 - import できるのは、この置き場の `.ts` のファイルだけ。`node:` のモジュールや npm のパッケージ、`import()` は使えない。ファイルどうしが互いに import する（輪になる）書き方もできない
 - `enum`、`namespace`、コンストラクターの引数に付けた `private` などの、型を取り除くだけでは動かない書き方は使えない（`tsconfig.json` の `erasableSyntaxOnly` で、`tsc` が見つける）
-- ブラウザーにしか無いもの（`document`、`window`、`localStorage` など）は使えない
+- 使えるのは、JavaScript の言語そのもの（`Map`、`JSON`、`Date`、正規表現、`Promise` など）と、`console`、`setTimeout`・`clearTimeout`、`queueMicrotask`、`structuredClone`。ブラウザーにしか無いもの（`document`、`window`、`localStorage` など）、Node.js にしか無いもの（`process`、`Buffer` など）、`URL`、`Intl`、`eval`、通信（グローバルの `fetch`）は使えない
+- ファイルの読み込みと、`state`・`headings`・`fetch` の途中の、待たずに続ける処理は、1 回に 3 秒まで。終わらない繰り返しなどで超えたとき、メモリーを 128MB より多く使ったときは、カンバンがそのプラグインを止め、理由を出す。止めたプラグインは、ファイルを保存するか 1 分たつと、また動かす
+
+### 日時と数の書式
+
+`Date` の時刻（`getHours` など）は、working server の時間帯のもの。`toLocaleString`・`toLocaleDateString`・`toLocaleTimeString` は、Node.js と同じ文字を返す。使えるのは次のもので、ほかを渡すと例外を投げる。
+
+- 言語は `ja`（`ja-JP`）と `en`（`en-US`。何も渡さないときもこれ）
+- 日時の指定は、`weekday`（`short`・`long`）、`year`・`day`・`hour`・`minute`・`second`（`numeric`・`2-digit`）、`month`（`numeric`・`2-digit`・`short`・`long`）、`hour12`、`hourCycle`（`h12`・`h23`）、`dateStyle`（`full`・`long`・`medium`・`short`）、`timeStyle`（`medium`・`short`）、`timeZone`（`UTC`・`Asia/Tokyo`）。曜日と時刻だけの組み合わせは使えない
+- 数の `toLocaleString` の指定は、`minimumFractionDigits`・`maximumFractionDigits`・`useGrouping`
 
 ## カードに無い情報を読む
 
@@ -69,7 +78,7 @@ export const state: State<Info> = (card, info) => {
 
 - `fetch` は working server の gasho-daemon で、repo ごとに呼ぶ。受け取るのは、カンバンがその repo で読んだもの（`FetchRepo`：repo、primary checkout と worktree、自分の開いた Pull request と閉じた Pull request）と、次の3つ
   - `github.read`：gh を動かす（Gasho のプラグインの SDK の `ctx.github.read`）。gh の引数を `gh` を付けずに渡し、repo は `--repo` で指す。`gh api graphql` では `{ repo }` を指定に足す
-  - `exec`：working server でコマンドを動かす（SDK の `ctx.exec`。シェルを通さない。既定で30秒で止める）。gh には使わず、`github.read` を使う
+  - `exec`：working server でコマンドを動かす（シェルを通さない。既定で30秒で止める）。動かせるのは `git`・`gasho-daemon`・`ps`・`lsof` だけで、ほかのコマンドは例外になり、理由がボードの上に出る。`cwd` に指定できるのは、Gasho でセッションを起動できるフォルダーとその中、セッションの作業フォルダー、カンバンのフォルダー。gh には使わず、`github.read` を使う
   - `store`：次に呼ぶときまで残しておく値の置き場。`store.get()` で前に `store.set(値)` で入れたものを読む（JSON にして 256KB まで）。repo ごと・プラグインごとに、working server のカンバンのフォルダー（`~/.local/share/gasho/plugin-data/kanban/stores/<名前>/`）のファイルに書くので、gasho-daemon を起動し直しても残る
 - 返す値は JSON にできるもので、JSON にして 256KB まで。`state` と `headings` に、そのまま入る。`fetch` が値を返すまでと、`fetch` が無いときは、`state` には `undefined` が入る
 - 呼ぶのは、カンバンが repo を読み直す2回に1回（2分に1回）と、「今すぐ見直す」を押したとき、プラグインを選んだとき、`fetch` を書き換えて保存したとき。カンバンが読み直すのは、どこかのブラウザーでカンバンを開いているあいだだけなので、閉じているあいだに始まって終わったこと（デプロイなど）は `fetch` から見えない。GitHub の GraphQL は1時間に5000点までで、カンバン自体も repo 1つで1時間に120点使うので、1回に使う点（gh の1回でたいてい1〜2点）を少なくする。GraphQL の残りが1000点を切ると、残りが戻る時刻まで呼ばない
