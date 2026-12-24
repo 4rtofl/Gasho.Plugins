@@ -26,7 +26,7 @@
 //! # }
 //! ```
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::rc::Rc;
@@ -176,6 +176,35 @@ pub(crate) fn current() -> Option<FakeHost> {
         return None;
     }
     CURRENT.with(|c| c.borrow().clone())
+}
+
+thread_local! {
+    /// The function of a view that runs and cannot wait.
+    static QUICK: Cell<Option<&'static str>> = const { Cell::new(None) };
+}
+
+/// Runs `f`, a function of a view (`what`) that the host calls without letting it wait.
+fn quick<T>(what: &'static str, f: impl FnOnce() -> T) -> T {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            QUICK.set(None);
+        }
+    }
+    QUICK.set(Some(what));
+    let _done = Done;
+    f()
+}
+
+/// Called by what waits for the disk ([`crate::files`]): in a component, the host stops a part that does so in an export
+/// that is not async, and a test of a view is to fail there too.
+pub(crate) fn waits() {
+    if cfg!(target_family = "wasm") {
+        return;
+    }
+    if let Some(what) = QUICK.get() {
+        panic!("a view's {what} cannot wait: read and write files in a task (gasho_plugin::spawn)");
+    }
 }
 
 /// What the fake host is held in: in a component there is none, and the code that would drop one is left out too.
@@ -413,7 +442,7 @@ impl FakeHost {
         let context = view::Context::from(context);
         FakeView {
             host: self.clone(),
-            view: Rc::new(V::new(instance.clone(), context.clone())),
+            view: Rc::new(quick("new", || V::new(instance.clone(), context.clone()))),
             instance,
             context,
         }
@@ -439,19 +468,49 @@ impl FakeHost {
         s.view_screens.get(instance).cloned().map(Screen::fake)
     }
 
-    /// Why a screen does not take `action`, and what it does with it here.
-    pub(crate) fn before_screen_action(&self, action: &ScreenAction) -> Result<(), String> {
-        let mut s = self.0.borrow_mut();
-        if let Some(needs) = view::permission_of(action).filter(|p| s.denied.contains(*p)) {
-            return Err(not_permitted(needs));
+    /// Why a screen does not take `action`.
+    pub(crate) fn may_ask(&self, action: &ScreenAction) -> Result<(), String> {
+        match view::permission_of(action).filter(|p| self.0.borrow().denied.contains(*p)) {
+            Some(needs) => Err(not_permitted(needs)),
+            None => Ok(()),
         }
+    }
+
+    /// What a screen does here with an action that reached the app.
+    pub(crate) fn asked_of_screen(&self, action: &ScreenAction) {
+        let mut s = self.0.borrow_mut();
         if let ScreenAction::Keep { name, value } = action {
             match value {
                 Some(v) => s.kept.insert(name.clone(), v.clone()),
                 None => s.kept.remove(name),
             };
         }
+    }
+
+    /// Runs a handler of the plugin as the host does: what it asks of its screen reaches the app, in `to`, once it ended,
+    /// and none of it when it failed.
+    async fn handler<F>(&self, to: Actions, handler: impl FnOnce(Screen) -> F) -> Result<(), PluginError>
+    where
+        F: Future<Output = Result<(), PluginError>>,
+    {
+        let asked = Actions::default();
+        handler(Screen::fake_until_it_ends(asked.clone())).await?;
+        for action in asked.take() {
+            self.asked_of_screen(&action);
+            to.borrow_mut().push(action);
+        }
         Ok(())
+    }
+
+    /// Something the person did to one of the plugin's contributions, to its end:
+    /// `host.contribution_event(|screen| MyPlugin::contribution_event(place, event, screen))`. What it asked of its screen
+    /// is in [`FakeHost::screen_actions`], unless it failed.
+    pub fn contribution_event<F>(&self, handler: impl FnOnce(Screen) -> F) -> Result<(), PluginError>
+    where
+        F: Future<Output = Result<(), PluginError>>,
+    {
+        let to = self.0.borrow().screen.clone();
+        block_on(self.handler(to, handler))
     }
 
     /// The tasks the plugin started ([`crate::spawn`]) that have not run yet.
@@ -709,10 +768,11 @@ impl<V: View> FakeView<V> {
     }
 
     /// What it shows now. A tree with something that an app would not draw as it was meant panics
-    /// ([`crate::tree`]).
+    /// ([`crate::tree`]), and so does a file read or written ([`crate::files`]) while the view renders, is made or
+    /// updated: the host would stop the part.
     pub fn render(&self) -> WitTree {
         self.change(|_| {});
-        view::render(&*self.view)
+        quick("render", || view::render(&*self.view))
     }
 
     /// Changes what it shows for (its params, the app's settings, …): the view is told ([`View::update`]) when that is
@@ -725,29 +785,34 @@ impl<V: View> FakeView<V> {
         change(&mut context);
         self.host.0.borrow_mut().kept = context.app.kept.in_test();
         if context != *before {
-            view::update(&*self.view, &self.context, context);
+            quick("update", || view::update(&*self.view, &self.context, context));
         }
     }
 
     /// Something the person does in it, to the end of its handle. What the handle started ([`crate::spawn`]) waits for
     /// [`FakeHost::run_tasks`] or [`FakeHost::advance`].
     pub fn handle(&self, event: UiEvent) -> Result<(), PluginError> {
-        block_on(self.view.handle(event, self.screen()))
+        block_on(
+            self.host
+                .handler(self.actions(), |screen| self.view.handle(event, screen)),
+        )
     }
 
     /// Starts a handle that waits for something: see [`FakeHost::start`].
     pub fn start(&self, event: UiEvent) -> Started<Result<(), PluginError>> {
-        let (view, screen) = (self.view.clone(), self.screen());
-        self.host.start(async move { view.handle(event, screen).await })
+        let (host, view, to) = (self.host.clone(), self.view.clone(), self.actions());
+        self.host
+            .start(async move { host.handler(to, |screen| view.handle(event, screen)).await })
     }
 
-    /// What was asked of its screen, in order.
+    /// What was asked of its screen and reached the app, in order: what a handle asked is there once it ended, and not when
+    /// it failed.
     pub fn screen_actions(&self) -> Vec<ScreenAction> {
         self.host.screen_actions_of(&self.instance)
     }
 
-    fn screen(&self) -> Screen {
-        self.host.screen_of(&self.instance).expect("the view shows")
+    fn actions(&self) -> Actions {
+        self.host.0.borrow().view_screens[&self.instance].clone()
     }
 }
 
