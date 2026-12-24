@@ -6,7 +6,7 @@
 # gasho:plugin/hub-plugin), a feature each. Its version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-kanban"
-version = "1.4.0"
+version = "1.5.0"
 # Among the sources, which .ael/ has an owner for.
 build = "src/daemon/build.rs"
 edition.workspace = true

@@ -87,7 +87,7 @@ impl Row<'_> {
     }
 }
 
-/// What "Blocked にする" names a card by (BlockTarget of src/types.ts).
+/// What "Blocked にする" names a card by (the daemon part's `block`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BlockTarget {
     pub primary: String,

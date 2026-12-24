@@ -88,7 +88,7 @@ ael.Invariant("board_plugin_failure_contained") {
 
 impl.Bind(ref.invariant("board_plugin_failure_contained")) {
     verified_by = [
-        impl.symbol("a_card_goes_in_the_column_its_repository_s_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_the_plugin_fails", "kanban/test/kanban.test.ts", purpose = "例外を投げる・知らない列を返す・空の指示を返す・読めないプラグインで、カードが mine に置かれ、理由が付くことを確かめる。")
+        impl.symbol("a_card_goes_in_the_column_its_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_it_fails", "kanban/test/cards.rs", purpose = "例外を投げる・知らない列を返す・空の指示を返す・読めないプラグインで、カードが mine に置かれ、理由が付くことを確かめる。")
         impl.symbol("a_broken_board_plugin_says_which_file_and_why_and_the_others_go_on", "kanban/test/board_plugins.rs", purpose = "daemon の部分（Rust）で、壊れたプラグインが、どのファイルのどこがなぜ読めないかを返し、カードが mine に置かれ、ほかのプラグインは動き続けることを確かめる。")
     ]
 }

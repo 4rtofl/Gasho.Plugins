@@ -1,28 +1,39 @@
 {
   "id": "kanban",
   "name": "カンバン",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "worktree と自分の Pull request を、列のボードに並べる",
   "genre": "workflow",
-  "api": "1.21",
+  "api": "2.2",
   "permissions": ["session.input", "session.launch"],
-  "web": { "js": "web.js", "css": "web.css" },
-  "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "hub": "hub.wasm", "permissions": ["process", "github.read"], "commands": ["git", "gasho-daemon", "ps", "lsof"] },
+  "wasm": {
+    "api": "2.2",
+    "daemon": "daemon.wasm",
+    "hub": "hub.wasm",
+    "permissions": ["process", "github.read"],
+    "commands": ["git", "gasho-daemon", "ps", "lsof"],
+    "contributes": {
+      "page": [{ "id": "board", "label": "カンバン", "icon": "square-kanban", "layout": "full" }],
+      "pagePanel": [
+        { "id": "repos", "label": "表示するリポジトリ", "icon": "settings-2" },
+        { "id": "plugin", "label": "プラグインを作る", "icon": "sparkles" }
+      ]
+    }
+  },
   "methods": {
     "cards": { "kind": "read", "timeoutSeconds": 60 },
+    "desk": { "kind": "read", "timeoutSeconds": 30 },
+    "options": { "kind": "read", "timeoutSeconds": 60 },
+    "refresh": { "kind": "read", "timeoutSeconds": 30 },
     "send": { "kind": "write", "timeoutSeconds": 120 },
     "start": { "kind": "write", "timeoutSeconds": 120 },
-    "options": { "kind": "read", "timeoutSeconds": 60 },
-    "board": { "kind": "read", "timeoutSeconds": 30 },
-    "refresh": { "kind": "read", "timeoutSeconds": 30 },
     "watch": { "kind": "write", "timeoutSeconds": 60 },
     "block": { "kind": "write", "timeoutSeconds": 30 },
     "unblock": { "kind": "write", "timeoutSeconds": 30 },
-    "plugins": { "kind": "read", "timeoutSeconds": 30 },
-    "place": { "kind": "read", "timeoutSeconds": 30 },
-    "createPlugin": { "kind": "write", "timeoutSeconds": 30 },
-    "chats": { "kind": "read", "timeoutSeconds": 15 },
-    "rememberChat": { "kind": "write", "timeoutSeconds": 15 }
+    "make": { "kind": "write", "timeoutSeconds": 60 },
+    "tell": { "kind": "write", "timeoutSeconds": 120 },
+    "open": { "kind": "write", "timeoutSeconds": 120 },
+    "forget": { "kind": "write", "timeoutSeconds": 15 },
+    "hold": { "kind": "read", "timeoutSeconds": 30 }
   }
 }

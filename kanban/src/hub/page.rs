@@ -34,7 +34,7 @@ pub const ID: &str = "board";
 
 /// The daemon part reads every minute while the board shows; an older reading means it stopped.
 const STALE_MS: u64 = 5 * 60_000;
-/// The longest note of a Blocked card (BLOCKED_NOTE_MAX of src/types.ts).
+/// The longest note of a Blocked card (the daemon part's too).
 const NOTE_MAX: u32 = 200;
 /// An app takes a tree of 10,000 nodes and 4 MiB: the cards stop before, with room for what is around them.
 const NODES: usize = 9_600;

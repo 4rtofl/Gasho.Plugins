@@ -30,7 +30,7 @@ use crate::daemon::lock::Lock;
 const SETTLE: Duration = Duration::from_millis(300);
 /// The answer waits for that this many times: the rest is read at the next asking.
 const SETTLE_TIMES: usize = 5;
-/// The versions of the plugins kept to be run: a board keeps an earlier one while Claude works on them (src/chat.ts).
+/// The versions of the plugins kept to be run: a board keeps an earlier one while Claude works on them (hold.rs).
 const KEEP_VERSIONS: usize = 20;
 /// What npm installs: no plugin, and its changes are not read.
 const SKIP: &str = "node_modules";
