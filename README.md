@@ -185,7 +185,7 @@ gasho-plugin = { path = "../sdk" }
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
 - `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
 - `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かし、残っている数を `pending_tasks` で見る。`stop` は、部分が止まるときと同じに、残った仕事を終わらせる。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
-  - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る）。捨てると、画面が閉じたことになる
+  - view は `FakeHost::view` で出す。`change` で引数や設定を変えると、本物と同じに `update` が呼ばれ、`handle` で操作を渡し、その画面に頼んだことを `screen_actions` で読む（`screen_of` で頼んだものも入る。`handle` で頼んだものは、終わったときに入り、`Err` を返すと入らない）。一覧の操作（`contribution_event`）は `FakeHost::contribution_event` で動かす。捨てると、画面が閉じたことになる
   - 偽の host があるときの `render` は、アプリがそのとおりに描けない木で落ちる：10,000 個を超える node、64 段を超える入れ子、どのアプリにもあるとは限らない図の名前、`menu` でも `popover` でもない `card`・`row` のメニュー、`key` の無い下書きの欄（`keep_draft`）とボードのカード、同じ部品の子どうしで同じ `key`、木の中で同じ `key` の下書きの欄、幅が 0 の画像・列・`split`
 
 ```rust
@@ -439,6 +439,20 @@ if let Some(number) = event.action.strip_prefix("remove ").and_then(|n| n.parse(
     remove(number).await?;
 }
 ```
+
+#### 失敗の返し方
+
+- 失敗は `Err` で返す。`Ok` は「受け取った」という意味で、アプリは書きかけの文（`keep_draft`）を消し、選んだ値をそのままにする。失敗を `notify` だけで知らせて `Ok` で返すと、打った文が無くなる
+- `Err` のわけは、アプリが、押した部品のそばに出す。部品がもう無ければ、知らせに出す
+- `handle` と `contribution_event` が `screen` に頼んだことは、`Ok` で終わったときにまとめてアプリに届く。`Err` を返すと、host が捨てる（偽の host も同じ）
+
+#### 狭い所での見せ方
+
+`app.narrow` は、アプリのウィンドウが狭いかどうかである。`split` が横に並ぶかは、置かれた所の幅で決まる。`main-only`・`side-only` で片方だけを見せるときは、`narrow` が `false` なら `main-width` を小さくして、いつも並ぶようにする。そうしないと、戻るボタンも一覧も無い幅ができる。
+
+#### いまのブランチ
+
+`session.branch` は、会話の記録にあるブランチである。セッションのフォルダーがいまいるブランチは、`daemon::worktrees::all` の、そのセッションを持つ worktree の `branch` で見る。
 
 #### GitHub の部品（`gasho_plugin::gh::parts`）
 
