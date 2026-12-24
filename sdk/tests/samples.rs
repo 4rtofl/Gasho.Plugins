@@ -124,10 +124,10 @@ impl<const BUG: u8> Notes<BUG> {
         if BUG == TWICE {
             Self::user().await?;
         }
-        if BUG == EXTRA_COMMAND {
-            if let Ok(o) = process::run("git", ["rev-parse", "--git-dir"], process::RunOptions::default()).await {
-                assert_eq!(o.stdout, ".git\n");
-            }
+        if BUG == EXTRA_COMMAND
+            && let Ok(o) = process::run("git", ["rev-parse", "--git-dir"], process::RunOptions::default()).await
+        {
+            assert_eq!(o.stdout, ".git\n");
         }
         let left = 20_000_u64.saturating_sub(time::now() - began);
         let mut answer = json!({
