@@ -20,7 +20,7 @@ use super::agents;
 use super::chats::{self, Around, ChatRef, Item, LISTS, List, side, sorted};
 use super::new_chat::{NewChat, Place};
 use super::servers::{self, CHOSEN, for_new_chats, is_ready};
-use super::talk::Talk;
+use super::talk::{Talk, named_in};
 
 /// The width of the list of chats, in pixels.
 const SIDE: u32 = 288;
@@ -162,7 +162,7 @@ impl Page {
         if let Some(left) = talk.take_if(|k| Some(&k.at) != at) {
             left.is_shown.set(false);
         }
-        let new = || Rc::new(Talk::new(&self.instance, at.unwrap().clone()));
+        let new = || Rc::new(Talk::new(&self.instance, at.unwrap().clone(), true));
         at.map(|_| talk.get_or_insert_with(new).clone())
     }
 
@@ -282,9 +282,12 @@ impl Page {
 
     pub async fn handle(&self, event: UiEvent, _screen: Screen) -> Result<(), PluginError> {
         // Not borrowed while something is asked for: the page is drawn meanwhile.
-        let talk = self.talk.borrow().clone();
-        if let Some(talk) = talk {
-            return talk.handle(event).await;
+        if let Some((what, at)) = named_in(&event.action) {
+            // The page may have gone on to another chat before the press on this one came.
+            let shown = self.talk.borrow().clone().filter(|t| t.at == at);
+            let talk = shown.unwrap_or_else(|| Rc::new(Talk::new(&self.instance, at, false)));
+            let what = what.to_owned();
+            return talk.handle(&what, event).await;
         }
         let new = self.new.borrow().clone();
         let agent = event.key.as_deref().and_then(agents::find);

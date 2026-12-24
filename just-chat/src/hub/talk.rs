@@ -80,6 +80,14 @@ pub fn words(e: &PluginError) -> String {
     }
 }
 
+/// The chat that the name of an action has after what it does.
+pub fn named_in(action: &str) -> Option<(&str, ChatRef)> {
+    let (what, of) = action.split_once(' ')?;
+    let (machine, id) = of.rsplit_once('/')?;
+    let (machine, id) = (machine.into(), id.into());
+    Some((what, ChatRef { machine, id }))
+}
+
 pub struct Talk {
     pub at: ChatRef,
     instance: String,
@@ -103,8 +111,8 @@ pub struct Talk {
 }
 
 impl Talk {
-    pub fn new(instance: &str, at: ChatRef) -> Self {
-        let warning = WARNINGS.with(|w| w.borrow_mut().remove(&at));
+    pub fn new(instance: &str, at: ChatRef, is_shown: bool) -> Self {
+        let warning = WARNINGS.with(|w| is_shown.then(|| w.borrow_mut().remove(&at)).flatten());
         Self {
             at,
             instance: instance.into(),
@@ -117,8 +125,13 @@ impl Talk {
             is_renaming: Cell::new(false),
             doing: Cell::new(None),
             is_removed: Cell::new(false),
-            is_shown: Cell::new(true),
+            is_shown: Cell::new(is_shown),
         }
+    }
+
+    /// Named after the chat: a press on what was shown of one does nothing to another, though the page shows that by then.
+    fn action(&self, what: &str) -> String {
+        format!("{what} {}/{}", self.at.machine, self.at.id)
     }
 
     fn redraw(&self) {
@@ -197,7 +210,12 @@ impl Talk {
     pub fn header(&self, t: &Tree, item: &Item, server: &str, back: Option<Target>) {
         let is_off = self.doing.get().is_some();
         let icon_button = |action: &str, icon: &str, label: &str| {
-            let button = t.button("", action).icon(icon).ghost().tooltip(label).key(action);
+            let button = t
+                .button("", self.action(action))
+                .icon(icon)
+                .ghost()
+                .tooltip(label)
+                .key(action);
             button.when(is_off, NodeRef::disabled)
         };
         let remove = icon_button("remove", "trash-2", "削除")
@@ -241,7 +259,7 @@ impl Talk {
         let is_opening = self.is_opening.get();
         let open = |label: &str| {
             let label = if is_opening { "起動しています…" } else { label };
-            let button = t.button(label, "open").primary().key("open");
+            let button = t.button(label, self.action("open")).primary().key("open");
             button.when(is_opening, NodeRef::busy)
         };
         let error = self.open_error.borrow();
@@ -284,18 +302,21 @@ impl Talk {
             "保存"
         };
         let form = t
-            .form([name], [Submit::new(label, "save-name")])
-            .trailing([t.button("やめる", "keep-name").key("keep-name")])
+            .form([name], [Submit::new(label, self.action("save-name"))])
+            .trailing([t.button("やめる", self.action("keep-name")).key("keep-name")])
             .submit_on(SubmitOn::Enter)
             .key("name")
             .when(is_saving, |f| f.busy().disabled());
-        t.dialog("名前を変える", [form]).on_close("keep-name").key("rename-it")
+        t.dialog("名前を変える", [form])
+            .on_close(self.action("keep-name"))
+            .key("rename-it")
     }
 
     // ---- what the person does ----
 
-    pub async fn handle(self: &Rc<Self>, event: UiEvent) -> Result<(), PluginError> {
-        match (&*event.action, &event.value) {
+    /// `what` the event's action says to do.
+    pub async fn handle(self: &Rc<Self>, what: &str, event: UiEvent) -> Result<(), PluginError> {
+        match (what, &event.value) {
             ("open", _) => self.open(),
             ("rename", _) => self.is_renaming.set(true),
             ("keep-name", _) => self.is_renaming.set(false),
