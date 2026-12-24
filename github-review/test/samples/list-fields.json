@@ -536,7 +536,6 @@
           ],
           "requestedMore": 7,
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },

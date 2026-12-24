@@ -4,12 +4,12 @@
 
 // What a pull request's row says, and that pressing it opens its panel.
 
-use gasho_plugin::tree::Press;
-use gasho_plugin::tree::{Target, Tone, Tree, WitTree};
+use gasho_plugin::tree::{Part, Press, Target, Tone, Tree, WitTree};
 use gasho_plugin::view::Session;
 use gasho_plugin_github_review::hub::listing::{Listing, page_items};
 use gasho_plugin_github_review::hub::row::{Around, row};
 use gasho_plugin_github_review::hub::servers::{Server, Servers};
+use gasho_plugin_github_review::hub::templates::Read;
 use gasho_plugin_github_review::hub::when::relative;
 use serde_json::{Value, json};
 
@@ -23,6 +23,7 @@ fn servers(names: &[&str]) -> Servers {
     let server = |n: &&str| Server {
         id: format!("id-{n}"),
         name: (*n).into(),
+        can_launch: true,
     };
     Servers {
         ready: names.iter().map(server).collect(),
@@ -32,6 +33,10 @@ fn servers(names: &[&str]) -> Servers {
 
 /// The row of a pull request that the first of `names` lists, with `over` in place of what it has otherwise.
 fn drawn(over: Value, names: &[&str], sessions: &[Session], show_repo: bool) -> WitTree {
+    drawn_on(over, names, sessions, show_repo, false)
+}
+
+fn drawn_on(over: Value, names: &[&str], sessions: &[Session], show_repo: bool, narrow: bool) -> WitTree {
     let mut pr = json!({
         "repo": "4rtofl/app", "number": 7, "title": "ログインを直す", "url": "https://github.com/4rtofl/app/pull/7",
         "state": "open", "author": "octocat", "createdAt": "2026-11-17T12:00:00Z", "labels": [], "comments": 0,
@@ -44,8 +49,11 @@ fn drawn(over: Value, names: &[&str], sessions: &[Session], show_repo: bool) -> 
     let around = Around {
         servers: &servers,
         sessions,
+        templates: &Read::default(),
+        query: "",
         now: NOW,
         utc_offset: 540,
+        narrow,
     };
     let t = Tree::new();
     t.finish(row(&t, &items.requested[0], show_repo, &around))
@@ -78,6 +86,7 @@ fn a_row_says_what_githubs_list_does_and_opens_its_panel() {
         "·",
         "承認済み",
         "· fork から",
+        "worktree を作る",
     ];
     let mut got = row.texts();
     got.sort_unstable();
@@ -93,7 +102,10 @@ fn a_row_says_what_githubs_list_does_and_opens_its_panel() {
 
     // In the lower part, its repository is over the rows; nothing is said of what it has not.
     let tree = drawn(json!({}), &["mac"], &[], false);
-    assert_eq!(all(&tree).texts(), ["ログインを直す", "#7 · octocat が 3 日前に開いた"]);
+    assert_eq!(
+        all(&tree).texts(),
+        ["ログインを直す", "worktree を作る", "#7 · octocat が 3 日前に開いた"]
+    );
     assert_eq!(all(&tree).hints(), ["Open"]);
 }
 
@@ -154,7 +166,9 @@ fn the_worktree_is_said_with_its_folder_its_branch_and_whether_it_goes() {
     let line = |over: Value, names: &[&str]| {
         let tree = drawn(over, names, &[], false);
         let texts = all(&tree).texts();
-        texts[2..].iter().map(|t| (*t).to_owned()).collect::<Vec<_>>()
+        let buttons = ["新たにセッションを作成する", "片付ける", "worktree を作る"];
+        let lines = texts[1..].iter().filter(|t| !buttons.contains(t));
+        lines.skip(1).map(|t| (*t).to_owned()).collect::<Vec<_>>()
     };
     let place = worktree(json!({}));
     assert_eq!(line(json!({ "place": place }), &["mac"]), ["review-7", "pr-7"]);
@@ -248,4 +262,23 @@ fn when_it_was_opened_is_said_as_gasho_says_it() {
         false,
     );
     assert!(all(&tree).says("#7 · 昨日開いた"));
+}
+
+#[test]
+fn its_buttons_have_a_line_of_their_own_where_there_is_no_room_beside_the_title() {
+    // How many are at the end of the title: the comments, and what is pressed.
+    let beside = |over: Value, narrow: bool| {
+        let tree = drawn_on(over, &["mac"], &[], true, narrow);
+        let row = tree.nodes.iter().find_map(|n| match &n.part {
+            Part::Row(r) => Some(r.trailing.len()),
+            _ => None,
+        });
+        row.unwrap()
+    };
+    let several = || json!({ "comments": 3, "place": worktree(json!({})) });
+    assert_eq!(beside(json!({ "comments": 3 }), false), 2);
+    assert_eq!(beside(json!({ "comments": 3 }), true), 1);
+    assert_eq!(beside(several(), false), 1);
+    let tree = drawn_on(several(), &["mac"], &[], true, true);
+    assert!(all(&tree).says("開く") && all(&tree).says("片付ける"));
 }

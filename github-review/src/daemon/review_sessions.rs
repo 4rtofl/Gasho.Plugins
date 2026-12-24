@@ -55,6 +55,11 @@ pub fn track(id: &str, repo: &str, number: u32) -> Result<(), PluginError> {
     })
 }
 
+/// It did not get the review.
+pub fn forget(id: &str) -> Result<(), PluginError> {
+    kept::forget(|e: &ReviewSession| e.session_id == id).map(drop)
+}
+
 /// The notification of a finished review: when the latest mark names the head now and was posted after the review was
 /// asked for (an older mark on the same head is an earlier review's).
 fn finished(pr: &Pr, review: &ReviewSession) -> Option<Notification> {

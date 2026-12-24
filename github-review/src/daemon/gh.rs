@@ -354,9 +354,6 @@ pub struct Place {
     /// Its worktree is to be removed once what was asked is done.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleanup: Option<PlaceCleanup>,
-    /// The sessions whose review is posted.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub finished_sessions: Vec<String>,
     /// The sessions sent its review.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub review_sessions: Vec<String>,
@@ -369,6 +366,9 @@ pub struct PlaceCleanup {
     pub sha: Option<String>,
     pub at: u64,
     pub done: bool,
+    /// It is done, and what uses the worktree still: it is removed once nothing does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
 }
@@ -389,7 +389,7 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     draft: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    author: Option<String>,
+    pub author: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -404,16 +404,16 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     pub fork: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    head_owner: Option<String>,
+    pub head_owner: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head: Option<String>,
     /// I opened it.
     #[serde(skip_serializing_if = "is_false")]
-    own: bool,
+    pub own: bool,
     #[serde(skip_serializing_if = "is_false")]
-    conflict: bool,
+    pub conflict: bool,
     #[serde(skip_serializing_if = "is_false")]
-    can_modify: bool,
+    pub can_modify: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Mark>,
     /// When I last requested changes.
@@ -783,9 +783,14 @@ fn pull_args(repo: &str, number: u32, fields: &str) -> Vec<String> {
     graphql(&query, vars.to_vec())
 }
 
-/// The query that reads one pull request as it is now.
+/// The query that reads one pull request as it is now. The mark of a review is looked for in as many comments as the
+/// side panel reads ([`DETAIL_FIELDS`]): what is asked of the verdict it shows is checked against this.
 pub fn head_args(repo: &str, number: u32) -> Vec<String> {
-    pull_args(repo, number, PR_FIELDS)
+    pull_args(
+        repo,
+        number,
+        &PR_FIELDS.replace("comments(last: 10)", "comments(last: 30)"),
+    )
 }
 
 pub fn parse_head(json: &str) -> Result<Option<Pr>, PluginError> {

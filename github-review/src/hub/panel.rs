@@ -14,17 +14,21 @@ use gasho_plugin::tree::{Align, Gap, NodeRef, Target, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, Session, View, ViewContext};
 use gasho_plugin::{PluginError, daemons, js};
 
+use crate::hub::actions;
+use crate::hub::buttons::Buttons;
 use crate::hub::detail::{self, Check, DETAILS, Detail, IMAGES, Images, ImagesKey, PrRef};
 use crate::hub::fit::{TEXTS_MAX, fitted, share};
 use crate::hub::listing::{Item, Listing, Pr, Spot, State, page_items};
 use crate::hub::lists::{self, LISTS, source};
-use crate::hub::progress::{AskKind, progress_of};
+use crate::hub::progress::progress_of;
+use crate::hub::questions;
 use crate::hub::review::kept_query;
 use crate::hub::row::{progress_badge, progress_hint, state_look};
 use crate::hub::servers::Servers;
-use crate::hub::told::{self, Told};
+use crate::hub::templates;
+use crate::hub::told::{self, Board, Told};
 use crate::hub::when;
-use crate::hub::work::{self, Underway, Work};
+use crate::hub::work::{self, Work};
 use crate::verdict::without_mark;
 
 /// The id of the panel, in gasho-plugin.json.
@@ -86,6 +90,14 @@ impl Shown {
         Some(Found { pr, item, machine })
     }
 
+    /// The pull request of the panel, when `url` is its address.
+    fn item(&self, url: &str) -> Option<Item> {
+        let found = self.found()?;
+        let latest = self.detail.latest();
+        let own = || Some(own_item(latest.value.as_deref()?, &found.machine));
+        found.item.or_else(own).filter(|i| i.pr.url == url)
+    }
+
     /// What it reads goes by what it read before: the working server by the lists, the images by the texts.
     fn look(&self, found: Option<&Found>) -> (Latest<Detail>, Rc<Images>) {
         self.lists.update(&self.context, self.keys());
@@ -101,9 +113,16 @@ impl Shown {
 
 impl Told for Shown {
     fn changed(&self, what: &str) {
-        if matches!(what, "machines" | "sessions" | work::WORK) {
+        if matches!(what, "machines" | "sessions" | "settings" | work::WORK) {
             gasho_plugin::invalidate(&self.instance);
         }
+    }
+
+    fn board(&self) -> Option<Board> {
+        Some(Board {
+            instance: self.instance.clone(),
+            is_page: false,
+        })
     }
 }
 
@@ -150,22 +169,28 @@ impl View for PrPanel {
             let query = kept_query(&context);
             work::look(item, &sessions, now, || read_again(query, item.clone(), pr.clone()))
         });
-        Panel {
+        let panel = Panel {
             pr,
             item,
             work,
             latest,
             images: &images,
+            servers: &Servers::now(),
             sessions: &sessions,
+            templates: &templates::now(),
             now: now as i64,
             utc_offset: context.app.utc_offset,
         }
-        .draw(t)
+        .draw(t);
+        t.column([Some(panel), questions::draw(t, &sessions)].into_iter().flatten())
     }
 
-    async fn handle(&self, event: UiEvent, _screen: Screen) -> Result<(), PluginError> {
+    async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
+        let shown = &self.0;
         if event.action == REFRESH {
-            self.0.detail.reload();
+            shown.detail.reload();
+        } else if !questions::handle(&event) {
+            actions::handle(&event, &shown.instance, &screen, |url| shown.item(url));
         }
         Ok(())
     }
@@ -191,11 +216,7 @@ async fn read_again(query: String, item: Item, pr: PrRef) {
     let mut machines: Vec<String> = item.spots.into_iter().map(|s| s.machine).collect();
     machines.dedup();
     detail::read_again(&machines, &pr).await;
-    let lists = LISTS.with(Clone::clone);
-    for machine in machines {
-        // Why it failed is with the list.
-        let _ = lists.read_again(&(query.clone(), machine)).await;
-    }
+    lists::read_again(query, machines).await;
 }
 
 /// What the panel is drawn from.
@@ -205,7 +226,9 @@ struct Panel<'a> {
     work: Option<Work>,
     latest: Latest<Detail>,
     images: &'a Images,
+    servers: &'a Servers,
     sessions: &'a [Session],
+    templates: &'a templates::Read,
     /// In milliseconds since 1970.
     now: i64,
     /// How many minutes the person's clock is ahead of UTC.
@@ -269,12 +292,18 @@ impl Panel<'_> {
         let mut lines = vec![t.row(first).align(Align::Center), second];
         let there = |s: &Spot| s.place.worktree.as_ref().is_some_and(|w| !w.missing);
         let is_placed = item.spots.iter().any(there);
-        if let Some(shown) = work
-            .shown
-            .filter(|_| is_placed && (work.ask.is_some() || (pr.own && is_open)))
-        {
-            lines.push(running(t, shown, work.going.is_some()));
+        let buttons = Buttons {
+            item,
+            work,
+            servers: self.servers,
+            sessions: self.sessions,
+            templates: self.templates,
+        };
+        let asks = buttons.of_panel(t);
+        if !asks.is_empty() {
+            lines.push(t.row(asks).align(Align::Center));
         }
+        lines.extend(buttons.doing(t));
         if is_placed && let Some(why) = work.ask.and_then(|a| a.blocked) {
             lines.push(t.text(why).small().tone(Tone::Warning));
         }
@@ -364,40 +393,6 @@ fn said<'t>(t: &'t Tree, text: &str) -> NodeRef<'t> {
 /// Under a text that was cut.
 fn rest<'t>(t: &'t Tree, url: &str) -> NodeRef<'t> {
     t.link("長いので、ここから先は GitHub で見る", url)
-}
-
-/// What shows in place of the buttons that ask an Agent for something. `is_going`: not only until GitHub is read again.
-pub fn running(t: &Tree, shown: Underway, is_going: bool) -> NodeRef<'_> {
-    let (text, hint) = match shown {
-        Underway::Asked(AskKind::Merge) => (
-            "マージしてもらっています",
-            "「マージしてもらう」を頼み、worktree のセッションが作業しています",
-        ),
-        Underway::Asked(AskKind::SendBack) => (
-            "差し戻してもらっています",
-            "「差し戻す」を頼み、worktree のセッションが作業しています",
-        ),
-        Underway::Asked(AskKind::Fix) => (
-            "修正してもらっています",
-            "「修正してもらう」を頼み、worktree のセッションが作業しています",
-        ),
-        Underway::Review => (
-            "レビューしてもらっています",
-            "worktree のセッションがレビューしています。終わると、結果に合うボタンが出ます",
-        ),
-        Underway::Session => (
-            "セッションが作業しています",
-            "worktree のセッションの作業が終わると、ボタンが出ます",
-        ),
-    };
-    let hint = if is_going {
-        hint
-    } else {
-        "セッションの作業が終わったので、Pull request の状態を GitHub から読み直しています"
-    };
-    t.row([t.spinner(), t.badge(text).tooltip(hint)])
-        .gap(Gap::Small)
-        .align(Align::Center)
 }
 
 fn checks<'t>(t: &'t Tree, checks: &[Check]) -> NodeRef<'t> {

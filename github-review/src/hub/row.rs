@@ -11,27 +11,30 @@ use gasho_plugin::gh::parts::{self, Look};
 use gasho_plugin::tree::{Gap, Icon, NodeRef, Target, Tone, Tree};
 use gasho_plugin::view::Session;
 
+use crate::hub::buttons::Buttons;
 use crate::hub::listing::{Checks, CleanupKind, Decision, Item, Pr, Spot, State};
-use crate::hub::progress::{Progress, ask_of, progress_of};
+use crate::hub::lists;
+use crate::hub::progress::{Progress, progress_of};
+use crate::hub::questions::folder_name;
 use crate::hub::servers::Servers;
+use crate::hub::templates;
 use crate::hub::when;
+use crate::hub::work;
 
 /// What the rows are drawn with, beside the pull request.
 pub struct Around<'a> {
     pub servers: &'a Servers,
     /// Those of every working server.
     pub sessions: &'a [Session],
+    pub templates: &'a templates::Read,
+    /// The search words of the lists.
+    pub query: &'a str,
     /// In milliseconds since 1970.
     pub now: i64,
     /// How many minutes the person's clock is ahead of UTC.
     pub utc_offset: i32,
-}
-
-impl<'a> Around<'a> {
-    pub fn name_of(&self, machine: &'a str) -> &'a str {
-        let ready = &self.servers.ready;
-        ready.iter().find(|s| s.id == machine).map_or(machine, |s| &s.name)
-    }
+    /// On a phone.
+    pub narrow: bool,
 }
 
 /// A pull request's state as GitHub shows it.
@@ -100,10 +103,6 @@ pub fn labels<'t>(t: &'t Tree, pr: &Pr) -> Vec<NodeRef<'t>> {
     pr.labels.iter().map(badge).collect()
 }
 
-fn folder_name(path: &str) -> &str {
-    path.split('/').rfind(|s| !s.is_empty()).unwrap_or(path)
-}
-
 /// The panel of a pull request, beside the page.
 pub fn panel_of(pr: &Pr) -> Target {
     Target::panel("pr")
@@ -111,10 +110,22 @@ pub fn panel_of(pr: &Pr) -> Target {
         .param("number", pr.number.to_string())
 }
 
-/// `show_repo`: its repository is said too (the upper part of the page holds those of many).
+/// `show_repo`: its repository is said too, and its worktree is opened with the session used last there (the upper part of
+/// the page, which holds those of many); without, a worktree gets a new session (the lower part).
 pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> NodeRef<'t> {
     let pr = &item.pr;
     let progress = progress_of(item, around.sessions);
+    let work = work::look(item, around.sessions, around.now.unsigned_abs(), || {
+        let machines = item.spots.iter().map(|s| s.machine.clone()).collect();
+        lists::read_again(around.query.to_owned(), machines)
+    });
+    let buttons = Buttons {
+        item,
+        work: &work,
+        servers: around.servers,
+        sessions: around.sessions,
+        templates: around.templates,
+    };
     let mut meta = Vec::new();
     if show_repo {
         meta.push(t.text(&pr.repo).muted());
@@ -127,20 +138,22 @@ pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> No
     let placed: Vec<&Spot> = item.spots.iter().filter(|s| s.place.worktree.is_some()).collect();
     children.extend(placed.iter().map(|s| worktree(t, pr, s, around)));
     for s in &placed {
-        let Some(problem) = s.place.cleanup.as_ref().and_then(|c| c.problem.as_ref()) else {
+        let Some(cleanup) = &s.place.cleanup else { continue };
+        let waiting = cleanup
+            .waiting
+            .as_ref()
+            .map(|why| format!("まだ片付けていません：{why}"));
+        let Some(problem) = cleanup.problem.clone().or(waiting) else {
             continue;
         };
         let text = if around.servers.several() {
-            format!("{}：{problem}", around.name_of(&s.machine))
+            format!("{}：{problem}", around.servers.name_of(&s.machine))
         } else {
-            problem.clone()
+            problem
         };
         children.push(t.text(text).small().tone(Tone::Warning));
     }
-    if let Some(why) = ask_of(pr, progress)
-        .and_then(|a| a.blocked)
-        .filter(|_| !placed.is_empty())
-    {
+    if let Some(why) = work.ask.and_then(|a| a.blocked).filter(|_| !placed.is_empty()) {
         children.push(t.text(why).small().tone(Tone::Warning));
     }
     let comments = (pr.comments > 0).then(|| {
@@ -148,12 +161,23 @@ pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> No
             .icon("message-square")
             .tooltip(format!("コメント {} 件", pr.comments))
     });
+    // At the end of the title there is room for one button, and on a phone for none.
+    let mut asks: Vec<NodeRef<'t>> = buttons.of_row(t, !show_repo).into_iter().collect();
+    let beside = if asks.len() > 1 || around.narrow {
+        Vec::new()
+    } else {
+        std::mem::take(&mut asks)
+    };
+    if !asks.is_empty() {
+        children.push(t.row(asks));
+    }
+    children.extend(buttons.doing(t));
     t.item(&pr.title)
         .wrap()
         .icon(state_look(pr).icon())
         .meta(meta)
         .children(children)
-        .trailing(comments)
+        .trailing(comments.into_iter().chain(beside))
         .press(panel_of(pr))
         .key(&pr.url)
 }
@@ -185,7 +209,7 @@ fn worktree<'t>(t: &'t Tree, pr: &Pr, spot: &Spot, around: &Around) -> NodeRef<'
     let wt = place.worktree.clone().unwrap_or_default();
     let mut line = vec![t.badge(folder_name(&wt.path)).icon("folder-git-2").tooltip(&wt.path)];
     if around.servers.several() {
-        line.push(t.text(format!("（{}）", around.name_of(machine))).small());
+        line.push(t.text(format!("（{}）", around.servers.name_of(machine))).small());
     }
     line.push(t.text(wt.branch.as_deref().unwrap_or("detached HEAD")).mono());
     if wt.missing {
