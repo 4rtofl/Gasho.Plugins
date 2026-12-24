@@ -287,7 +287,12 @@ pub fn told(view: &FakeView<Views>) -> Vec<String> {
     let callouts = tree.nodes.iter().filter_map(|n| match &n.part {
         Part::Callout(p) => {
             let title = p.title.as_ref().map(|t| format!("{t} | ")).unwrap_or_default();
-            Some(title + p.body.as_deref().unwrap_or_default())
+            let rows = p.children.iter().filter_map(|c| match &tree.nodes[*c as usize].part {
+                Part::Row(r) => Some(r.title.clone()),
+                _ => None,
+            });
+            let body = p.body.clone().into_iter().chain(rows).collect::<Vec<_>>();
+            Some(title + &body.join("\n"))
         }
         _ => None,
     });

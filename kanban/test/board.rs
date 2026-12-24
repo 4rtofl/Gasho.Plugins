@@ -992,9 +992,13 @@ fn the_cards_the_last_reading_moved_are_counted_and_say_where_they_were() {
         _ => None,
     };
     assert_eq!((frame("a"), frame("b")), (Some(Tone::Accent), None));
-    // The person closes it, here.
+    // The person closes it, here: at the end of its line, which alone goes on in the next one when it is long.
     let other = open(&host);
     let close = tree.nodes.iter().find_map(|n| match &n.part {
+        Part::Row(r) if r.title.ends_with("列が変わりました。") && r.wrap => r.trailing.first(),
+        _ => None,
+    });
+    let close = close.and_then(|n| match &tree.nodes[*n as usize].part {
         Part::Button(b) if b.tooltip.as_deref() == Some("閉じる") => Some(b.press.clone()),
         _ => None,
     });
