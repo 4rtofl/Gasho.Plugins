@@ -29,7 +29,7 @@ const PICK: &str = "batch-pick";
 /// Ticks a pull request, or takes it off: its address is the key.
 const TICK: &str = "batch-tick";
 const START: &str = "batch-start";
-/// Closes the dialog: the run goes on.
+/// Closes the dialog. With the id of a choice, that of the choice; else that of the run, which goes on.
 const CLOSE: &str = "batch-close";
 /// Opens the dialog of the run.
 const SHOW: &str = "batch-show";
@@ -88,6 +88,8 @@ part_static! {
 
 /// What the person chose from the menu of a page, before it starts.
 struct Choice {
+    /// Its presses name it: one of a dialog that is gone is not about the one in its place.
+    id: u32,
     machine: String,
     template: Template,
     targets: Vec<Item>,
@@ -97,6 +99,7 @@ struct Choice {
 /// What a review page shows of it.
 #[derive(Default)]
 pub struct Batch {
+    last: Cell<u32>,
     choice: RefCell<Option<Choice>>,
     /// The dialog of the run is open.
     is_open: Cell<bool>,
@@ -203,12 +206,15 @@ impl Batch {
     /// of the page.
     pub fn handle(&self, event: &UiEvent, instance: &str, items: impl FnOnce() -> Vec<Item>) -> bool {
         let (name, rest) = event.action.split_once(' ').unwrap_or((&event.action, ""));
+        let is_shown = self.choice.borrow().as_ref().is_some_and(|c| c.id.to_string() == rest);
         match name {
             PICK => {
                 let (machine, template) = rest.split_once(' ').unwrap_or_default();
                 let chosen = templates::now().templates.into_iter().find(|t| t.name == template);
                 let targets = targets(&items(), machine);
+                self.last.set(self.last.get() + 1);
                 let choice = chosen.filter(|_| !targets.is_empty()).map(|template| Choice {
+                    id: self.last.get(),
                     machine: machine.to_owned(),
                     template,
                     picked: targets.iter().map(|i| i.pr.url.clone()).collect(),
@@ -216,7 +222,7 @@ impl Batch {
                 });
                 self.choice.replace(choice);
             }
-            TICK => {
+            TICK if is_shown => {
                 if let (Some(choice), Some(url)) = (&mut *self.choice.borrow_mut(), &event.key) {
                     if event.value == EventValue::Flag(true) {
                         choice.picked.insert(url.clone());
@@ -225,22 +231,20 @@ impl Batch {
                     }
                 }
             }
-            START => {
+            START if is_shown => {
                 if let Some(choice) = self.choice.take() {
                     start(instance, choice);
                     self.is_open.set(true);
                 }
             }
-            CLOSE => {
-                if self.choice.take().is_none() {
-                    self.is_open.set(false);
-                }
-            }
+            CLOSE if rest.is_empty() => self.is_open.set(false),
+            CLOSE if is_shown => drop(self.choice.take()),
             SHOW => {
                 self.is_open.set(true);
                 seen();
             }
             SEEN => seen(),
+            TICK | START | CLOSE => {}
             _ => return false,
         }
         gasho_plugin::invalidate(instance);
@@ -263,10 +267,11 @@ impl Choice {
             "選んだ Pull request ごとに、レビュー用の worktree を作ってセッションを起動し、「{}」を送ります。セッションは開かずに、1 件ずつ進めます。",
             self.template.name
         );
+        let press = |name: &str| format!("{name} {}", self.id);
         let boxes = self.targets.iter().map(|i| {
             let pr = &i.pr;
             t.checkbox("pr", label(pr), self.picked.contains(&pr.url))
-                .on_change(TICK)
+                .on_change(press(TICK))
                 .key(&pr.url)
                 .when(pr.draft, |b| b.hint("Draft"))
         });
@@ -274,13 +279,13 @@ impl Choice {
         let n = self.picked.len();
         t.dialog("まとめてレビューさせますか", [t.text(what).small(), list])
             .actions([
-                t.button("やめる", CLOSE),
-                t.button(format!("{n} 件のレビューを始める"), START)
+                t.button("やめる", press(CLOSE)),
+                t.button(format!("{n} 件のレビューを始める"), press(START))
                     .primary()
                     .when(n == 0, NodeRef::disabled),
             ])
-            .on_close(CLOSE)
-            .key("batch-choice")
+            .on_close(press(CLOSE))
+            .key(press("batch-choice"))
     }
 }
 
@@ -409,6 +414,7 @@ fn start(instance: &str, choice: Choice) {
         template,
         targets,
         picked,
+        ..
     } = choice;
     let targets: Vec<Item> = targets.into_iter().filter(|i| picked.contains(&i.pr.url)).collect();
     if targets.is_empty() {

@@ -41,7 +41,7 @@ fn starts(page: &Shows) -> UiEvent {
         .into_iter()
         .find(|t| t.ends_with(" 件のレビューを始める"))
         .unwrap();
-    match shown.presses(&label)[..] {
+    match shown.presses(label)[..] {
         [Press::Action(name)] => action(name.as_str()),
         ref other => panic!("{other:?}"),
     }
