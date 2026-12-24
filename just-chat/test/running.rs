@@ -306,6 +306,30 @@ fn a_session_that_the_list_cannot_keep_is_ended() {
     assert_eq!(chats(&host)[0]["sessionId"], "gone");
 }
 
+/// Claude Code goes on under the id it had: the list is right as it is.
+#[test]
+fn a_session_opened_again_under_its_own_id_goes_on_when_the_list_cannot_be_written() {
+    let host = new_host();
+    host.on_resume(|id| {
+        Ok(Resumed {
+            id: id.into(),
+            warning: Some("モデルを切り替えられませんでした".into()),
+        })
+    });
+    let id = kept(&host, Some("gone"));
+    let dir = host.data_dir();
+    let may_write = |mode| fs::set_permissions(&dir, Permissions::from_mode(mode)).unwrap();
+    may_write(0o555);
+    let opened = ask(&host, "reopen", json!({ "id": id }));
+    may_write(0o755);
+    let opened = opened.unwrap();
+    assert_eq!(opened["chat"]["sessionId"], "gone");
+    let warning = opened["warning"].as_str().unwrap();
+    assert!(warning.starts_with("モデルを切り替えられませんでした\nチャットの一覧に書けませんでした："));
+    assert!(host.removed_sessions().is_empty());
+    assert_eq!(chats(&host)[0]["sessionId"], "gone");
+}
+
 /// It went on before the chat was opened here: another screen or chat may show it.
 #[test]
 fn a_session_that_already_ran_is_never_ended_when_the_list_cannot_keep_it() {

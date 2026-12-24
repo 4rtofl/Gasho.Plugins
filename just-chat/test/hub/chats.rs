@@ -198,7 +198,7 @@ fn a_chat_that_was_just_made_elsewhere_is_waited_for() {
 }
 
 #[test]
-fn without_chats_it_shows_the_first_screen_and_keeps_it() {
+fn without_chats_it_shows_the_first_screen_until_there_is_one() {
     let (host, answers) = new_host(&[studio()]);
     let page = page(&host, &[]);
     let tree = page.render();
@@ -206,12 +206,58 @@ fn without_chats_it_shows_the_first_screen_and_keeps_it() {
     assert!(has_button(&tree, "Claude でチャットを始める"));
     let new = button(&tree, "新しいチャット");
     assert_eq!(opens(&new.press), params_of(&[("new", "1")]));
-    // One made on another screen shows in the list only.
+    // One of a working server that connects later opens, and stays.
+    answers.chats("m2", &[chat("b", Some("献立"), None, HOUR)]);
+    host.working_servers(&[studio(), laptop()]);
+    JustChatHub::changed("machines".into(), None);
+    settle(&host, &page);
+    assert_eq!(title(&page.render()), "献立");
     answers.chats("m1", &[chat("a", Some("相談"), None, 0)]);
     host.advance(seconds(10));
     let tree = page.render();
-    assert_eq!(listed(&tree)[0].1, ["相談"]);
-    assert!(has_button(&tree, "Claude でチャットを始める"));
+    assert_eq!(listed(&tree)[0].1, ["相談", "献立"]);
+    assert_eq!(title(&tree), "献立");
+}
+
+#[test]
+fn the_first_screen_stays_when_the_person_asked_for_it_or_started_a_chat_there() {
+    for params in [&[("new", "1")][..], &[]] {
+        let (host, answers) = new_host(&[studio()]);
+        answers.set("m1", "start", Err(PluginError::user("claude が見つかりません。")));
+        let page = page(&host, params);
+        if params.is_empty() {
+            press(&page, "Claude でチャットを始める");
+        }
+        answers.chats("m1", &[chat("a", Some("相談"), None, 0)]);
+        for _ in 0..2 {
+            host.advance(seconds(10));
+            let tree = page.render();
+            assert_eq!(listed(&tree)[0].1, ["相談"]);
+            assert!(has_button(&tree, "Claude でチャットを始める"));
+            assert_eq!(has_text(&tree, "claude が見つかりません。"), params.is_empty());
+        }
+        drop(page);
+        host.run_tasks();
+    }
+}
+
+/// The page is as wide as the window less Gasho's sidebar: on an upright iPad, there is no way back and no list otherwise.
+#[test]
+fn both_parts_always_show_on_a_screen_that_is_not_narrow() {
+    let (host, answers) = new_host(&[studio()]);
+    answers.chats("m1", &[chat("a", Some("相談"), None, 0)]);
+    let page = page(&host, &[]);
+    let least = |page: &Page| {
+        let tree = page.render();
+        let mut splits = parts(&tree).into_iter().filter_map(|p| match p {
+            Part::Split(s) => Some(s.main_width),
+            _ => None,
+        });
+        (splits.next().unwrap(), tree.header.as_ref().unwrap().back.is_some())
+    };
+    assert_eq!(least(&page), (Some(160), false));
+    page.change(|c| c.app.narrow = true);
+    assert_eq!(least(&page), (None, true));
 }
 
 #[test]
