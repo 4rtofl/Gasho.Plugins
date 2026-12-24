@@ -23,31 +23,31 @@ const MAX_TITLE: usize = 200;
 /// How long (ms) a removal that began (`start_remove`) holds: a screen closed in the middle of it ends it neither way.
 /// Longer than the Gasho server waits for the session to end (30 s), which comes between startRemove and remove.
 const REMOVING_MS: f64 = 60_000.0;
-const BEING_REMOVED: &str = "このチャットは、削除の途中です。";
+pub const BEING_REMOVED: &str = "このチャットは、削除の途中です。";
 
-type Answer = Result<Value, PluginError>;
+pub type Answer = Result<Value, PluginError>;
 
 /// A chat, as chats.json has it.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Chat {
+pub struct Chat {
     /// A UUID: also the name of its folder.
-    id: String,
+    pub id: String,
     /// The name the person gave it. None until then: the screen shows the session's title meanwhile.
     #[serde(skip_serializing_if = "Option::is_none")]
     title: Option<String>,
-    agent: &'static str,
+    pub agent: &'static str,
     /// What it was started with; none: the Gasho server's default.
     #[serde(skip_serializing_if = "Option::is_none")]
-    model: Option<&'static str>,
+    pub model: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    effort: Option<&'static str>,
+    pub effort: Option<&'static str>,
     /// When it was made (ms since the epoch).
     #[serde(serialize_with = "js_number")]
     created_at: f64,
     /// The session that runs its conversation. None until it has been started (or when starting it failed).
     #[serde(skip_serializing_if = "Option::is_none")]
-    session_id: Option<String>,
+    pub session_id: Option<String>,
     /// When a screen began to remove it (ms since the epoch).
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "js_number_if")]
     removing_at: Option<f64>,
@@ -127,18 +127,23 @@ impl Chat {
         })
     }
 
-    fn is_removing(&self, now: u64) -> bool {
+    pub fn is_removing(&self, now: u64) -> bool {
         let now = now as f64;
         self.removing_at.is_some_and(|at| at <= now && now - at < REMOVING_MS)
     }
 
+    /// Its folder.
+    pub fn dir(&self) -> String {
+        dir_of(&self.id)
+    }
+
     /// The chat as the methods answer it: with its folder, and whether a screen is removing it.
-    fn answer(&self, now: u64) -> Value {
+    pub fn answer(&self, now: u64) -> Value {
         let mut answer = json!(Self {
             removing_at: None,
             ..self.clone()
         });
-        answer["cwd"] = dir_of(&self.id).into();
+        answer["cwd"] = self.dir().into();
         if self.is_removing(now) {
             answer["removing"] = true.into();
         }
@@ -188,7 +193,7 @@ fn change_one(id: &Value, now: u64, f: impl FnOnce(&mut Chat) -> Result<(), Plug
     })
 }
 
-fn not_removing(c: &Chat, now: u64) -> Result<(), PluginError> {
+pub fn not_removing(c: &Chat, now: u64) -> Result<(), PluginError> {
     if c.is_removing(now) {
         return Err(PluginError::user(BEING_REMOVED));
     }
@@ -203,14 +208,19 @@ pub fn list(now: u64) -> Answer {
     Ok(json!({ "chats": chats }))
 }
 
-/// A chat, with its folder.
-pub fn open(id: &Value, now: u64) -> Answer {
-    let chats = read()?;
-    Ok(chats[find(&chats, id)?].answer(now))
+/// A chat, as it is kept now.
+pub fn chat(id: &Value) -> Result<Chat, PluginError> {
+    let mut chats = read()?;
+    let at = find(&chats, id)?;
+    Ok(chats.swap_remove(at))
 }
 
-/// A new chat ({ agent, model?, effort?, title? }), with its empty folder made: the web part starts its session there,
-/// then calls attach.
+/// A chat, with its folder.
+pub fn open(id: &Value, now: u64) -> Answer {
+    Ok(chat(id)?.answer(now))
+}
+
+/// A new chat ({ agent, model?, effort?, title? }), with its empty folder made, where its session is then started.
 pub fn create(params: &Value, now: u64) -> Answer {
     let refuse = |message: &str| PluginError::user(message);
     if !params.is_object() {
@@ -284,7 +294,7 @@ pub fn cancel_remove(id: &Value, now: u64) -> Answer {
     })
 }
 
-/// Takes a chat off the list and removes its folder. Its session is the web part's to remove first.
+/// Takes a chat off the list and removes its folder. Its session is to be ended first.
 pub fn remove(id: &Value) -> Answer {
     change(|chats| {
         let c = chats.remove(find(chats, id)?);

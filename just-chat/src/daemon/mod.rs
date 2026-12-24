@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part of Just Chat (daemon.wasm): the list of this working server's chats and their folders (store.rs). The
-//! web part starts and removes the sessions (useLaunchSession, useRemoveSession); these methods are what GPUI and Mobile
-//! call too, so their names, params and answers stay as they are.
-#![cfg(feature = "daemon")]
+//! The daemon part of Just Chat (daemon.wasm): the list of this working server's chats and their folders (store.rs), and
+//! the sessions that run them (running.rs). GPUI and Mobile call the methods of the list too, and start and remove the
+//! sessions themselves, so the names, params and answers of those stay as they are.
 
+mod running;
 mod store;
 
 use gasho_plugin::PluginError;
@@ -20,7 +20,7 @@ pub struct JustChat;
 impl DaemonPlugin for JustChat {
     type View = NoViews;
 
-    // No method waits (`.await`) between reading the list and writing it, so that the changes of two calls at once are
+    // Nothing waits (`.await`) between reading the list and writing it, so that the changes of two calls at once are
     // made one after the other, and neither is lost.
     async fn call(method: String, params: String, _call: Call) -> Result<String, PluginError> {
         let params: Value = from_json(&params).map_err(|e| PluginError::internal(format!("{method}: {e}")))?;
@@ -34,6 +34,9 @@ impl DaemonPlugin for JustChat {
             "startRemove" => store::start_remove(id, now),
             "cancelRemove" => store::cancel_remove(id, now),
             "remove" => store::remove(id),
+            "start" => running::start(&params).await,
+            "reopen" => running::reopen(id).await,
+            "end" => running::end(id).await,
             _ => Err(PluginError::internal(format!("no method {method}"))),
         }?;
         Ok(answer.to_string())
