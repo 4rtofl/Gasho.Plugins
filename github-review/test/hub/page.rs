@@ -10,6 +10,7 @@ use gasho_plugin::tree::{Tree, WitTree, to_json};
 use gasho_plugin_github_review::hub::lists::Source;
 use gasho_plugin_github_review::hub::page::Page;
 use gasho_plugin_github_review::hub::servers::{Server, Servers};
+use gasho_plugin_github_review::hub::templates::Read;
 use serde_json::{Value, json};
 
 use crate::drawn::all;
@@ -31,6 +32,7 @@ fn source(name: &str) -> Source {
         server: Server {
             id: format!("id-{name}"),
             name: name.into(),
+            can_launch: true,
         },
         ..Source::default()
     }
@@ -62,6 +64,7 @@ fn page(sources: Vec<Source>) -> Page {
         },
         sources,
         sessions: Vec::new(),
+        templates: Read::default(),
         query: "is:open".into(),
         now: 1_795_143_600_000,
         utc_offset: 540,

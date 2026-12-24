@@ -17,6 +17,7 @@ use crate::drawn::all;
 
 fn server(id: &str, name: &str) -> Server {
     Server {
+        can_launch: true,
         id: id.into(),
         name: name.into(),
     }

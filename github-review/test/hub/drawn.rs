@@ -4,7 +4,7 @@
 
 // What a tree shows, by what the person reads and presses in it.
 
-use gasho_plugin::tree::{Node, Part, Press, Submit, Tone, WitTree, children};
+use gasho_plugin::tree::{MenuEntry, Node, Part, Press, Submit, Tone, WitTree, children};
 
 /// A node of a tree, with what it holds.
 #[derive(Clone, Copy)]
@@ -103,6 +103,44 @@ impl<'t> Shown<'t> {
         })
     }
 
+    /// What the buttons and the items of the menus with this label do, of those that can be pressed.
+    pub fn presses(self, label: &str) -> Vec<&'t Press> {
+        let item = |e: &'t MenuEntry| match e {
+            MenuEntry::Item(i) if i.label == label && !i.disabled => Some(&i.press),
+            _ => None,
+        };
+        let of = |n: Shown<'t>| match n.part() {
+            Part::Button(b) if b.label == label && !b.disabled && !b.busy => vec![&b.press],
+            Part::Menu(m) if !m.disabled => m.entries.iter().filter_map(item).collect(),
+            _ => Vec::new(),
+        };
+        self.nodes().into_iter().flat_map(of).collect()
+    }
+
+    /// The menu with this label: whether it opens, and its lines; an item that cannot be pressed is in brackets.
+    pub fn menu(self, label: &str) -> Option<(bool, Vec<String>)> {
+        let line = |e: &MenuEntry| match e {
+            MenuEntry::Item(i) if i.disabled => format!("[{}]", i.label),
+            MenuEntry::Item(i) => i.label.clone(),
+            MenuEntry::Heading(text) => text.clone(),
+            MenuEntry::Text(t) => t.text.clone(),
+            MenuEntry::Divider => "--".into(),
+        };
+        self.nodes().into_iter().find_map(|n| match n.part() {
+            Part::Menu(m) if m.label == label => Some((!m.disabled, m.entries.iter().map(line).collect())),
+            _ => None,
+        })
+    }
+
+    /// The titles of the dialogs, in order: the last one shows.
+    pub fn dialogs(self) -> Vec<&'t str> {
+        let title = |n: Shown<'t>| match n.part() {
+            Part::Dialog(d) => Some(d.title.as_str()),
+            _ => None,
+        };
+        self.nodes().into_iter().filter_map(title).collect()
+    }
+
     /// The checkboxes: the label, the hint, whether it is checked, and whether it can be changed.
     pub fn boxes(self) -> Vec<(&'t str, &'t str, bool, bool)> {
         let of = |n: Shown<'t>| match n.part() {
@@ -153,6 +191,8 @@ fn texts(part: &Part) -> Vec<&str> {
         Part::Disclosure(d) => vec![&d.summary],
         Part::Button(b) => vec![&b.label],
         Part::Checkbox(c) => vec![&c.label],
+        Part::Code(c) => vec![&c.text],
+        Part::Menu(m) => vec![&m.label],
         Part::Progress(p) => p.label.as_deref().into_iter().collect(),
         Part::Empty(e) => [Some(e.title.as_str()), e.body.as_deref()]
             .into_iter()
@@ -169,6 +209,7 @@ fn hint(part: &Part) -> Option<&str> {
     match part {
         Part::Badge(b) => b.tooltip.as_deref(),
         Part::Button(b) => b.tooltip.as_deref(),
+        Part::Menu(m) => m.tooltip.as_deref(),
         Part::Icon(i) => i.label.as_deref(),
         Part::Row(r) => r.icon.as_ref()?.label.as_deref(),
         _ => None,

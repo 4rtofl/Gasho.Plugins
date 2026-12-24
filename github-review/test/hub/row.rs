@@ -10,6 +10,7 @@ use gasho_plugin::view::Session;
 use gasho_plugin_github_review::hub::listing::{Listing, page_items};
 use gasho_plugin_github_review::hub::row::{Around, row};
 use gasho_plugin_github_review::hub::servers::{Server, Servers};
+use gasho_plugin_github_review::hub::templates::Read;
 use gasho_plugin_github_review::hub::when::relative;
 use serde_json::{Value, json};
 
@@ -23,6 +24,7 @@ fn servers(names: &[&str]) -> Servers {
     let server = |n: &&str| Server {
         id: format!("id-{n}"),
         name: (*n).into(),
+        can_launch: true,
     };
     Servers {
         ready: names.iter().map(server).collect(),
@@ -44,6 +46,8 @@ fn drawn(over: Value, names: &[&str], sessions: &[Session], show_repo: bool) -> 
     let around = Around {
         servers: &servers,
         sessions,
+        templates: &Read::default(),
+        query: "",
         now: NOW,
         utc_offset: 540,
     };
@@ -78,6 +82,7 @@ fn a_row_says_what_githubs_list_does_and_opens_its_panel() {
         "·",
         "承認済み",
         "· fork から",
+        "worktree を作る",
     ];
     let mut got = row.texts();
     got.sort_unstable();
@@ -93,7 +98,10 @@ fn a_row_says_what_githubs_list_does_and_opens_its_panel() {
 
     // In the lower part, its repository is over the rows; nothing is said of what it has not.
     let tree = drawn(json!({}), &["mac"], &[], false);
-    assert_eq!(all(&tree).texts(), ["ログインを直す", "#7 · octocat が 3 日前に開いた"]);
+    assert_eq!(
+        all(&tree).texts(),
+        ["ログインを直す", "worktree を作る", "#7 · octocat が 3 日前に開いた"]
+    );
     assert_eq!(all(&tree).hints(), ["Open"]);
 }
 
@@ -154,7 +162,9 @@ fn the_worktree_is_said_with_its_folder_its_branch_and_whether_it_goes() {
     let line = |over: Value, names: &[&str]| {
         let tree = drawn(over, names, &[], false);
         let texts = all(&tree).texts();
-        texts[2..].iter().map(|t| (*t).to_owned()).collect::<Vec<_>>()
+        let buttons = ["新たにセッションを作成する", "片付ける", "worktree を作る"];
+        let lines = texts[1..].iter().filter(|t| !buttons.contains(t));
+        lines.skip(1).map(|t| (*t).to_owned()).collect::<Vec<_>>()
     };
     let place = worktree(json!({}));
     assert_eq!(line(json!({ "place": place }), &["mac"]), ["review-7", "pr-7"]);
