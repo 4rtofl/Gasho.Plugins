@@ -5,6 +5,8 @@
 // The shell panel of a session: what it shows, and what it asks of the screen when "終了" is pressed and when the shell
 // ended. The terminal itself (keys, screen, reconnecting) is Gasho's.
 
+use std::time::Duration;
+
 use gasho_plugin::PluginError;
 use gasho_plugin::testing::{FakeHost, FakeView};
 use gasho_plugin::tree::{Part, Press, action};
@@ -133,6 +135,27 @@ fn it_closes_once_the_shell_ended_on_every_screen_that_shows_it() {
         view.handle(action(sends(view).1)).unwrap();
         assert_eq!(view.screen_actions(), [ScreenAction::ClosePanel]);
     }
+}
+
+#[test]
+fn a_second_press_within_3_seconds_asks_for_nothing_more() {
+    let host = FakeHost::new();
+    let view = panel(&host, session("claude", true));
+    let end = |id: &str| ScreenAction::EndTerminal {
+        machine: "m1".into(),
+        session_id: id.into(),
+    };
+    let press = |view: &FakeView<Panel>| view.handle(action(sends(view).0)).unwrap();
+    press(&view);
+    host.advance(Duration::from_millis(2_999));
+    press(&view);
+    assert_eq!(view.screen_actions(), [end("s1")]);
+    // Another shell is ended at once, and one that did not end (the connection was lost) when it is pressed again later.
+    view.change(|c| c.session.as_mut().unwrap().id = "s2".into());
+    press(&view);
+    host.advance(Duration::from_secs(3));
+    press(&view);
+    assert_eq!(view.screen_actions(), [end("s1"), end("s2"), end("s2")]);
 }
 
 #[test]
