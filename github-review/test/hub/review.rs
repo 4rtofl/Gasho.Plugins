@@ -167,7 +167,7 @@ fn a_link_opens_it_with_its_words_and_without_them_it_has_those_searched_for_las
     };
     assert_eq!(words(context(&[("q", "label:link")])), "label:link");
     assert_eq!(words(kept(&[])), "label:kept");
-    assert_eq!(words(kept(&[("q", "label:link")])), "label:link");
+    assert_eq!(words(kept(&[("q", "label:other")])), "label:other");
     // No words at all are words too: every pull request.
     assert_eq!(words(kept(&[("q", "")])), "");
 }
