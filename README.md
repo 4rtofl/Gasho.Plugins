@@ -152,9 +152,12 @@ gasho-daemon は、一覧にあるものだけを通す。ほかは gh もコマ
 - `github.read`：`issue list|view`、`pr list|view|checks`、`run list|view`、`workflow list`、`label list`、`repo list`、`api`（GET と、query だけの `graphql`。`graphql` のほかで `-f`・`-F` を付けると POST になるので使えない）
 - `github.write`：`issue close|reopen|edit|lock|unlock|pin|unpin|transfer|comment`、`pr close|reopen|edit|lock|unlock|comment|merge|ready|update-branch`、`run rerun`、`api`（`--method` を付けたものと、`graphql` の query・mutation）
 - 行き先は github.com だけ。`--repo OWNER/REPO` を必ず付け（`repo list` と `api` のほか）、Issue・Pull request・実行は番号で指す（URL とブランチの名前は使えない）。`api` には path を渡し、`{owner}` などの置き換えは使わない
+- `api` の path は決まったものだけ。`github.read` は `user`・`rate_limit`・`user/packages`・`orgs|users/<名前>/packages` と、`repos/OWNER/REPO/` の `assignees`・`branches`・`commits`・`compare`・`issues`・`labels`・`milestones`・`pulls`・`actions/runs|jobs|workflows`（`user`・`rate_limit` のほかは、その下を含む）。`github.write` は `repos/OWNER/REPO/` の `issues`・`labels`・`milestones`・`pulls` とその下
+- `graphql` の文書には、`"""` の文字列を書けない（値は `-f` の変数で渡す）。`github.read` の文書には、コメントや文字列の中にも `mutation`・`subscription` の語を書けない。`tempCloneToken`・`recoveryCodes` は、どちらでも使えない
+- `github.write` の `repo` は、`--repo` か `api` の path のリポジトリと同じにする
 - 長い本文は、`github.write` の `--body-file=<ファイル>` か `-F <名前>=@<ファイル>` で渡せる。`host.data-dir` の中の普通のファイル（1 MiB まで）だけを、絶対パスで受ける。1.x の `os.tmpdir()` のファイルは使えない。`github.read` は、ファイルも標準入力も受けない
 - `--web`・`--template`・`--input`・`--hostname`・`--jq` の中の `env` と、別名・拡張・`gh auth token` は使えない
-- `process` のプログラムは、gasho-daemon の `PATH` の絶対パスのフォルダーから探す（`cwd` からは探さない）。claude・codex などと gh は、gasho-daemon が使うもの（`GASHO_CLAUDE_BIN` など）
+- `process` のプログラムは、gasho-daemon の `PATH` の絶対パスのフォルダーから探す（`cwd` からは探さない。コマンドに渡る `PATH` も、絶対パスのフォルダーだけ）。claude・codex などと gh は、gasho-daemon が使うもの（`GASHO_CLAUDE_BIN` など）
 - `process` の `env` に渡せるのは、`GIT_OPTIONAL_LOCKS`・`LC_ALL`・`LANG`・`NO_COLOR` だけ
 - `process` の `cwd` は、data-dir とその中（省くと data-dir）、`host.folders` のフォルダーとその中、セッションのフォルダー。`..` と symlink を解いた先で確かめる
 
