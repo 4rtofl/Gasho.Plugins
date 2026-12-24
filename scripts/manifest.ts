@@ -125,11 +125,17 @@ const ITEMS_2_2: Record<string, { place: string; right: (v: unknown, views: unkn
   title: { place: "sessionPanel", right: (v) => isText(v, 80), must: "be 1-80 characters" },
   when: { place: "sessionPanel", right: (v) => v === "github", must: 'be "github"' },
   opens: { place: "sessionPanel", right: (v, views) => views.some((o) => isRecord(o) && o.id === v), must: "be the id of a sessionPanel of the plugin" },
+  agents: { place: "sessionPanel", right: isAgents, must: "be 1-16 names of agents (a-z, 0-9 and -, starting with a letter), each once" },
   layout: { place: "page", right: (v) => v === "full", must: 'be "full"' },
   after: { place: "homeTile", right: (v) => isText(v, 80), must: "be the id of a tile" },
   size: { place: "homeTile", right: (v) => ["stat", "small", "medium", "large"].includes(v as string), must: 'be "stat", "small", "medium" or "large"' },
   tall: { place: "homeTile", right: (v) => typeof v === "boolean", must: "be true or false" },
 };
+
+/** The agents whose sessions have the panel's button ("claude", "codex", …). */
+function isAgents(v: unknown): boolean {
+  return Array.isArray(v) && v.length >= 1 && v.length <= 16 && new Set(v).size === v.length && v.every((a) => typeof a === "string" && a.length <= 32 && /^[a-z][a-z0-9-]*$/.test(a));
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -353,7 +359,8 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     const wrong = themeProblem(theme);
     if (wrong) problems.push(wrong);
   }
-  if (web === undefined && daemon === undefined && theme === undefined) problems.push("give web, daemon or theme (or several)");
+  // The parts of plugin API 2 are enough: such a plugin needs a Gasho server and a gasho-daemon that know them.
+  if (web === undefined && daemon === undefined && theme === undefined && wasm === undefined) problems.push("give web, daemon, theme or wasm (or several)");
   if (methods !== undefined) {
     if (!isRecord(methods)) problems.push("methods must be an object");
     else {
@@ -367,7 +374,9 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
           }
         }
       }
-      if (Object.keys(methods).length > 0 && daemon === undefined) problems.push("methods needs daemon");
+      // The hub part has methods too, which the daemon part calls (hub.call).
+      const answers = daemon !== undefined || (isRecord(wasm) && (wasm.daemon !== undefined || wasm.hub !== undefined));
+      if (Object.keys(methods).length > 0 && !answers) problems.push("methods needs daemon, wasm.daemon or wasm.hub");
     }
   }
   if (permissions !== undefined && (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && Object.hasOwn(PERMISSIONS, p)))) {
