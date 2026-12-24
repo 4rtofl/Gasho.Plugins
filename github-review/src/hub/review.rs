@@ -90,6 +90,7 @@ impl Shown {
             query,
             now: gasho_plugin::time::now() as i64,
             utc_offset: context.app.utc_offset,
+            narrow: context.app.narrow,
         }
     }
 

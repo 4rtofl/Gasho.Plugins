@@ -183,8 +183,8 @@ pub fn progress(t: &Tree) -> Option<NodeRef<'_>> {
     })
 }
 
-fn title<'t>(t: &'t Tree, pr: &Pr) -> NodeRef<'t> {
-    t.row([t.text(format!("{}#{}", pr.repo, pr.number)).muted(), t.text(&pr.title)])
+fn label(pr: &Pr) -> String {
+    format!("{}#{} {}", pr.repo, pr.number, pr.title)
 }
 
 impl Batch {
@@ -265,8 +265,7 @@ impl Choice {
         );
         let boxes = self.targets.iter().map(|i| {
             let pr = &i.pr;
-            let label = format!("{}#{} {}", pr.repo, pr.number, pr.title);
-            t.checkbox("pr", label, self.picked.contains(&pr.url))
+            t.checkbox("pr", label(pr), self.picked.contains(&pr.url))
                 .on_change(TICK)
                 .key(&pr.url)
                 .when(pr.draft, |b| b.hint("Draft"))
@@ -292,7 +291,7 @@ impl Stage {
     fn icon(self) -> Icon {
         let (name, tone, label) = match self {
             Self::Waiting => ("clock", Tone::Neutral, "待っています"),
-            Self::Working => ("loader", Tone::Neutral, "用意しています"),
+            Self::Working => ("circle-dashed", Tone::Neutral, "用意しています"),
             Self::Done => ("check", Tone::Success, "レビューを始めました"),
             Self::Skipped => ("ban", Tone::Neutral, "飛ばしました"),
             Self::Failed => ("circle-alert", Tone::Danger, "できませんでした"),
@@ -315,11 +314,6 @@ impl Run {
             )
         };
         let rows = self.steps.iter().map(|s| {
-            let icon = if s.state == Stage::Working {
-                t.spinner()
-            } else {
-                t.icon(s.state.icon())
-            };
             let tone = match s.state {
                 Stage::Failed => Tone::Danger,
                 Stage::Done => Tone::Warning,
@@ -330,11 +324,16 @@ impl Run {
                     .icon("external-link")
                     .ghost()
             });
-            let mut lines = vec![t.row([Some(icon), Some(title(t, &s.pr)), open].into_iter().flatten())];
-            lines.extend(s.text.as_ref().map(|text| t.text(text).small().tone(tone)));
-            t.column(lines).gap(Gap::Small).key(&s.pr.url)
+            let works = (s.state == Stage::Working).then(|| t.spinner());
+            let text = s.text.as_ref().map(|text| t.text(text).small().tone(tone));
+            t.item(label(&s.pr))
+                .wrap()
+                .icon(s.state.icon())
+                .children(text)
+                .trailing(works.into_iter().chain(open))
+                .key(&s.pr.url)
         });
-        let list = t.scroll(t.column(rows), Some(LIST_HEIGHT)).key("batch-list");
+        let list = t.scroll(t.rows(rows), Some(LIST_HEIGHT)).key("batch-list");
         t.dialog(heading, [t.text(what).small(), list])
             .actions([t.button("閉じる", CLOSE)])
             .on_close(CLOSE)

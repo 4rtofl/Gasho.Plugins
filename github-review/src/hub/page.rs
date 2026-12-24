@@ -41,6 +41,8 @@ pub struct Page {
     pub now: i64,
     /// How many minutes the person's clock is ahead of UTC.
     pub utc_offset: i32,
+    /// On a phone.
+    pub narrow: bool,
 }
 
 impl Page {
@@ -161,6 +163,7 @@ impl Page {
             query: &self.query,
             now: self.now,
             utc_offset: self.utc_offset,
+            narrow: self.narrow,
         };
         t.rows(items.iter().map(|i| row(t, i, show_repo, &around)))
     }

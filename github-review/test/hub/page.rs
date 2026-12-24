@@ -68,6 +68,7 @@ fn page(sources: Vec<Source>) -> Page {
         query: "is:open".into(),
         now: 1_795_143_600_000,
         utc_offset: 540,
+        narrow: false,
     }
 }
 

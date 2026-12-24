@@ -4,8 +4,7 @@
 
 // What a pull request's row says, and that pressing it opens its panel.
 
-use gasho_plugin::tree::Press;
-use gasho_plugin::tree::{Target, Tone, Tree, WitTree};
+use gasho_plugin::tree::{Part, Press, Target, Tone, Tree, WitTree};
 use gasho_plugin::view::Session;
 use gasho_plugin_github_review::hub::listing::{Listing, page_items};
 use gasho_plugin_github_review::hub::row::{Around, row};
@@ -34,6 +33,10 @@ fn servers(names: &[&str]) -> Servers {
 
 /// The row of a pull request that the first of `names` lists, with `over` in place of what it has otherwise.
 fn drawn(over: Value, names: &[&str], sessions: &[Session], show_repo: bool) -> WitTree {
+    drawn_on(over, names, sessions, show_repo, false)
+}
+
+fn drawn_on(over: Value, names: &[&str], sessions: &[Session], show_repo: bool, narrow: bool) -> WitTree {
     let mut pr = json!({
         "repo": "4rtofl/app", "number": 7, "title": "ログインを直す", "url": "https://github.com/4rtofl/app/pull/7",
         "state": "open", "author": "octocat", "createdAt": "2026-11-17T12:00:00Z", "labels": [], "comments": 0,
@@ -50,6 +53,7 @@ fn drawn(over: Value, names: &[&str], sessions: &[Session], show_repo: bool) -> 
         query: "",
         now: NOW,
         utc_offset: 540,
+        narrow,
     };
     let t = Tree::new();
     t.finish(row(&t, &items.requested[0], show_repo, &around))
@@ -258,4 +262,23 @@ fn when_it_was_opened_is_said_as_gasho_says_it() {
         false,
     );
     assert!(all(&tree).says("#7 · 昨日開いた"));
+}
+
+#[test]
+fn its_buttons_have_a_line_of_their_own_where_there_is_no_room_beside_the_title() {
+    // How many are at the end of the title: the comments, and what is pressed.
+    let beside = |over: Value, narrow: bool| {
+        let tree = drawn_on(over, &["mac"], &[], true, narrow);
+        let row = tree.nodes.iter().find_map(|n| match &n.part {
+            Part::Row(r) => Some(r.trailing.len()),
+            _ => None,
+        });
+        row.unwrap()
+    };
+    let several = || json!({ "comments": 3, "place": worktree(json!({})) });
+    assert_eq!(beside(json!({ "comments": 3 }), false), 2);
+    assert_eq!(beside(json!({ "comments": 3 }), true), 1);
+    assert_eq!(beside(several(), false), 1);
+    let tree = drawn_on(several(), &["mac"], &[], true, true);
+    assert!(all(&tree).says("開く") && all(&tree).says("片付ける"));
 }

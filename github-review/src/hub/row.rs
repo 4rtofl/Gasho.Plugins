@@ -33,6 +33,8 @@ pub struct Around<'a> {
     pub now: i64,
     /// How many minutes the person's clock is ahead of UTC.
     pub utc_offset: i32,
+    /// On a phone.
+    pub narrow: bool,
 }
 
 /// A pull request's state as GitHub shows it.
@@ -154,18 +156,28 @@ pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> No
     if let Some(why) = work.ask.and_then(|a| a.blocked).filter(|_| !placed.is_empty()) {
         children.push(t.text(why).small().tone(Tone::Warning));
     }
-    children.extend(buttons.doing(t));
     let comments = (pr.comments > 0).then(|| {
         t.badge(pr.comments.to_string())
             .icon("message-square")
             .tooltip(format!("コメント {} 件", pr.comments))
     });
+    // At the end of the title there is room for one button, and on a phone for none.
+    let mut asks: Vec<NodeRef<'t>> = buttons.of_row(t, !show_repo).into_iter().collect();
+    let beside = if asks.len() > 1 || around.narrow {
+        Vec::new()
+    } else {
+        std::mem::take(&mut asks)
+    };
+    if !asks.is_empty() {
+        children.push(t.row(asks));
+    }
+    children.extend(buttons.doing(t));
     t.item(&pr.title)
         .wrap()
         .icon(state_look(pr).icon())
         .meta(meta)
         .children(children)
-        .trailing(comments.into_iter().chain(buttons.of_row(t, !show_repo)))
+        .trailing(comments.into_iter().chain(beside))
         .press(panel_of(pr))
         .key(&pr.url)
 }
