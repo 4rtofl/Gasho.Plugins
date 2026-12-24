@@ -30,3 +30,8 @@ serde_json = { workspace = true }
 name = "daemon"
 path = "test/daemon.rs"
 required-features = ["daemon"]
+
+[[test]]
+name = "views"
+path = "test/views.rs"
+required-features = ["daemon"]
