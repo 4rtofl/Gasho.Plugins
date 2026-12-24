@@ -165,6 +165,7 @@ gasho-plugin = { path = "../sdk" }
 - `view`：view の trait（`new`・`update`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む。`spawn` はどこから呼んでもよい（`new`・`update`・`render`・`changed`・`init` も）。渡した仕事は、部分が止まるときに終わる。そのあとの画面への頼み（知らせ・ページの移動など）は、`gasho_plugin::screen_of(instance)` の画面にする（どの画面も view を出していなければ `None`）
   - view が出ているあいだに、引数（`params`）・セッション・設定・画面の幅・見えているか・下書きが変わると、`new` で受けた `Context` の中身が新しくなり、`update` が呼ばれてから `render` が呼ばれる。`render` のたびに `context.get()` を読む view は、`update` を書かなくてよい。読み直すものがある view だけが書く
 - `reads`：画面が読むものの入れ物。同じものを見る画面がいくつあっても 1 回だけ読む（使い方は下の「画面を Rust に移す」）
+- 待てない関数（`init`・`changed`・`contributions` と、view の `new`・`update`・`render`）の中では、ファイルを読まない・書かない（`std::fs` も `gasho_plugin::files` も）。host が部分を丸ごと止める。`gasho_plugin::spawn` に渡した仕事の中に移す。偽の host では、view の 3 つの関数の中で `files` を使うと試験が落ちる（`std::fs` と、ほかの 3 つの関数では落ちない）
 - `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、自分の hub の部分を呼ぶ `hub`
   - 2.1 で足したもの：GitHub に付けた画像を読む `github::read_attachment`、git のリポジトリのファイルを読む `files`（`stat`・`read_folder`・`read_text`・`real_path`。data-dir のファイルは、下の crate の根の `files`）、会話の終わりを読む `sessions::messages`、セッションの写しに 1 回聞く `sessions::ask_copy`（聞けるかは `can_ask_copy`。答えの前に `Asked` を捨てると、写しも止まる）
   - 2.2 で足したもの：操作の記録に、コマンドの代わりに出す文を付けて GitHub を変える `github::write_noted`、GitHub の画像を view に出すための `github::attachment_src`（`Attachment` の `src`）、うまくいかなかったことも返す `sessions::start`、使っていない worktree だけを消す `worktrees::remove_unused`
@@ -427,6 +428,19 @@ impl View for ItemView {
 - 書いたあとは、`handle` の中で `read_again().await`（待つ）か `reload()`（待たない）で読み直す。先に見せるなら `edit` で手元の中身を変える。ほかのキーが古くなったときは `outdate` を呼ぶ。これらの読み直しでは、読む関数の `fresh` が `true` になる。gh の覚えている答えを使わずに読む（`max_age_seconds` を 0 にする）
 - 見る view が無くなった中身は、最後に見た 32 個だけ残す（`keep` で変える）
 - 読む関数は途中でやめることがある。書くものは `handle` の中で待つ
+
+#### 変える操作の相手
+
+消す・送る・閉じるなど、何かを変える操作の相手は、木に書いた `action`（か `key`）から取る。`handle` の中で `context` から取らない。view は引数やセッションが替わっても同じもののまま続くので、前の木で押した操作が、`update` のあとに届くことがある。確認のダイアログも、同じ操作のボタンが木にあるあいだは残る。
+
+```rust
+t.button("削除", format!("remove {}", item.number))   // フォームの送信とメニューの項目も同じ
+
+// handle の中
+if let Some(number) = event.action.strip_prefix("remove ").and_then(|n| n.parse().ok()) {
+    remove(number).await?;
+}
+```
 
 #### GitHub の部品（`gasho_plugin::gh::parts`）
 
