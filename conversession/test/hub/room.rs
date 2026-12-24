@@ -131,14 +131,14 @@ fn draft_key(tree: &WitTree) -> &str {
 fn writing(there_is: bool) -> UiEvent {
     UiEvent {
         value: EventValue::Flag(there_is),
-        ..action("writing")
+        ..action("writing m1/a")
     }
 }
 
 fn sent_text(text: &str) -> UiEvent {
     UiEvent {
         value: EventValue::Form(vec![("text".into(), FieldValue::Text(text.into()))]),
-        ..action("send")
+        ..action("send m1/a")
     }
 }
 
@@ -347,7 +347,7 @@ fn the_log_has_what_was_said_in_its_order_and_who_speaks_now() {
     let sides = ["entry-1", "entry-3", "entry-4", "typing-p1"].map(side);
     assert_eq!(sides, [Align::Start, Align::Center, Align::End, Align::Start]);
     assert!(matches!(node(&tree, "entry-2"), Part::Card(c) if c.tone == Tone::Accent));
-    assert!(matches!(node(&tree, "log m1/a"), Part::Scroll(s) if s.follow_end && s.max_height.is_none()));
+    assert!(matches!(node(&tree, "log m1/a 0"), Part::Scroll(s) if s.follow_end && s.max_height.is_none()));
     assert!(tree.fill);
 }
 
@@ -502,6 +502,86 @@ fn a_page_that_is_gone_holds_no_hand_up() {
 }
 
 #[test]
+fn a_page_behind_another_tab_keeps_its_hand_up() {
+    let (host, answers, page) = room(told(json!({})));
+    answers.set("m1", "handRaise", Ok(told(json!({}))));
+    page.handle(writing(true)).unwrap();
+    page.change(|c| c.app.visible = false);
+    host.advance(Duration::from_secs(30));
+    assert_eq!(calls(&host, "handRaise").len(), 4);
+}
+
+/// A page that was loaded again, or whose tab a phone threw away: Gasho keeps it for some minutes, only not seen.
+#[test]
+fn a_page_nobody_sees_lets_go_of_its_hand_once_the_meeting_goes_on_elsewhere() {
+    let up = json!({ "id": "a", "raised": true, "source": "typing" });
+    let down = json!({ "id": "a", "raised": false, "source": "typing" });
+    for is_seen_until_later in [true, false] {
+        let (host, answers, old) = room(told(json!({})));
+        answers.set("m1", "handRaise", Ok(told(json!({}))));
+        answers.set("m1", "send", Ok(told(json!({}))));
+        old.handle(writing(true)).unwrap();
+        if !is_seen_until_later {
+            old.change(|c| c.app.visible = false);
+        }
+        let new = page(&host, &LINK);
+        if is_seen_until_later {
+            // Gasho finds out some seconds later.
+            old.change(|c| c.app.visible = false);
+        }
+        host.run_tasks();
+        assert_eq!(params(&host, "handRaise"), [up.clone(), down.clone()]);
+        new.handle(sent_text("続けましょう")).unwrap();
+        host.advance(Duration::from_secs(60));
+        assert_eq!(calls(&host, "handRaise").len(), 2);
+
+        // It was only behind the other one, and what was being written there still is.
+        old.change(|c| c.app.visible = true);
+        host.run_tasks();
+        assert_eq!(params(&host, "handRaise").last(), Some(&up));
+        host.advance(Duration::from_secs(20));
+        assert_eq!(calls(&host, "handRaise").len(), 5);
+        close(&host, old);
+        close(&host, new);
+    }
+}
+
+#[test]
+fn what_was_sent_from_a_page_loaded_again_is_not_held_up_by_the_one_before_it() {
+    let (host, answers, old) = room(told(json!({})));
+    answers.set("m1", "handRaise", Ok(told(json!({}))));
+    answers.set("m1", "send", Ok(told(json!({}))));
+    old.handle(writing(true)).unwrap();
+    let new = page(&host, &LINK);
+    host.advance(Duration::from_secs(8));
+    new.handle(sent_text("続けましょう")).unwrap();
+    // Gasho has not found out yet that nobody sees the old one.
+    host.advance(Duration::from_secs(9));
+    assert_eq!(calls(&host, "handRaise").len(), 1);
+    // One that still shows, in a window beside it, holds its hand up again after that.
+    host.advance(Duration::from_secs(15));
+    assert_eq!(calls(&host, "handRaise").len(), 2);
+    close(&host, old);
+}
+
+#[test]
+fn a_hand_raised_after_the_other_page_was_used_stays_until_that_is_used_again() {
+    let (host, answers, first) = room(told(json!({})));
+    let second = page(&host, &LINK);
+    answers.set("m1", "handRaise", Ok(told(json!({}))));
+    answers.set("m1", "resume", Ok(told(json!({ "manualPaused": false }))));
+    first.handle(writing(true)).unwrap();
+    first.change(|c| c.app.visible = false);
+    host.advance(Duration::from_secs(20));
+    assert_eq!(calls(&host, "handRaise").len(), 3);
+    second.handle(action("resume m1/a")).unwrap();
+    host.run_tasks();
+    let told = calls(&host, "handRaise").len();
+    host.advance(Duration::from_secs(60));
+    assert_eq!(calls(&host, "handRaise").len(), told);
+}
+
+#[test]
 fn going_on_writing_after_the_meeting_was_resumed_raises_the_hand_again() {
     let (host, answers, page) = room(told(json!({ "paused": true, "manualPaused": true })));
     answers.set(
@@ -579,6 +659,30 @@ fn what_could_not_be_sent_says_why_and_stays() {
     assert_eq!(calls(&host, "handRaise").len(), 2);
     assert!(page.handle(sent_text("  ")).is_err());
     assert_eq!(calls(&host, "send").len(), 1);
+}
+
+#[test]
+fn what_is_written_while_something_is_sent_can_be_sent_too() {
+    let (host, _, page) = room(told(json!({})));
+    let page = Rc::new(page);
+    let writes_on = page.clone();
+    host.on_daemon_call(move |call| {
+        if call.method == "send" {
+            writes_on.handle(writing(true)).unwrap();
+        }
+        Ok(told(json!({})).to_string())
+    });
+    page.handle(writing(true)).unwrap();
+    let log = |tree: &WitTree| {
+        let keys = tree.nodes.iter().filter_map(|n| n.key.clone());
+        keys.filter(|k| k.starts_with("log ")).collect::<Vec<_>>()
+    };
+    let before = log(&page.render());
+    page.handle(sent_text("補足します")).unwrap();
+    let tree = page.render();
+    assert!(!say(&tree).unwrap().submits[0].disabled);
+    // The log is another one, which opens at its end.
+    assert!(before.len() == 1 && log(&tree).len() == 1 && log(&tree) != before);
 }
 
 #[test]
@@ -671,10 +775,51 @@ fn wrapping_up_and_deleting_ask_first_and_deleting_goes_back_to_the_list() {
 }
 
 #[test]
+fn what_was_pressed_for_a_meeting_does_nothing_to_the_one_that_shows_by_then() {
+    let (host, answers) = new_host(&[studio()]);
+    answers.meetings("m1", &[meeting("a", "相談", 0), meeting("b", "別の相談", HOUR)]);
+    for method in ["remove", "wrapUp", "pause", "send"] {
+        answers.set("m1", method, Ok(told(json!({}))));
+    }
+    let page = page(&host, &[("machine", "m1"), ("meeting", "b")]);
+    let of_b = page.render();
+    page.change(|c| c.params = params_of(&LINK));
+    page.render();
+    host.run_tasks();
+    let name = |label: &str| match &button(&of_b, label).press {
+        Press::Action(name) => action(name),
+        _ => panic!("{label} is no action"),
+    };
+    let send = UiEvent {
+        value: sent_text("補足します").value,
+        ..action(&say(&of_b).unwrap().submits[0].action)
+    };
+    let events = [name("まとめに入る"), name("一時停止"), send, name("会議を削除")];
+    for event in events {
+        page.handle(event).unwrap();
+    }
+    for method in ["remove", "wrapUp", "pause", "send"] {
+        assert_eq!(params(&host, method)[0]["id"], "b", "{method}");
+    }
+    // The other one stays open, and what was still written there raises no hand.
+    assert!(page.screen_actions().is_empty());
+    let form = say(&of_b).unwrap();
+    let field = field(&of_b, "text");
+    assert!(form.reset);
+    let writes = UiEvent {
+        value: EventValue::Flag(true),
+        ..action(field.on_edit.as_deref().unwrap())
+    };
+    page.handle(writes).unwrap();
+    assert!(calls(&host, "handRaise").is_empty());
+    assert_eq!(title(&page.render()), "相談");
+}
+
+#[test]
 fn a_meeting_that_could_not_be_deleted_stays() {
     let (_host, answers, page) = room(told(json!({})));
     answers.set("m1", "remove", Err(PluginError::user("会議を消せませんでした。")));
-    assert!(page.handle(action("remove")).is_err());
+    assert!(page.handle(action("remove m1/a")).is_err());
     assert!(page.screen_actions().is_empty());
     assert_eq!(entries(&page.render()), [1]);
 }

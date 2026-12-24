@@ -211,7 +211,7 @@ fn a_link_opens_its_meeting_or_says_that_it_is_not_there() {
 }
 
 #[test]
-fn a_narrow_screen_shows_the_list_until_something_is_opened() {
+fn a_narrow_screen_shows_the_newest_meeting_or_the_list_when_asked_for() {
     let (host, answers) = new_host(&[studio()]);
     answers.meetings("m1", &[meeting("a", "相談", HOUR)]);
     let page = page(&host, &[]);
@@ -226,10 +226,11 @@ fn a_narrow_screen_shows_the_list_until_something_is_opened() {
         (split.unwrap(), back)
     };
     let side = |narrow| (narrow, true, Some(288));
-    assert_eq!(narrow(&page), (side(SplitNarrow::SideOnly), None));
+    // Opened without choosing: the newest, as on a wide one.
+    let list = Target::page("conversession").param("list", "1");
+    assert_eq!(narrow(&page), (side(SplitNarrow::MainOnly), Some(Some(list.clone()))));
     page.change(|c| c.params = params_of(&[("list", "1")]));
     assert_eq!(narrow(&page), (side(SplitNarrow::SideOnly), None));
-    let list = Target::page("conversession").param("list", "1");
     for params in [&[("new", "1")][..], &[("machine", "m1"), ("meeting", "a")]] {
         page.change(|c| c.params = params_of(params));
         assert_eq!(narrow(&page), (side(SplitNarrow::MainOnly), Some(Some(list.clone()))));
