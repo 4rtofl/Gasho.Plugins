@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # Just Chat
 
-どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。
+どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。全部の部分が wasm の component（`daemon.wasm` と `hub.wasm`）で、`wasm.api` のプラグインの API（2.2）に対応した Gasho サーバーと、チャットの起動に対応した gasho-daemon（`profiles` に `"chat"` を出すもの）で動く。`gasho-plugin.json` の一番上の `api` は `1.30` のままにする（Gasho.GPUI に組み込みの Just Chat が、この番号のときに動くため）。
 
 最初の画面（新しいチャット）：
 
@@ -41,10 +41,10 @@ SPDX-License-Identifier: MPL-2.0
 
 - サイドバーの「Chat」（P1）が、Chat の画面（P2、`#/p/just-chat/chat`）を開く。引数なしで開くと、最後に使ったチャットを開く。チャットが無ければ、最初の画面を出す
 - 引数なしで開いたチャットは、利用者が別のものを開くか削除するまで替えない。別のチャットの返答が届いても、そのまま。その working server がオフラインのあいだと、ほかの画面で削除されたときは、別のチャットを開かず、「このチャットは見つかりません」を出す
-- 画面の引数：`machine` と `chat`（開くチャット）、`new=1`（最初の画面）
-- 左の一覧は、上に幅いっぱいの「新しいチャット」（最初の画面を開く）。その下に、すべての working server のチャットを、最後に使った日（セッションの最後の活動、無ければ作った時刻。ブラウザーの時間帯で）で「今日」「昨日」「それより前」に分け、それぞれを最後に使った順に並べる。行には、エージェントのアイコンと題名を出す。開いているチャットの行を明るくする
+- 画面の引数：`machine` と `chat`（開くチャット）、`new=1`（最初の画面）、`list=1`（狭い画面で一覧を出す）
+- 左の一覧は、上に幅いっぱいの「新しいチャット」（最初の画面を開く）。その下に、すべての working server のチャットを、最後に使った日（セッションの最後の活動、無ければ作った時刻。見ている端末の時間帯で）で「今日」「昨日」「それより前」に分け、それぞれを最後に使った順に並べる。行には、エージェントのアイコンと題名を出す。開いているチャットの行を明るくする
 - 一覧は daemon の部分から読むので、オフラインの working server のチャットは、つながるまで出ない。読めなかった working server は、名前と理由を一覧の上に出す
-- 狭い画面（スマートフォン）では、一覧と右の画面のどちらか一方を出し、右の画面の左上の「←」で一覧に戻る
+- 狭い画面（スマートフォン）では、一覧と右の画面のどちらか一方を出し、見出しの「←」で一覧に戻る（`list=1`）
 
 ## 最初の画面（新しいチャット）
 
@@ -57,81 +57,79 @@ SPDX-License-Identifier: MPL-2.0
 | Gemini でチャットを始める | Antigravity | Gasho の設定の Antigravity の既定。モデルも effort も渡さない |
 
 - 起動する working server は、Just Chat の設定の「working server」（下の「設定」）。ボタンの下に「<working server> で動きます · 設定で変える」を出し、「設定で変える」は Gasho の設定の Just Chat の欄（`#/settings/p/just-chat`）を開く
-- 開いた直後、その working server で Just Chat の daemon の部分が動いているかがまだ分からないあいだは、3 つとも押せなくし、理由ではなく「読み込み中…」を出す
-- 押せないボタンには、ボタンの下に理由を出す（`aria-describedby` でボタンにも結ぶ）。行の先頭はボタンの呼び名（「GPT：ログインが要ります。」）にし、理由の文ではエージェントの名前を繰り返さない（「このエージェント」と書く）
+- 開いた直後、どの working server を選んであるかがまだ分からないあいだは、3 つとも押せなくし、理由ではなく「読み込み中…」を出す
+- 押せないボタンには、ボタンの下に理由を出す（ボタンに指を乗せても出る）。行の先頭はボタンの呼び名（「GPT：ログインが要ります。」）にし、理由の文ではエージェントの名前を繰り返さない（「このエージェント」と書く）
   - working server がオフライン、Just Chat の daemon の部分が動いていない：3 つとも押せない
   - エージェントが入っていない、ログインが要る、起動できない（`canLaunch` が false）：そのエージェントのボタンだけ。`agents` を知らせない gasho-daemon では Claude Code だけ押せる
   - Antigravity は、その working server の `agents.antigravity.operations` に `chat` があるときだけ押せる（Antigravity をチャットとして起動できる gasho-daemon。Beta 機能 `just-chat-pickers` が Off のときは出ない）
 - チャットを起動できる working server が無ければ、そう出してボタンを出さない
 
-起動の流れ：
+起動は、daemon の部分の `start` を 1 回呼ぶ。その中で、次の順に行う：
 
-1. daemon の部分の `create` がチャットを一覧に足し、その working server の `dataDir/chats/<chatId>/` に空のフォルダーを作る
-2. 画面の部分が、そのフォルダーで `useLaunchSession` を、`profile: "chat"`、エージェント（Claude Code は `model: "opus"` も）、`trust: true`（プラグインが作った空のフォルダーなので、信頼の問いに「はい」と答える）で呼ぶ。セッションの名前は付けず、gasho-daemon が最初の発言から付ける
-3. 起動できたら、daemon の部分の `attach` がセッションの ID を一覧に覚え、そのチャットを開く
-   - 起動しているあいだに、ほかの画面でそのチャットが削除されたら、起動したセッションを終了して、そう出す
-4. 起動できなかったときも、チャットは一覧に残す。そのチャットを開き、理由と「起動する」を出す。「起動する」は、同じフォルダーで同じ設定のセッションを起動し直す
+1. チャットを一覧に足し、その working server の `dataDir/chats/<chatId>/` に空のフォルダーを作る
+2. そのフォルダーで、セッションを `profile` が `chat`、エージェント（Claude Code は `model` が `opus` も）、`trust`（プラグインが作った空のフォルダーなので、信頼の問いに「はい」と答える）、`tables`（表や図を出せる）で起動する。セッションの名前は付けず、gasho-daemon が最初の発言から付ける
+3. セッションの ID を一覧に覚え、チャットを返す。画面はそのチャットを開く（待つあいだに利用者が別のものを開いていたら、開かない）
+
+起動できなかったとき、一覧に覚えられなかったとき、途中でほかの画面がそのチャットを削除したときは、起動したセッションがあれば終了し、チャットも残さず、理由を最初の画面に出す。
 
 チャットのツールの制限（Claude Code は WebSearch・WebFetch だけ、Codex は sandbox を read-only・承認を never にして Web 検索あり、Antigravity も Web の検索と取得だけ）と、セッションの印（`SessionInfo.profile`）は gasho-daemon がする。印の付いたセッションは、Gasho の worktree とセッションの一覧に出ない。
 
 ## 設定
 
-Gasho の設定の Just Chat の欄（`definePlugin` の `settings` の部品）。
+Gasho の設定の Just Chat の欄。
 
 - **working server**：新しいチャットを、この working server で起動する。今あるチャットは、作った working server で動き続ける
-  - 選べるのは `MachineInfo.profiles` に `"chat"` があるもの。オフラインのものは「（オフライン）」を付けて選べなくする
-  - Gasho サーバーの `useSharedState` の `workingServer` に覚える（どのブラウザーでも同じ）
+  - 選べるのは `profiles` に `"chat"` があるもの。オフラインのものは「（オフライン）」を付けて選べなくする
+  - Gasho サーバーの共有の値 `workingServer` に覚える（どのブラウザーでも同じ）
   - 選んでいない、または選んだものが Gasho の一覧に無いときは、チャットを起動できる最初の working server（つながっているものが先）を使う
 
 ## チャットを開く
 
-- 一覧に覚えたセッション（`sessionId`）を、working server のセッションから探す。`/clear` などでセッションが別の ID で続いているとき（`previousSessionIds`）は、そのセッションを使い、一覧の `sessionId` を今の ID に `attach` で直す
-- セッションがあれば、会話を SDK の `Transcript` で、その下に入力欄を `MessageInput` で出す。会話の中身はプラグインが持たず、セッションの transcript を正とする
-- 見出しには、題名と、その下に「<working server> · <エージェント>」を出す。「名前を変える」「削除」は、名前の付いたアイコンのボタン（名前は `aria-label` と、指を乗せたときの `title`）
+- 一覧に覚えたセッション（`sessionId`）を、working server のセッションから探す。`/clear` などでセッションが別の ID で続いているとき（`previous-ids`）は、そのセッションを使い、一覧の `sessionId` を今の ID に `attach` で直す
+- セッションがあれば、会話を部品 `transcript` で、その下に入力欄を部品 `message-input` で出す。会話の中身はプラグインが持たず、セッションの transcript を正とする
+- 見出しには、題名と、その下に「<working server> · <エージェント>」を出す。「名前を変える」「削除」は、名前の付いたアイコンのボタン（指を乗せると名前が出る）
 
 ### 入力欄のモデルと effort
 
-`MessageInput` に `pickers` を渡す。Gasho（API 1.30、Beta 機能 `just-chat-pickers` が On）は、送るボタンの左にモデルと effort のボタンを出す。
+`message-input` に `pickers` を付ける。Gasho（Beta 機能 `just-chat-pickers` が On）は、送るボタンの左にモデルと effort のボタンを出す。選べるもの・初めの値・切り替え方は Gasho が決め、選んだものも Gasho が持つ。`just-chat-pickers` が Off の Gasho では、ボタンは出ない。
 
-- モデル：Claude Code は working server が読んだ `/model` の一覧（`MachineInfo.models`）、Codex と Antigravity は `AgentInfo.models`。「既定（おすすめ）」は出さない
-- effort：ボタンを押すと横向きのスライダーが開く。Claude Code は Low〜Max、Codex と Antigravity は選んだモデルの `efforts`
-- 初めは、セッションが今使っているモデルと effort を出す。変えると、次に送るときに切り替える（Claude Code は `model`・`effort`、Codex と Antigravity は `agentModel`・`agentEffort`）
-- 選んだものは `MessageInput` が持つ。プラグインは `model`・`effort` を渡さない
-- `pickers` を知らない Gasho（API 1.29 以前）と、`just-chat-pickers` が Off の Gasho では、ボタンは出ず、入力欄は今までと同じ
-- `MessageInputProps` の新しい項目は、新しい SDK が npm に出るまで `src/web/sdk.d.ts` で手元に足している。SDK が出たら、このファイルを外して SDK を上げる
-- working server がオフラインなら、つながれば続けられることを出す
-- セッションを起動していないチャット（起動に失敗したもの）は、上の「起動する」を出す
+### セッションの無いチャット
+
+- セッションを起動していないチャット（1.3.0 までの版が起動に失敗したものと、ほかの画面が作ったばかりのもの）は、そのことと「起動する」を出す。「起動する」は、同じフォルダーで同じ設定のセッションを起動する（`reopen`）
 - Gasho がもうセッションを一覧に出していないチャットは、下の「記録の消えたチャット」のとおり、続きから開き直す
 
 ### 止まったチャットと再開
 
 - 使っていないチャットのプロセスは、gasho-daemon の休止（hibernate）が止める。ふつうのセッションと同じく、既定では 90 分使われなければ止める（gasho-daemon の `GASHO_HIBERNATE_AFTER_MINUTES`）。プラグインは自分では止めない
-- 休止中のチャットは、一覧に残り、会話も読める。`MessageInput` で送ると、gasho-daemon がプロセスを起こして（Claude Code は `--resume`、Codex は thread の再開）から送る。起こしているあいだと、起こせなかった理由は `MessageInput` が出す。チャットの印とツールの制限は、起こしたあとも残る（gasho-daemon）
-- 起こせなかったチャット（`SessionInfo.resumeError`）は、会話の上に理由と「もう一度再開」を出す。「もう一度再開」は `useWakeSession`（`session.wake`）で起こし直す。失敗したら、その理由も添える
+- 休止中のチャットは、一覧に残り、会話も読める。`message-input` で送ると、gasho-daemon がプロセスを起こして（Claude Code は `--resume`、Codex は thread の再開）から送る。起こしているあいだと、起こせなかった理由は `message-input` が出す。チャットの印とツールの制限は、起こしたあとも残る（gasho-daemon）
+- 起こせなかったチャットに理由と「もう一度再開」を出すのも、`message-input` がする
 
 ### 記録の消えたチャット
 
-Gasho がもうセッションを一覧に出していないチャット（Claude Code が終わって gasho-daemon の記録から消えた、Gasho の画面で削除された、など）は、開いたときに `useResumeSession`（`session.resume`）で、一覧に覚えたセッションの会話を、新しいセッションとして続きから開き直す。
+Gasho がもうセッションを一覧に出していないチャット（Claude Code が終わって gasho-daemon の記録から消えた、Gasho の画面で削除された、など）は、開いたときに、一覧に覚えたセッションの会話を、新しいセッションとして続きから開き直す。daemon の部分の `reopen` を 1 回呼ぶ。
 
-- 開いているあいだは「会話を続きから開いています…」を出す。開き直せたら、`attach` で新しいセッションの ID を一覧に覚え、その会話と入力欄を出す。gasho-daemon はチャットのフォルダーを覚えているので、開き直したセッションも、チャットの印とツールの制限を保つ（4rtofl/Gasho.Daemon#142）。思ったとおりにいかなかったこと（`warning`）があれば、会話の上に出す
-- 開き直す前に、daemon の部分の `list` でチャットの今の状態を確かめる。ほかの画面が削除しているチャット（`removing`）と、もう無いチャットは開き直さない。削除の途中なら「このチャットは、削除の途中です。」を出して 2 秒ごとに確かめ直し、無くなったら「このチャットは見つかりません」を出し、削除がやめになっていたら開き直す
-- 開き直しているあいだにチャットが削除されて `attach` が断られたら、開き直したセッションを終了する
-- 自分から開き直すのは、チャットを開いたときの 1 回だけ。開き直せなかったら、理由と「もう一度開く」「新しいチャットを始める」を出す。一覧の項目は消さない（利用者が削除できる）。会話の記録が working server に無いときなど、開き直せないチャットもある
-- この画面が起動した、または開き直したばかりのセッションは、Gasho の一覧に出るまで少し遅れることがある。30 秒のあいだは、記録の消えたものとみなさず、「セッションを待っています…」を出して待つ。ほかの画面がそのチャットを削除しているかは、このあいだも確かめる
+- 開いているあいだは「会話を続きから開いています…」を出す。開き直せたら、`reopen` が新しいセッションの ID を一覧に覚え、画面はその会話と入力欄を出す。gasho-daemon はチャットのフォルダーを覚えているので、開き直したセッションも、チャットの印とツールの制限を保つ（4rtofl/Gasho.Daemon#142）。思ったとおりにいかなかったこと（`warning`）があれば、会話の上に出す
+- `reopen` は、チャットごとに 1 つずつ行う。2 つの画面が同時に開いても、後のものは先のものの結果を使い、起動は 1 回になる
+- 削除の途中のチャットは、`reopen` が断る。画面は「このチャットは、削除の途中です。」を出して 2 秒ごとに一覧を読み直し、無くなったら「このチャットは見つかりません」を出し、削除がやめになっていたら開き直す
+- 開き直しているあいだにチャットが削除されたときと、一覧に覚えられなかったときは、開き直したセッションを終了する。元の会話の記録は残る
+- 自分から開き直すのは、セッションが一覧から消えるたびに 1 回だけ。開き直せなかったら、理由と「もう一度開く」「新しいチャットを始める」を出す。一覧の項目は消さない（利用者が削除できる）。会話の記録が working server に無いときなど、開き直せないチャットもある
+- 起動した、または開き直したばかりのセッションは、Gasho の一覧に出るまで少し遅れることがある。30 秒のあいだは、記録の消えたものとみなさず、「セッションを待っています…」を出して待つ。`reopen` も、このあいだは開き直さない
 - working server がオフラインのあいだは、開き直さない
-- `session.resume` を知らない古い gasho-daemon では、gasho-hub が断り、その理由を出す
 
 ## 名前の変更と削除
 
-- 「名前を変える」で題名を入れ、Enter か「保存」で `rename` を呼ぶ。Esc か「やめる」でやめる。空にすると名前を外す。前後の空白と改行を詰め、200 字までにする
-- 名前を付けていないチャットは、エージェントが会話に付けた題（`SessionInfo.title`）、無ければ gasho-daemon が最初の発言から付けたセッションの名前、それも無ければ「新しいチャット」を出す
-- 「削除」→「削除する」で、daemon の部分の `startRemove` で削除を始めたことを覚えさせ、セッションがあれば `useRemoveSession` で終了してから、`remove` で一覧の項目とフォルダーを消す。この画面が起動した、または開き直したばかりで、まだ Gasho の一覧に出ていないセッションも終了する。セッションを終了できなかったときは、`cancelRemove` で削除をやめ、チャットを消さずに理由を出す。会話の記録は working server に残る（`useRemoveSession` が消さない）
+- 「名前を変える」で開く窓に題名を入れ、Enter か「保存」で `rename` を呼ぶ。Esc か「やめる」でやめる。空にすると名前を外す。前後の空白と改行を詰める。200 字を超える名前は断る
+- 名前を付けていないチャットは、エージェントが会話に付けた題（セッションの `title`）、無ければ gasho-daemon が最初の発言から付けたセッションの名前、それも無ければ「新しいチャット」を出す
+- 「削除」→「削除する」で、daemon の部分の `end` を 1 回呼ぶ。`end` は、削除を始めたことを一覧に覚え（ほかの画面は、このあいだ開き直さない）、セッションがあれば終了してから、一覧の項目とフォルダーを消す。起動した、または開き直したばかりで、まだ Gasho の一覧に出ていないセッションも終了する。セッションを終了できなかったときは、削除をやめ、チャットを消さずに理由を出す。会話の記録は working server に残る
 
 ## daemon の部分
 
-一覧は、working server ごとに、プラグインの `dataDir` の `chats.json` に置く。持つのは、チャットの名前を出しセッションを探すのに要るものだけで、会話の中身は持たない。GPUI・Mobile からも同じメソッドを呼ぶ。
+一覧は、working server ごとに、プラグインの `dataDir` の `chats.json` に置く。持つのは、チャットの名前を出しセッションを探すのに要るものだけで、会話の中身は持たない。
 
-Rust で書いてあり（`src/daemon/store.rs`）、答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.2.3 までと同じにしている。`test/samples/` は 1.2.3 の答えを録った見本で、`test/daemon.rs` が突き合わせる。`src/daemon/index.ts`（`daemon.js`）は、古い gasho-daemon に更新を促すだけのもの。
+Rust で書いてある。crate は 1 つ（`src/lib.rs`）で、feature `daemon`・`hub` で部分を選ぶ。
+
+- `src/daemon/store.rs`：一覧と、下の表の `list` から `remove` まで。GPUI・Mobile も呼ぶので、名前・引数・答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.2.3 までと同じにしている。`test/samples/` は 1.2.3 の答えを録った見本で、`test/daemon.rs` が突き合わせる
+- `src/daemon/running.rs`：セッションの起動・開き直し・終了（`start`・`reopen`・`end`）。始めたことは、呼んだ画面が閉じても最後まで行う
 
 ```json
 {
@@ -168,16 +166,26 @@ Rust で書いてあり（`src/daemon/store.rs`）、答え・誤りの文・フ
 | `rename` | write | `{ id, title }` | 名前を変えたチャット。空の `title` で名前を外す |
 | `startRemove` | write | `{ id }` | 削除を始めたチャット。ほかの画面が削除している途中なら断る |
 | `cancelRemove` | write | `{ id }` | 削除をやめたチャット |
-| `remove` | write | `{ id }` | `{ id }`。`startRemove` を呼んでいなくても消す。一覧の項目とフォルダーを消す。セッションは消さない（画面の部分が先に終了する） |
+| `remove` | write | `{ id }` | `{ id }`。`startRemove` を呼んでいなくても消す。一覧の項目とフォルダーを消す。セッションは消さない（呼ぶ側が先に終了する） |
+| `start` | write | `{ agent, model?, effort?, title? }` | `{ chat, warning? }`。チャットを作り、セッションを起動して覚える。失敗したら何も残さない |
+| `reopen` | write | `{ id }` | `{ chat, warning? }`。セッションが一覧にあるか、起動したばかりなら、そのまま返す。無ければ会話を続きから開き直し、一度も起動していなければ起動する。削除の途中なら断る |
+| `end` | write | `{ id }` | `{ id }`。セッションを終了して、チャットを消す。終了できなければ消さない |
 
 - 変更は 1 つずつ、ファイルを読んで直し、隣のファイルに書いてから置き換える。同時に呼ばれても、どちらかの変更を失わない
 - 知らない `agent`・`model`・`effort`、UUID でない `id`（フォルダーの外を指せないように）、`/` や `..` を含むセッションの ID は断る
 - `chats.json` の中で、チャットの形をしていない項目は読み飛ばす。JSON として読めないときは、そのファイルを直すか消すよう出し、ファイルには書かない
 
+## hub の部分
+
+画面は全部、Rust で書いている（`src/hub/`）。JavaScript は無い。
+
+- `page.rs`：ページ。引数と、読んだ一覧から、出すものを決める。`chats.rs`：すべての working server のチャットの一覧。`talk.rs`：開いているチャット。`new_chat.rs`：最初の画面。`agents.rs`：エージェントの名前と、起動できないわけ。`servers.rs`：新しいチャットを起動する working server。`settings.rs`：設定の欄
+- 一覧は、見ている画面が何枚あっても 1 回だけ、10 秒ごとに読む（削除の途中のチャットがあれば 2 秒ごと）。見える画面が無くなると読まない。セッションの題・活動は、Gasho が知らせたときに描き直す
+
 ## 権限
 
-- `session.launch`：チャットのセッションを起動する。記録の消えたチャットを開き直し（`useResumeSession`）、起こせなかったチャットを起こし直す（`useWakeSession`）
-- `session.input`：`MessageInput` で発言を送り、モデルと effort を切り替える
+- `session.launch`：チャットのセッションを起動する。記録の消えたチャットを開き直す
+- `session.input`：`message-input` で発言を送り、モデルと effort を切り替える
 - `session.remove`：チャットを削除するときに、そのセッションを終了する
 
 ## 対象外

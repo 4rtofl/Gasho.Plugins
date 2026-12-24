@@ -1,14 +1,20 @@
 {
   "id": "just-chat",
   "name": "Just Chat",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "フォルダーを選ばずに、Claude・GPT・Gemini とチャットする",
   "genre": "other",
   "api": "1.30",
   "permissions": ["session.launch", "session.input", "session.remove"],
-  "web": { "js": "web.js", "css": "web.css" },
-  "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.2", "daemon": "daemon.wasm" },
+  "wasm": {
+    "api": "2.2",
+    "daemon": "daemon.wasm",
+    "hub": "hub.wasm",
+    "contributes": {
+      "page": [{ "id": "chat", "label": "Chat", "icon": "message-circle", "layout": "full" }],
+      "settings": [{ "id": "settings", "label": "Just Chat" }]
+    }
+  },
   "methods": {
     "list": { "kind": "read", "timeoutSeconds": 15 },
     "open": { "kind": "read", "timeoutSeconds": 15 },
@@ -17,6 +23,9 @@
     "rename": { "kind": "write", "timeoutSeconds": 15 },
     "startRemove": { "kind": "write", "timeoutSeconds": 15 },
     "cancelRemove": { "kind": "write", "timeoutSeconds": 15 },
-    "remove": { "kind": "write", "timeoutSeconds": 30 }
+    "remove": { "kind": "write", "timeoutSeconds": 30 },
+    "start": { "kind": "write", "timeoutSeconds": 120 },
+    "reopen": { "kind": "write", "timeoutSeconds": 120 },
+    "end": { "kind": "write", "timeoutSeconds": 120 }
   }
 }
