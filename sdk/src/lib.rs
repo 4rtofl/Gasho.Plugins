@@ -17,6 +17,8 @@
 //! waiting, and the rest as running, so a part that spins a `block_on` on an import runs the whole time, and is stopped
 //! at its time limit. ([`testing::block_on`] is for tests on the fake host only.)
 //!
+//! [`gh`] and [`git`] read what gh and git answer, for the plugins that use them.
+//!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
 //! starts work that goes on after an event's handle returns. [`testing`] has a fake host, to test the parts on this
 //! machine's CPU with `cargo test`.
@@ -30,8 +32,11 @@ pub mod daemon;
 #[cfg(any(feature = "hub", feature = "app"))]
 pub mod daemons;
 pub mod error;
+pub mod gh;
+pub mod git;
 #[cfg(feature = "hub")]
 pub mod hub;
+pub mod js;
 mod random;
 #[cfg(feature = "daemon")]
 pub mod samples;
