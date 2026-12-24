@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "gasho-plugin build && node ../scripts/wasm.ts build"
+    "build": "node ../scripts/wasm.ts build"
   }
 }

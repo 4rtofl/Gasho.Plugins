@@ -111,6 +111,16 @@ fn the_button_is_shown_for_the_sessions_of_the_agents_that_can_be_peeked_at() {
     }
 }
 
+/// All of it is the component: dist/ has what gasho-plugin.json names, and nothing else.
+#[test]
+fn no_part_of_it_is_javascript() {
+    let manifest: Value = serde_json::from_str(include_str!("../gasho-plugin.json")).unwrap();
+    for part in ["web", "daemon", "methods"] {
+        assert_eq!(manifest[part], Value::Null, "{part}");
+    }
+    assert_eq!(manifest["wasm"]["daemon"], "daemon.wasm");
+}
+
 // ---- asking ----
 
 #[test]

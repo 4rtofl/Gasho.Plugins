@@ -14,7 +14,7 @@ use gasho_plugin::PluginError;
 use gasho_plugin::daemon::host;
 use gasho_plugin::js::trim;
 use gasho_plugin::tasks::Stop;
-use gasho_plugin::tree::{Align, ButtonStyle, EventValue, FieldValue, NodeRef, Submit, SubmitOn, Tone, Tree, UiEvent};
+use gasho_plugin::tree::{ButtonStyle, EventValue, FieldValue, NodeRef, Submit, SubmitOn, Tone, Tree, UiEvent};
 use gasho_plugin::view::{Context, Screen, Session, View, ViewContext};
 
 use crate::PEEKS;
@@ -159,7 +159,7 @@ impl View for Panel {
             shown.push(t.text(text).small().tone(Tone::Danger).key("unread"));
         }
         shown.extend(state.cards.iter().map(|c| draw(t, c, context.app.utc_offset)));
-        t.column(shown).align(Align::Stretch)
+        t.column(shown)
     }
 
     async fn handle(&self, event: UiEvent, _screen: Screen) -> Result<(), PluginError> {
