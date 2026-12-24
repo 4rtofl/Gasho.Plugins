@@ -783,9 +783,14 @@ fn pull_args(repo: &str, number: u32, fields: &str) -> Vec<String> {
     graphql(&query, vars.to_vec())
 }
 
-/// The query that reads one pull request as it is now.
+/// The query that reads one pull request as it is now. The mark of a review is looked for in as many comments as the
+/// side panel reads ([`DETAIL_FIELDS`]): what is asked of the verdict it shows is checked against this.
 pub fn head_args(repo: &str, number: u32) -> Vec<String> {
-    pull_args(repo, number, PR_FIELDS)
+    pull_args(
+        repo,
+        number,
+        &PR_FIELDS.replace("comments(last: 10)", "comments(last: 30)"),
+    )
 }
 
 pub fn parse_head(json: &str) -> Result<Option<Pr>, PluginError> {

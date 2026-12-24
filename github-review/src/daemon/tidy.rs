@@ -6,7 +6,9 @@
 //! asked with "終わったら片付ける" is done, with the sessions in it and its local branch; and the session a review was sent
 //! to, once it has posted the result. gasho-daemon writes each in the operations log, with the folder and the branch.
 //!
-//! GitHub is read when a session ends its turn, and once a minute, only while there is something to wait for.
+//! GitHub is read when a session ends its turn, and once a minute, only while there is something to wait for; once that
+//! was asked for long ago, every ten minutes. A session, and a worktree with its sessions, stays for ten minutes after
+//! what was done last in it: the person comes from the notification to read what the Agent said.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -24,12 +26,19 @@ use crate::daemon::{agent, kept, reviewer, session_removals};
 use crate::waiting::Turns;
 
 const EVERY: Duration = Duration::from_secs(60);
+/// How long nothing was done in what goes.
+const UNUSED_FOR: Duration = Duration::from_secs(10 * 60);
+/// What was asked for longer ago than this, in milliseconds, is looked at only every [`SELDOM_MS`].
+const LONG_MS: u64 = 60 * 60_000;
+const SELDOM_MS: u64 = 10 * 60_000;
 
 part_static! {
     static WATCHES: Cell<bool> = Cell::default();
     /// A round is to come, which sees all there is now.
     static COMES: Cell<bool> = Cell::default();
     static ROUNDS: Turns = Turns::default();
+    /// When the last round began.
+    static LOOKED: Cell<u64> = Cell::default();
     /// What still uses the worktrees whose work is done, by their pull requests.
     static USED: RefCell<HashMap<String, String>> = RefCell::default();
 }
@@ -47,6 +56,14 @@ fn has_any() -> bool {
     cleanups::all().iter().any(Cleanup::waits) || session_removals::any()
 }
 
+/// Whether the minute that passed calls for a round.
+fn is_due() -> bool {
+    let now = time::now();
+    let asked = cleanups::all().into_iter().filter(Cleanup::waits).map(|c| c.at);
+    let mut asked = asked.chain(session_removals::all().into_iter().map(|s| s.at));
+    now.saturating_sub(LOOKED.with(Cell::get)) >= SELDOM_MS || asked.any(|at| now.saturating_sub(at) < LONG_MS)
+}
+
 /// Looks once a minute from now on, for as long as there is something to wait for.
 pub fn watch() {
     if !has_any() || WATCHES.with(|w| w.replace(true)) {
@@ -57,7 +74,9 @@ pub fn watch() {
         while has_any() {
             let minute = async {
                 time::sleep(EVERY).await;
-                round().await;
+                if is_due() {
+                    round().await;
+                }
             };
             if stop.unless_stopped(minute).await.is_none() {
                 break;
@@ -83,6 +102,7 @@ async fn round() {
     let turn = ROUNDS.with(Turns::enter);
     turn.come().await;
     COMES.with(|c| c.set(false));
+    LOOKED.with(|l| l.set(time::now()));
     let sent = session_removals::all();
     if sent.is_empty() && !has_any() {
         return;
@@ -97,13 +117,20 @@ async fn round() {
     }
 }
 
-/// The sessions that posted the review they were sent, once they are at rest. One that cannot be removed stays.
+/// Whether nothing goes on in a session, nor did for a while. Not when it is not known.
+fn is_left(s: &sessions::Session) -> bool {
+    let last = s.last_activity_at.or(s.started_at);
+    let unused = last.map(|at| Duration::from_millis(time::now().saturating_sub(at)));
+    agent::at_rest(s) && unused.is_some_and(|d| d >= UNUSED_FOR)
+}
+
+/// The sessions that posted the review they were sent, once they are left. One that cannot be removed stays.
 async fn finished_sessions(pr: &Pr) {
     let sent = session_removals::all().into_iter();
     for of in sent.filter(|x| x.is_for(pr) && x.is_posted(pr.mark.as_ref())) {
         let id = &of.session_id;
         let there = sessions::get(id);
-        if there.as_ref().is_some_and(|s| !agent::at_rest(s)) {
+        if there.as_ref().is_some_and(|s| !is_left(s)) {
             continue;
         }
         let removed = match there {
@@ -162,7 +189,7 @@ async fn worktree(pr: &Pr) {
         force: false,
         pushed: pr.head.iter().cloned().collect(),
     };
-    let removed = worktrees::remove_unused(&wt.path, options, Duration::ZERO).await;
+    let removed = worktrees::remove_unused(&wt.path, options, UNUSED_FOR).await;
     let (key, name) = (key(&asked.repo, asked.number), basename(&wt.path));
     if let Err(RemoveUnusedError::InUse(why)) = removed {
         USED.with(|u| u.borrow_mut().insert(key, why));

@@ -404,7 +404,7 @@ impl Job {
             },
         };
         if let Some(warning) = warning {
-            return self.tell_of(&id, &warning, NoticeTone::Warning);
+            self.tell_of(&id, &warning, NoticeTone::Warning);
         }
         let folder = folder_name(&wt.path);
         let others = STARTING.with(|s| *s.borrow() > 0);
