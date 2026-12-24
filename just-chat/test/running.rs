@@ -5,7 +5,8 @@
 //! The methods that run the sessions of chats: `start`, `reopen` and `end`.
 
 use std::cell::Cell;
-use std::fs;
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
@@ -303,6 +304,31 @@ fn a_session_that_the_list_cannot_keep_is_ended() {
     assert_eq!(host.removed_sessions(), ["s2"]);
     fs::write(&file, before).unwrap();
     assert_eq!(chats(&host)[0]["sessionId"], "gone");
+}
+
+/// It went on before the chat was opened here: another screen or chat may show it.
+#[test]
+fn a_session_that_already_ran_is_never_ended_when_the_list_cannot_keep_it() {
+    let host = new_host();
+    let id = kept(&host, Some("s1"));
+    let other = kept(&host, Some("s9"));
+    // It went on under another id, which is to be kept.
+    let sessions = [session("s3", &["s1"]), session("s9", &[])];
+    host.sessions(&sessions);
+    let dir = host.data_dir();
+    let may_write = |mode| fs::set_permissions(&dir, Permissions::from_mode(mode)).unwrap();
+    may_write(0o555);
+    let refused = ask(&host, "reopen", json!({ "id": id }));
+    let as_it_is = ask(&host, "reopen", json!({ "id": other }));
+    may_write(0o755);
+    assert!(refused.is_err());
+    assert_eq!(as_it_is.unwrap()["chat"]["sessionId"], "s9");
+    host.advance(Duration::from_secs(60));
+    assert!(host.removed_sessions().is_empty() && host.resumes().is_empty());
+    assert_eq!(
+        ask(&host, "reopen", json!({ "id": id })).unwrap()["chat"]["sessionId"],
+        "s3"
+    );
 }
 
 #[test]

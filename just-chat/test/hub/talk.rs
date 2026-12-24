@@ -5,7 +5,7 @@
 //! A chat that is open: its conversation, its name, and its end.
 
 use gasho_plugin::PluginError;
-use gasho_plugin::tree::{Part, SubmitOn, WitTree, action};
+use gasho_plugin::tree::{Part, Press, SubmitOn, WitTree, action};
 use gasho_plugin::view::ScreenAction;
 use serde_json::{Value, json};
 
@@ -213,7 +213,7 @@ fn a_new_name_shows_in_the_list_and_the_head() {
 
     // Esc leaves it.
     press(&page, "名前を変える");
-    page.handle(action("keep-name")).unwrap();
+    page.handle(action("keep-name m1/a")).unwrap();
     assert!(!is_naming(&page.render()));
 }
 
@@ -252,6 +252,32 @@ fn a_chat_is_removed_after_asking_and_the_one_used_last_opens() {
         drop(page);
         host.run_tasks();
     }
+}
+
+#[test]
+fn what_was_pressed_for_a_chat_does_nothing_to_the_one_that_shows_by_then() {
+    let (host, answers) = new_host(&[studio()]);
+    host.sessions(&[session("m1", "s1", "旅行の計画", 0), session("m1", "s2", "献立", HOUR)]);
+    let (trip, menu) = (chat("a", None, Some("s1"), HOUR), chat("b", None, Some("s2"), HOUR));
+    answers.chats("m1", &[trip.clone(), menu]);
+    answers.set("m1", "end", Ok(json!({ "id": "b" })));
+    let page = page(&host, &[("machine", "m1"), ("chat", "b")]);
+    let of_b = page.render();
+    let name = |label: &str| match &button(&of_b, label).press {
+        Press::Action(name) => action(name),
+        _ => panic!("{label} is no action"),
+    };
+    go(&host, &page, &CHAT);
+    page.handle(name("名前を変える")).unwrap();
+    assert!(!is_naming(&page.render()));
+    page.handle(name("削除")).unwrap();
+    answers.chats("m1", &[trip]);
+    host.run_tasks();
+    assert_eq!(asked(&host, "end"), [json!({ "id": "b" })]);
+    // The one that shows stays open.
+    assert!(page.screen_actions().is_empty());
+    let tree = page.render();
+    assert_eq!((title(&tree), &listed(&tree)[0].1), ("旅行の計画", &vec!["旅行の計画"]));
 }
 
 #[test]
