@@ -17,11 +17,20 @@
 //! waiting, and the rest as running, so a part that spins a `block_on` on an import runs the whole time, and is stopped
 //! at its time limit. ([`testing::block_on`] is for tests on the fake host only.)
 //!
+//! What is waited for is stopped by dropping it ([`time::with_timeout`], [`tasks::Stop`]), in an async function only: the
+//! host stops a part that drops a wait under way, or a command it talks with, inside an export that is not async (`init`,
+//! `changed`, `render`, `contributions`, a view's end). Keep them in the async functions, and tell these with a
+//! [`tasks::Stop`].
+//!
+//! What the part keeps for as long as it runs is declared with [`part_static!`]: a `thread_local!` is not shared by the
+//! part's calls on wasm32-wasip3, though a test on this machine's CPU does not show it.
+//!
 //! [`gh`] and [`git`] read what gh and git answer, for the plugins that use them.
 //!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
-//! starts work that goes on after an event's handle returns. [`testing`] has a fake host, to test the parts on this
-//! machine's CPU with `cargo test`.
+//! starts work that goes on after an event's handle returns. [`time`] waits and tells the time, [`tasks`] does several
+//! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake
+//! host, to test the parts on this machine's CPU with `cargo test`.
 
 #[cfg(feature = "app")]
 pub mod app;
@@ -32,6 +41,7 @@ pub mod daemon;
 #[cfg(any(feature = "hub", feature = "app"))]
 pub mod daemons;
 pub mod error;
+pub mod files;
 pub mod gh;
 pub mod git;
 #[cfg(feature = "hub")]
@@ -40,7 +50,9 @@ pub mod js;
 mod random;
 #[cfg(feature = "daemon")]
 pub mod samples;
+pub mod tasks;
 pub mod testing;
+pub mod text;
 pub mod time;
 pub mod tree;
 pub mod view;
@@ -48,6 +60,8 @@ pub mod view;
 use std::future::Future;
 
 pub use error::{ExecError, PluginError};
+/// The crate futures-util: more ways to wait for several things at once than [`tasks`] has.
+pub use futures_util as futures;
 pub use random::random_uuid;
 
 #[cfg(feature = "app")]
@@ -56,6 +70,22 @@ use bindings::app::gasho::plugin::ui_host;
 use bindings::daemon::gasho::plugin::ui_host;
 #[cfg(feature = "hub")]
 use bindings::hub::gasho::plugin::ui_host;
+
+/// Writes an error to the host's log, whatever the world.
+pub(crate) fn log_error(message: &str) {
+    use bindings::types::LogLevel::Error;
+    #[cfg(feature = "app")]
+    app::host::log(Error, message);
+    #[cfg(feature = "daemon")]
+    daemon::host::log(Error, message);
+    #[cfg(feature = "hub")]
+    hub::host::log(Error, message);
+    #[cfg(not(any(feature = "daemon", feature = "hub", feature = "app")))]
+    match testing::current() {
+        Some(f) => f.log(Error, message),
+        None => panic!("gasho-plugin: the log needs a world: one of the features daemon, hub and app"),
+    }
+}
 
 /// Asks the apps to draw the view `instance` again (ui-host.invalidate): what it shows changed.
 pub fn invalidate(instance: &str) {
