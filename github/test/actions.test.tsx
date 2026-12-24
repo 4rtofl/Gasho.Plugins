@@ -25,7 +25,7 @@ const run = (over: Partial<Run> = {}): Run => ({
   url: "https://github.com/4rtofl/app/actions/runs/11",
   ...over,
 });
-const runs = (list: Run[]): Runs => ({ repo: github, workflows: [{ id: 1, name: "CI", path: ".github/workflows/ci.yml", active: true }], runs: list, truncated: false });
+const runs = (list: Run[]): Runs => ({ repo: github, workflows: [{ id: 1, name: "CI", path: ".github/workflows/ci.yml", active: true }], runs: list, truncated: false, branches: [] });
 
 describe("RunsPanel", () => {
   it("reads again every 15 seconds while a run is going, and stops once none is", () => {
