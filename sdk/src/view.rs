@@ -36,6 +36,8 @@ pub struct Session {
     /// "idle", "busy", "waiting" or "unknown".
     pub status: String,
     pub github: Option<GithubRepo>,
+    /// The branch its conversation was recorded on. Its folder may be on another by now: that one is the branch of the
+    /// worktree that has the session (`worktrees::all`).
     pub branch: Option<String>,
     pub repos: Vec<SessionRepo>,
     /// What its conversation is about, as its agent or Gasho titled it.
@@ -116,7 +118,8 @@ pub struct AppInfo {
     pub kind: String,
     /// The newest revision of the parts it draws (2: those of this SDK).
     pub revision: u32,
-    /// A narrow screen (a phone).
+    /// The app's window is narrow (a phone). Whether a split has room for both of its parts is told by the width of its
+    /// own place, not by this.
     pub narrow: bool,
     /// The values of the settings with scope "app", as a JSON object.
     pub settings: serde_json::Value,
@@ -428,6 +431,8 @@ pub struct Screen(ScreenInner);
 enum ScreenInner {
     Host(ui_types::Screen),
     Fake(Rc<RefCell<Vec<ScreenAction>>>),
+    /// Of a handle that a test runs: the fake host takes what is in it once the handle ended well.
+    FakeUntilItEnds(Rc<RefCell<Vec<ScreenAction>>>),
 }
 
 impl From<ui_types::Screen> for Screen {
@@ -442,6 +447,11 @@ impl Screen {
         Self(ScreenInner::Fake(actions))
     }
 
+    /// The screen of a handle that a test runs: `actions` are not asked of the app yet.
+    pub(crate) fn fake_until_it_ends(actions: Rc<RefCell<Vec<ScreenAction>>>) -> Self {
+        Self(ScreenInner::FakeUntilItEnds(actions))
+    }
+
     fn act(&self, action: ScreenAction) {
         // What can fail says so by itself (try_act).
         let _ = self.try_act(action);
@@ -452,7 +462,15 @@ impl Screen {
             ScreenInner::Host(s) => s,
             ScreenInner::Fake(actions) => {
                 if let Some(host) = current() {
-                    host.before_screen_action(&action).map_err(PluginError::User)?;
+                    host.may_ask(&action).map_err(PluginError::User)?;
+                    host.asked_of_screen(&action);
+                }
+                actions.borrow_mut().push(action);
+                return Ok(());
+            }
+            ScreenInner::FakeUntilItEnds(actions) => {
+                if let Some(host) = current() {
+                    host.may_ask(&action).map_err(PluginError::User)?;
                 }
                 actions.borrow_mut().push(action);
                 return Ok(());
@@ -663,6 +681,10 @@ pub trait View: Sized + 'static {
     ///
     /// What it changes, it takes from the event (`action` "remove 12", or the `key`), not from the [`Context`]: the event
     /// may be of a tree from before the last [`View::update`], when the context was of something else.
+    ///
+    /// What failed is an error, which the app shows beside the part that was used: with `Ok` the app takes the event for
+    /// done, and drops the draft of the form. What was asked of `screen` reaches the app at the end, and not at all with an
+    /// error.
     #[allow(async_fn_in_trait)]
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let _ = (event, screen);
