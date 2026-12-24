@@ -47,6 +47,9 @@ pub mod git;
 #[cfg(feature = "hub")]
 pub mod hub;
 pub mod js;
+mod random;
+#[cfg(feature = "daemon")]
+pub mod samples;
 pub mod tasks;
 pub mod testing;
 pub mod text;
@@ -59,6 +62,7 @@ use std::future::Future;
 pub use error::{ExecError, PluginError};
 /// The crate futures-util: more ways to wait for several things at once than [`tasks`] has.
 pub use futures_util as futures;
+pub use random::random_uuid;
 
 #[cfg(feature = "app")]
 use bindings::app::gasho::plugin::ui_host;

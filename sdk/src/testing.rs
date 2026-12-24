@@ -105,6 +105,7 @@ pub(crate) struct State {
     settings: Value,
     folders: Vec<String>,
     data_dir: String,
+    uuids: u32,
     logs: Vec<(LogLevel, String)>,
     invalidated: Vec<String>,
     refreshes: u32,
@@ -190,6 +191,7 @@ impl FakeHost {
             settings: Value::Object(Default::default()),
             folders: Vec::new(),
             data_dir,
+            uuids: 0,
             logs: Vec::new(),
             invalidated: Vec::new(),
             refreshes: 0,
@@ -249,6 +251,13 @@ impl FakeHost {
             name: name.into(),
         };
         self
+    }
+
+    /// The next UUID of a row ([`crate::random_uuid`]).
+    pub(crate) fn next_uuid(&self) -> String {
+        let mut s = self.0.borrow_mut();
+        s.uuids += 1;
+        format!("00000000-0000-4000-8000-{:012}", s.uuids)
     }
 
     /// The plugin API the host serves ("2.0").
