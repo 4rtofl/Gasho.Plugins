@@ -131,9 +131,10 @@ async fn remove(w: &Merged, unused: Duration) {
     }
 }
 
-/// An app has the worktree on its screen now.
+/// An app has the worktree on its screen now. It is written down beside the caller, which draws and cannot wait for a file.
 pub fn shows(path: &str) {
-    store::touch(path, now());
+    let (path, at) = (path.to_owned(), now());
+    gasho_plugin::spawn(async move { store::touch(&path, at) });
 }
 
 /// Why the worktree of `branch` was not removed without asking the last time.

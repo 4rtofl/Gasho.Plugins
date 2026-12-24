@@ -225,9 +225,16 @@ pub fn seen_at(worktree: &str) -> f64 {
     store(|s| s.get(worktree).map_or(0.0, |w| w.seen_at))
 }
 
-/// Why the worktree of `branch` was not removed without asking.
+/// Reads the file. The part does it before all else ([`crate::background::run`]): what draws cannot wait for a file.
+pub fn load() {
+    store(|_| ());
+}
+
+/// Why the worktree of `branch` was not removed without asking. It is asked while a screen is drawn: the file is not read
+/// here ([`load`]).
 pub fn problem(worktree: &str, branch: &str) -> Option<String> {
-    store(|s| {
+    STORE.with(|s| {
+        let s = s.borrow();
         let kept = s.get(worktree).filter(|w| w.branch.as_deref() == Some(branch));
         kept.and_then(|w| w.not_removed.as_ref()).map(|n| n.problem.clone())
     })

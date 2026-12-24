@@ -33,6 +33,7 @@ gasho_plugin::part_static! {
 /// What goes on for as long as the part runs, until [`stop`].
 pub async fn run() {
     let stop = STOP.with(Stop::clone);
+    store::load();
     stop.unless_stopped(join3(text_file::sweep(), rounds(), removal::rounds()))
         .await;
 }

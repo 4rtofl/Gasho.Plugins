@@ -255,11 +255,16 @@ fn an_app_that_shows_a_worktree_without_reading_it_is_written_down_every_10_minu
     block_on(read("items", items("/w"))).unwrap();
     for m in 1..=25 {
         host.now(START + m * MINUTE);
+        let before = json_of(&host, "worktrees.json");
         GitHubImplement::contributions("worktree-tabs".into(), None, Some(shown.clone()));
+        // The host stops a part that waits for a file while it draws.
+        assert_eq!(json_of(&host, "worktrees.json"), before);
+        host.run_tasks();
     }
+    // The first time, its tabs were read too, which is written down.
     assert_eq!(
         json_of(&host, "worktrees.json")["worktrees"]["/w"]["seenAt"],
-        START + 20 * MINUTE
+        START + 21 * MINUTE
     );
 }
 
