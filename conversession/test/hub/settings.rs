@@ -47,7 +47,7 @@ fn the_working_server_chosen_is_kept_for_every_device() {
     }
     assert_eq!(runs_on(&page), "laptop");
 
-    // From another part of the plugin: web.js, until it goes.
+    // From another device.
     host.change_shared::<ConversessionHub>("workingServer", json!("m1"));
     host.run_tasks();
     assert_eq!(select(&there.render(), "working server").1.value, "m1");

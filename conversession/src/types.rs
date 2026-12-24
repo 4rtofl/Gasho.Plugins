@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! A meeting, as the daemon part keeps it in its file, and what its methods give to the hub part (src/types.ts has the
-//! same for web.js).
+//! A meeting, as the daemon part keeps it in its file, and what its methods give to the hub part.
 
 use std::collections::BTreeMap;
 
