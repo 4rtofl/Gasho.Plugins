@@ -660,6 +660,9 @@ pub trait View: Sized + 'static {
 
     /// Something the person did in it. It takes 60 seconds at most: longer work goes to [`crate::spawn`], and what comes
     /// of it to [`crate::screen_of`].
+    ///
+    /// What it changes, it takes from the event (`action` "remove 12", or the `key`), not from the [`Context`]: the event
+    /// may be of a tree from before the last [`View::update`], when the context was of something else.
     #[allow(async_fn_in_trait)]
     async fn handle(&self, event: UiEvent, screen: Screen) -> Result<(), PluginError> {
         let _ = (event, screen);

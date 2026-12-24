@@ -9,8 +9,9 @@
 //!   file again before writing it, and write none only because the part starts
 //! - Reading and writing wait for the disk without letting the part's other work go on: a read and the write that
 //!   follows it, with no `.await` between, are not mixed with another call's. The host stops a part that waits in an
-//!   export that is not async: use them in `call`, `run`, `handle` and the tasks these start, not in `init`, `changed`,
-//!   `render` and `contributions`
+//!   export that is not async: use them in `call`, `run`, `handle` and in tasks ([`crate::spawn`]), not in `init`,
+//!   `changed`, `contributions` and a view's `new`, `update` and `render`. With the fake host, these three panic when they
+//!   do
 
 use std::collections::hash_map::RandomState;
 use std::fs;
@@ -32,6 +33,7 @@ fn beside(path: &Path, end: &str) -> PathBuf {
 
 /// Writes `data` to `path` whole or not at all, through a file of its own renamed over it. Makes its folder.
 pub fn write_whole(path: impl AsRef<Path>, data: impl AsRef<[u8]>) -> io::Result<()> {
+    crate::testing::waits();
     let path = path.as_ref();
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
@@ -60,6 +62,7 @@ pub fn write_json(path: impl AsRef<Path>, value: &impl Serialize) -> io::Result<
 /// A file that is not JSON is set aside ([`set_aside`]) with a line in the log, and taken for none: what is written next
 /// does not lose it. An error is the system's (the file is there and cannot be read or set aside): write nothing then.
 pub fn read_json(path: impl AsRef<Path>) -> io::Result<Option<Value>> {
+    crate::testing::waits();
     let path = path.as_ref();
     let bytes = match fs::read(path) {
         Ok(b) => b,
@@ -83,6 +86,7 @@ pub fn read_json(path: impl AsRef<Path>) -> io::Result<Option<Value>> {
 /// Renames a file that cannot be used to `<its name>.broken-<the time>`, beside it, so that nothing is written over it:
 /// its new path.
 pub fn set_aside(path: impl AsRef<Path>) -> io::Result<PathBuf> {
+    crate::testing::waits();
     let path = path.as_ref();
     let first = beside(path, &format!(".broken-{}", crate::time::now()));
     let mut aside = first.clone();
