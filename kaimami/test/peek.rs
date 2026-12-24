@@ -303,7 +303,7 @@ fn a_copy_that_fails_or_takes_too_long_gives_its_turn_back() {
         "このマシンの Codex にログインしてから、もう一度覗いてください（codex login）。"
     );
     assert_eq!(out[2], "internal: could not read Codex's MCP servers");
-    assert!(out[3].starts_with("10 秒のうちに答えが"), "{}", out[3]);
+    assert_eq!(out[3], "10 秒のうちに答えが返らなかったので、止めました。");
     assert_eq!(out[5], "答え");
     assert_eq!(host.pending_tasks(), 0);
 }
