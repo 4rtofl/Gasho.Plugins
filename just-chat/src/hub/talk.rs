@@ -338,8 +338,11 @@ impl Talk {
         if title.chars().count() > MAX_TITLE {
             return Err(PluginError::user(format!("名前は {MAX_TITLE} 字までです。")));
         }
-        if self.doing.get().is_some() {
-            return Ok(());
+        match self.doing.get() {
+            None => {}
+            // Sent twice.
+            Some("rename") => return Ok(()),
+            Some(_) => return Err(PluginError::user("このチャットは、削除の途中です。")),
         }
         self.doing.set(Some("rename"));
         self.redraw();

@@ -46,6 +46,11 @@ impl NewChat {
         }
     }
 
+    /// The person started a chat here: it is starting, or why it did not start shows.
+    pub fn is_used(&self) -> bool {
+        self.starting.get().is_some() || self.error.borrow().is_some()
+    }
+
     pub fn render<'t>(&self, t: &'t Tree, place: &Place<'_>) -> NodeRef<'t> {
         let head = t.empty("Just Chat").icon("message-circle").key("head");
         let Some(server) = place.server else {

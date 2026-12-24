@@ -84,9 +84,10 @@ fn told(chat: Value, warning: Option<String>) -> Value {
     told
 }
 
-/// Keeps a session that was just started or opened again (`how`) in the list. It is ended when the list does not take
-/// it, as when the chat was removed meanwhile: no chat would show it.
-async fn keep(id: &Value, session: &str, how: &str, warning: Option<String>) -> Answer {
+/// Keeps a session that was just started or opened again (`how`) for a chat in the list. It is ended when the list does
+/// not take it, as when the chat was removed meanwhile: no chat would show it.
+async fn keep(chat: &Chat, session: &str, how: &str, warning: Option<String>) -> Answer {
+    let id = &Value::from(&*chat.id);
     FRESH.with(|f| f.borrow_mut().insert(session.to_owned(), now()));
     let error = match store::attach(id, &session.into(), now()) {
         Ok(chat) => return Ok(told(chat, warning)),
@@ -97,6 +98,12 @@ async fn keep(id: &Value, session: &str, how: &str, warning: Option<String>) -> 
         Ok(_) => store::chat(id).map_or(true, |c| c.is_removing(now())),
         Err(_) => false,
     };
+    if !is_lost && chat.session_id.as_deref() == Some(session) {
+        // The list has it as it is.
+        let why = format!("チャットの一覧に書けませんでした：{}", error.message());
+        let warning = warning.into_iter().chain([why]).collect::<Vec<_>>().join("\n");
+        return Ok(told(chat.answer(now()), Some(warning)));
+    }
     let ended = end_session(session).await;
     if !is_lost {
         return Err(error);
@@ -110,7 +117,7 @@ async fn keep(id: &Value, session: &str, how: &str, warning: Option<String>) -> 
     }))
 }
 
-async fn launch(id: &Value, chat: &Chat) -> Answer {
+async fn launch(chat: &Chat) -> Answer {
     let options = LaunchOptions {
         agent: Some(chat.agent.into()),
         model: chat.model.map(str::to_owned),
@@ -125,7 +132,7 @@ async fn launch(id: &Value, chat: &Chat) -> Answer {
         LaunchError::Failed(why) => PluginError::user(why),
         LaunchError::NeedsTrust(_) => PluginError::user("エージェントが、このフォルダーを信頼するかを聞いています。"),
     })?;
-    keep(id, &session, "起動した", warning).await
+    keep(chat, &session, "起動した", warning).await
 }
 
 /// Does it to the end, also when the screen that asked does not wait any more: a chat is not left halfway.
@@ -150,7 +157,7 @@ pub async fn start(params: &Value) -> Answer {
 
 async fn start_made(id: Value) -> Answer {
     let _turn = Turn::take(id.as_str().unwrap_or_default()).await;
-    let started = launch(&id, &store::chat(&id)?).await;
+    let started = launch(&store::chat(&id)?).await;
     if started.is_err() {
         // It may be gone already.
         let _ = store::remove(&id);
@@ -172,7 +179,7 @@ async fn reopen_kept(id: &Value) -> Answer {
     let chat = store::chat(id)?;
     not_removing(&chat, now())?;
     let Some(session) = &chat.session_id else {
-        return launch(id, &chat).await;
+        return launch(&chat).await;
     };
     if let Some(now_runs) = listed(session) {
         if now_runs.id == *session {
@@ -184,7 +191,7 @@ async fn reopen_kept(id: &Value) -> Answer {
         return Ok(told(chat.answer(now()), None));
     }
     let resumed = sessions::resume(session).await?;
-    keep(id, &resumed.id, "再開した", resumed.warning).await
+    keep(&chat, &resumed.id, "再開した", resumed.warning).await
 }
 
 /// Ends the chat's session, and takes the chat off the list with its folder: { id }. The list says meanwhile that it is

@@ -24,13 +24,8 @@ use super::talk::{Talk, named_in};
 
 /// The width of the list of chats, in pixels.
 const SIDE: u32 = 288;
-
-/// What a page opened without choosing shows, until the person opens something else.
-#[derive(Clone)]
-enum First {
-    Chat(ChatRef),
-    New,
-}
+/// The least width of the main part, in pixels, where the screen is not narrow: both always show there.
+const LEAST: u32 = 160;
 
 /// What the main part shows.
 #[derive(PartialEq)]
@@ -46,7 +41,8 @@ pub struct Page {
     context: Context,
     lists: WatchAll<String, List>,
     chosen: Watch<(), Option<String>>,
-    first: RefCell<Option<First>>,
+    /// The chat that a page opened without choosing shows, until the person opens something else.
+    first: RefCell<Option<ChatRef>>,
     /// The lists were read since it was opened: before, they may be from when a page was last open.
     is_settled: Cell<bool>,
     /// The chat that was removed here last: a page that still names it is as one opened without choosing.
@@ -109,7 +105,8 @@ impl Page {
         list.value.is_some() || list.error.is_some()
     }
 
-    /// What the page shows, by its params: opened without any, the chat used last, or the first screen of a new one.
+    /// What the page shows, by its params: opened without any, the chat used last, or the first screen of a new one as
+    /// long as there is no chat.
     fn main(&self, context: &ViewContext, servers: &[WorkingServer], items: &[Item]) -> Main {
         let mut ready = servers.iter().filter(|s| is_ready(s)).map(|s| &s.machine.id);
         let is_reading = |m: &String| !self.is_read(m) || !self.is_settled.get() && self.lists.latest(m).reading;
@@ -123,32 +120,30 @@ impl Page {
         });
         let is_new = context.param("new").is_some();
         let named = of_params.filter(|at| self.removed.borrow().as_ref() != Some(at));
-        let chosen = if named.is_some() || is_new {
+        let chosen = if let Some(named) = named {
             *first = None;
-            if is_new && named.is_none() {
-                return Main::New;
-            }
             named
+        } else if is_new {
+            *first = None;
+            return Main::New;
         } else {
-            if ready.clone().next().is_none() && first.is_none() {
-                return Main::New;
+            if first.is_none() {
+                let is_used = self.new.borrow().as_ref().is_some_and(|n| n.is_used());
+                if !is_used && ready.clone().any(is_reading) {
+                    return Main::Reading;
+                }
+                *first = items.first().filter(|_| !is_used).map(|i| i.at.clone());
             }
-            if first.is_none() && !ready.clone().any(is_reading) {
-                let last = items.first().map(|i| First::Chat(i.at.clone()));
-                *first = Some(last.unwrap_or(First::New));
-            }
-            match first {
-                Some(First::Chat(at)) => Some(at.clone()),
-                Some(First::New) => return Main::New,
-                None => None,
-            }
+            let Some(first) = first else { return Main::New };
+            first.clone()
         };
-        match chosen {
-            None => Main::Reading,
-            Some(at) if items.iter().any(|i| i.at == at) => Main::Chat(at),
+        if items.iter().any(|i| i.at == chosen) {
+            Main::Chat(chosen)
+        } else if ready.any(|m| *m == chosen.machine) && is_reading(&chosen.machine) {
             // Or it was just made, and the list is read for it.
-            Some(at) if ready.any(|m| *m == at.machine) && is_reading(&at.machine) => Main::Reading,
-            Some(_) => Main::Missing,
+            Main::Reading
+        } else {
+            Main::Missing
         }
     }
 
@@ -249,6 +244,9 @@ impl Page {
         t.split(main_part, side)
             .side_first()
             .side_width(SIDE)
+            // Gasho's own sidebar may leave the page less than the app's least width: without a way back to the list, it
+            // is to stay.
+            .when(!context.app.narrow, |s| s.main_width(LEAST))
             .narrow(if is_opened {
                 SplitNarrow::MainOnly
             } else {
