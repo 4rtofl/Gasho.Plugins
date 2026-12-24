@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part of GitHub Implement in Rust (daemon.wasm), which will take the place of the one in TypeScript beside
-//! it (index.ts; 4rtofl/Gasho.Epic#1674): a worktree's issues and pull requests, and one of them in full, all with gh
-//! through gasho-daemon (`gasho_plugin::daemon::github`).
+//! The daemon part of GitHub Implement (daemon.wasm): a worktree's issues and pull requests, one of them in full, and the
+//! changes the screen asks for, all with gh through gasho-daemon (`gasho_plugin::daemon::github`). The files in
+//! TypeScript beside these have only the types of what the operations answer, for the screen; index.ts is the daemon.js
+//! of a gasho-daemon that runs no component.
 //!
 //! The screen calls an operation through the method `read` or `write` with `{ op: <its name>, … }` ([`ops`]). What the
 //! operations share is in [`core`] (how old an answer may be, the reads of a worktree's items and of one item), [`gh`]

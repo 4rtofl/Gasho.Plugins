@@ -7,7 +7,7 @@
 # and not released. Its version is then gasho-plugin.json's.
 [package]
 name = "gasho-plugin-github-implement"
-version = "1.12.4"
+version = "1.13.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
