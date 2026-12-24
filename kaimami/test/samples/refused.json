@@ -1,0 +1,283 @@
+{
+  "plugin": "kaimami",
+  "scene": "refused",
+  "about": "peeks that ask no agent, for what the browser sent is not right",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {"id":"s1","cwd":"/work/app","managed":true,"repos":[]},
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1"},
+      "session": null,
+      "commands": [],
+      "result": {"error":"セッションが見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1"},
+      "session": {"id":"../s1","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1"},
+      "session": {"id":"","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"peek","kind":"read","params":null,"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"peek","kind":"read","params":null,"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"peek","kind":"read","params":"w1","commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"peek","kind":"read","params":[],"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"peek","kind":"read","params":{},"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":1},
+      "commands": [],
+      "result": {"error":"覗く手続きの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":""},
+      "commands": [],
+      "result": {"error":"覗く手続きの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"../x"},
+      "commands": [],
+      "result": {"error":"覗く手続きの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {
+        "waiter": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"覗く手続きの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","question":1},
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","question":null},
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {
+        "waiter": "w1",
+        "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {
+        "waiter": "w1",
+        "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀"
+      },
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {
+        "waiter": "w1",
+        "question": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         "
+      },
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":1},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":null},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":""},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":"a b"},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":"あ"},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {
+        "waiter": "w1",
+        "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":"m\n"},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":1},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":null},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":""},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":"../x"},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":"Home"},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":"home\n"},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":"0F8FAD5B-D9CB-469F-A165-70867728950E"},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","account":"f8fad5b-d9cb-469f-a165-70867728950e"},
+      "commands": [],
+      "result": {"error":"セッションのアカウントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","question":1,"model":1,"account":1},
+      "commands": [],
+      "result": {"error":"質問は 1000 字までです。"},
+      "files": {}
+    },
+    {
+      "method": "peek",
+      "kind": "read",
+      "params": {"waiter":"w1","model":1,"account":1},
+      "commands": [],
+      "result": {"error":"セッションのモデルが正しくありません。"},
+      "files": {}
+    },
+    {"method":"cancel","kind":"read","params":null,"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"cancel","kind":"read","params":null,"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"cancel","kind":"read","params":{},"commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {
+      "method": "cancel",
+      "kind": "read",
+      "params": {"waiter":1},
+      "commands": [],
+      "result": {"error":"覗く手続きの ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"cancel","kind":"read","params":"w1","commands":[],"result":{"error":"覗く手続きの ID が正しくありません。"},"files":{}},
+    {"method":"cancel","kind":"read","params":{"waiter":"w1"},"commands":[],"result":{"answer":null},"files":{}},
+    {"method":"cancel","kind":"read","params":{"waiter":"../x"},"commands":[],"result":{"answer":null},"files":{}}
+  ]
+}

@@ -4,11 +4,12 @@
 
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CallResult, SessionInfo } from "@gasho/plugin-sdk";
-import { answerCalls, callsOf, machine, NOW, sdk, session, set } from "../../test/sdk.tsx";
+import { answerCalls, callsOf, machine, NOW, sdk, session } from "../../test/sdk.tsx";
 import plugin, { shows } from "../src/web/index.tsx";
 import { PeekPanel } from "../src/web/panel.tsx";
+import { WAITING_MS } from "../src/web/waiting.ts";
 import type { History, SavedPeek } from "../src/types.ts";
 
 const user = userEvent.setup({ delay: null });
@@ -21,7 +22,7 @@ const kept = (peeks: SavedPeek[] = []): CallResult<History> => ({ ok: true, data
 /** A peek the test answers when it wants: `answer` resolves the latest call to peek. `history` gives `saved`. */
 function held(saved: SavedPeek[] = []) {
   const waiting: ((r: CallResult<unknown>) => void)[] = [];
-  answerCalls({ history: kept(saved), peek: () => new Promise<CallResult<unknown>>((resolve) => waiting.push(resolve)) });
+  answerCalls({ history: kept(saved), waiting: { ok: true, data: { waiters: [] } }, peek: () => new Promise<CallResult<unknown>>((resolve) => waiting.push(resolve)) });
   return { answer: (r: CallResult<unknown>) => act(async () => waiting.shift()?.(r)) };
 }
 
@@ -122,13 +123,79 @@ describe("PeekPanel", () => {
     expect(callsOf("peek")).toHaveLength(2);
   });
 
-  it("says when a peek waits for its turn", async () => {
-    held();
-    draw();
-    await user.click(screen.getByRole("button", { name: "覗く" }));
-    const { waiter } = callsOf("peek")[0] as { waiter: string };
-    act(() => set({ events: { waiting: { waiters: [waiter] } } }));
-    expect(screen.getByText("順番を待っています…")).toBeTruthy();
+  describe("says when a peek waits for its turn", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+    const waited = (n: number) => act(async () => void (await vi.advanceTimersByTimeAsync(n * WAITING_MS)));
+    const press = () => act(async () => screen.getByRole("button", { name: "覗く" }).click());
+
+    /** Peeks the test answers, with those of `queue` waiting for their turn. */
+    function queued() {
+      vi.useFakeTimers();
+      const queue: string[] = [];
+      const peeks: ((r: CallResult<unknown>) => void)[] = [];
+      answerCalls({
+        history: kept(),
+        waiting: () => Promise.resolve({ ok: true, data: { waiters: [...queue] } }),
+        peek: (params) => {
+          queue.push((params as { waiter: string }).waiter);
+          return new Promise<CallResult<unknown>>((resolve) => peeks.push(resolve));
+        },
+      });
+      return { queue, answer: (r: CallResult<unknown>) => act(async () => peeks.shift()?.(r)) };
+    }
+
+    it("at once, and until its turn comes", async () => {
+      const { queue } = queued();
+      draw();
+      await press();
+      expect(sdk.call).toHaveBeenCalledWith(expect.objectContaining({ machine: "m1", sessionId: "s1", method: "waiting" }));
+      expect(screen.getByText("順番を待っています…")).toBeTruthy();
+      await waited(3);
+      expect(screen.getByText("順番を待っています…")).toBeTruthy();
+      queue.pop();
+      await waited(1);
+      expect(screen.getByText("覗いています…")).toBeTruthy();
+    });
+
+    it("asking only while a peek has no answer and the tab is seen", async () => {
+      const { answer } = queued();
+      const { unmount } = draw();
+      await waited(3);
+      expect(callsOf("waiting")).toHaveLength(0);
+      await press();
+      await waited(2);
+      expect(callsOf("waiting")).toHaveLength(3);
+
+      const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      await waited(5);
+      expect(callsOf("waiting")).toHaveLength(3);
+      seen.mockReturnValue("visible");
+      await waited(1);
+      expect(callsOf("waiting")).toHaveLength(4);
+
+      await answer({ ok: true, data: { answer: "済み", at: NOW } });
+      await waited(5);
+      expect(callsOf("waiting")).toHaveLength(4);
+
+      await press();
+      expect(callsOf("waiting")).toHaveLength(5);
+      unmount();
+      await waited(5);
+      expect(callsOf("waiting")).toHaveLength(5);
+    });
+
+    it("and nothing of it when it cannot be asked", async () => {
+      vi.useFakeTimers();
+      answerCalls({ history: kept(), waiting: { ok: false, error: "x" }, peek: () => new Promise(() => {}) });
+      draw();
+      await press();
+      await waited(2);
+      expect(screen.getByText("覗いています…")).toBeTruthy();
+      expect(callsOf("waiting")).toHaveLength(3);
+    });
   });
 
   it("shows why it could not peek", async () => {

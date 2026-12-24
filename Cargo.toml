@@ -12,6 +12,7 @@ members = [
     "git",
     "github",
     "just-chat",
+    "kaimami",
     "kanban",
     "sdk",
     "sdk/gallery",
