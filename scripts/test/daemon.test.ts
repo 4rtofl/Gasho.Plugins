@@ -17,13 +17,11 @@ test("every plugin's daemon part loads, with its import.meta.glob, and defines t
   const ids = checkPlugins(ROOT)
     .plugins.filter((p) => p.manifest.daemon)
     .map((p) => p.folder);
-  assert.ok(ids.includes("github-implement") && ids.includes("kanban"));
+  assert.ok(ids.includes("kanban"));
   for (const id of ids) await loadDaemon(id);
 
-  // The operations of github-implement, and the files of kanban/plugins/ that kanban writes in the working server's folder
-  // (read as text, with ?raw), are what their import.meta.glob found.
-  const implement = await loadDaemon("github-implement");
-  await assert.rejects(implement.call("read", { op: "comment" }, fakeContext().ctx), { message: "操作「comment」は write で呼んでください。" });
+  // The files of kanban/plugins/ that kanban writes in the working server's folder (read as text, with ?raw) are what its
+  // import.meta.glob found.
   const boards = (await import(pathToFileURL(path.join(ROOT, "kanban/src/daemon/board-plugins.ts")).href)) as { PLACED: Record<string, string>; SAMPLE: Record<string, string> };
   assert.equal(boards.PLACED["types.ts"], fs.readFileSync(path.join(ROOT, "kanban/plugins/types.ts"), "utf8"));
   assert.ok(!Object.keys(boards.PLACED).some((f) => f.includes("/")));

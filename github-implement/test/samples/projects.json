@@ -1,0 +1,528 @@
+{
+  "plugin": "github-implement",
+  "scene": "projects",
+  "about": "the projects it is in with their fields' values, and those it can be put in",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {
+                    "projectsV2": {
+                      "nodes": [
+                        {
+                          "id": "mine",
+                          "number": 1,
+                          "title": "mine",
+                          "url": "https://github.com/orgs/o/projects/mine",
+                          "closed": false,
+                          "viewerCanUpdate": true
+                        },
+                        {
+                          "id": "in",
+                          "number": 1,
+                          "title": "in",
+                          "url": "https://github.com/orgs/o/projects/in",
+                          "closed": false,
+                          "viewerCanUpdate": true
+                        }
+                      ]
+                    }
+                  },
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_1",
+                      "projectItems": {
+                        "nodes": [
+                          {
+                            "id": "PVTI_1",
+                            "project": {
+                              "id": "in",
+                              "number": 1,
+                              "title": "in",
+                              "url": "https://github.com/orgs/o/projects/in",
+                              "closed": true,
+                              "viewerCanUpdate": false,
+                              "fields": {
+                                "nodes": [
+                                  {"id":"F_title","name":"F_title の名前","dataType":"TITLE"},
+                                  {
+                                    "id": "F_status",
+                                    "name": "F_status の名前",
+                                    "dataType": "SINGLE_SELECT",
+                                    "options": [{"id":"o1","name":"Todo","color":"GREEN"},{"id":"o2"},{"id":""},null]
+                                  },
+                                  {"id":"F_none","name":"F_none の名前","dataType":"SINGLE_SELECT"},
+                                  {"id":"F_due","name":"F_due の名前","dataType":"DATE"},
+                                  {"id":"F_size","name":"F_size の名前","dataType":"NUMBER"},
+                                  {"id":"F_whole","name":"F_whole の名前","dataType":"NUMBER"},
+                                  {"id":"F_memo","name":null,"dataType":"TEXT"},
+                                  {"id":"F_sprint","name":"F_sprint の名前","dataType":"ITERATION"},
+                                  {"id":"F_unset","name":"F_unset の名前","dataType":"TEXT"},
+                                  {"id":"","name":" の名前","dataType":"TEXT"},
+                                  null
+                                ]
+                              }
+                            },
+                            "fieldValues": {
+                              "nodes": [
+                                {"__typename":"ProjectV2ItemFieldTextValue","field":{"id":"F_title"},"text":"題"},
+                                {
+                                  "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                  "field": {"id":"F_status"},
+                                  "optionId": "o1",
+                                  "name": "Todo"
+                                },
+                                {
+                                  "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                  "field": {"id":"F_none"},
+                                  "optionId": "o9"
+                                },
+                                {
+                                  "__typename": "ProjectV2ItemFieldDateValue",
+                                  "field": {"id":"F_due"},
+                                  "date": "2026-11-20T00:00:00Z"
+                                },
+                                {"__typename":"ProjectV2ItemFieldNumberValue","field":{"id":"F_size"},"number":3.5},
+                                {"__typename":"ProjectV2ItemFieldNumberValue","field":{"id":"F_whole"},"number":1},
+                                {"__typename":"ProjectV2ItemFieldNumberValue","field":{"id":"F_whole"},"number":0},
+                                {"__typename":"ProjectV2ItemFieldTextValue","field":{"id":"F_memo"},"text":""},
+                                {
+                                  "__typename": "ProjectV2ItemFieldIterationValue",
+                                  "field": {"id":"F_sprint"},
+                                  "iterationId": "i1",
+                                  "title": "Sprint 1"
+                                },
+                                {"__typename":"ProjectV2ItemFieldDateValue","field":{"id":"F_unset"},"date":null},
+                                {"__typename":"ProjectV2ItemFieldTextValue","field":{"id":null},"text":"x"},
+                                {"__typename":"ProjectV2ItemFieldLabelValue","field":{"id":"F_unset"},"text":"x"},
+                                null
+                              ]
+                            }
+                          },
+                          {
+                            "id": "PVTI_2",
+                            "project": {
+                              "id": "bare",
+                              "number": 1,
+                              "title": "bare",
+                              "url": "https://github.com/orgs/o/projects/bare",
+                              "closed": false,
+                              "viewerCanUpdate": true
+                            }
+                          },
+                          {
+                            "id": "PVTI_3",
+                            "project": {
+                              "id": "bad",
+                              "number": 1,
+                              "title": "bad",
+                              "url": "http://example.com",
+                              "closed": false,
+                              "viewerCanUpdate": true
+                            }
+                          },
+                          {
+                            "id": null,
+                            "project": {
+                              "id": "bad",
+                              "number": 1,
+                              "title": "bad",
+                              "url": "https://github.com/orgs/o/projects/bad",
+                              "closed": false,
+                              "viewerCanUpdate": true
+                            }
+                          },
+                          null
+                        ]
+                      }
+                    },
+                    "owner": {
+                      "projectsV2": {
+                        "nodes": [
+                          {
+                            "id": "mine",
+                            "number": 1,
+                            "title": "mine",
+                            "url": "https://github.com/orgs/o/projects/mine",
+                            "closed": false,
+                            "viewerCanUpdate": true
+                          },
+                          {
+                            "id": "closed",
+                            "number": 1,
+                            "title": "closed",
+                            "url": "https://github.com/orgs/o/projects/closed",
+                            "closed": true,
+                            "viewerCanUpdate": true
+                          },
+                          {
+                            "id": "read-only",
+                            "number": 1,
+                            "title": "read-only",
+                            "url": "https://github.com/orgs/o/projects/read-only",
+                            "closed": false,
+                            "viewerCanUpdate": false
+                          },
+                          {
+                            "id": "untitled",
+                            "number": 1,
+                            "title": null,
+                            "url": "https://github.com/orgs/o/projects/untitled",
+                            "closed": false,
+                            "viewerCanUpdate": true
+                          },
+                          null
+                        ]
+                      }
+                    },
+                    "projectsV2": {
+                      "nodes": [
+                        {
+                          "id": "linked",
+                          "number": 1,
+                          "title": "linked",
+                          "url": "https://github.com/orgs/o/projects/linked",
+                          "closed": false,
+                          "viewerCanUpdate": true
+                        },
+                        {
+                          "id": "bare",
+                          "number": 1,
+                          "title": "bare",
+                          "url": "https://github.com/orgs/o/projects/bare",
+                          "closed": false,
+                          "viewerCanUpdate": true
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "contentId": "I_1",
+          "items": [
+            {
+              "id": "PVTI_1",
+              "project": {"id":"in","number":1,"title":"in","url":"https://github.com/orgs/o/projects/in","canUpdate":false},
+              "fields": [
+                {
+                  "id": "F_status",
+                  "name": "F_status の名前",
+                  "type": "single_select",
+                  "options": [{"id":"o1","name":"Todo","color":"GREEN"},{"id":"o2","name":""}],
+                  "value": {"singleSelectOptionId":"o1"},
+                  "valueName": "Todo"
+                },
+                {
+                  "id": "F_none",
+                  "name": "F_none の名前",
+                  "type": "single_select",
+                  "options": [],
+                  "value": {"singleSelectOptionId":"o9"},
+                  "valueName": ""
+                },
+                {"id":"F_due","name":"F_due の名前","type":"date","value":{"date":"2026-11-20"}},
+                {"id":"F_size","name":"F_size の名前","type":"number","value":{"number":3.5}},
+                {"id":"F_whole","name":"F_whole の名前","type":"number","value":{"number":0}},
+                {"id":"F_memo","name":"","type":"text","value":{"text":""}},
+                {
+                  "id": "F_sprint",
+                  "name": "F_sprint の名前",
+                  "type": "iteration",
+                  "value": {"iterationId":"i1"},
+                  "valueName": "Sprint 1"
+                },
+                {"id":"F_unset","name":"F_unset の名前","type":"text"}
+              ]
+            },
+            {
+              "id": "PVTI_2",
+              "project": {"id":"bare","number":1,"title":"bare","url":"https://github.com/orgs/o/projects/bare","canUpdate":true},
+              "fields": []
+            }
+          ],
+          "choices": [
+            {"id":"mine","number":1,"title":"mine","url":"https://github.com/orgs/o/projects/mine","canUpdate":true},
+            {
+              "id": "linked",
+              "number": 1,
+              "title": "linked",
+              "url": "https://github.com/orgs/o/projects/linked",
+              "canUpdate": true
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": null,
+                  "repository": {"issueOrPullRequest":{"id":"I_1","projectItems":null},"owner":null,"projectsV2":null}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"contentId":"I_1","items":[],"choices":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":{}}}}}}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'projectItems' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['gist', 'read:org', 'repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {"answer":{"noScope":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'projectItems' field requires one of the following scopes: ['project'], but your token has only been granted the: ['gist', 'read:org', 'repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {"answer":{"noScope":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'projectItems' field requires one of the following scopes: ['read:org'], but your token has only been granted the: ['gist', 'read:org', 'repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub での処理に失敗しました：gh: Your token has not been granted the required scopes to execute this query. The 'projectItems' field requires one of the following scopes: ['read:org'], but your token has only been granted the: ['"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

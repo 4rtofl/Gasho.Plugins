@@ -1,0 +1,1392 @@
+{
+  "plugin": "github-implement",
+  "scene": "edit",
+  "about": "the title, the body in a file, the assignees and the labels; an edit that started from another text is refused",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"--新しい題 = \"a\""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=--新しい題 = \"a\""],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"pulls","number":7,"title":"題","body":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--title=題","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000001.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"@/etc/passwd\n本文 👍🏽\r\n"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000002.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "addAssignees": ["@me","4rna-y"],
+        "removeAssignees": ["taro_acme"],
+        "addLabels": ["bug \"a\"","-x"," good first issue "],
+        "removeLabels": ["日本語","\""]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--add-assignee=@me","--add-assignee=4rna-y","--remove-assignee=taro_acme","--add-label=\"bug \"\"a\"\"\"","--add-label=\"-x\"","--add-label=\" good first issue \"","--remove-label=\"日本語\"","--remove-label=\"\"\"\""],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7},
+      "commands": [{"command":"gh","args":["issue","edit","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "addAssignees": [],
+        "removeAssignees": [],
+        "addLabels": [],
+        "removeLabels": [],
+        "was": {}
+      },
+      "commands": [{"command":"gh","args":["issue","edit","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"was":[],"title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題👍"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "issue",
+            "edit",
+            "7",
+            "--repo",
+            "o/r",
+            "--title=題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題👍"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "addAssignees": ["a0","a1","a2","a3","a4","a5","a6","a7","a8","a9","a10","a11","a12","a13","a14","a15","a16","a17","a18","a19"],
+        "addLabels": [
+          "0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "10xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "11xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "12xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "13xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "15xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "16xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "17xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "18xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "19xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "20xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "21xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "22xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "23xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "24xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "25xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "26xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "27xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "28xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "29xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "30xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "31xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "32xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "33xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "34xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "35xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "36xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "37xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "38xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "39xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "40xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "41xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "42xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "43xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "44xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "45xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "46xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "47xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "48xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "49xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "issue",
+            "edit",
+            "7",
+            "--repo",
+            "o/r",
+            "--add-assignee=a0",
+            "--add-assignee=a1",
+            "--add-assignee=a2",
+            "--add-assignee=a3",
+            "--add-assignee=a4",
+            "--add-assignee=a5",
+            "--add-assignee=a6",
+            "--add-assignee=a7",
+            "--add-assignee=a8",
+            "--add-assignee=a9",
+            "--add-assignee=a10",
+            "--add-assignee=a11",
+            "--add-assignee=a12",
+            "--add-assignee=a13",
+            "--add-assignee=a14",
+            "--add-assignee=a15",
+            "--add-assignee=a16",
+            "--add-assignee=a17",
+            "--add-assignee=a18",
+            "--add-assignee=a19",
+            "--add-label=\"0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"10xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"11xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"12xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"13xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"14xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"15xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"16xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"17xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"18xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"19xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"20xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"21xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"22xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"23xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"24xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"25xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"26xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"27xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"28xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"29xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"30xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"31xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"32xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"33xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"34xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"35xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"36xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"37xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"38xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"39xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"40xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"41xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"42xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"43xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"44xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"45xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"46xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"47xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"48xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+            "--add-label=\"49xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"次の題","was":{"title":"題"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=次の題"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r/issues/7\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"次","was":{"bodyHash":"21:bcac12ee79596a46"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000003.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "pulls",
+        "number": 7,
+        "title": "次の題",
+        "body": "次",
+        "was": {"title":"題","bodyHash":"0:488bdcb81aee8d83"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--title=次の題","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000004.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "7",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{"number":7,"title":"題","url":"https://github.com/o/r/pull/7","state":"OPEN","body":""}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "次の題",
+        "was": {
+          "title": "題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍"
+        }
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=次の題"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r/issues/7\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍題👍",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"次の題","was":{"title":"前の題"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"編集を始めたあとに、GitHub で題が変わりました。保存していません。読み直した題を確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"次","was":{"bodyHash":"20:0ccf5fa6c903cdc4"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"画面に読み込んだあとに、GitHub で本文が変わりました。保存していません。読み直した本文を確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "次",
+        "body": "次",
+        "was": {"title":"前の題","bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"編集を始めたあとに、GitHub で題が変わりました。保存していません。読み直した題を確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"次","was":{"title":"題"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":8,"title":"次","was":{"title":"題"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","8","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to an issue or pull request with the number of 8. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","kind":"issues","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":null,"kind":"issues","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"r","kind":"issues","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"--repo","kind":"issues","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"a/b/c","kind":"issues","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":null,"title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":0,"title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":1.5,"title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":"7x","title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":" 7 ","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":1000000001,"title":"t"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":null,"number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issue","number":7,"title":"t"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":null},
+      "commands": [],
+      "result": {"error":"題が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":3},
+      "commands": [],
+      "result": {"error":"題が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":""},
+      "commands": [],
+      "result": {"error":"題を空にはできません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":" \n　"},
+      "commands": [],
+      "result": {"error":"題を空にはできません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題"
+      },
+      "commands": [],
+      "result": {"error":"題が長すぎます（256 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題題👍"
+      },
+      "commands": [],
+      "result": {"error":"題が長すぎます（256 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","body":null},
+      "commands": [],
+      "result": {"error":"本文が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","body":3},
+      "commands": [],
+      "result": {"error":"本文が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","body":["a"]},
+      "commands": [],
+      "result": {"error":"本文が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":null},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":"a"},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":["a b"]},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":["-a"]},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":["@you"]},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addAssignees":[3]},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "t",
+        "addAssignees": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+      },
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "t",
+        "addAssignees": ["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"]
+      },
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","removeAssignees":null},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","removeAssignees":["a,b"]},
+      "commands": [],
+      "result": {"error":"担当者の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":null},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":"a"},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":["a,b"]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":["a\nb"]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":["a\rb"]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":[""]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":[" "]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","addLabels":[3]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "t",
+        "addLabels": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+      },
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "title": "t",
+        "addLabels": ["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"]
+      },
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","removeLabels":null},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","removeLabels":["a,b"]},
+      "commands": [],
+      "result": {"error":"ラベルの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":null},
+      "commands": [],
+      "result": {"error":"編集を始めたときの値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":"t"},
+      "commands": [],
+      "result": {"error":"編集を始めたときの値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":3},
+      "commands": [],
+      "result": {"error":"編集を始めたときの値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"title":3}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの題の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"title":null}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの題の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"bodyHash":null}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの本文の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"bodyHash":"x"}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの本文の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"bodyHash":"12345678:0123456789abcdef"}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの本文の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"bodyHash":"1:0123456789ABCDEF"}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの本文の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"t","was":{"bodyHash":"1:0123456789abcdef0"}},
+      "commands": [],
+      "result": {"error":"編集を始めたときの本文の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000005.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000006.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000007.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000008.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000009.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000010.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000011.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000012.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000013.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to an Issue with the number of 9. (repository.issue)\n"}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000014.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not add label: 'won't fix' not found\n"}
+        }
+      ],
+      "result": {"error":"ラベル「won't fix」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000015.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not assign user: 'nobody' not found\n"}
+        }
+      ],
+      "result": {"error":"担当者「nobody」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000016.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not request reviewer: 'o/team' not found\n"}
+        }
+      ],
+      "result": {"error":"レビュアー「o/team」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000017.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["failed to update https://github.com/o/r/issues/1: 'bug2' not found","failed to update 1 issue",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"「bug2」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000018.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀' not found\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "「xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx」が、このリポジトリで見つかりません。"
+      },
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000019.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000020.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000021.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"body":"b","title":"t"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=t","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000022.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub での処理に失敗しました：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    }
+  ]
+}

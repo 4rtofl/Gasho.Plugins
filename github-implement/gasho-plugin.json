@@ -1,7 +1,7 @@
 {
   "id": "github-implement",
   "name": "GitHub Implement",
-  "version": "1.12.4",
+  "version": "1.13.0",
   "description": "worktree の Issue と Pull request を読み、操作する",
   "genre": "integration",
   "api": "1.10",
@@ -12,6 +12,12 @@
   },
   "daemon": {
     "js": "daemon.js"
+  },
+  "wasm": {
+    "api": "2.1",
+    "daemon": "daemon.wasm",
+    "permissions": ["github.read", "github.write", "process"],
+    "commands": ["git"]
   },
   "methods": {
     "read": {

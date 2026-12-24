@@ -100,6 +100,21 @@ pub fn basename(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
+/// `path` from the folder `dir` (an absolute path), without "." and "..", as `path.resolve(dir, path)` of Node.js: git
+/// answers with paths from the folder it ran in. It follows no links.
+pub fn resolve(dir: &str, path: &str) -> String {
+    let dir = if path.starts_with('/') { "" } else { dir };
+    let mut names: Vec<&str> = Vec::new();
+    for name in dir.split('/').chain(path.split('/')) {
+        match name {
+            "" | "." => {}
+            ".." => drop(names.pop()),
+            name => names.push(name),
+        }
+    }
+    format!("/{}", names.join("/"))
+}
+
 /// The folder `name` beside `path`.
 fn beside(path: &str, name: &str) -> String {
     format!("{}/{name}", dirname(path).trim_end_matches('/'))

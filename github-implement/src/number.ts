@@ -2,15 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The number of an issue or pull request in a branch's name, which both parts read, and as a person types it into a
-// box of an item's screen.
-
-/** The issue or pull request a branch is named after: feat/17-… and fix/17-… are #17. */
-export function branchNumber(branch: string | undefined): number | undefined {
-  const m = /^[a-z]+\/(\d+)-/.exec(branch ?? "");
-  const n = m ? Number(m[1]) : NaN;
-  return Number.isInteger(n) && n >= 1 && n <= 1e9 ? n : undefined;
-}
+// The number of an issue or pull request as a person types it into a box of an item's screen.
 
 /**
  * "17", "#17", or a GitHub URL of an issue or pull request of `repo` (http:// too, which GitHub sends to https://);
