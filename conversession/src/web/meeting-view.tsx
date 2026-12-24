@@ -5,7 +5,7 @@
 // Live & archived meeting view: alternating left/right AI messages, centered human card,
 // dashed muted monologues, typing & research indicators, auto hand-raise + pause button,
 // departed AI rejoin, and Markdown minutes with copy button.
-import { cn, Markdown, useCall, useEvent, useNavigation, type MachineInfo } from "@gasho/plugin-sdk";
+import { cn, Markdown, useCall, useNavigation, type MachineInfo } from "@gasho/plugin-sdk";
 import { ArrowLeft, Check, Copy, Flag, Hand, Pause, Play, RotateCcw, Search, Send, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,11 +14,11 @@ import {
   remainingMs,
   type DiscussionPhase,
   type MeetingEntry,
-  type MeetingEvent,
   type MeetingSnapshot,
   type Participant,
 } from "../types.ts";
 import { computeTimelineSides, formatClock, nextSideForSpeaker, styleOfParticipant } from "./models.ts";
+import { LIST_MS, MEETING_MS, useReadAgain } from "./polling.ts";
 import { BUTTON, DANGER, ICON_BUTTON, PRIMARY, TEXTAREA } from "./ui.ts";
 
 const PHASE_LABEL: Record<DiscussionPhase, string> = {
@@ -81,7 +81,6 @@ export function MeetingView({
   const call = useCall();
   const callRef = useRef(call);
   callRef.current = call;
-  const event = useEvent<MeetingEvent>("meeting", { machine: machine.id });
 
   const [meeting, setMeeting] = useState<MeetingSnapshot>();
   const [loading, setLoading] = useState(true);
@@ -151,11 +150,13 @@ export function MeetingView({
     void fetchSnapshot(true);
   }, [machine.id, meetingId, fetchSnapshot]);
 
-  // Incremental refresh whenever daemon emits an event for this meeting.
-  useEffect(() => {
-    if (!event || event.id !== meetingId) return;
-    void fetchSnapshot(false);
-  }, [event?.revision, event?.id, meetingId, fetchSnapshot]);
+  // What came since, again and again; not before a slow answer is back.
+  useReadAgain(
+    () => {
+      if (!fetchInFlightRef.current) void fetchSnapshot(false);
+    },
+    !machine.connected ? undefined : meeting?.status === "finished" ? LIST_MS : MEETING_MS,
+  );
 
   // Live 1-second timer tick while the meeting clock is running.
   const clockRunning = meeting !== undefined && meeting.runningSince !== null && !meeting.paused && meeting.status !== "finished";
