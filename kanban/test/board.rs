@@ -46,7 +46,7 @@ fn the_cards_of_two_working_servers_are_in_one_board_in_the_columns_and_the_orde
         Part::Board(b) => Some(b.columns.iter().map(|c| c.width.unwrap()).collect::<Vec<_>>()),
         _ => None,
     });
-    assert_eq!(widths.unwrap(), [300, 220, 220, 220, 220, 200]);
+    assert_eq!(widths.unwrap(), [300, 240, 240, 240, 240, 200]);
     // With cards of two working servers, each says whose it is.
     assert!(card_says(&view, "new").contains(&"m1-name".into()));
 }

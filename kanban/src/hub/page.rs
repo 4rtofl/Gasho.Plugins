@@ -633,7 +633,7 @@ fn dot(column: Column) -> Icon {
 fn width(column: Column) -> u32 {
     match column {
         Column::Mine => 300,
-        Column::Agent | Column::Github | Column::Review | Column::Blocked => 220,
+        Column::Agent | Column::Github | Column::Review | Column::Blocked => 240,
         Column::Done => 200,
     }
 }
