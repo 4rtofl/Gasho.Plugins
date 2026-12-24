@@ -64,6 +64,17 @@ impl View for Page {
                     }
                 });
             }
+            "fail" => {
+                screen.keep("sort", Some("new"));
+                screen.notify("書きました", Notice::default());
+                gasho_plugin::screen_of(&self.instance).unwrap().toast("書いています");
+                return Err(PluginError::user("書けませんでした。"));
+            }
+            "wait" => {
+                screen.toast("書きます");
+                sleep(Duration::from_secs(5)).await;
+                screen.toast("書きました");
+            }
             other => return Err(PluginError::user(format!("{other} はありません。"))),
         }
         Ok(())
@@ -177,6 +188,52 @@ fn what_is_asked_of_a_view_s_screen_is_read_by_the_view_in_handle_and_after_it()
     assert_eq!(host.screen_actions_of(view.instance()), view.screen_actions());
     assert!(other.screen_actions().is_empty());
     assert_eq!(view.handle(action("fly")), Err(PluginError::user("fly はありません。")));
+}
+
+#[test]
+fn what_a_handle_that_fails_asked_of_its_screen_is_dropped() {
+    let host = FakeHost::new();
+    let view = host.view::<Page>(issue("17"));
+    assert_eq!(
+        view.handle(action("fail")),
+        Err(PluginError::user("書けませんでした。"))
+    );
+    // What it asked with screen_of had reached the app by then.
+    assert_eq!(view.screen_actions(), [ScreenAction::Toast("書いています".into())]);
+    view.render();
+    assert_eq!(view.context().get().app.kept("sort"), None);
+}
+
+#[test]
+fn what_a_handle_asks_of_its_screen_reaches_the_app_at_its_end() {
+    let host = FakeHost::new();
+    let view = host.view::<Page>(issue("17"));
+    let handle = view.start(action("wait"));
+    assert_eq!(view.screen_actions(), []);
+    host.advance(Duration::from_secs(5));
+    assert_eq!(handle.take(), Some(Ok(())));
+    assert_eq!(
+        view.screen_actions(),
+        ["書きます", "書きました"].map(|t| ScreenAction::Toast(t.into()))
+    );
+}
+
+#[test]
+fn a_contribution_event_asks_of_its_screen_as_a_handle_does() {
+    let host = FakeHost::new();
+    let event = |fails: bool| {
+        host.contribution_event(|screen| async move {
+            screen.toast("移しました");
+            if fails {
+                return Err(PluginError::user("移せませんでした。"));
+            }
+            Ok(())
+        })
+    };
+    assert_eq!(event(true), Err(PluginError::user("移せませんでした。")));
+    assert_eq!(host.screen_actions(), []);
+    assert_eq!(event(false), Ok(()));
+    assert_eq!(host.screen_actions(), [ScreenAction::Toast("移しました".into())]);
 }
 
 #[test]
