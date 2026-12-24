@@ -6,6 +6,7 @@
 //! sessions, its pull request, and "Blocked". What opens is put in only once it is opened: a board has many cards.
 
 use gasho_plugin::js;
+use gasho_plugin::time::now;
 use gasho_plugin::tree::{Icon, NodeRef, Target, TimeFormat, Tone, Tree};
 use gasho_plugin::view::Session;
 use serde::{Deserialize, Serialize};
@@ -174,6 +175,16 @@ fn updated(card: &StateCard) -> Option<u64> {
     js::time(card.updated_at.as_deref()?)?.try_into().ok()
 }
 
+/// How long ago `at` was, in words, where no time that goes on can be put.
+fn ago(at: u64) -> String {
+    let minutes = now().saturating_sub(at) / 60_000;
+    match minutes {
+        0..60 => format!("{minutes} 分前"),
+        60..1440 => format!("{} 時間前", minutes / 60),
+        _ => format!("{} 日前", minutes / 1440),
+    }
+}
+
 fn repo_name(repo: &str) -> &str {
     repo.rsplit('/').next().unwrap_or(repo)
 }
@@ -242,12 +253,17 @@ fn line<'t>(t: &'t Tree, row: &Row, look: &Look) -> NodeRef<'t> {
         let (icon, tone, label) = status_look(status);
         end.push(t.icon(Icon::new(icon).tone(tone).label(label)));
     }
-    match blocked {
-        Some(b) => {
-            end.push(t.icon(Icon::new("hourglass").tone(Tone::Danger).label("Blocked")));
-            end.push(t.time(ms(b.at), TimeFormat::Relative));
-        }
-        None => end.extend(updated(card).map(|at| t.time(at, TimeFormat::Relative))),
+    if blocked.is_some() {
+        end.push(t.icon(Icon::new("hourglass").tone(Tone::Danger).label("Blocked")));
+    }
+    let (what, at) = match blocked {
+        Some(b) => ("Blocked に置いた時刻", Some(ms(b.at))),
+        None => ("最終更新", updated(card)),
+    };
+    // Beside where a moved card was, the time would leave its name no room.
+    match row.from {
+        Some(_) => tip.extend(at.map(|at| format!("{what}：{}", ago(at)))),
+        None => end.extend(at.map(|at| t.time(at, TimeFormat::Relative))),
     }
     t.item(&card.label)
         .tooltip(tip.join("\n"))
