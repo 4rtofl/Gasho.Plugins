@@ -7,6 +7,7 @@
 //! git again, the notification of a review, files that cannot be read, and calls at once.
 
 mod real_git;
+mod sending;
 mod worktrees;
 
 use std::cell::Cell;
