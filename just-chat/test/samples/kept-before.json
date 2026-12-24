@@ -1,0 +1,553 @@
+{
+  "plugin": "just-chat",
+  "scene": "kept-before",
+  "about": "The file as 1.2 leaves it, with and without what is optional; what is no chat is dropped, and is gone at the next change.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": {
+        "json": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "title": "計画",
+              "model": "opus",
+              "effort": "high",
+              "sessionId": "s1",
+              "removingAt": 1798070370000
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "codex",
+              "createdAt": 1798070399990,
+              "sessionId": "t-1",
+              "removingAt": 1798070340000
+            },
+            {
+              "id": "2da09e3c-3333-4444-a555-b66667777888",
+              "agent": "antigravity",
+              "createdAt": 1798070399989.5,
+              "removingAt": 1798070400001
+            },
+            {"id":"x","agent":"claude","createdAt":1},
+            {"agent":"claude","createdAt":1},
+            {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"gemini","createdAt":1798070399000},
+            {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":"2026-12-24"},
+            {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":null},
+            null,
+            ["0b8e7c1a-1111-4222-8333-944445555666"],
+            "chat",
+            {
+              "id": "3eb1af4d-4444-4555-b666-c77778888999",
+              "agent": "claude",
+              "createdAt": 5,
+              "title": 3,
+              "model": "nope",
+              "effort": "nope",
+              "sessionId": "../x",
+              "removingAt": "now",
+              "cwd": "/",
+              "more": 1
+            },
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "title": "  2 つめ \n の題 "
+            }
+          ],
+          "version": 9
+        }
+      },
+      "chats/0b8e7c1a-1111-4222-8333-944445555666/a.txt": "a"
+    }
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "title": "2 つめ の題",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "codex",
+              "createdAt": 1798070399990,
+              "sessionId": "t-1",
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            },
+            {
+              "id": "2da09e3c-3333-4444-a555-b66667777888",
+              "agent": "antigravity",
+              "createdAt": 1798070399989.5,
+              "cwd": "<data-dir>/chats/2da09e3c-3333-4444-a555-b66667777888"
+            },
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "title": "計画",
+              "agent": "claude",
+              "model": "opus",
+              "effort": "high",
+              "createdAt": 1798070399000,
+              "sessionId": "s1",
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666",
+              "removing": true
+            },
+            {
+              "id": "3eb1af4d-4444-4555-b666-c77778888999",
+              "agent": "claude",
+              "createdAt": 5,
+              "cwd": "<data-dir>/chats/3eb1af4d-4444-4555-b666-c77778888999"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "計画",
+          "agent": "claude",
+          "model": "opus",
+          "effort": "high",
+          "createdAt": 1798070399000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666",
+          "removing": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"1c9f8d2b-2222-4333-9444-a55556666777"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+          "agent": "codex",
+          "createdAt": 1798070399990,
+          "sessionId": "t-1",
+          "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"2da09e3c-3333-4444-a555-b66667777888"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "2da09e3c-3333-4444-a555-b66667777888",
+          "agent": "antigravity",
+          "createdAt": 1798070399989.5,
+          "cwd": "<data-dir>/chats/2da09e3c-3333-4444-a555-b66667777888"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "3eb1af4d-4444-4555-b666-c77778888999",
+          "agent": "claude",
+          "createdAt": 5,
+          "cwd": "<data-dir>/chats/3eb1af4d-4444-4555-b666-c77778888999"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"s2"},
+      "commands": [],
+      "result": {"error":"このチャットは、削除の途中です。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"1c9f8d2b-2222-4333-9444-a55556666777","sessionId":"t-2"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+          "agent": "codex",
+          "createdAt": 1798070399990,
+          "sessionId": "t-2",
+          "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "計画",
+                "agent": "claude",
+                "model": "opus",
+                "effort": "high",
+                "createdAt": 1798070399000,
+                "sessionId": "s1",
+                "removingAt": 1798070370000
+              },
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "removingAt": 1798070400001
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":5},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"2da09e3c-3333-4444-a555-b66667777888","sessionId":"u-1"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "2da09e3c-3333-4444-a555-b66667777888",
+          "agent": "antigravity",
+          "createdAt": 1798070399989.5,
+          "sessionId": "u-1",
+          "cwd": "<data-dir>/chats/2da09e3c-3333-4444-a555-b66667777888"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "計画",
+                "agent": "claude",
+                "model": "opus",
+                "effort": "high",
+                "createdAt": 1798070399000,
+                "sessionId": "s1",
+                "removingAt": 1798070370000
+              },
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "removingAt": 1798070400001,
+                "sessionId": "u-1"
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":5},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "計画",
+          "agent": "claude",
+          "model": "opus",
+          "effort": "high",
+          "createdAt": 1798070399000,
+          "sessionId": "s1",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "計画",
+                "agent": "claude",
+                "model": "opus",
+                "effort": "high",
+                "createdAt": 1798070399000,
+                "sessionId": "s1"
+              },
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "sessionId": "u-1",
+                "removingAt": 1798070400001
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":5},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999","title":"名前"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "3eb1af4d-4444-4555-b666-c77778888999",
+          "agent": "claude",
+          "createdAt": 5,
+          "title": "名前",
+          "cwd": "<data-dir>/chats/3eb1af4d-4444-4555-b666-c77778888999"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "計画",
+                "agent": "claude",
+                "model": "opus",
+                "effort": "high",
+                "createdAt": 1798070399000,
+                "sessionId": "s1"
+              },
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "sessionId": "u-1",
+                "removingAt": 1798070400001
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","agent":"claude","createdAt":5,"title":"名前"},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"answer":{"id":"0b8e7c1a-1111-4222-8333-944445555666"}},
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "sessionId": "u-1",
+                "removingAt": 1798070400001
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","title":"名前","agent":"claude","createdAt":5},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        },
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/": null,
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/a.txt": null
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "title": "2 つめ の題",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "codex",
+              "createdAt": 1798070399990,
+              "sessionId": "t-2",
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            },
+            {
+              "id": "2da09e3c-3333-4444-a555-b66667777888",
+              "agent": "antigravity",
+              "createdAt": 1798070399989.5,
+              "sessionId": "u-1",
+              "cwd": "<data-dir>/chats/2da09e3c-3333-4444-a555-b66667777888"
+            },
+            {
+              "id": "3eb1af4d-4444-4555-b666-c77778888999",
+              "title": "名前",
+              "agent": "claude",
+              "createdAt": 5,
+              "cwd": "<data-dir>/chats/3eb1af4d-4444-4555-b666-c77778888999"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "agent": "claude",
+          "createdAt": 1798070400000,
+          "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+                "agent": "codex",
+                "createdAt": 1798070399990,
+                "sessionId": "t-2",
+                "removingAt": 1798070340000
+              },
+              {
+                "id": "2da09e3c-3333-4444-a555-b66667777888",
+                "agent": "antigravity",
+                "createdAt": 1798070399989.5,
+                "sessionId": "u-1",
+                "removingAt": 1798070400001
+              },
+              {"id":"3eb1af4d-4444-4555-b666-c77778888999","title":"名前","agent":"claude","createdAt":5},
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"2 つめ の題","agent":"claude","createdAt":1798070400000},
+              {"id":"00000000-0000-4000-8000-000000000001","agent":"claude","createdAt":1798070400000}
+            ]
+          }
+        },
+        "chats/00000000-0000-4000-8000-000000000001/": "folder"
+      }
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "title": "2 つめ の題",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "agent": "claude",
+              "createdAt": 1798070400000,
+              "cwd": "<data-dir>/chats/00000000-0000-4000-8000-000000000001"
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "codex",
+              "createdAt": 1798070399990,
+              "sessionId": "t-2",
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            },
+            {
+              "id": "2da09e3c-3333-4444-a555-b66667777888",
+              "agent": "antigravity",
+              "createdAt": 1798070399989.5,
+              "sessionId": "u-1",
+              "cwd": "<data-dir>/chats/2da09e3c-3333-4444-a555-b66667777888"
+            },
+            {
+              "id": "3eb1af4d-4444-4555-b666-c77778888999",
+              "title": "名前",
+              "agent": "claude",
+              "createdAt": 5,
+              "cwd": "<data-dir>/chats/3eb1af4d-4444-4555-b666-c77778888999"
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

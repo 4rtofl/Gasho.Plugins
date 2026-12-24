@@ -1,0 +1,109 @@
+{
+  "plugin": "just-chat",
+  "scene": "remove",
+  "about": "A chat goes with its folder and all in it; the folders of the others are left, also those of no chat.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": {
+        "json": {
+          "chats": [
+            {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000,"sessionId":"s1"},
+            {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000},
+            {"id":"2da09e3c-3333-4444-a555-b66667777888","agent":"claude","createdAt":1798070399000}
+          ]
+        }
+      },
+      "chats/0b8e7c1a-1111-4222-8333-944445555666/left.txt": "x",
+      "chats/0b8e7c1a-1111-4222-8333-944445555666/notes/deep/a.md": "# a\n",
+      "chats/1c9f8d2b-2222-4333-9444-a55556666777/left.txt": "y",
+      "chats/3eb1af4d-4444-4555-b666-c77778888999/left.txt": "z",
+      "other.json": {"json":{"kept":true}}
+    }
+  },
+  "calls": [
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"answer":{"id":"0b8e7c1a-1111-4222-8333-944445555666"}},
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000},
+              {"id":"2da09e3c-3333-4444-a555-b66667777888","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        },
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/": null,
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/left.txt": null,
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/notes/": null,
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/notes/deep/": null,
+        "chats/0b8e7c1a-1111-4222-8333-944445555666/notes/deep/a.md": null
+      }
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"2da09e3c-3333-4444-a555-b66667777888"},
+      "commands": [],
+      "result": {"answer":{"id":"2da09e3c-3333-4444-a555-b66667777888"}},
+      "files": {
+        "chats.json": {"json":{"chats":[{"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}]}}
+      }
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"1c9f8d2b-2222-4333-9444-a55556666777"},
+      "commands": [],
+      "result": {"answer":{"id":"1c9f8d2b-2222-4333-9444-a55556666777"}},
+      "files": {
+        "chats.json": {"json":{"chats":[]}},
+        "chats/1c9f8d2b-2222-4333-9444-a55556666777/": null,
+        "chats/1c9f8d2b-2222-4333-9444-a55556666777/left.txt": null
+      }
+    },
+    {"method":"list","kind":"read","params":null,"commands":[],"result":{"answer":{"chats":[]}},"files":{}}
+  ]
+}

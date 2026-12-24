@@ -1,0 +1,145 @@
+{
+  "plugin": "just-chat",
+  "scene": "broken-cut",
+  "about": "A file that is no JSON: every method says so, and leaves the file and the folders as they are.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": "{\"chats\":[{\"id\":\"0b8e7c1a-1111-4222-8333-944445555666\"",
+      "chats/0b8e7c1a-1111-4222-8333-944445555666/a.txt": "a"
+    }
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"gemini"},
+      "commands": [],
+      "result": {"error":"エージェントは Claude Code・Codex・Antigravity から選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "create",
+      "kind": "write",
+      "params": {"agent":"claude"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"..","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"..","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"チャットの一覧（<data-dir>/chats.json）が JSON として読めません。直すか消してください。"},
+      "files": {}
+    }
+  ]
+}

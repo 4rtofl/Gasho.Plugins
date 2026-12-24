@@ -1,0 +1,376 @@
+{
+  "plugin": "just-chat",
+  "scene": "rename",
+  "about": "A title is kept on one line, of 200 characters at most (not UTF-16 units); an empty one takes the name away.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": {
+        "json": {
+          "chats": [
+            {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000},
+            {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000,"title":"そのまま"}
+          ]
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"  旅行の\n計画  "},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "title": "旅行の 計画",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000,"title":"旅行の 計画"},
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"　全角　 の\t\r\n空白﻿"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "全角 の 空白",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"全角 の 空白","agent":"claude","createdAt":1798070399000},
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":"消えない​空白"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "消えない​空白",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "消えない​空白",
+                "agent": "claude",
+                "createdAt": 1798070399000
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {
+        "id": "0b8e7c1a-1111-4222-8333-944445555666",
+        "title": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+                "agent": "claude",
+                "createdAt": 1798070399000
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {
+        "id": "0b8e7c1a-1111-4222-8333-944445555666",
+        "title": "👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻"
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍",
+                "agent": "claude",
+                "createdAt": 1798070399000
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {
+        "id": "0b8e7c1a-1111-4222-8333-944445555666",
+        "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b"
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ",
+                "agent": "claude",
+                "createdAt": 1798070399000
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":" \"\\ </script>  "},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "title": "\"\\ </script>",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "title": "\"\\ </script>",
+                "agent": "claude",
+                "createdAt": 1798070399000
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":" "},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000},
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":"そのまま","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":""},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000},
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"1c9f8d2b-2222-4333-9444-a55556666777","title":""},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":5},
+      "commands": [],
+      "result": {"error":"題名が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":null},
+      "commands": [],
+      "result": {"error":"題名が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","title":["題"]},
+      "commands": [],
+      "result": {"error":"題名が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"題名が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"..","title":5},
+      "commands": [],
+      "result": {"error":"題名が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

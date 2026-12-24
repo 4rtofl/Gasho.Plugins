@@ -1,0 +1,423 @@
+{
+  "plugin": "just-chat",
+  "scene": "ids",
+  "about": "An id that is not one of a chat is refused by every method, and changes nothing.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": {"json":{"chats":[{"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000}]}},
+      "chats/0b8e7c1a-1111-4222-8333-944445555666/": {"json":null}
+    }
+  },
+  "calls": [
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"..","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"..","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":".."},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"../chats.json"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"../chats.json","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"../chats.json","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"../chats.json"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"../chats.json"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"../chats.json"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"open","kind":"read","params":{"id":""},"commands":[],"result":{"error":"チャットの ID が正しくありません。"},"files":{}},
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":""},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":""},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":""},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0B8E7C1A-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n","title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666\n"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"open","kind":"read","params":{"id":3},"commands":[],"result":{"error":"チャットの ID が正しくありません。"},"files":{}},
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":3,"sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":3,"title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":3},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":3},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":3},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":null},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":null,"sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":null,"title":"題"},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":null},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":null},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":null},
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999","sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "rename",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999","title":"題"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "startRemove",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "cancelRemove",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {"error":"このチャットは見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"open","kind":"read","params":null,"commands":[],"result":{"error":"チャットの ID が正しくありません。"},"files":{}},
+    {
+      "method": "open",
+      "kind": "read",
+      "params": ["0b8e7c1a-1111-4222-8333-944445555666"],
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": "0b8e7c1a-1111-4222-8333-944445555666",
+      "commands": [],
+      "result": {"error":"チャットの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}
