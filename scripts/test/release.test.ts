@@ -732,7 +732,7 @@ function component(world: string | undefined, without: string[] = ["github", "fi
 /** A plugin with components alone: no web.js, no daemon.js. */
 const rustOnly = (wasm: object = {}): CheckedManifest => {
   const { web: _web, daemon: _daemon, methods: _methods, ...rest } = wordMeaning as CheckedManifest & { methods?: unknown };
-  return { ...rest, wasm: { api: "2.2", daemon: "daemon.wasm", hub: "hub.wasm", ...wasm } };
+  return { ...rest, genre: "devtools", wasm: { api: "2.2", daemon: "daemon.wasm", hub: "hub.wasm", ...wasm } };
 };
 
 /** A repository of plugins with wit/ and the Cargo workspace of the plugins with components: each such folder a crate with a feature for each of its parts. */
