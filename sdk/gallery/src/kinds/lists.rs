@@ -85,11 +85,17 @@ pub fn board<'t>(t: &'t Tree, s: &Scene) -> NodeRef<'t> {
             "done" => ("済んだもの", "circle-check"),
             _ => ("空の列", "circle-dashed"),
         };
+        // As if 9 more were folded away, in a column wider than the others.
+        let more = (*id == "done").then(|| cards.len() as u32 + 9);
         let cards = cards.iter().map(|key| card(t, key).key(key.as_str()));
-        BoardColumn::new(*id, title, cards)
+        let column = BoardColumn::new(*id, title, cards)
             .icon(icon)
             .hint("列の題を指したときに出る説明")
-            .trailing([t.button("", "column").icon("plus").ghost().tooltip("足す").key(*id)])
+            .trailing([t.button("", "column").icon("plus").ghost().tooltip("足す").key(*id)]);
+        match more {
+            Some(count) => column.count(count).width(360),
+            None => column,
+        }
     });
     t.board(columns.collect::<Vec<_>>()).on_move("move").key("board")
 }

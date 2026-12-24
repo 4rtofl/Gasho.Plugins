@@ -80,8 +80,9 @@ jobs:
         run: cargo fmt --all --check
       # The SDK builds one world at a time (its features daemon, hub and app), so cargo runs once a world
       # (scripts/wasm.ts cargo): the SDK with each feature, each plugin's crate with each part of its gasho-plugin.json
-      # `wasm`, and each that is a feature of it, alone. Each is checked, tested, and built for wasm32-wasip3 from wit/. A release runs the scripts of main
-      # kept aside ($GASHO_SCRIPTS), as the commit it checks out may have none that do this.
+      # `wasm`, and each that is a feature of it, alone. Each is checked, tested, and built for wasm32-wasip3 from wit/. A
+      # release runs the scripts of main kept aside ($GASHO_SCRIPTS), as the commit it checks out may have none that do
+      # this.
       - if: hashFiles('Cargo.toml') != ''
         run: node "${GASHO_SCRIPTS:-scripts}/wasm.ts" cargo --root . clippy --all-targets -- -D warnings
       - if: hashFiles('Cargo.toml') != ''
