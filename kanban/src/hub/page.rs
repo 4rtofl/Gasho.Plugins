@@ -40,6 +40,8 @@ const NOTE_MAX: u32 = 200;
 /// An app takes a tree of 10,000 nodes and 4 MiB: the cards stop before, with room for what is around them.
 const NODES: usize = 9_600;
 const BYTES: usize = 3_400_000;
+/// From so many cards on, each takes fewer nodes (Look::many).
+const MANY: usize = 600;
 
 /// What the person does on the page.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -466,6 +468,7 @@ impl Page {
             },
             sessions: &sessions,
             opened: opened.as_ref(),
+            many: rows.len() > MANY,
         };
         let mut columns: BTreeMap<Column, Vec<Row>> = Column::ALL.map(|c| (c, Vec::new())).into();
         for row in rows {
@@ -496,7 +499,12 @@ impl Page {
             let list = if cards.is_empty() {
                 t.text("なし").small().muted()
             } else {
-                t.rows(cards)
+                // Each in a frame, as on the board; one that moved has its own.
+                let framed = cards.into_iter().zip(&columns[&tab]);
+                t.column(framed.map(|(card, row)| match row.from {
+                    Some(_) => card,
+                    None => t.card([card]),
+                }))
             };
             let list = t.column([end, list]);
             let tabs = Column::ALL.map(|c| {
@@ -511,7 +519,9 @@ impl Page {
         let columns = Column::ALL.map(|c| {
             let cards = drawn.remove(&c).unwrap_or_default();
             let end = trailing(c, cards.len());
-            BoardColumn::new(c.id(), c.label(), cards).icon(dot(c)).trailing(end)
+            let all = u32::try_from(columns[&c].len()).unwrap_or(u32::MAX);
+            let column = BoardColumn::new(c.id(), c.label(), cards).icon(dot(c)).count(all);
+            column.width(width(c)).trailing(end)
         });
         t.board(columns).key("board")
     }
@@ -604,6 +614,15 @@ fn dot(column: Column) -> Icon {
         Column::Done => Tone::Neutral,
     };
     Icon::new("dot").tone(tone)
+}
+
+/// The person's own cards are the widest, and those that are done the narrowest.
+fn width(column: Column) -> u32 {
+    match column {
+        Column::Mine => 300,
+        Column::Agent | Column::Github | Column::Review | Column::Blocked => 220,
+        Column::Done => 200,
+    }
 }
 
 /// The names of the working servers that are not connected now and had repositories on the board.

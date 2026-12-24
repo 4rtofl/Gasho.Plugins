@@ -8,8 +8,11 @@
   "permissions": ["session.input", "session.launch"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.0", "daemon": "daemon.wasm", "permissions": ["process"], "commands": ["git", "gasho-daemon", "ps", "lsof"] },
+  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "hub": "hub.wasm", "permissions": ["process", "github.read"], "commands": ["git", "gasho-daemon", "ps", "lsof"] },
   "methods": {
+    "cards": { "kind": "read", "timeoutSeconds": 60 },
+    "send": { "kind": "write", "timeoutSeconds": 120 },
+    "start": { "kind": "write", "timeoutSeconds": 120 },
     "options": { "kind": "read", "timeoutSeconds": 60 },
     "board": { "kind": "read", "timeoutSeconds": 30 },
     "refresh": { "kind": "read", "timeoutSeconds": 30 },

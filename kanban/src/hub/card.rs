@@ -60,6 +60,8 @@ pub struct Look<'a> {
     pub sessions: &'a [Session],
     /// The card whose menu was opened.
     pub opened: Option<&'a Id>,
+    /// So many cards that each is drawn with as few nodes as it can.
+    pub many: bool,
 }
 
 impl Row<'_> {
@@ -266,12 +268,17 @@ fn full<'t>(t: &'t Tree, row: &Row, look: &Look) -> NodeRef<'t> {
     }
     under.extend(row.from.map(|f| t.text(from_text(f)).small().tone(Tone::Accent)));
     under.extend(doing(t, row));
+    // Last, as what a card says matters more; without a node of their own when there is nothing they go under.
+    let mut chips = chips(t, row, look);
+    if !look.many && !under.is_empty() && !chips.is_empty() {
+        under.push(t.row(std::mem::take(&mut chips)));
+    }
     let folder = card.path.as_ref().or(card.branch.as_ref());
     t.item(&card.label)
         .subtitle(&card.title)
         .when_some(folder, |item, f| item.tooltip(f))
         .trailing(updated(card).map(|at| t.time(at, TimeFormat::Relative)))
-        .meta(chips(t, row, look))
+        .meta(chips)
         .children(under)
 }
 
