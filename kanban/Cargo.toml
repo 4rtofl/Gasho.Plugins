@@ -24,3 +24,14 @@ daemon = ["gasho-plugin/daemon"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "samples"
+path = "test/samples.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "board_plugins"
+path = "test/board_plugins.rs"
+required-features = ["daemon"]

@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part of カンバン in Rust (daemon.wasm), which will take the place of the one in TypeScript beside it
-//! (index.ts; 4rtofl/Gasho.Epic#1671). It has no method yet.
+//! The daemon part of カンバン.
 #![cfg(feature = "daemon")]
 
 use gasho_plugin::daemon::DaemonPlugin;
