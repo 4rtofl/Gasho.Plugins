@@ -26,7 +26,7 @@
 //! # }
 //! ```
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::rc::Rc;
@@ -176,6 +176,35 @@ pub(crate) fn current() -> Option<FakeHost> {
         return None;
     }
     CURRENT.with(|c| c.borrow().clone())
+}
+
+thread_local! {
+    /// The function of a view that runs and cannot wait.
+    static QUICK: Cell<Option<&'static str>> = const { Cell::new(None) };
+}
+
+/// Runs `f`, a function of a view (`what`) that the host calls without letting it wait.
+fn quick<T>(what: &'static str, f: impl FnOnce() -> T) -> T {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            QUICK.set(None);
+        }
+    }
+    QUICK.set(Some(what));
+    let _done = Done;
+    f()
+}
+
+/// Called by what waits for the disk ([`crate::files`]): in a component, the host stops a part that does so in an export
+/// that is not async, and a test of a view is to fail there too.
+pub(crate) fn waits() {
+    if cfg!(target_family = "wasm") {
+        return;
+    }
+    if let Some(what) = QUICK.get() {
+        panic!("a view's {what} cannot wait: read and write files in a task (gasho_plugin::spawn)");
+    }
 }
 
 /// What the fake host is held in: in a component there is none, and the code that would drop one is left out too.
@@ -413,7 +442,7 @@ impl FakeHost {
         let context = view::Context::from(context);
         FakeView {
             host: self.clone(),
-            view: Rc::new(V::new(instance.clone(), context.clone())),
+            view: Rc::new(quick("new", || V::new(instance.clone(), context.clone()))),
             instance,
             context,
         }
@@ -709,10 +738,11 @@ impl<V: View> FakeView<V> {
     }
 
     /// What it shows now. A tree with something that an app would not draw as it was meant panics
-    /// ([`crate::tree`]).
+    /// ([`crate::tree`]), and so does a file read or written ([`crate::files`]) while the view renders, is made or
+    /// updated: the host would stop the part.
     pub fn render(&self) -> WitTree {
         self.change(|_| {});
-        view::render(&*self.view)
+        quick("render", || view::render(&*self.view))
     }
 
     /// Changes what it shows for (its params, the app's settings, …): the view is told ([`View::update`]) when that is
@@ -725,7 +755,7 @@ impl<V: View> FakeView<V> {
         change(&mut context);
         self.host.0.borrow_mut().kept = context.app.kept.in_test();
         if context != *before {
-            view::update(&*self.view, &self.context, context);
+            quick("update", || view::update(&*self.view, &self.context, context));
         }
     }
 
