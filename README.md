@@ -180,11 +180,17 @@ impl View for Meaning {
 コマンドと話し、結果をファイルに残す：
 
 ```rust
-let mut child = process::spawn("codex", ["app-server"], SpawnOptions::default())?;
-child.write(format!("{request}\n")).await.map_err(|_| PluginError::user("codex が終わりました。"))?;
-let line = with_timeout(Duration::from_secs(20), child.next_line()).await; // Err は時間切れ
-child.kill();
-files::write_json(format!("{}/models.json", host::data_dir()), &models)?;
+async fn list_models() -> Result<(), PluginError> {
+    let failed = |message: String| PluginError::user(message);
+    let mut child = process::spawn("codex", ["app-server"], SpawnOptions::default()).map_err(|e| failed(e.message))?;
+    let _ = child.write("{\"id\":1,\"method\":\"model/list\"}\n").await; // 終わっていれば、次の行も無い
+    let line = with_timeout(Duration::from_secs(20), child.next_line()).await;
+    child.kill();
+    let Ok(Ok(Some(line))) = line else {
+        return Err(failed("codex が答えませんでした。".into()));
+    };
+    files::write_json(format!("{}/models.json", host::data_dir()), &line).map_err(|e| failed(e.to_string()))
+}
 ```
 
 その試験（プロセスは起動せず、時間も実際には待たない）：
@@ -193,14 +199,14 @@ files::write_json(format!("{}/models.json", host::data_dir()), &models)?;
 let host = FakeHost::new();
 host.on_spawn(|_call, child| {
     Ok(Box::pin(async move {
-        while let Some(line) = child.read_line().await {
+        while let Some(_request) = child.read_line().await {
             sleep(Duration::from_secs(1)).await;
-            child.println(answer_to(&line)).await;
+            child.println("{\"id\":1,\"result\":[]}").await;
         }
         0 // 終了コード
     }))
 });
-let models = host.run_until(list_models());
+host.run_until(list_models()).unwrap();
 assert!(host.children()[0].is_killed());
 ```
 
