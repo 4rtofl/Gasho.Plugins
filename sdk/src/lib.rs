@@ -22,10 +22,13 @@
 //! `changed`, `render`, `contributions`, a view's end). Keep them in the async functions, and tell these with a
 //! [`tasks::Stop`].
 //!
+//! What the part keeps for as long as it runs is declared with [`part_static!`]: a `thread_local!` is not shared by the
+//! part's calls on wasm32-wasip3, though a test on this machine's CPU does not show it.
+//!
 //! A view ([`view::View`]) gives its tree with the builder of [`tree`]; [`invalidate`] asks for it again, and [`spawn`]
 //! starts work that goes on after an event's handle returns. [`time`] waits and tells the time, [`tasks`] does several
-//! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake host, to test the parts on this
-//! machine's CPU with `cargo test`.
+//! things at once, [`files`] keeps the part's files, and [`text`] cuts texts as JavaScript does. [`testing`] has a fake
+//! host, to test the parts on this machine's CPU with `cargo test`.
 
 #[cfg(feature = "app")]
 pub mod app;

@@ -140,14 +140,24 @@ thread_local! {
     static CURRENT: RefCell<Option<FakeHost>> = const { RefCell::new(None) };
 }
 
-/// The fake host of this thread, when a test made one.
+/// The fake host of this thread, when a test made one. None in a component, where no test runs: the compiler then leaves
+/// most of the fake out of it.
 pub(crate) fn current() -> Option<FakeHost> {
+    if cfg!(target_family = "wasm") {
+        return None;
+    }
     CURRENT.with(|c| c.borrow().clone())
 }
 
+/// What the fake host is held in: in a component there is none, and the code that would drop one is left out too.
+#[cfg(not(target_family = "wasm"))]
+type Held = Rc<RefCell<State>>;
+#[cfg(target_family = "wasm")]
+type Held = std::mem::ManuallyDrop<Rc<RefCell<State>>>;
+
 /// A host for tests: what the plugin's imports answer, and what they were asked. Clones are the same host.
 #[derive(Clone)]
-pub struct FakeHost(pub(crate) Rc<RefCell<State>>);
+pub struct FakeHost(pub(crate) Held);
 
 impl Default for FakeHost {
     fn default() -> Self {
@@ -169,7 +179,7 @@ impl FakeHost {
             ))
             .to_string_lossy()
             .into_owned();
-        let host = Self(Rc::new(RefCell::new(State {
+        let state = Rc::new(RefCell::new(State {
             id: "plugin".into(),
             version: "0.0.0".into(),
             api: "2.0".into(),
@@ -206,7 +216,10 @@ impl FakeHost {
             hub: Default::default(),
             #[cfg(any(feature = "hub", feature = "app"))]
             daemons: Default::default(),
-        })));
+        }));
+        #[cfg(target_family = "wasm")]
+        let state = std::mem::ManuallyDrop::new(state);
+        let host = Self(state);
         CURRENT.with(|c| *c.borrow_mut() = Some(host.clone()));
         host
     }

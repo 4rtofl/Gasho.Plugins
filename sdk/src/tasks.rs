@@ -37,6 +37,60 @@ pub async fn map_concurrent<T, F: Future>(
     done.into_iter().map(|(_, out)| out).collect()
 }
 
+/// Declares what the part keeps for as long as it runs, for all its calls, as `thread_local!` is written and used.
+///
+/// `thread_local!` itself does not do it: on wasm32-wasip3, each call of an export (`run`, a method, a render) has
+/// thread-locals of its own, so that what one keeps there the others do not see. In a test, on this machine's CPU, it is
+/// `thread_local!`: each test has its own.
+///
+/// The first value is made at the first use, and waits for nothing (no file, no command). Hold no borrow of a
+/// [`RefCell`] in it across an `.await`.
+///
+/// ```
+/// use std::cell::RefCell;
+///
+/// gasho_plugin::part_static! {
+///     static SEEN: RefCell<Vec<String>> = RefCell::default();
+/// }
+/// SEEN.with(|seen| seen.borrow_mut().push("a".into()));
+/// assert_eq!(SEEN.with(|seen| seen.borrow().len()), 1);
+/// ```
+#[macro_export]
+macro_rules! part_static {
+    ($($(#[$attr:meta])* $vis:vis static $name:ident: $type:ty = $init:expr;)+) => {
+        $(
+            #[cfg(target_family = "wasm")]
+            $(#[$attr])*
+            $vis static $name: $crate::tasks::PartStatic<$type> = $crate::tasks::PartStatic::new(|| $init);
+        )+
+        #[cfg(not(target_family = "wasm"))]
+        ::std::thread_local! {
+            $($(#[$attr])* $vis static $name: $type = $init;)+
+        }
+    };
+}
+
+/// What [`crate::part_static!`] declares in a component.
+#[doc(hidden)]
+#[cfg(target_family = "wasm")]
+pub struct PartStatic<T: 'static>(std::cell::LazyCell<T>);
+
+// SAFETY: a component has no threads that run at the same time: its calls take turns, and only where they wait. wit-bindgen
+// keeps its own state so too.
+#[cfg(target_family = "wasm")]
+unsafe impl<T> Sync for PartStatic<T> {}
+
+#[cfg(target_family = "wasm")]
+impl<T> PartStatic<T> {
+    pub const fn new(init: fn() -> T) -> Self {
+        Self(std::cell::LazyCell::new(init))
+    }
+
+    pub fn with<R>(&'static self, f: impl FnOnce(&T) -> R) -> R {
+        f(&self.0)
+    }
+}
+
 #[derive(Default)]
 struct Stopping {
     stopped: bool,
