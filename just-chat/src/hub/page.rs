@@ -276,6 +276,7 @@ impl Page {
         Place {
             server: for_new_chats(servers, chosen.value.as_ref().and_then(|c| c.as_deref())),
             is_reading: chosen.value.is_none() && chosen.error.is_none(),
+            is_narrow: self.context.get().app.narrow,
         }
     }
 

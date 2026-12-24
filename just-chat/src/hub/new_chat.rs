@@ -23,6 +23,8 @@ pub struct Place<'s> {
     pub server: Option<&'s WorkingServer>,
     /// It is not known yet which one was chosen.
     pub is_reading: bool,
+    /// The screen has no room for the buttons beside each other.
+    pub is_narrow: bool,
 }
 
 pub struct NewChat {
@@ -71,10 +73,15 @@ impl NewChat {
                 .when(is_disabled, NodeRef::disabled)
                 .when(is_starting, NodeRef::busy)
         };
+        let buttons = AGENTS.iter().map(button);
+        let buttons = match place.is_narrow {
+            true => t.column(buttons).align(Align::Center),
+            false => t.row(buttons),
+        };
         let small = |text: String| t.text(text).small().muted();
         let mut shown = vec![
             head,
-            t.row(AGENTS.iter().map(button)).key("agents"),
+            buttons.key("agents"),
             t.row([
                 small(format!("{} で動きます ·", server.machine.name)),
                 t.link_to("設定で変える", Target::gasho("settings")),

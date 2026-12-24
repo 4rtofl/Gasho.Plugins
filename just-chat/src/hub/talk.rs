@@ -13,7 +13,9 @@ use std::time::Duration;
 use gasho_plugin::PluginError;
 use gasho_plugin::hub::host::{self, LogLevel};
 use gasho_plugin::time::{now, sleep};
-use gasho_plugin::tree::{Confirmation, EventValue, FieldValue, NodeRef, Submit, Target, Tone, Tree, UiEvent};
+use gasho_plugin::tree::{
+    Confirmation, EventValue, FieldValue, NodeRef, Submit, SubmitOn, Target, Tone, Tree, UiEvent,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -192,7 +194,7 @@ impl Talk {
 
     // ---- what it shows ----
 
-    pub fn header<'t>(&self, t: &'t Tree, item: &Item, server: &str, back: Option<Target>) {
+    pub fn header(&self, t: &Tree, item: &Item, server: &str, back: Option<Target>) {
         let is_off = self.doing.get().is_some();
         let icon_button = |action: &str, icon: &str, label: &str| {
             let button = t.button("", action).icon(icon).ghost().tooltip(label).key(action);
@@ -284,6 +286,7 @@ impl Talk {
         let form = t
             .form([name], [Submit::new(label, "save-name")])
             .trailing([t.button("やめる", "keep-name").key("keep-name")])
+            .submit_on(SubmitOn::Enter)
             .key("name")
             .when(is_saving, |f| f.busy().disabled());
         t.dialog("名前を変える", [form]).on_close("keep-name").key("rename-it")

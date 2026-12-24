@@ -5,7 +5,7 @@
 //! A chat that is open: its conversation, its name, and its end.
 
 use gasho_plugin::PluginError;
-use gasho_plugin::tree::{Part, WitTree, action};
+use gasho_plugin::tree::{Part, SubmitOn, WitTree, action};
 use gasho_plugin::view::ScreenAction;
 use serde_json::{Value, json};
 
@@ -196,6 +196,8 @@ fn a_new_name_shows_in_the_list_and_the_head() {
     );
     assert_eq!(field.max_length, Some(200));
     assert!(field.autofocus);
+    let by_enter = |p: &&Part| matches!(p, Part::Form(f) if f.submit_on == SubmitOn::Enter);
+    assert!(parts(&tree).iter().any(by_enter));
 
     let Err(PluginError::User(why)) = save_name(&page, &"あ".repeat(201)) else {
         panic!("it is told")
