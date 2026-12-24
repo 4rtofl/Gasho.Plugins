@@ -1,0 +1,93 @@
+{
+  "plugin": "kaimami",
+  "scene": "history-odd-files",
+  "about": "files that are not of the shape the plugin writes: nothing of them is given, and they stay as they are",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {"id":"s1","cwd":"/work/app","managed":true,"repos":[]},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "answers/cut.json": "{\"peeks\":[{\"question\":\"\",\"answer\":\"途中で切れた",
+      "answers/empty.json": "",
+      "answers/null.json": "null",
+      "answers/list.json": {"json":[{"question":"","answer":"いまの答え","at":1}]},
+      "answers/no-list.json": {"json":{"peeks":{"a":{"question":"","answer":"いまの答え","at":1}}}},
+      "answers/some.json": {
+        "json": {
+          "peeks": [
+            null,
+            1,
+            "a",
+            [],
+            {},
+            {"question":"残る","answer":"残るの答え","at":3},
+            {"question":"","answer":"at が無い"},
+            {"question":"","at":2,"answer":1},
+            {"answer":"","at":1},
+            {"question":"","answer":"","at":"1"},
+            {"question":"余り","answer":"余りの答え","at":2,"more":true}
+          ],
+          "more": 1
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"cut","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"empty","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"null","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"list","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"no-list","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"some","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[{"question":"残る","answer":"残るの答え","at":3},{"question":"余り","answer":"余りの答え","at":2}]}},
+      "files": {}
+    }
+  ]
+}
