@@ -3,12 +3,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The daemon part of GitHub Review (daemon.wasm): on each working server, the repositories that can be watched (from the
-//! folders Gasho can start sessions in), the pull requests of the review page with where each is here, and the
-//! notification of a review that ended. gh runs through gasho-daemon (`github::read`); git only in the clones of those
-//! folders.
-//!
-//! Until gasho-plugin.json has a `wasm`, the daemon part is the one in TypeScript beside this: making and removing the
-//! worktrees is still only there.
+//! folders Gasho can start sessions in), the pull requests of the review page with where each is here, their review
+//! worktrees, and the notification of a review that ended. gh runs through gasho-daemon (`github::read`); git only in the
+//! clones of those folders.
 #![cfg(feature = "daemon")]
 
 mod cleanups;

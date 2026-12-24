@@ -37,7 +37,7 @@ pub fn git_in(root: &Path, dir: &str, args: &[&str]) -> String {
 
 /// What git is told by its environment, in place of the settings of the person who runs the tests. GitHub is the bare
 /// repositories in the folder github.com of the test. Each commit is of the same person and time: its id is the same each
-/// time (worktrees.ts records with the same).
+/// time (worktrees/ was recorded with the same).
 fn environment(root: &Path) -> Vec<(String, String)> {
     let github = format!("url.file://{}/github.com/.insteadOf", root.display());
     let config = [
