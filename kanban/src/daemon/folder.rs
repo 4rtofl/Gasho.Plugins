@@ -127,6 +127,20 @@ pub fn version() -> String {
     FOLDER.with(|f| f.borrow().set.version.clone())
 }
 
+/// The version, the plugins, those that cannot be used too (with why), and why they cannot.
+pub fn now() -> (String, Plugins, Vec<crate::card::Problem>) {
+    FOLDER.with(|f| {
+        let set = &f.borrow().set;
+        let problems = set.problems.iter().map(|p| crate::card::Problem {
+            plugin: p.plugin.clone(),
+            file: p.file.clone(),
+            line: p.line.and_then(|l| u32::try_from(l).ok()),
+            error: p.error.clone(),
+        });
+        (set.version.clone(), set.plugins.clone(), problems.collect())
+    })
+}
+
 pub fn names() -> Vec<String> {
     FOLDER.with(|f| f.borrow().set.names.clone())
 }

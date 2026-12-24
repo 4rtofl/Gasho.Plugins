@@ -24,12 +24,12 @@ fn is_ask(v: &Value) -> bool {
 }
 
 /// Where a card goes when its board plugin `name` could not tell, with why.
-fn unplaced(id: &Value, name: &str, error: &str) -> Value {
+pub fn unplaced(id: &Value, name: &str, error: &str) -> Value {
     json!({ "id": id, "column": "mine", "reason": { "text": format!("列を決められませんでした（{name}）"), "error": error } })
 }
 
 /// The cards of one repository, and its headings.
-async fn one(repo: &Value, name: &str, plugin: Option<&Loaded>, read: reader::Placing) -> Value {
+pub async fn one(repo: &Value, name: &str, plugin: Option<&Loaded>, read: reader::Placing) -> Value {
     let cards = repo["cards"].as_array().map(Vec::as_slice).unwrap_or_default();
     let all = |error: &str| -> Vec<Value> { cards.iter().map(|c| unplaced(&c["id"], name, error)).collect() };
     let usable = match plugin {

@@ -12,6 +12,7 @@
 //! (chats.rs).
 
 mod board;
+mod cards;
 mod chats;
 mod code;
 mod dates;
@@ -21,6 +22,7 @@ mod lock;
 mod place;
 mod read;
 mod reader;
+mod send;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
@@ -85,6 +87,11 @@ impl DaemonPlugin for Kanban {
 
     async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
         let p: Value = from_json(&params).unwrap_or_default();
+        // Before anything is waited for: in a worktree, what was picked first is done first.
+        let turn = match method.as_str() {
+            "send" | "start" => Some(send::turn(&p)?),
+            _ => None,
+        };
         STARTED.with(Stop::clone).stopped().await;
         let answer = match method.as_str() {
             // The repositories that can be watched (RepoOption[] of src/types.ts).
@@ -93,6 +100,24 @@ impl DaemonPlugin for Kanban {
             "board" => {
                 look().await;
                 reader::board()
+            }
+            // What the board shows of this working server (Cards of src/card.rs).
+            "cards" => {
+                look().await;
+                json!(cards::board().await.cards)
+            }
+            // Sends an instruction of a card's menu, or starts a session in a worktree of the board (Done of src/card.rs).
+            "send" | "start" => {
+                let Some((path, turn)) = turn else {
+                    return Err(PluginError::internal("no worktree"));
+                };
+                turn.come().await;
+                if method == "send" {
+                    look().await;
+                    send::send(&p, &path).await?
+                } else {
+                    send::start(&p, &path).await?
+                }
             }
             // Reads now, and gives the board.
             "refresh" => reader::refresh(),

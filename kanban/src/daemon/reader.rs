@@ -25,6 +25,7 @@ use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
+use crate::card::{Cards, RepoError};
 use crate::daemon::board::{
     BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, RepoOption, blocked_of, is_plugin_name, note_of,
     target_of,
@@ -222,6 +223,18 @@ impl Reader {
         read.or_else(listed).unwrap_or_else(|| folder_name(path))
     }
 
+    /// The repositories that could not be read, and those whose `fetch` failed.
+    fn shown_errors(&self) -> impl Iterator<Item = RepoError> {
+        self.watched.iter().filter_map(|p| {
+            let error = self.errors.get(p).or_else(|| self.fetched.get(p)?.error.as_ref())?;
+            (!error.is_empty()).then(|| RepoError {
+                path: p.clone(),
+                repo: self.label(p),
+                error: error.clone(),
+            })
+        })
+    }
+
     /// The board (Board of src/types.ts).
     fn snapshot(&self) -> Value {
         let repos = self.watched.iter().filter_map(|p| {
@@ -234,15 +247,11 @@ impl Reader {
             }
             Some(m)
         });
-        let errors = self.watched.iter().filter_map(|p| {
-            let error = self.errors.get(p).or_else(|| self.fetched.get(p)?.error.as_ref())?;
-            (!error.is_empty()).then(|| json!({ "path": p, "repo": self.label(p), "error": error }))
-        });
         let mut board = json!({
             "watched": self.watched,
             "plugins": self.plugins,
             "repos": repos.collect::<Vec<_>>(),
-            "errors": errors.collect::<Vec<_>>(),
+            "errors": self.shown_errors().collect::<Vec<_>>(),
         });
         if let Some(at) = self.updated_at {
             board["updatedAt"] = at.into();
@@ -270,12 +279,53 @@ fn snapshot() -> Value {
     with(|r| r.snapshot())
 }
 
-/// The board as last read; starts the next reading when one is due.
-pub fn board() -> Value {
+/// Starts the next reading when one is due.
+pub fn start_due() {
     if !with(|r| r.started_within(READ_EVERY_MS)) {
         read(false);
     }
+}
+
+/// The board as last read; starts the next reading when one is due.
+pub fn board() -> Value {
+    start_due();
     snapshot()
+}
+
+/// The watched repositories that were read, by the path they were chosen by.
+pub fn repos() -> Vec<(String, Rc<Material>)> {
+    with(|r| {
+        let read = r.watched.iter().filter_map(|p| Some((p.clone(), r.material.get(p)?.clone())));
+        read.collect()
+    })
+}
+
+/// The board plugin chosen for the repository `path`.
+pub fn plugin_of(path: &str) -> Option<String> {
+    with(|r| r.plugin(path).map(Into::into))
+}
+
+pub fn updated_at() -> Option<u64> {
+    with(|r| r.updated_at)
+}
+
+/// The cards put in "Blocked", of every repository.
+pub fn blocked() -> Vec<BlockedRecord> {
+    with(|r| r.blocked.clone())
+}
+
+/// How the reading of the repositories stands, without their cards.
+pub fn told() -> Cards {
+    let read = repos().into_iter().map(|(_, m)| m.primary.path.clone()).collect();
+    with(|r| Cards {
+        watched: r.watched.clone(),
+        read,
+        errors: r.shown_errors().collect(),
+        updated_at: r.updated_at,
+        checking: r.checking,
+        fetch_paused_until: Some(r.fetch_paused_until).filter(|until| now() < *until),
+        ..Cards::default()
+    })
 }
 
 /// Reads now ("今すぐ見直す") without what gasho-daemon kept of gh, unless a reading is going on or started just before.
