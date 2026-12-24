@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! A meeting, as it is kept in its file and as the methods give it: src/types.ts has the same for the screen.
+//! A meeting, as the daemon part keeps it in its file, and what its methods give to the hub part (src/types.ts has the
+//! same for web.js).
 
 use std::collections::BTreeMap;
 
@@ -371,11 +372,11 @@ impl Meeting {
 }
 
 /// What `list` gives of a meeting.
-#[derive(Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Summary<'a> {
-    pub id: &'a str,
-    pub topic: &'a str,
+pub struct Summary {
+    pub id: String,
+    pub topic: String,
     pub created_at: i64,
     pub updated_at: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -391,11 +392,11 @@ pub struct Summary<'a> {
     pub entry_count: usize,
 }
 
-impl<'a> From<&'a Meeting> for Summary<'a> {
-    fn from(m: &'a Meeting) -> Self {
+impl From<&Meeting> for Summary {
+    fn from(m: &Meeting) -> Self {
         Self {
-            id: &m.id,
-            topic: &m.topic,
+            id: m.id.clone(),
+            topic: m.topic.clone(),
             created_at: m.created_at,
             updated_at: m.updated_at,
             finished_at: m.finished_at,
@@ -410,6 +411,15 @@ impl<'a> From<&'a Meeting> for Summary<'a> {
             entry_count: m.entries.len(),
         }
     }
+}
+
+/// What `list` gives: the meetings of a working server, the newest first.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub meetings: Vec<Summary>,
+    /// The one that goes on: no other can be started meanwhile.
+    pub active_meeting_id: Option<String>,
 }
 
 /// What `get` and the methods that change a meeting give of it.
@@ -490,8 +500,17 @@ impl<'a> Snapshot<'a> {
     }
 }
 
+/// What `models` gives: the models of the agents it was asked for.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Models {
+    #[serde(default)]
+    pub codex: Vec<ModelInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub antigravity: Option<Vec<ModelInfo>>,
+}
+
 /// A model `models` offers (AgentModel of @gasho/protocol).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     pub id: String,

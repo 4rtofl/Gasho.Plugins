@@ -29,11 +29,12 @@ use gasho_plugin::time::sleep;
 use gasho_plugin::{PluginError, random_uuid, time};
 use serde_json::{Value, json};
 
+use super::work;
 use crate::cli::{self, Ask, Failure, FailureKind, Outcome, Turn};
 use crate::prompts::{self, DEFAULT_OPENING_PROMPTS, TurnOptions};
 use crate::store::{Stamp, Store, code_of, is_id};
 use crate::types::*;
-use crate::{agy, codex_models, work};
+use crate::{agy, codex_models};
 
 /// How long after a save that failed it is tried again.
 const SAVE_RETRY: Duration = Duration::from_secs(10);
@@ -114,7 +115,7 @@ impl State {
 }
 
 /// The models an agent gave, and when.
-type Models = RefCell<Option<(i64, Vec<ModelInfo>)>>;
+type KeptModels = RefCell<Option<(i64, Vec<ModelInfo>)>>;
 
 pub struct Engine {
     store: Store,
@@ -122,8 +123,8 @@ pub struct Engine {
     random: fn() -> f64,
     state: RefCell<State>,
     is_stopped: Cell<bool>,
-    codex_models: Models,
-    agy_models: Models,
+    codex_models: KeptModels,
+    agy_models: KeptModels,
 }
 
 /// Who speaks next.
@@ -653,9 +654,12 @@ impl Engine {
     fn list(&self) -> Answer {
         self.look_at_all().map_err(failed)?;
         let s = self.state.borrow();
-        let mut meetings: Vec<Summary<'_>> = s.lives.iter().map(|l| Summary::from(&l.meeting)).collect();
+        let mut meetings: Vec<Summary> = s.lives.iter().map(|l| Summary::from(&l.meeting)).collect();
         meetings.sort_by_key(|m| Reverse((m.updated_at, m.created_at)));
-        text_of(&json!({ "meetings": meetings, "activeMeetingId": s.active }))
+        text_of(&Listed {
+            meetings,
+            active_meeting_id: s.active.clone(),
+        })
     }
 
     async fn models(&self, params: &Value) -> Answer {
@@ -672,12 +676,8 @@ impl Engine {
                 _ => None,
             }
         };
-        let (codex, agy) = join(codex, agy).await;
-        let mut models = json!({ "codex": codex });
-        if let Some(agy) = agy {
-            models["antigravity"] = json!(agy);
-        }
-        text_of(&models)
+        let (codex, antigravity) = join(codex, agy).await;
+        text_of(&Models { codex, antigravity })
     }
 
     fn get(&self, params: &Value) -> Answer {
@@ -1513,7 +1513,7 @@ fn pause_when_silent(m: &mut Meeting, t: i64) {
 }
 
 /// The models `read` gives, kept for a while. None are not kept: the agent may be there the next time.
-async fn kept(models: &Models, read: impl Future<Output = Vec<ModelInfo>>) -> Vec<ModelInfo> {
+async fn kept(models: &KeptModels, read: impl Future<Output = Vec<ModelInfo>>) -> Vec<ModelInfo> {
     let known = models.borrow().clone();
     if let Some((at, models)) = known
         && now().saturating_sub(at) < MODELS_TTL_MS
