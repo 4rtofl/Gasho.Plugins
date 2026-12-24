@@ -104,18 +104,20 @@ pub async fn submodules_in(dir: &str, under: &str) -> Result<Submodules, PluginE
     let paths = in_index(dir).await.map_err(failed)?;
     let found = map_concurrent(&paths, PARALLEL_GIT, |path| async move {
         let (at, folder) = (format!("{dir}/{path}"), format!("{under}{path}/"));
+        let mut found = Submodules::default();
+        // Nothing, or a file or a link in place of its folder: git status tells that, and only that goes.
+        if files::stat(&at).await?.is_none_or(|f| f.kind != FileKind::Folder) {
+            return Ok(found);
+        }
         if is_there(&format!("{at}/.git")).await? {
             let mut inside = Box::pin(submodules_in(&at, &folder)).await?;
             inside.checked_out.insert(0, format!("{under}{path}"));
             return Ok(inside);
         }
-        let mut found = Submodules::default();
-        if is_there(&at).await? {
-            let mut files = Vec::new();
-            files_in(&at, "", &mut files).await?;
-            if !files.is_empty() {
-                found.strays.push(Stray { folder, files });
-            }
+        let mut files = Vec::new();
+        files_in(&at, "", &mut files).await?;
+        if !files.is_empty() {
+            found.strays.push(Stray { folder, files });
         }
         Ok(found)
     });
