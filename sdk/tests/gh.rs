@@ -355,10 +355,15 @@ fn check_json(c: &gh::Check) -> Value {
 }
 
 #[test]
-fn checks_are_summed_up_with_the_cancelled_apart_and_as_failed() {
+fn checks_are_summed_up_with_the_cancelled_apart() {
     for (input, want) in fixture("checks") {
         let apart: Vec<Value> = gh::checks(&input).iter().map(check_json).collect();
-        let review: Vec<Value> = gh::context_checks(&input).iter().map(check_json).collect();
+        let mut review = gh::context_checks(&input);
+        // github-review's TypeScript told the cancelled as failed.
+        for c in review.iter_mut().filter(|c| c.state == CheckState::Cancelled) {
+            c.state = CheckState::Failure;
+        }
+        let review: Vec<Value> = review.iter().map(check_json).collect();
         assert_eq!(json!({ "apart": apart, "review": review }), want, "{input}");
     }
     for (input, want) in fixture("rollup") {
@@ -366,7 +371,26 @@ fn checks_are_summed_up_with_the_cancelled_apart_and_as_failed() {
     }
     let cancelled = json!({ "__typename": "CheckRun", "name": "t", "status": "COMPLETED", "conclusion": "CANCELLED" });
     assert_eq!(gh::check_state(&cancelled), CheckState::Cancelled);
-    assert_eq!(gh::context_checks(&json!([cancelled]))[0].state, CheckState::Failure);
+    assert_eq!(gh::context_checks(&json!([cancelled]))[0].state, CheckState::Cancelled);
+}
+
+#[test]
+fn a_check_of_graphql_is_named_after_its_workflow_so_that_one_of_another_does_not_hide_it() {
+    let run = |workflow: &str, conclusion: &str, at: &str| {
+        json!({
+            "__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": conclusion, "startedAt": at,
+            "checkSuite": { "workflowRun": { "workflow": { "name": workflow } } },
+        })
+    };
+    let checks = gh::context_checks(&json!([
+        run("CI", "FAILURE", "2026-12-22T16:00:00Z"),
+        run("Docs", "SUCCESS", "2026-12-22T17:00:00Z"),
+        run("test", "SUCCESS", "2026-12-22T17:00:00Z"),
+        { "__typename": "StatusContext", "context": "epic-approved", "state": "PENDING" },
+    ]));
+    let shown = gh::parts::shown_checks(&checks);
+    let names: Vec<&str> = shown.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["CI / test", "epic-approved", "Docs / test", "test"]);
 }
 
 #[test]

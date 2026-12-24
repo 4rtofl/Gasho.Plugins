@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 
 use super::{Check, CheckState, CloseReason, Comment, Decision, Label, Review, ReviewState, State};
 use crate::js;
-use crate::tree::{Align, Icon, NodeId, NodeRef, Press, Target, TimeFormat, Tone, Tree};
+use crate::tree::{Icon, NodeId, NodeRef, Press, Target, TimeFormat, Tone, Tree};
 
 /// How something of GitHub stands, as every plugin shows it. A plugin with words of its own changes them:
 /// `Look { label: "変更を求められている", ..parts::decision(d) }`.
@@ -304,11 +304,11 @@ impl<'a> Post<'a> {
     pub fn draw(self, t: &Tree) -> NodeRef<'_> {
         let author = self.author.unwrap_or("不明");
         let mut head: Vec<NodeId> = Vec::new();
-        if let Some(src) = self.avatar {
-            head.push(t.image(src, author).round().max_width(20).into());
-        }
-        // Folded, the summary says it.
+        // Folded, the summary has it.
         if !self.is_foldable {
+            if let Some(src) = self.avatar {
+                head.push(t.image(src, author).round().max_width(20).into());
+            }
             head.push(t.text(author).strong().into());
             if !self.says.is_empty() {
                 head.push(t.text(self.says).muted().into());
@@ -328,12 +328,13 @@ impl<'a> Post<'a> {
         let card = if self.is_foldable {
             let summary = [author, self.says].join(" ");
             let fold = t.disclosure(summary.trim_end(), under).open();
+            let fold = fold.when_some(self.avatar, NodeRef::image);
             t.card([fold.trailing(head.into_iter().chain(end))])
         } else {
-            let head = t.row(head).align(Align::Center);
+            let head = t.row(head);
             let first = match end.is_empty() {
                 true => head,
-                false => t.row([head, t.row(end)]).align(Align::Center).spread(),
+                false => t.row([head, t.row(end)]).spread(),
             };
             t.card([first.id()].into_iter().chain(under))
         };

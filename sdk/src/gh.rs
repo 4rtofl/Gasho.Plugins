@@ -733,6 +733,13 @@ pub fn last_runs<'a>(rollup: &'a Value, key: impl Fn(&'a Value) -> Vec<&'a Value
         .collect()
 }
 
+fn with_workflow(workflow: Option<&str>, name: &str) -> String {
+    match workflow {
+        Some(workflow) if workflow != name => format!("{workflow} / {name}"),
+        _ => name.into(),
+    }
+}
+
 /// The checks of `--json statusCheckRollup`: the last run of each, told by its name and workflow (gh does not say here
 /// which event a run is of), named "workflow / name", with the cancelled apart ([`check_state`]).
 pub fn checks(rollup: &Value) -> Vec<Check> {
@@ -743,10 +750,7 @@ pub fn checks(rollup: &Value) -> Vec<Check> {
                 .or_else(|| text(&c["context"]))
                 .filter(|n| !n.is_empty())?;
             Some(Check {
-                name: match filled(&c["workflowName"]) {
-                    Some(workflow) if workflow != name => format!("{workflow} / {name}"),
-                    _ => name.into(),
-                },
+                name: with_workflow(filled(&c["workflowName"]), name),
                 state: check_state(c),
                 url: https_url(&c["detailsUrl"])
                     .or_else(|| https_url(&c["targetUrl"]))
@@ -758,14 +762,16 @@ pub fn checks(rollup: &Value) -> Vec<Check> {
         .collect()
 }
 
-/// The checks of GraphQL's `statusCheckRollup { contexts { nodes } }`, as github-review sums them up: all of them, by
-/// their own names; a cancelled one has failed, and an outcome that is not known is [`CheckState::Neutral`].
+/// The checks of GraphQL's `statusCheckRollup { contexts { nodes } }`, as github-review sums them up: all of them, named
+/// "workflow / name" where the query asks for `checkSuite { workflowRun { workflow { name } } }` (jobs of two workflows may
+/// have the same name), and by their own names otherwise. A cancelled one is [`CheckState::Cancelled`], as in
+/// [`check_state`]: whether a pull request may be merged with one is the plugin's to say. An outcome that is not known is
+/// [`CheckState::Neutral`].
 pub fn context_checks(nodes: &Value) -> Vec<Check> {
     let outcome = |v: &Value| match text(v) {
         Some("SUCCESS") => CheckState::Success,
-        Some("FAILURE" | "TIMED_OUT" | "CANCELLED" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => {
-            CheckState::Failure
-        }
+        Some("FAILURE" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => CheckState::Failure,
+        Some("CANCELLED") => CheckState::Cancelled,
         Some("SKIPPED") => CheckState::Skipped,
         Some("PENDING" | "EXPECTED") => CheckState::Pending,
         _ => CheckState::Neutral,
@@ -787,8 +793,9 @@ pub fn context_checks(nodes: &Value) -> Vec<Check> {
                 ),
                 _ => return None,
             };
+            let workflow = filled(&n["checkSuite"]["workflowRun"]["workflow"]["name"]);
             Some(Check {
-                name: filled(name)?.into(),
+                name: with_workflow(workflow, filled(name)?),
                 state,
                 url: https_url(url).map(Into::into),
                 description: description.map(Into::into),
