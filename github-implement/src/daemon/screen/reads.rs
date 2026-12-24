@@ -193,7 +193,7 @@ pub fn changed(of: &Of) {
     LINKS.with(|r| r.outdate(|k| is_repo(&k.0)));
     FAMILY.with(|r| r.outdate(|k| is_repo(&k.0)));
     STACK.with(|r| r.outdate(|k| is_repo(&k.0)));
-    TABS.with(|r| r.outdate(|k| is_repo(&k.repo)));
+    outdate_tabs(|k| is_repo(&k.repo));
     NEWS.with(|r| r.outdate(|k| is_repo(&k.0)));
 }
 

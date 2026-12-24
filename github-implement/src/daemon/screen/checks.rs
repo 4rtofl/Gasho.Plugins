@@ -83,7 +83,10 @@ pub fn checks<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, open: &BTreeSet<u64>)
 
 fn failed<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Check, job: u64, open: bool) -> NodeRef<'t> {
     let again = c.run.map(|run| {
-        let button = t.button("再実行", format!("{RERUN}:{run}")).icon("rotate-ccw").ghost();
+        let button = t
+            .button("再実行", s.to(format!("{RERUN}:{run}")))
+            .icon("rotate-ccw")
+            .ghost();
         let button = button.tooltip("このワークフローの失敗したジョブを、すべて再実行する");
         s.runs(button, &format!("rerun:{run}"))
     });
@@ -94,22 +97,22 @@ fn failed<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Check, job: u64, open
             .tooltip("GitHub で開く")
     });
     let under = match s.page.logs.get(&job).filter(|_| open) {
-        Some(read) => log(t, read, job),
+        Some(read) => log(t, s, read, job),
         None => Vec::new(),
     };
     t.disclosure(&c.name, under)
         .icon(parts::check(c.state).icon())
         .trailing(again.into_iter().chain(there))
         .when(open, NodeRef::open)
-        .on_toggle(LOG)
+        .on_toggle(s.to(LOG))
         .key(key(job))
 }
 
 /// The end of a failed job's log, from its last line, where the error is.
-fn log<'t>(t: &'t Tree, read: &Latest<Log>, job: u64) -> Vec<NodeRef<'t>> {
+fn log<'t>(t: &'t Tree, s: &Scope<'_>, read: &Latest<Log>, job: u64) -> Vec<NodeRef<'t>> {
     let mut parts = Vec::new();
     if let Some(error) = &read.error {
-        let again = t.button("読み直す", format!("{RELOAD_LOG}{job}"));
+        let again = t.button("読み直す", s.to(format!("{RELOAD_LOG}{job}")));
         parts.push(t.callout(Tone::Danger, error, [again.when(read.reading, NodeRef::busy)]));
     }
     match read.value.as_deref() {

@@ -136,7 +136,7 @@ fn moved<'t>(t: &'t Tree, s: &Scope<'_>, stack: &Stack, base: &str, is_open: boo
             t,
             &label,
             "変えています…",
-            format!("{BASE}:{into}"),
+            &format!("{BASE}:{into}"),
             &format!("base:{into}"),
         )
     });

@@ -18,6 +18,7 @@ use super::edit::Edit;
 use super::labels::NewLabel;
 use super::look::Scope;
 use super::model::Item;
+use super::place::Place;
 use super::search::{List, Search, Which};
 use super::{
     ItemView, branches, checks, conversation, edit, labels, links, people, projects, reads, rows, search, state,
@@ -28,6 +29,33 @@ const UNDO: &str = "undo";
 /// Messages with a button that puts something back go away by themselves: more of them than ever show.
 const UNDOS_MAX: usize = 20;
 const BUSY: &str = "ほかの変更を GitHub に送っています。終わってから、もう一度押してください。";
+
+/// What the app sends by itself as the person types or opens a list.
+const BY_ITSELF: [&str; 4] = [edit::TYPED, labels::NEW_TYPED, search::OPEN, search::SEARCH];
+
+/// The event with its action alone, when it is of the item that shows ([`Scope::to`]). None: it is of the one that showed
+/// before, and nothing is done, which the person is told. A message is of no item: it keeps its own ([`Undos`]).
+pub fn of_here(event: UiEvent, place: &Place, screen: &Screen) -> Option<UiEvent> {
+    let (of, action) = event.action.split_once(' ').unwrap_or(("", &event.action));
+    if of == place.name() || of.is_empty() && action.starts_with(UNDO) {
+        let action = action.to_owned();
+        return Some(UiEvent { action, ..event });
+    }
+    let name = action.split(':').next().unwrap_or_default();
+    if !BY_ITSELF.contains(&name) {
+        let notice = Notice::default().tone(NoticeTone::Warning);
+        let title = if of.is_empty() || of == "-" {
+            "何もしていません".into()
+        } else {
+            format!("{of} には、何もしていません")
+        };
+        screen.notify(
+            &title,
+            notice.detail("押したときに、別の Issue か Pull request の画面に替わっていました。もう一度開いてから、やり直してください。"),
+        );
+    }
+    None
+}
 
 /// What puts back the changes made in a view, by the numbers their messages say.
 #[derive(Default)]
@@ -221,7 +249,7 @@ impl ItemView {
                 let at = self.send(&of, state::REVERT, &op).await;
                 let at: super::model::MadeAt = match at {
                     Ok(made) => serde_json::from_value(made).unwrap_or_default(),
-                    Err(e) => return self.failed(&op, e, &asked, screen).map(|()| true),
+                    Err(e) => return self.failed(&of, &op, e, &asked, screen).map(|()| true),
                 };
                 let number = at.number.unwrap_or_default();
                 change::made(&of, Made::Reverted(at));
@@ -341,6 +369,18 @@ impl ItemView {
         sent
     }
 
+    /// As [`ItemView::look`], after a wait: another item may show by now, and how that is looked at is its own.
+    fn look_at(&self, of: &Of, change: impl FnOnce(&mut super::Looks)) {
+        if self.shows(of) {
+            self.look(change);
+        }
+    }
+
+    /// Whether the view is still there, and of this item.
+    fn shows(&self, of: &Of) -> bool {
+        self.place().item() == Some((&of.repo, of.number)) && gasho_plugin::screen_of(&self.instance).is_some()
+    }
+
     /// Makes a change, and says that it was made. None: it was not, which the person was told.
     async fn make(
         &self,
@@ -351,7 +391,7 @@ impl ItemView {
     ) -> Result<Option<Value>, PluginError> {
         let answer = match self.send(of, &change.id, &change.op).await {
             Ok(answer) => answer,
-            Err(e) => return self.failed(&change.op, e, asked, screen).map(|()| None),
+            Err(e) => return self.failed(of, &change.op, e, asked, screen).map(|()| None),
         };
         let mut notice = Notice::default().tone(NoticeTone::Success);
         if let Some(undo) = change.undo {
@@ -362,10 +402,10 @@ impl ItemView {
     }
 
     /// Says why a change was not made: a form that is still there says it itself.
-    fn failed(&self, op: &Op, e: PluginError, asked: &Asked<'_>, screen: &Screen) -> Result<(), PluginError> {
+    fn failed(&self, of: &Of, op: &Op, e: PluginError, asked: &Asked<'_>, screen: &Screen) -> Result<(), PluginError> {
         let title = format!("「{}」ができませんでした", op.summary);
         match e {
-            PluginError::User(why) if asked.is_form() && gasho_plugin::screen_of(&self.instance).is_some() => {
+            PluginError::User(why) if asked.is_form() && self.shows(of) => {
                 Err(PluginError::user(format!("{title}：{why}")))
             }
             e => tell(screen, &title, e),
@@ -403,7 +443,7 @@ impl ItemView {
             self.make(of, change, asked, screen).await?;
             change::saved(of, what.clone(), text.into(), base);
         }
-        self.look(|l| {
+        self.look_at(of, |l| {
             let Some(edit) = l.edits.get_mut(what) else {
                 return;
             };
@@ -425,9 +465,13 @@ impl ItemView {
         });
         let (op, put_on) = made.map_err(wrong)?;
         // Why it was not made is said in the form, in GitHub's words alone.
-        self.send(of, "make-label", &op).await?;
+        match self.send(of, "make-label", &op).await {
+            Ok(_) => {}
+            Err(e) if self.shows(of) => return Err(e),
+            Err(e) => return tell(screen, &format!("「{}」ができませんでした", op.summary), e),
+        }
         reads::label_made(&of.repo);
-        self.look(|l| l.new_label = None);
+        self.look_at(of, |l| l.new_label = None);
         let summary = put_on.op.clone();
         match self.send(of, &put_on.id, &put_on.op).await {
             Ok(_) => {

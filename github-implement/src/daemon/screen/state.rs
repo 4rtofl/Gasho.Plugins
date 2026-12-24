@@ -95,7 +95,7 @@ pub fn actions<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Vec<NodeRef<'t>> 
             };
             all.push(s.does(t, label, "閉じています…", CLOSE, CLOSE).icon(icon));
             let reason = |(reason, label, hint): (CloseReason, &str, &str)| {
-                MenuItem::new(label, format!("{REASON}:{}", reason_name(reason)))
+                MenuItem::new(label, s.to(format!("{REASON}:{}", reason_name(reason))))
                     .icon(parts::issue(State::Closed, Some(reason)).icon)
                     .hint(hint)
                     .checked(reason == s.looks.reason)
@@ -147,8 +147,8 @@ fn lock<'t>(t: &'t Tree, s: &Scope<'_>) -> Vec<NodeRef<'t>> {
         return vec![badge.icon("lock"), unlock.icon("lock-open").ghost()];
     }
     let says = MenuText::new("ロックすると、書き込みの権限がある人だけがコメントできます。理由を選んでください。");
-    let reasons = LockReason::ALL.map(|r| MenuItem::new(r.words(), format!("{LOCK}:{}", r.name())));
-    let entries: Vec<MenuEntry> = [says.into(), MenuItem::new("理由を付けない", LOCK).into()]
+    let reasons = LockReason::ALL.map(|r| MenuItem::new(r.words(), s.to(format!("{LOCK}:{}", r.name()))));
+    let entries: Vec<MenuEntry> = [says.into(), MenuItem::new("理由を付けない", s.to(LOCK)).into()]
         .into_iter()
         .chain(reasons.map(MenuEntry::from))
         .collect();
@@ -177,8 +177,8 @@ fn move_to<'t>(t: &'t Tree, s: &Scope<'_>) -> NodeRef<'t> {
             "{} を {to} に移します。移した先では番号が変わり、元に戻すにはもう一度移します（番号はまた変わります）。",
             s.id()
         );
-        let actions = [t.button("移す", MOVE).primary(), t.button("戻る", STAY)];
-        return t.dialog(NAME, [t.text(words)]).actions(actions).on_close(STAY);
+        let actions = [t.button("移す", s.to(MOVE)).primary(), t.button("戻る", s.to(STAY))];
+        return t.dialog(NAME, [t.text(words)]).actions(actions).on_close(s.to(STAY));
     }
     let read = &s.page.targets;
     let targets = read.value.iter().flat_map(|all| all.iter());
@@ -189,11 +189,11 @@ fn move_to<'t>(t: &'t Tree, s: &Scope<'_>) -> NodeRef<'t> {
     }
     let label = s.or_doing(NAME, "移しています…", MOVE);
     let picker = t
-        .picker(label, MOVE_TO, options)
+        .picker(label, s.to(MOVE_TO), options)
         .icon("arrow-right")
         .ghost()
         .placeholder("名前で探す")
-        .on_open(search::List::Targets.on_open())
+        .on_open(s.to(search::List::Targets.on_open()))
         .when(s.waits(), NodeRef::disabled);
     search::of_read(picker, read)
 }
@@ -205,8 +205,8 @@ fn revert<'t>(t: &'t Tree, s: &Scope<'_>) -> NodeRef<'t> {
         s.id()
     );
     let submits = [
-        Submit::new("作る", REVERT),
-        Submit::new("やめる", NOTHING).style(ButtonStyle::Secondary),
+        Submit::new("作る", s.to(REVERT)),
+        Submit::new("やめる", s.to(NOTHING)).style(ButtonStyle::Secondary),
     ];
     let form = t.form(
         [t.checkbox("draft", "Draft で作る", false).key("revert-draft")],

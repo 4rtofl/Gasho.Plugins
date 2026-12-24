@@ -620,7 +620,8 @@ fn each_change_of_a_pull_request_asks_gh_once_and_can_be_put_back() {
         "👀 を付けました",
         Some(("#12 のレビュー（mona）から 👀 を外す", &no_eyes)),
     )];
-    each_is_made_once_and_put_back(of_review, PULL, &cases);
+    let talk = [("kind", "pulls"), ("number", "12"), ("tab", "conversation")];
+    each_is_made_once_and_put_back(of_review, &talk, &cases);
 }
 
 #[test]
@@ -747,7 +748,7 @@ fn the_values_of_a_project_are_changed_and_put_back() {
     // The boxes of the others, by what their buttons send.
     let send = |field: &str, value: &str| UiEvent {
         value: EventValue::Form(vec![("value".into(), FieldValue::Text(value.into()))]),
-        ..tree::action(format!("set-field:PVTI_1:{field}"))
+        ..tree::action(format!("4rtofl/app#12 set-field:PVTI_1:{field}"))
     };
     for (field, value, words, holds) in [
         ("F_2", "2026-12-24", "期限」を「2026/12/24」にする", "2026-12-24"),
@@ -758,7 +759,10 @@ fn the_values_of_a_project_are_changed_and_put_back() {
         let (host, view) = opened(&github, ISSUE);
         let tree = view.render();
         let boxes = all_forms(&tree);
-        assert!(boxes.contains(&format!("set-field:PVTI_1:{field}")), "{boxes:?}");
+        assert!(
+            boxes.contains(&of_item(&view, &format!("set-field:PVTI_1:{field}"))),
+            "{boxes:?}"
+        );
         view.handle(send(field, value)).unwrap();
         settled(&host, &view);
         let sent = all(&github);
@@ -903,6 +907,109 @@ fn what_failed_after_the_screen_was_left_is_said_in_a_message() {
 }
 
 // ---- 3: once ----
+
+// ---- the item a press is of ----
+
+/// Every action in a tree. An app sends them back as they are.
+fn actions(tree: &WitTree) -> Vec<String> {
+    let of = |press: &Press| match press {
+        Press::Action(action) => Some(action.clone()),
+        _ => None,
+    };
+    let of_part = |part: &Part| -> Vec<Option<String>> {
+        match part {
+            Part::Button(b) => vec![of(&b.press)],
+            Part::Badge(b) => vec![b.on_remove.clone(), b.press.as_ref().and_then(of)],
+            Part::Row(r) => vec![r.press.as_ref().and_then(of)],
+            Part::Menu(m) => m
+                .entries
+                .iter()
+                .map(|e| if let MenuEntry::Item(i) = e { of(&i.press) } else { None })
+                .collect(),
+            Part::Picker(p) => vec![
+                Some(p.on_pick.clone()),
+                p.on_open.clone(),
+                p.on_search.clone(),
+                p.on_create.clone(),
+            ],
+            Part::Form(f) => f.submits.iter().map(|s| Some(s.action.clone())).collect(),
+            Part::Field(f) => vec![f.on_change.clone()],
+            Part::Checkbox(c) => vec![c.on_change.clone()],
+            Part::Markdown(m) => vec![m.on_task.clone()],
+            Part::Disclosure(d) => vec![d.on_toggle.clone()],
+            Part::Dialog(d) => vec![d.on_close.clone()],
+            Part::Tabs(t) => vec![t.on_change.clone()],
+            _ => Vec::new(),
+        }
+    };
+    tree.nodes.iter().flat_map(|n| of_part(&n.part)).flatten().collect()
+}
+
+#[test]
+fn every_action_says_of_which_item_it_is() {
+    for (github, params) in [(busy_issue(), ISSUE), (busy_pull(), PULL)] {
+        let (host, view) = opened(&github, params);
+        done(&host, &view, &Does::Press("題を変える"));
+        let mut all = actions(&view.render());
+        for tab in ["checks", "files"].into_iter().filter(|_| params == PULL) {
+            all.extend(actions(&pick(&host, &view, tab)));
+        }
+        assert!(all.len() > 30, "{all:?}");
+        let other: Vec<_> = all.iter().filter(|a| !a.starts_with("4rtofl/app#12 ")).collect();
+        assert!(other.is_empty(), "{other:?}");
+    }
+}
+
+#[test]
+fn a_press_of_the_item_that_showed_before_does_nothing_to_the_one_that_shows_now() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    let sent = [
+        event(&host, &view, &Does::Send("コメントする", &[("text", "12 への返事")])),
+        event(&host, &view, &Does::Press("Issue を閉じる")),
+        event(&host, &view, &Does::Press("ピン留めする")),
+    ];
+    github.item(issue(json!({ "number": 15, "title": "別の Issue" })));
+    view.change(|c| c.params = vec![("kind".into(), "issues".into()), ("number".into(), "15".into())]);
+    settled(&host, &view);
+    for old in &sent {
+        view.handle(old.clone()).unwrap();
+        settled(&host, &view);
+        assert_eq!(last_words(&view), "4rtofl/app#12 には、何もしていません");
+    }
+    assert!(changes(&github).is_empty(), "{:?}", changes(&github));
+    // Of the one that shows, the same goes through.
+    done(&host, &view, &Does::Send("コメントする", &[("text", "15 への返事")]));
+    let made = changes(&github);
+    assert_eq!(made.len(), 1, "{made:?}");
+    assert!(made[0].0.starts_with("#15 "), "{made:?}");
+}
+
+#[test]
+fn what_was_sent_goes_on_for_its_item_after_another_one_shows() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    done(&host, &view, &Does::Press("題を変える"));
+    host.answers_after(Duration::from_secs(5));
+    let saving = view.start(event(
+        &host,
+        &view,
+        &Does::Send("保存する", &[("text", "12 の新しい題")]),
+    ));
+    host.answers_after(Duration::ZERO);
+    // Of the same title: this GitHub has one item, whose title is looked at before it is written over.
+    github.item(issue(json!({ "number": 15 })));
+    view.change(|c| c.params = vec![("kind".into(), "issues".into()), ("number".into(), "15".into())]);
+    settled(&host, &view);
+    done(&host, &view, &Does::Press("題を変える"));
+    host.advance(Duration::from_secs(10));
+    assert_eq!(saving.take(), Some(Ok(())), "{:?}", notices(&view));
+    let made = changes(&github);
+    assert_eq!(made.len(), 1, "{made:?}");
+    assert!(made[0].0.starts_with("#12 "), "{made:?}");
+    // The box of the other one is still open.
+    assert_eq!(field(&settled(&host, &view), "題").value, "テストを足す");
+}
 
 #[test]
 fn a_second_press_while_a_change_runs_sends_nothing_also_from_another_screen() {
@@ -1557,6 +1664,27 @@ fn a_comment_goes_to_the_other_repository_whose_item_shows() {
     let says = "4rtofl/other#12 にコメントする";
     let args = "issue comment 12 --repo 4rtofl/other body=直しました";
     assert_eq!(changes(&github), [(says.into(), args.into())]);
+}
+
+#[test]
+fn the_tabs_of_the_worktree_are_read_again_after_a_change() {
+    let github = busy_pull();
+    let list = |state: &str| {
+        let own = tab_item("PullRequest", 12, "直す", state, json!({}));
+        json!({ "data": { "repository": { "pulls": { "nodes": [own] } } } })
+    };
+    github.answers("items", list("OPEN"));
+    let host = host(&github);
+    host.settings(json!({ "refreshSeconds": 0 }));
+    let icon = || format!("{:?}", worktree_tabs(&tabs(&host, &worktree()))[0].icon);
+    let open = icon();
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+    github.answers("items", list("CLOSED"));
+    let asked = host.refreshes();
+    done(&host, &view, &Does::Press("Pull request を閉じる"));
+    assert!(host.refreshes() > asked);
+    assert_ne!(icon(), open);
 }
 
 #[test]

@@ -95,6 +95,13 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// The action as the parts of the screen have it, with the item it is of before it. The view stays as another item
+    /// comes to it, and a press of what was drawn before may come after that: it says of which item it was. An app also
+    /// leaves the question of a button open for as long as a button of the same action shows.
+    pub fn to(&self, action: impl AsRef<str>) -> String {
+        format!("{} {}", self.place.name(), action.as_ref())
+    }
+
     /// Something of the item is being changed: nothing else is, until that is done.
     pub fn waits(&self) -> bool {
         self.doing.busy.is_some()
@@ -119,8 +126,8 @@ impl<'a> Scope<'a> {
     }
 
     /// A button that makes the change `id`.
-    pub fn does<'t>(&self, t: &'t Tree, label: &str, doing: &str, action: impl Into<String>, id: &str) -> NodeRef<'t> {
-        self.runs(t.button(self.or_doing(label, doing, id), action.into()), id)
+    pub fn does<'t>(&self, t: &'t Tree, label: &str, doing: &str, action: &str, id: &str) -> NodeRef<'t> {
+        self.runs(t.button(self.or_doing(label, doing, id), self.to(action)), id)
     }
 
     pub fn avatar(&self, login: Option<&str>) -> Option<&'a str> {

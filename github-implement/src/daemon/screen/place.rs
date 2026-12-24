@@ -127,4 +127,10 @@ impl Place {
     pub fn item(&self) -> Option<(&str, u32)> {
         Some((self.repo.as_deref()?, self.number?))
     }
+
+    /// The item as the actions of its screen name it: "owner/name#17".
+    pub fn name(&self) -> String {
+        self.item()
+            .map_or("-".into(), |(repo, number)| format!("{repo}#{number}"))
+    }
 }

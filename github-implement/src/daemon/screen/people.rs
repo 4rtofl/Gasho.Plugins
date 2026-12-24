@@ -28,13 +28,13 @@ pub fn assignees<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Row<'t> {
     let badge = |a: &String| {
         t.badge(a)
             .when_some(s.avatar(Some(a)), NodeRef::image)
-            .on_remove(format!("{UNASSIGN}:{a}"))
+            .on_remove(s.to(format!("{UNASSIGN}:{a}")))
     };
     let mut values = or_none(t, item.assignees.iter().map(badge).collect());
     let meta = s.page.repo.value.as_deref();
     let is_free = |login: &String| !item.assignees.contains(login);
     if let Some(me) = meta.and_then(|m| m.me.as_ref()).filter(|me| is_free(me)) {
-        let button = t.button("自分を担当にする", ASSIGN_ME).ghost();
+        let button = t.button("自分を担当にする", s.to(ASSIGN_ME)).ghost();
         values.push(s.runs(button, &format!("assign+{me}")));
     }
     let people = meta.map_or(&[][..], |m| &m.assignable);
@@ -85,7 +85,7 @@ pub fn reviewers<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> Option<Row<'t>>
     for r in &item.reviewers {
         values.push(reviewer(t, s, r, is_open));
         if is_open && r.state != ReviewerState::Requested {
-            let again = t.button("", format!("{ASK_AGAIN}:{}", r.name)).icon("refresh-cw");
+            let again = t.button("", s.to(format!("{ASK_AGAIN}:{}", r.name))).icon("refresh-cw");
             let again = again.ghost().tooltip(format!("{} にレビューを頼み直す", r.name));
             values.push(s.runs(again, &format!("reviewer+{}", r.name)));
         }
@@ -121,7 +121,7 @@ fn reviewer<'t>(t: &'t Tree, s: &Scope<'_>, r: &Reviewer, is_open: bool) -> Node
         .tone(tone)
         .icon(icon)
         .when_some(s.avatar(Some(&r.name)), NodeRef::image)
-        .when(is_asked, |b| b.on_remove(format!("{TAKE_BACK}:{}", r.name)))
+        .when(is_asked, |b| b.on_remove(s.to(format!("{TAKE_BACK}:{}", r.name))))
 }
 
 pub fn ask(s: &Scope<'_>, name: &str) -> Change {

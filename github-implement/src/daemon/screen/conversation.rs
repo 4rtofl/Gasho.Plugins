@@ -88,7 +88,7 @@ pub fn conversation<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, shown: Shown) -
         parts.push(if drawn < shown.entries {
             t.text("これより古いものは GitHub で読めます。").small()
         } else {
-            t.button("古いものを出す", SHOW_OLDER).icon("history")
+            t.button("古いものを出す", s.to(SHOW_OLDER)).icon("history")
         });
     } else {
         parts.extend(left_out(t, "コメント", item.comments_left_out));
@@ -185,7 +185,7 @@ fn entry<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, e: &Entry<'_>) -> NodeRef<
     match &e.what {
         What::Event(i, event) => happened(t, item.kind, event).key(format!("event{i}")),
         What::Comment(i, c) => comment(t, s, item, c).key(key(&c.url, "comment", &c.created_at, *i)),
-        What::Hidden(run) => hidden(t, run),
+        What::Hidden(run) => hidden(t, s, run),
         What::Review(i, r, m) => review(t, s, item, r, *m).key(key(&r.id, "review", &r.submitted_at, *i)),
         What::Replies(i, r, m) => replies(t, s, r, m).key(key(&r.id, "review", &r.submitted_at, *i)),
     }
@@ -205,7 +205,7 @@ fn body<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> NodeRef<'t> {
     let given = s.page.meta.value.as_ref();
     let given = given.map(|m| reactions(t, s, &m.id, &m.reactions));
     let text = s.text(s.doing.text(&what, &item.body));
-    let edit = t.button("編集", what.act(EDIT)).icon("pencil").ghost();
+    let edit = t.button("編集", s.to(what.act(EDIT))).icon("pencil").ghost();
     let post = s
         .post(author, at, &text)
         .says("が作成")
@@ -215,7 +215,7 @@ fn body<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item) -> NodeRef<'t> {
         .foldable()
         .key("body");
     let post = if takes_checks(s, &what, &item.body) {
-        post.on_task(what.act(TASK))
+        post.on_task(s.to(what.act(TASK)))
     } else {
         post
     };
@@ -245,15 +245,15 @@ fn comment<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Comment) -> NodeRef<
         return t.card([head, edit::form(t, s, item, what, edit)]);
     }
     let bot = meta.is_some_and(|m| m.bot);
-    let hide = || t.button("", HIDE_BOTS).icon("eye-off").ghost();
+    let hide = || t.button("", s.to(HIDE_BOTS)).icon("eye-off").ghost();
     let shown = own.as_ref().map_or(&*c.body, |what| s.doing.text(what, &c.body));
     let text = s.text(if c.minimized { "" } else { shown });
     let edit = own.as_ref().map(|what| {
-        let button = t.button("編集", what.act(EDIT)).icon("pencil").ghost();
+        let button = t.button("編集", s.to(what.act(EDIT))).icon("pencil").ghost();
         button.when(s.waits(), NodeRef::disabled)
     });
     let delete = meta.filter(|m| m.deletable).map(|m| {
-        let button = t.button("", format!("{DELETE}:{}", m.id)).icon("trash-2").ghost();
+        let button = t.button("", s.to(format!("{DELETE}:{}", m.id))).icon("trash-2").ghost();
         let ask = Confirmation::new("このコメントを削除します。GitHub でも元に戻せません。").button("削除する");
         let button = button.tooltip("コメントを削除する").confirm(ask);
         s.runs(button, &format!("comment-delete:{}", m.id))
@@ -270,13 +270,13 @@ fn comment<'t>(t: &'t Tree, s: &Scope<'_>, item: &Item, c: &Comment) -> NodeRef<
         .url(c.url.as_deref())
         .foldable();
     let post = match own.filter(|what| takes_checks(s, what, &c.body)) {
-        Some(what) => post.on_task(what.act(TASK)),
+        Some(what) => post.on_task(s.to(what.act(TASK))),
         None => post,
     };
     post.draw(t)
 }
 
-fn hidden<'t>(t: &'t Tree, run: &[&Comment]) -> NodeRef<'t> {
+fn hidden<'t>(t: &'t Tree, s: &Scope<'_>, run: &[&Comment]) -> NodeRef<'t> {
     let mut authors: Vec<&str> = Vec::new();
     for c in run {
         let author = who(c.author.as_deref());
@@ -290,7 +290,7 @@ fn hidden<'t>(t: &'t Tree, run: &[&Comment]) -> NodeRef<'t> {
         authors.join("、")
     );
     let first = run[0].url.as_ref().unwrap_or(&run[0].created_at);
-    let show = t.button("表示する", SHOW_BOTS).ghost();
+    let show = t.button("表示する", s.to(SHOW_BOTS)).ghost();
     line(t, [t.icon("bot"), t.text(words).small(), show]).key(format!("bots-{first}"))
 }
 
@@ -447,7 +447,7 @@ fn reactors(r: &Reaction) -> String {
 /// Those someone gave, the ones gh's login gave set off, and a list to give another one from. A press of one gives it too,
 /// or takes it back.
 fn reactions<'t>(t: &'t Tree, s: &Scope<'_>, subject: &str, given: &[Reaction]) -> NodeRef<'t> {
-    let press = |content: ReactionContent| format!("{REACT}:{subject}:{}", content.name());
+    let press = |content: ReactionContent| s.to(format!("{REACT}:{subject}:{}", content.name()));
     let badge = |r: &Reaction| {
         t.badge(format!("{} {}", emoji(r.content), r.count))
             .tooltip(reactors(r))

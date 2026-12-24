@@ -358,7 +358,19 @@ fn press(host: &FakeHost, view: &FakeView<ItemView>, action: &str) -> WitTree {
     does(host, view, action, None, EventValue::None)
 }
 
+/// The action as the tree has it, from its name alone.
+fn of_item(view: &FakeView<ItemView>, action: &str) -> String {
+    let context = view.context().get();
+    let of = |number: String| format!("{REPO}#{number}");
+    let item = context.param("ref").or_else(|| context.param("number").map(of));
+    format!("{} {action}", item.expect("an item"))
+}
+
 fn does(host: &FakeHost, view: &FakeView<ItemView>, action: &str, key: Option<&str>, value: EventValue) -> WitTree {
+    let action = match action.contains('#') {
+        true => action.to_owned(),
+        false => of_item(view, action),
+    };
     let event = UiEvent {
         key: key.map(Into::into),
         value,
