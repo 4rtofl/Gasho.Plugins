@@ -215,6 +215,7 @@ impl View for Meaning {
 - 押すもの（`button`・`menu` の項目・`card`・`item` など）には、操作の名前のほか、行き先（`Target::page("issue").param("number", "17")` など）と写す文（`Press::Copy`）を渡せる。この 2 つは、`handle` を通らずに画面がする
 - `form` は `submits`（`Submit` の並び）を、`menu` は `MenuItem` の並び（見出しや線も入れるなら `MenuEntry`）を受ける。`callout` の文は空でもよく、`empty` のボタンは `actions` で並べる
 - `View::new` が受けるのは、`ViewContext` ではなく `Context`。中身は `context.get()` で読む
+- `group`（サイドバーの一覧の見出し）には、題の後ろの薄い字（`subtitle`）、ポインターを乗せたときの説明（`tooltip`）、見出しの「＋」がセッションを起動する worktree（`launch`）を付けられる
 
 コマンドと話し、結果をファイルに残す：
 
