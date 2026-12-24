@@ -50,7 +50,11 @@ fn issue_of(branch: &str) -> Option<u64> {
         let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
         let (number, after) = rest.split_at(end);
         let starts = before.as_ref().is_none_or(|c| separates(c, &['/', '_', '#', '-']));
-        let ends = after.chars().next().as_ref().is_none_or(|c| separates(c, &['/', '_', '-']));
+        let ends = after
+            .chars()
+            .next()
+            .as_ref()
+            .is_none_or(|c| separates(c, &['/', '_', '-']));
         if starts && ends {
             return number.parse().ok();
         }
@@ -190,7 +194,10 @@ fn state_cards(m: &Material, by_path: &ByPath) -> Vec<StateCard> {
             primary,
             title: title.unwrap_or_else(own),
             issue: t.branch.as_deref().and_then(issue_of),
-            updated_at: shown.as_ref().and_then(|s| s.updated_at.clone()).filter(|t| !t.is_empty()),
+            updated_at: shown
+                .as_ref()
+                .and_then(|s| s.updated_at.clone())
+                .filter(|t| !t.is_empty()),
             pr: shown.map(|s| s.pr),
             review,
             sessions: sessions.iter().map(session).collect(),
@@ -253,7 +260,11 @@ fn placed_of(v: &Value) -> Option<Placed> {
     };
     let action = |a: &Value| Some((text(&a["label"], LINE_MAX)?, text(&a["text"], TEXT_MAX)?));
     // Its words alone, or with the error when it failed.
-    let said = if v["reason"].is_string() { &v["reason"] } else { &v["reason"]["text"] };
+    let said = if v["reason"].is_string() {
+        &v["reason"]
+    } else {
+        &v["reason"]["text"]
+    };
     Some(Placed {
         column: Column::of_plugin(v["column"].as_str()?)?,
         reason: text(said, LINE_MAX).map(|text_| Reason {
@@ -347,7 +358,9 @@ async fn answer(path: &str, name: &str, plugin: Option<&Loaded>, cards: Vec<Stat
     };
     let headings = match text(&gave["error"], TEXT_MAX) {
         Some(error) => Some((Vec::new(), Some(error))),
-        None => gave["headings"].as_array().map(|all| (all.iter().filter_map(heading_of).collect(), None)),
+        None => gave["headings"]
+            .as_array()
+            .map(|all| (all.iter().filter_map(heading_of).collect(), None)),
     };
     let answer = Rc::new(Answer {
         placed: question.cards.iter().map(place).collect(),
@@ -368,7 +381,10 @@ pub struct Board {
 /// The record that puts `card` in "Blocked": its worktree's, or its open pull request's.
 fn blocked_of(card: &StateCard, primary: &str, records: &[BlockedRecord]) -> Option<Blocked> {
     let records = || records.iter().filter(|r| r.target.primary == primary);
-    let by_path = card.path.as_ref().and_then(|p| records().find(|r| r.target.path.as_ref() == Some(p)));
+    let by_path = card
+        .path
+        .as_ref()
+        .and_then(|p| records().find(|r| r.target.path.as_ref() == Some(p)));
     let by_pr = || {
         let pr = card.pr.as_ref().filter(|p| p.state == "open")?;
         records().find(|r| r.target.pr == Some(pr.number))
@@ -385,7 +401,9 @@ fn blocked_of(card: &StateCard, primary: &str, records: &[BlockedRecord]) -> Opt
 /// The folders of the board: the primary checkouts and the worktrees. Across the repositories at once: a session in a
 /// repository inside another one goes to the inner one only.
 fn paths(repos: &[(String, Rc<Material>)]) -> Vec<&str> {
-    let trees = repos.iter().flat_map(|(_, m)| std::iter::once(&m.primary).chain(&m.worktrees));
+    let trees = repos
+        .iter()
+        .flat_map(|(_, m)| std::iter::once(&m.primary).chain(&m.worktrees));
     trees.map(|t| t.path.as_str()).collect()
 }
 
@@ -411,7 +429,10 @@ pub async fn board() -> Board {
     let _asking = ASKING.with(Lock::clone).lock().await;
     let (version, plugins, problems) = folder::now();
     let repos = reader::repos();
-    ANSWERED.with(|a| a.borrow_mut().retain(|path, _| repos.iter().any(|(_, m)| m.primary.path == *path)));
+    ANSWERED.with(|a| {
+        a.borrow_mut()
+            .retain(|path, _| repos.iter().any(|(_, m)| m.primary.path == *path))
+    });
     let by_repo: Vec<Vec<StateCard>> = {
         let all = sessions::all();
         let by_path = assign(&all, paths(&repos));
@@ -456,7 +477,11 @@ pub async fn board() -> Board {
                 texts.insert(state.id.clone(), of);
             }
             cards.push(Card {
-                column: if blocked.is_some() { Column::Blocked } else { placed.column },
+                column: if blocked.is_some() {
+                    Column::Blocked
+                } else {
+                    placed.column
+                },
                 repo_path: path.clone(),
                 blocked,
                 reason: placed.reason,

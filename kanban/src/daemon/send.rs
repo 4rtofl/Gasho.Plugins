@@ -46,7 +46,9 @@ async fn session(path: &str, trust: bool) -> Result<Session, PluginError> {
     let here = cards::sessions_in(path);
     let here = here.ok_or_else(|| PluginError::user(format!("カンバンに無い worktree です：{path}")))?;
     let started = STARTED.with(|s| s.borrow().get(path).cloned());
-    let started = started.filter(|(_, at)| now().saturating_sub(*at) < STARTING_MS).map(|(id, _)| id);
+    let started = started
+        .filter(|(_, at)| now().saturating_sub(*at) < STARTING_MS)
+        .map(|(id, _)| id);
     if let Some(id) = here.into_iter().next().map(|s| s.id).or(started) {
         return Ok(Session::Here { id, warning: None });
     }
@@ -85,7 +87,8 @@ async fn instruction(params: &Value, path: &str) -> Result<String, PluginError> 
     let board = cards::board().await;
     let id = params["card"].as_str().unwrap_or_default();
     let card = board.cards.cards.iter().find(|c| c.state.id == id);
-    let changed = || PluginError::user("指示の中身が、表示したときから変わりました。カードをもう一度開いて選んでください。");
+    let changed =
+        || PluginError::user("指示の中身が、表示したときから変わりました。カードをもう一度開いて選んでください。");
     let card = card
         .filter(|c| c.state.path.as_deref() == Some(path))
         .ok_or_else(changed)?;

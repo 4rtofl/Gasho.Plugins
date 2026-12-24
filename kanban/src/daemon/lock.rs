@@ -35,7 +35,10 @@ impl Lock {
         line.next += 1;
         let n = line.next;
         line.turns.insert(n, None);
-        Turn { line: self.0.clone(), n }
+        Turn {
+            line: self.0.clone(),
+            n,
+        }
     }
 
     /// Held until what it gives is dropped.

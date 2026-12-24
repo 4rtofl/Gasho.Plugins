@@ -15,7 +15,9 @@ use gasho_plugin::text::{from_json, js_head, js_len, js_tail};
 use gasho_plugin::{ExecError, js};
 use serde_json::Value;
 
-use crate::daemon::board::{Material, RepoList, RepoOption, ReviewPr, Worktree, parse_closed, parse_prs, parse_reviews};
+use crate::daemon::board::{
+    Material, RepoList, RepoOption, ReviewPr, Worktree, parse_closed, parse_prs, parse_reviews,
+};
 use crate::daemon::engine::text::locale_compare;
 
 const PR_LIMIT: &str = "100";

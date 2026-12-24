@@ -295,7 +295,10 @@ pub fn board() -> Value {
 /// The watched repositories that were read, by the path they were chosen by.
 pub fn repos() -> Vec<(String, Rc<Material>)> {
     with(|r| {
-        let read = r.watched.iter().filter_map(|p| Some((p.clone(), r.material.get(p)?.clone())));
+        let read = r
+            .watched
+            .iter()
+            .filter_map(|p| Some((p.clone(), r.material.get(p)?.clone())));
         read.collect()
     })
 }
