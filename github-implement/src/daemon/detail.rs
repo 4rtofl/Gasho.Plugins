@@ -13,7 +13,7 @@ use gasho_plugin::gh::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::gh::{Kind, graphql_of, labels, map};
+use crate::gh::{Kind, graphql_of, is_any, labels, map, sha};
 
 const CORE_ISSUES: [&str; 12] = [
     "number",
@@ -63,7 +63,7 @@ const MORE_PULLS: [&str; 7] = [
 ];
 
 /// The comments sent, at most: the latest ones.
-const COMMENTS_MAX: usize = 200;
+pub const COMMENTS_MAX: usize = 200;
 /// The commits gh reads of a pull request, the oldest ones.
 pub const GH_COMMITS: usize = 100;
 /// What the read of one item may come to as JSON. The Gasho server closes the working server's connection on a message
@@ -224,12 +224,11 @@ fn head_oid(raw: &Value) -> Option<Value> {
 
 /// The commits, oldest first: at most [`GH_COMMITS`], as gh gives them.
 fn commits(raw: &Value) -> Value {
-    let is_oid = |o: &&str| o.len() == 40 && o.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     let commits = list(raw).iter().filter_map(|c| {
         let first = &c["authors"][0];
         let author = filled(&first["login"]).or_else(|| filled(&first["name"]));
         Some(Value::from(map([
-            ("oid", Some(text(&c["oid"]).filter(is_oid)?.into())),
+            ("oid", Some(sha(&c["oid"])?.into())),
             ("headline", Some(text(&c["messageHeadline"]).unwrap_or_default().into())),
             ("author", author.map(Into::into)),
             (
@@ -257,13 +256,12 @@ pub fn commits_count(answer: &Value) -> Option<Value> {
 /// When the checks and statuses of the latest commit finished: a status's time once it has a result (a new status takes
 /// the place of the old one), or a check run's end.
 fn checks_finished(rollup: &Value) -> Value {
-    let is = |v: &Value, words: &[&str]| text(v).is_some_and(|s| words.iter().any(|w| s.eq_ignore_ascii_case(w)));
     let finished = list(rollup).iter().filter_map(|c| {
         let (done, at) = if filled(&c["state"]).is_some() {
-            (is(&c["state"], &["SUCCESS", "FAILURE", "ERROR"]), &c["startedAt"])
+            (is_any(&c["state"], &["SUCCESS", "FAILURE", "ERROR"]), &c["startedAt"])
         } else {
             // One that has not finished has completedAt "0001-01-01T00:00:00Z".
-            (is(&c["status"], &["COMPLETED"]), &c["completedAt"])
+            (is_any(&c["status"], &["COMPLETED"]), &c["completedAt"])
         };
         filled(at).filter(|_| done)
     });

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 use gasho_plugin::daemon::github::{self, ReadOptions};
 use gasho_plugin::daemon::host::{self, LogLevel};
-use gasho_plugin::gh::{list, not_a_pull, num, unknown_json_field};
+use gasho_plugin::gh::{list, not_a_pull, num, number_or_text_arg, repo_arg, unknown_json_field};
 use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError};
 use serde_json::{Map, Value};
@@ -29,8 +29,8 @@ const DEFAULT_REFRESH_SECONDS: f64 = 60.0;
 pub const KEEP_MAX_SECONDS: f64 = 600.0;
 /// How long a number that GitHub did not have is left out of the query: gh fails on it, which is not kept.
 const MISSING_FOR_MS: u64 = 10 * 60_000;
-/// The most that gh may print of one item.
-const DETAIL_MAX_OUTPUT: u32 = 32 * 1024 * 1024;
+/// The most that gh may print of one item, of its conversation's first page and of a job's log.
+pub const LARGE_OUTPUT: u32 = 32 * 1024 * 1024;
 
 /// What the last read of a worktree's items said of one of its issues and pull requests.
 #[derive(Clone)]
@@ -107,6 +107,19 @@ pub fn aged(repo: &str, seconds: f64) -> ReadOptions {
         max_age_seconds: Some(seconds.round() as u32),
         ..ReadOptions::default()
     }
+}
+
+/// The options of a read that may print up to [`LARGE_OUTPUT`].
+pub fn large() -> ReadOptions {
+    ReadOptions {
+        max_output: Some(LARGE_OUTPUT),
+        ..ReadOptions::default()
+    }
+}
+
+/// What gh reads of a repository, which may be `seconds` old, as JSON.
+pub async fn read_json(args: Vec<String>, options: ReadOptions) -> Result<Value, ExecError> {
+    gh::parse(&github::read(args, options).await?.stdout)
 }
 
 /// From now on, the reads of the repository's worktree items and of their parts use only what gh reads from now.
@@ -234,8 +247,22 @@ pub struct ItemRead<'a> {
 }
 
 impl ItemRead<'_> {
-    /// What gh prints. `max_output`: in bytes; none for gasho-daemon's own limit.
-    pub async fn read(&self, args: Vec<String>, max_output: Option<u32>) -> Result<github::Output, ExecError> {
+    /// Of a call: { repo, number, fresh? }.
+    pub fn of(p: &Value) -> Result<ItemRead<'_>, PluginError> {
+        Ok(ItemRead {
+            repo: repo_arg(&p["repo"])?,
+            number: number_or_text_arg(&p["number"])?,
+            fresh: is_fresh(p),
+        })
+    }
+
+    /// The answer of gh, as JSON.
+    pub async fn json(&self, args: Vec<String>) -> Result<Value, ExecError> {
+        gh::parse(&self.read(args, ReadOptions::default()).await?.stdout)
+    }
+
+    /// What gh prints. An age that `options` give applies as it is.
+    pub async fn read(&self, args: Vec<String>, options: ReadOptions) -> Result<github::Output, ExecError> {
         let Self { repo, number, fresh } = *self;
         let v = version_of(repo, number).await;
         let known = v.as_ref().filter(|v| seconds_since(v.at) <= keep_seconds());
@@ -244,9 +271,11 @@ impl ItemRead<'_> {
             Some(v) => seconds_since(v.since as f64).min(KEEP_MAX_SECONDS),
             None => keep_seconds(),
         };
+        let aged = aged(repo, since_asked(repo, seconds));
         let options = ReadOptions {
-            max_output,
-            ..aged(repo, since_asked(repo, seconds))
+            repo: aged.repo,
+            max_age_seconds: options.max_age_seconds.or(aged.max_age_seconds),
+            ..options
         };
         let out = github::read(args, options).await?;
         // A version read while gh ran may be of a change gh read GitHub before: what was kept up to now is too old for it.
@@ -275,10 +304,9 @@ pub async fn read_detail(item: ItemRead<'_>, kind: Kind) -> Result<Map<String, V
     {
         read = read_as(item, Kind::Pulls).await?;
     }
-    let mut read = read.ok_or_else(|| gh::own_words("この番号の Issue や Pull request は見つかりません。"))?;
+    let mut read = read.ok_or_else(gh::no_item)?;
     if read.get("commits").is_some_and(|c| list(c).len() == GH_COMMITS) {
-        let count = item.read(detail::commits_count_args(repo, number), None).await;
-        match count.and_then(|out| gh::parse(&out.stdout)) {
+        match item.json(detail::commits_count_args(repo, number)).await {
             Ok(answer) => {
                 if let Some(total) = detail::commits_count(&answer) {
                     read.insert("commitsTotal".into(), total);
@@ -304,7 +332,7 @@ async fn read_as(item: ItemRead<'_>, kind: Kind) -> Result<Option<Map<String, Va
             "--json",
             fields.join(",")
         ];
-        let e = match item.read(args, Some(DETAIL_MAX_OUTPUT)).await {
+        let e = match item.read(args, large()).await {
             Ok(out) => return Ok(detail::parse(&gh::parse(&out.stdout)?, kind)),
             Err(e) => e,
         };

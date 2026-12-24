@@ -5,13 +5,13 @@
 //! The card over a #number in the conversation, as GitHub's hovercard.
 
 use gasho_plugin::daemon::github;
-use gasho_plugin::gh::{list, login, number_or_text_arg, repo_arg, text};
+use gasho_plugin::gh::{login, number_or_text_arg, repo_arg, text};
 use gasho_plugin::js;
 use serde_json::{Value, json};
 
 use super::Answer;
 use crate::core::{aged, allowing_not_found, failed, max_age};
-use crate::gh::{Summary, graphql_of, labels};
+use crate::gh::{Summary, graphql_of, labels, nodes};
 
 /// The start of the body, in characters: more than a card shows in its 3 lines.
 const EXCERPT_MAX: usize = 300;
@@ -51,7 +51,7 @@ fn excerpt(body: &str) -> String {
 fn parse(data: &Value) -> Option<Value> {
     let raw = &data["repository"]["issueOrPullRequest"];
     let mut card = Value::from(Summary::of(raw)?.json());
-    let nodes = |key: &str| list(&raw[key]["nodes"]);
+    let nodes = |key: &str| nodes(&raw[key]);
     // By gh's login for the assignees, by GitHub for the rest.
     let me = login(&data["viewer"]);
     let wrote = |v: &Value| v["viewerDidAuthor"] == true;
