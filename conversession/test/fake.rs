@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    Rewrite,
+    Occasion,
     Router,
     Minutes,
     Research,
@@ -29,8 +29,8 @@ pub enum Kind {
 
 pub fn kind_of(prompt: &str) -> Kind {
     let marks = [
-        ("既定の問い（賛否を問う議題向け）", Kind::Rewrite),
-        ("ルーター（司会進行役）", Kind::Router),
+        ("どんな場かを読み取ってください", Kind::Occasion),
+        ("次に話す人を選ぶ進行係です", Kind::Router),
         ("あなたは会議の議事録担当です", Kind::Minutes),
         ("公開 Web を調べています", Kind::Research),
         ("今は「最初の一巡」です", Kind::Opening),
@@ -60,7 +60,8 @@ pub fn searching() -> String {
 
 fn usual(kind: Kind) -> String {
     match kind {
-        Kind::Rewrite => json!({ "rewrite": false, "prompts": [] }).to_string(),
+        // Not of the shape asked for: the meeting goes on without what it was to tell.
+        Kind::Occasion => "{}".into(),
         Kind::Router => json!({ "next": "p1", "prompt": null }).to_string(),
         Kind::Minutes => "## 合意点\n- 議事録まで進んだ".into(),
         Kind::Research => json!({ "found": true, "summary": "3 社", "sources": [] }).to_string(),

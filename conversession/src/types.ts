@@ -135,7 +135,7 @@ export interface Meeting {
   runningSince: number | null;
   /** Total AI turns counted toward maxTurns (opening + discussing). */
   aiTurnCount: number;
-  /** Total Web searches started in this meeting (max 5). */
+  /** Total Web searches started in this meeting (max 15). */
   researchCount: number;
   /** Manual pause toggled by the pause button. */
   manualPaused: boolean;
@@ -158,7 +158,9 @@ export interface Meeting {
   /** IDs of participants who already finished their opening or closing turn. */
   openingDoneIds: string[];
   closingDoneIds: string[];
-  /** Custom or default opening prompts assigned per participant ID. */
+  /** What kind of talk it is, as the router read the topic. */
+  occasion?: string;
+  /** What each participant may begin with, by its ID. */
   openingPrompts: Record<string, string>;
   /** Completed research results waiting for their owner's next turn. */
   pendingResearch: Record<string, PendingResearch>;
@@ -260,11 +262,14 @@ export function remainingMs(m: Pick<Meeting, "durationMinutes" | "elapsedMs" | "
   return Math.max(0, m.durationMinutes * 60_000 - currentElapsedMs(m, now));
 }
 
-/** Discussion phase from elapsed time fraction: 35% early, 45% mid, 20% late. */
-export function phaseOf(m: Pick<Meeting, "durationMinutes" | "elapsedMs" | "runningSince">, now = Date.now()): DiscussionPhase {
+/** Discussion phase: 35% early, 45% mid, 20% late, of the time or of the turns, whichever runs out first. */
+export function phaseOf(
+  m: Pick<Meeting, "durationMinutes" | "elapsedMs" | "runningSince" | "maxTurns" | "aiTurnCount">,
+  now = Date.now(),
+): DiscussionPhase {
   const total = m.durationMinutes * 60_000;
   if (total <= 0) return "late";
-  const ratio = currentElapsedMs(m, now) / total;
+  const ratio = Math.max(m.aiTurnCount / Math.max(m.maxTurns, 1), currentElapsedMs(m, now) / total);
   if (ratio < 0.35) return "early";
   if (ratio < 0.8) return "mid";
   return "late";
