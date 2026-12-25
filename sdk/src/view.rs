@@ -642,6 +642,9 @@ pub(crate) fn permission_of(action: &ScreenAction) -> Option<&'static str> {
 /// `render` waits for nothing: what it shows comes in `handle`, or in tasks the plugin starts ([`crate::spawn`]), which
 /// then ask for render again ([`crate::invalidate`] with the view's instance). The host may call `render` while a
 /// `handle` waits, so a view keeps its state in a [`RefCell`] and borrows it only between awaits.
+///
+/// `new`, `update` and `render` are not async: the host stops the whole part when one of them reads or writes a file
+/// (`std::fs`, [`crate::files`]). Read in `handle`, or in `run` or `call` of the part, and draw what is kept of it.
 pub trait View: Sized + 'static {
     /// `instance`: its id, for [`crate::invalidate`] and [`crate::screen_of`]. `context`: what it shows for, which
     /// [`Context::get`] tells as it is at the moment.
