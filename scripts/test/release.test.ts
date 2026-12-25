@@ -613,6 +613,24 @@ test("a catalog-next.json left by a run that stopped is the catalog until it tak
   assert.ok(!same.commands().some((c) => c[1] === "upload"));
 });
 
+test("node scripts/release.ts refuses a command it does not have, such as pack, before it asks gh or git anything or writes a file", () => {
+  const script = path.resolve(import.meta.dirname, "..", "release.ts");
+  const root = repo({ hello: manifest });
+  build(root, "hello");
+  // A gh and a git that leave a mark and fail, first on PATH, and a gitlink that cannot be read.
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-bin-"));
+  const mark = path.join(bin, "called");
+  for (const name of ["gh", "git"]) fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${mark}"\nexit 1\n`, { mode: 0o755 });
+  const env = { ...process.env, GASHO_GITLINK_URL: url.pathToFileURL(path.join(bin, "missing")).href, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` };
+  const out = path.join(bin, "out");
+  assert.throws(
+    () => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack", out, "--root", root], { encoding: "utf8", env, stdio: "pipe" }),
+    /release\.ts has no command "pack"/,
+  );
+  assert.equal(fs.existsSync(out), false);
+  assert.equal(fs.existsSync(mark), false);
+});
+
 /** The files in a tgz, by name, with what they hold. */
 function tgzContents(data: Buffer): Record<string, string> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-"));
