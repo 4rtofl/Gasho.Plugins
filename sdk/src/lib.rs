@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The SDK of Gasho's plugins of plugin API 2.x (WIT package gasho:plugin@2.0.0, in wit/): a plugin's part is a
+//! The SDK of Gasho's plugins of plugin API 2.x (WIT package gasho:plugin@2.1.0, in wit/): a plugin's part is a
 //! WebAssembly component (wasm32-wasip3), made from a crate that depends on this one with the feature of its world.
 //!
 //! - feature `daemon`: the daemon part (daemon.wasm), run by gasho-daemon on every working server. [`daemon`] has what

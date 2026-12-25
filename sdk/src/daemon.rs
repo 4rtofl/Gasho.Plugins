@@ -19,6 +19,8 @@ pub use hooks::Notification;
 // (.ael/system.k, daemon_side).
 #[path = "child.rs"]
 mod child;
+#[path = "repository_files.rs"]
+pub mod files;
 #[path = "hub_call.rs"]
 pub mod hub;
 #[path = "sessions.rs"]
@@ -149,7 +151,8 @@ pub mod process {
     }
 }
 
-/// gh of the working server, run by gasho-daemon (WIT github).
+/// gh of the working server, run by gasho-daemon (WIT github). A plugin of wasm.api 2.1 or later needs the permission
+/// "github.read" to read, and "github.write" to write.
 pub mod github {
     use crate::bindings::daemon::gasho::plugin::github as wit;
     use crate::error::ExecError;
@@ -200,6 +203,29 @@ pub mod github {
             }
             None => wit::read(args, options).await,
         }
+    }
+
+    /// An image attached to an issue, a pull request or a comment on GitHub (WIT github.attachment).
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Attachment {
+        /// "image/png", "image/jpeg", …
+        pub media_type: String,
+        /// Its bytes: at most 8 MB.
+        pub data: Vec<u8>,
+    }
+
+    /// The image at `https://github.com/user-attachments/assets/<uuid>`: none when anyone may read it there (the app
+    /// shows it by that URL), else as the account of gh reads it (needs the permission "github.read"). gasho-daemon keeps
+    /// it for a while. Any other URL fails. Since plugin API 2.1.
+    pub async fn read_attachment(url: &str) -> Result<Option<Attachment>, ExecError> {
+        if let Some(f) = current() {
+            return f.attachment(url.to_owned()).await;
+        }
+        let image = wit::read_attachment(url.to_owned()).await?;
+        Ok(image.map(|a| Attachment {
+            media_type: a.media_type(),
+            data: a.data(),
+        }))
     }
 
     /// Changes GitHub; the operations log records it.

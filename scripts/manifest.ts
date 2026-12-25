@@ -81,6 +81,8 @@ const THEME_NAMES = {
 /** Plugin API 2 (gasho-plugin.json `wasm`): its permissions besides those of plugin API 1, its parts, and its places. */
 const WASM_API_RE = /^2\.(\d+)$/;
 const WASM_PERMISSIONS = ["process"];
+/** Those of plugin API 2.1, for a wasm.api of 2.1 or later. */
+const WASM_PERMISSIONS_2_1 = ["github.read", "github.write", "files.read", "session.read", "session.ask"];
 const WASM_PARTS = ["daemon", "hub", "app"] as const;
 const COMMAND_RE = /^[A-Za-z0-9][\w.+-]{0,63}$/;
 const CONTRIBUTION_ID_RE = /^[a-z0-9-]{1,64}$/;
@@ -185,12 +187,19 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
   if (parts.length === 0) problems.push("wasm must give daemon, hub or app (or several)");
   let process = false;
   if (permissions !== undefined) {
-    if (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && WASM_PERMISSIONS.includes(p))) {
-      problems.push(`wasm.permissions can name only ${WASM_PERMISSIONS.join(", ")}`);
-    } else process = permissions.includes("process");
+    const minor = typeof api === "string" ? Number(WASM_API_RE.exec(api)?.[1] ?? 0) : 0;
+    if (!Array.isArray(permissions) || !permissions.every((p) => WASM_PERMISSIONS.includes(p) || WASM_PERMISSIONS_2_1.includes(p))) {
+      problems.push(`wasm.permissions can name only ${[...WASM_PERMISSIONS, ...(minor >= 1 ? WASM_PERMISSIONS_2_1 : [])].join(", ")}`);
+    } else {
+      process = permissions.includes("process");
+      for (const p of permissions) {
+        // As the Gasho server says it.
+        if (minor < 1 && WASM_PERMISSIONS_2_1.includes(p)) problems.push(`wasm.permissions の ${p} は、プラグインの API 2.1 からの権限です。wasm.api を 2.1 以上にしてください。`);
+        // Only the daemon part has what they are for (the interfaces process, github, files and sessions of its world).
+        else if (wasm.daemon === undefined) problems.push(`wasm.permissions' ${p} needs a daemon part (wasm.daemon)`);
+      }
+    }
   }
-  // Only the daemon part runs commands (the interface process of the world daemon-plugin).
-  if (process && wasm.daemon === undefined) problems.push("wasm.permissions' process needs a daemon part (wasm.daemon)");
   if (commands !== undefined) {
     if (!Array.isArray(commands)) problems.push("wasm.commands must list the names of commands");
     else {
@@ -198,6 +207,7 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
       const seen = new Set<string>();
       for (const c of commands) {
         if (typeof c !== "string" || !COMMAND_RE.test(c)) problems.push(`wasm.commands has a name that is not a command's (${String(c).slice(0, 40)})`);
+        else if (c === "gh") problems.push("wasm.commands cannot name gh: use gasho:plugin/github (the SDK's daemon::github)");
         else if (seen.has(c)) problems.push(`wasm.commands names ${c} twice`);
         else seen.add(c);
       }

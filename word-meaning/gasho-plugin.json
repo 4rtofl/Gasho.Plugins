@@ -48,7 +48,7 @@
     }
   },
   "wasm": {
-    "api": "2.0",
+    "api": "2.1",
     "daemon": "daemon.wasm",
     "app": "app.wasm",
     "permissions": [

@@ -6,12 +6,14 @@
 // the plugin's crate (buildComponents, which `npm run build` runs through scripts/wasm.ts), and checking a built one
 // before it is released (inspectComponent, which release.ts runs on each component in a plugin's dist/): it is a
 // component, of the world of its part (gasho:plugin/daemon-plugin, hub-plugin or app-plugin of wit/), of a plugin API
-// 2.N no newer than its wasm.api, importing nothing but what that world does, and not too large to hand out.
+// 2.N no newer than its wasm.api, importing nothing but what that world does, with the permissions that needs, and not
+// too large to hand out.
 //
 // Both run wasm-tools (https://github.com/bytecodealliance/wasm-tools; $WASM_TOOLS, or wasm-tools on the PATH), and
 // buildComponents cargo, with the target wasm32-wasip3 (rust-toolchain.toml).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 /** A part of a plugin that is a component, and the world of wit/ it is built for. */
@@ -50,6 +52,69 @@ function tool(args: string[]): { ok: true; out: string } | { ok: false; why: str
   }
 }
 
+/** Where the item of WIT that starts at `at` ends: after its `;`, or its last `}`. Comments do not count. */
+function endOfItem(wit: string, at: number): number {
+  let depth = 0;
+  for (let i = at; i < wit.length; i++) {
+    if (wit.startsWith("//", i)) {
+      const line = wit.indexOf("\n", i);
+      if (line < 0) break;
+      i = line;
+    } else if (wit[i] === "{") depth++;
+    else if (wit[i] === "}" && --depth === 0) return i + 1;
+    else if (wit[i] === ";" && depth === 0) return i + 1;
+  }
+  return wit.length;
+}
+
+/** `wit` without the items that came after gasho:plugin 2.`minor` (`@since(version = 2.N.0)`), as that version. */
+function textAt(wit: string, minor: number): string {
+  let text = wit.replace(/^package gasho:plugin@2\.\d+\.\d+;/m, `package gasho:plugin@2.${minor}.0;`);
+  const since = /@since\(version = 2\.(\d+)\.\d+\)/g;
+  for (let m = since.exec(text); m; m = since.exec(text)) {
+    if (Number(m[1]) <= minor) continue;
+    text = text.slice(0, m.index) + text.slice(endOfItem(text, since.lastIndex));
+    since.lastIndex = m.index;
+  }
+  return text;
+}
+
+/**
+ * The WIT of the folder `wit` as it was at plugin API 2.`minor`, in a new temporary folder (the caller removes it):
+ * wasm-tools finds a component's imports by their whole version, and WIT has no version older than its newest item.
+ */
+export function witAt(wit: string, minor: number): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-wit-"));
+  fs.cpSync(wit, dir, { recursive: true });
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".wit"))) {
+    const file = path.join(dir, f);
+    fs.writeFileSync(file, textAt(fs.readFileSync(file, "utf8"), minor));
+  }
+  return dir;
+}
+
+/**
+ * What of plugin API 2.1 a component uses needs a permission of wasm.permissions (one of `any`): an interface of
+ * gasho:plugin it imports, or a function of one. A component's WIT has only what it uses.
+ */
+const NEEDS: { of: string; func?: string; any: string[] }[] = [
+  { of: "github", any: ["github.read", "github.write"] },
+  { of: "files", any: ["files.read"] },
+  { of: "sessions", func: "messages", any: ["session.read"] },
+  { of: "sessions", func: "ask-copy", any: ["session.ask"] },
+];
+
+/** The first permission that a component, by its WIT (wasm-tools component wit), needs and `permissions` has not. */
+function missingPermission(wit: string, permissions: string[]): string | undefined {
+  for (const { of, func, any } of NEEDS) {
+    if (!new RegExp(`^\\s*import gasho:plugin/${of}@`, "m").test(wit) || any.some((p) => permissions.includes(p))) continue;
+    const body = new RegExp(`^  interface ${of} \\{$([\\s\\S]*?)^  \\}$`, "m").exec(wit)?.[1] ?? "";
+    if (func && !new RegExp(`^\\s*${func}: `, "m").test(body)) continue;
+    return `it uses ${func ? `${func} of ` : ""}gasho:plugin/${of}, which needs ${any.join(" or ")} in wasm.permissions`;
+  }
+  return undefined;
+}
+
 export interface Inspected {
   /** The world it is of: gasho:plugin/daemon-plugin@2.N, N the newest minor version of what it imports and exports. */
   world: string;
@@ -59,10 +124,11 @@ export interface Inspected {
 /**
  * Checks the component `file` of the part `part`, built for wasm.api `api` ("2.N"), against the WIT of `wit`: it is a
  * component; what it imports and exports of gasho:plugin is of plugin API 2.M with M up to N; it targets the world of
- * its part (imports only what the world imports, and exports what the world exports); and it is up to
- * MAX_COMPONENT_BYTES. Gives the world, or the problem.
+ * its part (imports only what the world imports, and exports what the world exports); it is up to
+ * MAX_COMPONENT_BYTES; and, from wasm.api 2.1 on, `permissions` (wasm.permissions) has what it needs. Gives the world, or
+ * the problem.
  */
-export function inspectComponent(file: string, part: PartKind, api: string, wit: string): Inspected | { problem: string } {
+export function inspectComponent(file: string, part: PartKind, api: string, wit: string, permissions: string[] = []): Inspected | { problem: string } {
   const data = fs.readFileSync(file);
   if (data.length > MAX_COMPONENT_BYTES) return { problem: `it is ${data.length} bytes, more than the ${MAX_COMPONENT_BYTES} a component may be` };
   if (!data.subarray(0, COMPONENT_HEADER.length).equals(COMPONENT_HEADER)) {
@@ -76,9 +142,18 @@ export function inspectComponent(file: string, part: PartKind, api: string, wit:
   const wrong = versions.find((v) => v.major !== 2 || v.minor > allowed);
   if (wrong) return { problem: `it is of the plugin API ${wrong.major}.${wrong.minor}, not of wasm.api ${api} or before` };
   const world = `gasho:plugin/${WORLDS[part]}`;
-  const targets = tool(["component", "targets", wit, file, "--world", world]);
-  if (!targets.ok) return { problem: `it is not a component of the world ${world} (${targets.why})` };
-  return { world: `${world}@2.${Math.max(...versions.map((v) => v.minor))}`, size: data.length };
+  const minor = Math.max(...versions.map((v) => v.minor));
+  const at = witAt(wit, minor);
+  try {
+    const targets = tool(["component", "targets", at, file, "--world", world]);
+    if (!targets.ok) return { problem: `it is not a component of the world ${world} (${targets.why})` };
+  } finally {
+    fs.rmSync(at, { recursive: true, force: true });
+  }
+  // gasho-daemon asks a plugin of wasm.api 2.0 for none of these.
+  const missing = allowed >= 1 ? missingPermission(read.out, permissions) : undefined;
+  if (missing) return { problem: missing };
+  return { world: `${world}@2.${minor}`, size: data.length };
 }
 
 /** A crate's [package] name, from its Cargo.toml. */
@@ -133,7 +208,7 @@ export function cargoRuns(root: string, command: string, args: string[]): string
 
 interface WasmManifest {
   id: string;
-  wasm?: { api: string } & Partial<Record<PartKind, string>>;
+  wasm?: { api: string; permissions?: string[] } & Partial<Record<PartKind, string>>;
 }
 
 /**
@@ -166,7 +241,7 @@ export function buildComponents(root: string, folder: string, log: (line: string
       log(`${m.id}: built ${file}, not checked: there is no ${wasmTools()} (cargo install --locked wasm-tools@1.264.0)`);
       continue;
     }
-    const inspected = inspectComponent(to, part, m.wasm.api, path.join(root, "wit"));
+    const inspected = inspectComponent(to, part, m.wasm.api, path.join(root, "wit"), m.wasm.permissions);
     if ("problem" in inspected) throw new Error(`${folder}/dist/${file}: ${inspected.problem}`);
     log(`${m.id}: built ${file} (world ${inspected.world}, ${inspected.size} bytes)`);
   }

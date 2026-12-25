@@ -19,7 +19,7 @@ SPDX-License-Identifier: MPL-2.0
 - ほかの人の返答や判断を待っているカードは、メニューの「Blocked にする」で、「Blocked」の列（レビュー待ちと完了のあいだ）に置ける（下の「Blocked」）
 - PC では、カンバンをページの高さに収め、カードがページの下端を超える列は、その列の中でスクロールする（スクロールバーは出さない）。列の上で横にスクロールすると、ボードが横に動く。スマホでは列を1つずつタブで出し、ページごとスクロールする
 - 列ごとに、並び（既定の順か、Issue 番号・PR 番号・最終更新の昇順・降順）、表示（詳細か、1行の簡潔）、幅を変えられる。番号や更新の時刻がないカードは、どちらの向きでも下に並べる。最初はレビュー待ちと完了を簡潔にする。幅は、列の右端のつまみをドラッグするか、つまみを選んで左右キー（Shift で4倍）で変え、ダブルクリックで元に戻す。どれも、ブラウザーごとに覚える
-- 使えるのは、gasho-daemon と Gasho サーバーが 1.114.0 以上の working server（daemon の部分は、プラグインの API 2.0 の wasm の `daemon.wasm`。古い gasho-daemon では、更新を促す文だけを出す）。オフラインの working server の repo のカードは出さない
+- 使えるのは、gasho-daemon と Gasho サーバーが `wasm.api` のプラグインの API に対応した working server（daemon の部分は、プラグインの API 2 の wasm の `daemon.wasm`。古い gasho-daemon では、更新を促す文だけを出す）。オフラインの working server の repo のカードは出さない
 - ボードの上の「プラグインを作る」で、ボードの右に欄を開き、カンバン用のプラグインを Claude と話しながら作り、直せる（下の「プラグインを作る」）。Gasho の画面がプラグインの API 1.24（SDK の `Transcript`・`MessageInput`・`useResumeSession`）に対応しているときだけ出す。`gasho-plugin.json` の `api` は、1.21 のままにする（gasho-hub は、`api` が gasho-daemon の版より新しいと、daemon の部分を使わせない）
 
 ## Blocked
