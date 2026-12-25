@@ -61,7 +61,7 @@ function endOfItem(wit: string, at: number): number {
       if (line < 0) break;
       i = line;
     } else if (wit[i] === "{") depth++;
-    else if (wit[i] === "}" && --depth === 0) return i + 1;
+    else if (wit[i] === "}" && --depth === 0) return wit[i + 1] === ";" ? i + 2 : i + 1; // `use types.{…};`
     else if (wit[i] === ";" && depth === 0) return i + 1;
   }
   return wit.length;
@@ -70,6 +70,8 @@ function endOfItem(wit: string, at: number): number {
 /** `wit` without the items that came after gasho:plugin 2.`minor` (`@since(version = 2.N.0)`), as that version. */
 function textAt(wit: string, minor: number): string {
   let text = wit.replace(/^package gasho:plugin@2\.\d+\.\d+;/m, `package gasho:plugin@2.${minor}.0;`);
+  // The one thing of 2.0 that a later version took away: the views of a world are those of ui-2 from 2.2 on.
+  if (minor < 2) text = text.replace(/^(\s*)export ui-2;/gm, "$1export ui;");
   const since = /@since\(version = 2\.(\d+)\.\d+\)/g;
   for (let m = since.exec(text); m; m = since.exec(text)) {
     if (Number(m[1]) <= minor) continue;
@@ -140,7 +142,10 @@ export function inspectComponent(file: string, part: PartKind, api: string, wit:
   if (versions.length === 0) return { problem: "it is not a component of a plugin: it imports and exports nothing of gasho:plugin" };
   const allowed = Number(/^2\.(\d+)$/.exec(api)?.[1] ?? -1);
   const wrong = versions.find((v) => v.major !== 2 || v.minor > allowed);
-  if (wrong) return { problem: `it is of the plugin API ${wrong.major}.${wrong.minor}, not of wasm.api ${api} or before` };
+  if (wrong) {
+    const version = `${wrong.major}.${wrong.minor}`;
+    return { problem: `${version} の component です（wasm.api は ${api}）。wasm.api を ${version} 以上にしてください。` };
+  }
   const world = `gasho:plugin/${WORLDS[part]}`;
   const minor = Math.max(...versions.map((v) => v.minor));
   const at = witAt(wit, minor);
@@ -184,9 +189,9 @@ export function workspaceMembers(cargoToml: string): string[] {
  * The runs of `cargo <command> <args>` that check the workspace of `root`, one world at a time: the SDK's features are
  * worlds (a build has one), so no run takes the whole workspace, which would join every crate's features. A crate
  * with a gasho-plugin.json (a plugin's) is run once for each of its parts, with that part's feature alone: the parts of
- * its `wasm`, or, while it has none (its crate is made before its daemon.js is replaced), those of PARTS that are
- * features of the crate. Any other crate is run once for each part of PARTS that is one of its features (the SDK), or
- * once as it is. Each run is the arguments of cargo.
+ * its `wasm`, and those of PARTS that are features of the crate (a part is written before the plugin moves to it). Any
+ * other crate is run once for each part of PARTS that is one of its features (the SDK), or once as it is. Each run is the
+ * arguments of cargo.
  */
 export function cargoRuns(root: string, command: string, args: string[]): string[][] {
   const members = workspaceMembers(fs.readFileSync(path.join(root, "Cargo.toml"), "utf8"));
@@ -199,7 +204,7 @@ export function cargoRuns(root: string, command: string, args: string[]): string
     const worlds = PARTS.filter((p) => features.includes(p));
     if (fs.existsSync(manifest)) {
       const { wasm } = JSON.parse(fs.readFileSync(manifest, "utf8")) as WasmManifest;
-      return (wasm ? PARTS.filter((p) => wasm[p]) : worlds).map((p) => [command, "-p", name, "--no-default-features", "--features", p, ...args]);
+      return PARTS.filter((p) => wasm?.[p] || worlds.includes(p)).map((p) => [command, "-p", name, "--no-default-features", "--features", p, ...args]);
     }
     if (worlds.length === 0) return [[command, "-p", name, ...args]];
     return worlds.map((p) => [command, "-p", name, "--features", p, ...args]);
@@ -208,6 +213,8 @@ export function cargoRuns(root: string, command: string, args: string[]): string
 
 interface WasmManifest {
   id: string;
+  web?: unknown;
+  daemon?: unknown;
   wasm?: { api: string; permissions?: string[] } & Partial<Record<PartKind, string>>;
 }
 
@@ -215,8 +222,9 @@ interface WasmManifest {
  * Builds the components of the plugin in `folder` (gasho-plugin.json `wasm`) into its dist/, each from the plugin's
  * crate with the feature of its part (cargo build --release --target wasm32-wasip3), and checks each
  * (inspectComponent; without wasm-tools, it says so and checks none: a release checks them all the same). Its
- * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that
- * a Gasho server that watches the folder takes the whole build. Throws when one cannot be built or is not right.
+ * dist/gasho-plugin.json goes first and comes back last, as gasho-plugin build has it, so that a Gasho server that
+ * watches the folder takes the whole build. Of a plugin with neither `web` nor `daemon`, it makes the whole dist/, which
+ * has no JavaScript: gasho-plugin build has nothing to build of it. Throws when one cannot be built or is not right.
  */
 export function buildComponents(root: string, folder: string, log: (line: string) => void = () => {}): void {
   const dir = path.join(root, folder);
@@ -226,9 +234,12 @@ export function buildComponents(root: string, folder: string, log: (line: string
   if (!name) throw new Error(`${folder}/Cargo.toml: it has no [package] name`);
   const dist = path.join(dir, "dist");
   const manifest = path.join(dist, "gasho-plugin.json");
-  const built = fs.existsSync(manifest) ? fs.readFileSync(manifest) : undefined;
+  const isWhole = m.web === undefined && m.daemon === undefined;
+  const built = isWhole ? `${JSON.stringify(m, null, 2)}\n` : fs.existsSync(manifest) ? fs.readFileSync(manifest) : undefined;
   fs.mkdirSync(dist, { recursive: true });
   fs.rmSync(manifest, { force: true });
+  // The folder itself stays: the Gasho server watches it when it is linked.
+  if (isWhole) for (const name of fs.readdirSync(dist)) fs.rmSync(path.join(dist, name), { recursive: true });
   for (const part of PARTS) {
     const file = m.wasm[part];
     if (!file) continue;

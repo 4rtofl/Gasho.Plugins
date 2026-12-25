@@ -571,6 +571,7 @@ impl RecordedSession {
             branch: self.branch.clone(),
             repos: repos.collect(),
             cwd,
+            ..Default::default()
         }
     }
 }

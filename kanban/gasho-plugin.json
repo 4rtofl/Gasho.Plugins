@@ -8,7 +8,7 @@
   "permissions": ["session.input", "session.launch"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.1", "daemon": "daemon.wasm", "permissions": ["process", "github.read"], "commands": ["git", "gasho-daemon", "ps", "lsof"] },
+  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "permissions": ["process", "github.read"], "commands": ["git", "gasho-daemon", "ps", "lsof"] },
   "methods": {
     "options": { "kind": "read", "timeoutSeconds": 60 },
     "board": { "kind": "read", "timeoutSeconds": 30 },

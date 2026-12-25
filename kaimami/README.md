@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # KAIMAMI
 
-作業中のセッションの様子を、会話に何も足さずに覗く。Claude Code の `/btw` と同じく、親の会話の履歴を残さず、止めもしない。覗くたびに、親のセッションを**フォーク**して、その写しに 1 回だけ聞く。フォークに対応しているエージェント（Claude Code・Codex・Antigravity）で使う。覗くには、`wasm.api`（2.1）のプラグインの API に対応した Gasho サーバーと gasho-daemon が要る。
+作業中のセッションの様子を、会話に何も足さずに覗く。Claude Code の `/btw` と同じく、親の会話の履歴を残さず、止めもしない。覗くたびに、親のセッションを**フォーク**して、その写しに 1 回だけ聞く。フォークに対応しているエージェント（Claude Code・Codex・Antigravity）で使う。覗くには、`wasm.api`（2.2）のプラグインの API に対応した Gasho サーバーと gasho-daemon が要る。
 
 ```
 │ セッション: 123-markdown-perf        作業中（8 分）  [ 覗く ] │
@@ -203,8 +203,8 @@ KAIMAMI 1.1.0 と 1.2.0 は、この `ctx.session.run` を使い、使えない�
 ## プラグインの API の版
 
 - **画面**: ヘッダーの項目（`sessionHeader`）とパネル（`sessionPanels`）は、API 1.3 の `github` プラグインがすでに使っている。「覗く」は、1.3 でよい
-- **daemon の部分**: `ask-copy`・`can-ask-copy` は、プラグインの API 2.1（`gasho-plugin.json` の `wasm.api`）にある。使うには、権限 `session.ask` が要る。プロセスを起こす権限（`process`）は持たない
-- **`api` は 1.16 のままにする**: `api` は、`daemon.js` と画面の版である。API 2.0 までの Gasho サーバーは、`wasm.api` の 2.1 を見て、この版を入れない（前の版が残る）。サーバーだけが新しく、gasho-daemon が古いときは、「覗く」を押すと、更新を促す文が出る
+- **daemon の部分**: `ask-copy`・`can-ask-copy` は、プラグインの API 2.1 以上（`gasho-plugin.json` の `wasm.api`。いまは 2.2）にある。使うには、権限 `session.ask` が要る。プロセスを起こす権限（`process`）は持たない
+- **`api` は 1.16 のままにする**: `api` は、`daemon.js` と画面の版である。API 2.1 までの Gasho サーバーは、`wasm.api` の 2.2 を見て、この版を入れない（前の版が残る）。サーバーだけが新しく、gasho-daemon が古いときは、「覗く」を押すと、更新を促す文が出る
 
 ## 同時に覗いたとき
 

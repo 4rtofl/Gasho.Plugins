@@ -5,8 +5,9 @@
 // The Rust of the plugins of plugin API 2 (gasho-plugin.json `wasm`; scripts/component.ts):
 //
 // - build: builds the components of a plugin into its dist/, after gasho-plugin build: a plugin's package.json runs it in
-//   its build script, `gasho-plugin build && node ../scripts/wasm.ts build`. It needs cargo with the target wasm32-wasip3
-//   and wasm-tools
+//   its build script, `gasho-plugin build && node ../scripts/wasm.ts build`, and one with neither web nor daemon, which has
+//   no JavaScript to build, `node ../scripts/wasm.ts build` alone. It needs cargo with the target wasm32-wasip3 and
+//   wasm-tools
 // - cargo: runs cargo on the Cargo workspace one world at a time (cargoRuns), in place of `cargo <command> --workspace`,
 //   which would build the SDK with several worlds: `node scripts/wasm.ts cargo clippy --all-targets -- -D warnings`.
 //   Stops at the first run that fails. --root runs it on another working tree (a release runs the scripts of main on

@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # GitHub Implement（github-implement）
 
-worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読み、GitHub を開かずに操作する。daemon の部分は Rust の wasm（`daemon.wasm`）で、`wasm.api`（2.1）のプラグインの API に対応した gasho-daemon が要り、gh は gasho-daemon に頼んで動かす（`github.read`・`github.write`）。プラグインの API 1.10 に対応した Gasho が要る。マージ済みの worktree を消すため、権限 `worktree.remove` を使う。
+worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読み、GitHub を開かずに操作する。daemon の部分は Rust の wasm（`daemon.wasm`）で、`wasm.api`（2.2）のプラグインの API に対応した gasho-daemon が要り、gh は gasho-daemon に頼んで動かす（`github.read`・`github.write`）。プラグインの API 1.10 に対応した Gasho が要る。マージ済みの worktree を消すため、権限 `worktree.remove` を使う。
 
 - タブの行に、Issue と Pull request が 1 件ずつ並ぶ。Issue と Pull request のタブのアイコンは、GitHub と同じ形と色で状態（Open・Draft・マージ済み・閉じた・対応しないで閉じた・重複で閉じた）を出す
 - 1 件の画面は、題と、状態の行（右端に閉じる・開き直す・Draft の切り替え・会話のロックなどのボタン）、見出しをそろえた行（担当、ラベル、Pull request のブランチなど）と、タブに分かれる。タブは「会話」「コミット」「チェック」「ファイル」で、Issue は「会話」だけ

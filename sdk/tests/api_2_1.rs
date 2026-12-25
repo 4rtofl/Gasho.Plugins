@@ -36,6 +36,7 @@ fn an_image_is_read_or_is_for_anyone_or_fails() {
         PRIVATE => Ok(Some(Attachment {
             media_type: "image/png".into(),
             data: vec![0x89, b'P'],
+            src: "gasho-asset:machine-1/abc".into(),
         })),
         _ => Err(ExecError {
             for_person: true,

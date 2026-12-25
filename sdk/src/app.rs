@@ -11,10 +11,12 @@
 
 use std::marker::PhantomData;
 
-use crate::bindings::app::exports::gasho::plugin::{lifecycle, ui};
+use crate::bindings::app::exports::gasho::plugin::{lifecycle, ui_2};
 use crate::bindings::{parts, types, ui_types};
 use crate::error::PluginError;
-use crate::view::{Session, View, ViewContext, Worktree};
+use crate::view::{Context, Session, View, ViewContext, Worktree};
+
+pub use crate::shared;
 
 /// This plugin's app part, in the app that runs it (WIT app-host).
 pub mod host {
@@ -90,7 +92,7 @@ pub trait AppPlugin: 'static {
     /// What it puts in one of Gasho's lists ("session-header", "worktree-tabs"): nothing by default.
     fn contributions(place: String, session: Option<Session>, worktree: Option<Worktree>) -> parts::Tree {
         let _ = (place, session, worktree);
-        parts::Tree { nodes: Vec::new() }
+        crate::tree::nothing()
     }
 
     /// Something the person did to one of its contributions.
@@ -107,8 +109,11 @@ pub trait AppPlugin: 'static {
 /// The exports of the app part `P` (lifecycle, ui), for wit-bindgen's export!: see [`crate::app_plugin!`].
 pub struct Export<P>(PhantomData<P>);
 
-/// A view of `P`, as the resource ui.view.
-pub struct ViewResource<V>(V);
+/// A view of `P`, as the resource ui-2.view, and what it shows for.
+pub struct ViewResource<V> {
+    view: V,
+    context: Context,
+}
 
 impl<P: AppPlugin> lifecycle::Guest for Export<P> {
     fn init() -> Result<(), PluginError> {
@@ -116,11 +121,12 @@ impl<P: AppPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
@@ -128,7 +134,7 @@ impl<P: AppPlugin> lifecycle::Guest for Export<P> {
     }
 }
 
-impl<P: AppPlugin> ui::Guest for Export<P> {
+impl<P: AppPlugin> ui_2::Guest for Export<P> {
     type View = ViewResource<P::View>;
 
     fn contributions(place: String, session: Option<types::Session>, worktree: Option<types::Worktree>) -> parts::Tree {
@@ -148,17 +154,25 @@ impl<P: AppPlugin> ui::Guest for Export<P> {
     }
 }
 
-impl<V: View> ui::GuestView for ViewResource<V> {
+impl<V: View> ui_2::GuestView for ViewResource<V> {
     fn new(instance: String, context: ui_types::ViewContext) -> Self {
-        Self(V::new(instance, ViewContext::from(&context)))
+        let context = Context::from(ViewContext::from(&context));
+        Self {
+            view: V::new(instance, context.clone()),
+            context,
+        }
+    }
+
+    fn update(&self, context: ui_types::ViewContext) {
+        crate::view::update(&self.view, &self.context, ViewContext::from(&context));
     }
 
     fn render(&self) -> parts::Tree {
-        crate::view::render(&self.0)
+        crate::view::render(&self.view)
     }
 
     async fn handle(&self, event: parts::UiEvent, screen: ui_types::Screen) -> Result<(), PluginError> {
-        self.0.handle(event, screen.into()).await
+        self.view.handle(event, screen.into()).await
     }
 }
 

@@ -59,7 +59,7 @@ fn pressed_it_shows_the_lookup_at_once_then_the_meaning_the_daemon_part_gives() 
     let host = FakeHost::new();
     let text = "同じ操作を何度繰り返しても、結果が最初の 1 回と同じになる性質のこと。";
     host.on_daemon_call(move |_| meaning(text));
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
 
     // Before it is pressed: nothing is asked of the daemon part.
     assert_eq!(tree(&view), before_pressed());
@@ -110,7 +110,7 @@ fn pressed_it_shows_the_lookup_at_once_then_the_meaning_the_daemon_part_gives() 
 #[test]
 fn a_call_that_fails_draws_why_and_retry_asks_again() {
     let host = FakeHost::new();
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
 
     // A user error (the working server is not connected, Claude Code failed there): as it says.
     host.on_daemon_call(|_| Err(PluginError::user("意味を、時間内に調べられませんでした。")));
@@ -140,7 +140,7 @@ fn a_call_that_fails_draws_why_and_retry_asks_again() {
 fn with_no_working_server_answering_it_draws_why() {
     // The fake host answers no call (a working server not connected): the host's user error is drawn.
     let host = FakeHost::new();
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
     handle(&view, &host, "ask").unwrap();
     host.run_tasks();
     let shown = tree(&view);
@@ -158,7 +158,8 @@ fn a_selection_of_no_session_is_not_looked_up() {
         ViewContext {
             session: None,
             ..selection("冪等")
-        },
+        }
+        .into(),
     );
     handle(&view, &host, "ask").unwrap();
     host.run_tasks();
@@ -173,7 +174,7 @@ fn a_selection_of_no_session_is_not_looked_up() {
 fn pressing_again_while_it_looks_up_does_not_ask_twice() {
     let host = FakeHost::new();
     host.on_daemon_call(|_| meaning("意味。"));
-    let view = Meaning::new(INSTANCE.into(), selection("冪等"));
+    let view = Meaning::new(INSTANCE.into(), selection("冪等").into());
     handle(&view, &host, "ask").unwrap();
     handle(&view, &host, "retry").unwrap();
     host.run_tasks();

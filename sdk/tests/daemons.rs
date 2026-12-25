@@ -20,6 +20,7 @@ fn server(id: &str, online: bool, version: Option<&str>) -> WorkingServer {
         },
         online,
         plugin_version: version.map(Into::into),
+        ..Default::default()
     }
 }
 
@@ -68,11 +69,13 @@ fn call_is_answered_by_on_daemon_call_and_kept() {
                 machine: "m1".into(),
                 method: "meaning".into(),
                 params: r#"{"word":"冪等"}"#.into(),
+                options: Default::default(),
             },
             DaemonCall {
                 machine: "m2".into(),
                 method: "other".into(),
                 params: "{}".into(),
+                options: Default::default(),
             },
         ]
     );

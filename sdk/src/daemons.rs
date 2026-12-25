@@ -10,6 +10,8 @@
 //! ([`FakeHost::working_servers`], [`FakeHost::sessions`], [`FakeHost::worktrees`]), and a call is answered by
 //! [`FakeHost::on_daemon_call`].
 
+use std::time::Duration;
+
 use crate::error::PluginError;
 use crate::testing::{FakeHost, current};
 use crate::view::{MachineInfo, Session, Worktree};
@@ -27,6 +29,75 @@ pub struct WorkingServer {
     pub online: bool,
     /// The version of this plugin enabled there: none where it is not.
     pub plugin_version: Option<String>,
+    /// The agents installed there.
+    pub agents: Vec<Agent>,
+    /// The profiles its sessions can be started with ("chat"), besides none.
+    pub profiles: Vec<String>,
+}
+
+impl Default for WorkingServer {
+    fn default() -> Self {
+        Self {
+            machine: MachineInfo {
+                id: String::new(),
+                name: String::new(),
+            },
+            online: false,
+            plugin_version: None,
+            agents: Vec::new(),
+            profiles: Vec::new(),
+        }
+    }
+}
+
+/// An agent installed on a working server.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Agent {
+    /// "claude", "codex", "antigravity", …
+    pub id: String,
+    /// "available", or why it cannot be used: "loginRequired", …
+    pub status: String,
+    /// gasho-daemon starts sessions of it.
+    pub can_launch: bool,
+    /// What its sessions can do: "model", "effort", "fork", "chat", …
+    pub operations: Vec<String>,
+    /// The models its sessions can use, as it lists them: none when it does not tell.
+    pub models: Vec<AgentModel>,
+}
+
+/// A model of an [`Agent`].
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgentModel {
+    /// What starting a session, and a message to one, take as its model.
+    pub id: String,
+    /// Its name for people.
+    pub name: String,
+    /// The effort levels it can be switched to, the lowest first.
+    pub efforts: Vec<String>,
+    pub default_effort: Option<String>,
+}
+
+impl From<&wit::Agent> for Agent {
+    fn from(a: &wit::Agent) -> Self {
+        Self {
+            id: a.id(),
+            status: a.status(),
+            can_launch: a.can_launch(),
+            operations: a.operations(),
+            models: a.models().iter().map(AgentModel::from).collect(),
+        }
+    }
+}
+
+impl From<&wit::AgentModel> for AgentModel {
+    fn from(m: &wit::AgentModel) -> Self {
+        Self {
+            id: m.id(),
+            name: m.name(),
+            efforts: m.efforts(),
+            default_effort: m.default_effort(),
+        }
+    }
 }
 
 impl From<&wit::WorkingServer> for WorkingServer {
@@ -35,6 +106,8 @@ impl From<&wit::WorkingServer> for WorkingServer {
             machine: w.machine(),
             online: w.online(),
             plugin_version: w.plugin_version(),
+            agents: w.agents().iter().map(Agent::from).collect(),
+            profiles: w.profiles(),
         }
     }
 }
@@ -47,6 +120,30 @@ pub struct DaemonCall {
     pub method: String,
     /// JSON.
     pub params: String,
+    pub options: CallOptions,
+}
+
+/// How to call a method of the daemon part ([`call_with`]).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CallOptions {
+    /// For the operations log, which records the calls of "write" methods: what is done, in a few words for the person
+    /// ("#17 のラベルを変える").
+    pub summary: Option<String>,
+    /// How long to wait for the answer: up to the method's own time when none.
+    pub timeout: Option<Duration>,
+}
+
+impl From<CallOptions> for wit::CallOptions {
+    fn from(o: CallOptions) -> Self {
+        let out = Self::new();
+        if let Some(summary) = o.summary {
+            out.set_summary(&summary);
+        }
+        if let Some(timeout) = o.timeout {
+            out.set_timeout_ms(u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX));
+        }
+        out
+    }
 }
 
 /// Every working server that has connected to the Gasho server.
@@ -84,8 +181,23 @@ pub async fn call(machine: &str, method: &str, params: &str) -> Result<String, P
             machine: machine.to_owned(),
             method: method.to_owned(),
             params: params.to_owned(),
+            options: CallOptions::default(),
         }),
         None => wit::call(machine.to_owned(), method.to_owned(), params.to_owned()).await,
+    }
+}
+
+/// [`call`], with options. Since plugin API 2.2.
+pub async fn call_with(machine: &str, method: &str, params: &str, options: CallOptions) -> Result<String, PluginError> {
+    let (machine, method, params) = (machine.to_owned(), method.to_owned(), params.to_owned());
+    match current() {
+        Some(f) => f.daemon_call(DaemonCall {
+            machine,
+            method,
+            params,
+            options,
+        }),
+        None => wit::call_with(machine, method, params, options.into()).await,
     }
 }
 
@@ -133,7 +245,11 @@ impl FakeHost {
     }
 
     fn daemon_call(&self, call: DaemonCall) -> Result<String, PluginError> {
-        self.0.borrow_mut().daemons.calls.push(call.clone());
+        {
+            let mut s = self.0.borrow_mut();
+            s.daemons.calls.push(call.clone());
+            s.operations.extend(call.options.summary.clone());
+        }
         // Not borrowed while it runs: it may read the host.
         let f = self.0.borrow_mut().daemons.on_call.take();
         let Some(mut f) = f else {

@@ -1,0 +1,35 @@
+{
+  "id": "gallery",
+  "name": "部品の見本",
+  "version": "1.0.0",
+  "description": "プラグインの画面の部品をすべて並べ、押す・選ぶ・打つと届いた中身を出す。画面の作りを確かめるためのもので、公開しない",
+  "genre": "devtools",
+  "api": "1.22",
+  "daemon": { "js": "daemon.js" },
+  "permissions": ["session.input", "terminal"],
+  "wasm": {
+    "api": "2.2",
+    "daemon": "daemon.wasm",
+    "hub": "hub.wasm",
+    "contributes": {
+      "page": [
+        { "id": "gallery", "label": "部品の見本", "icon": "box" },
+        { "id": "gallery-full", "label": "部品の見本（画面いっぱい）", "icon": "square-kanban", "layout": "full" }
+      ],
+      "pagePanel": [{ "id": "gallery-side", "label": "部品の見本", "icon": "box" }],
+      "homeTile": [
+        { "id": "gallery-tile", "label": "部品の見本", "icon": "box", "size": "medium" },
+        { "id": "gallery-stat", "label": "押した回数", "icon": "hand", "size": "stat", "after": "gallery-tile" }
+      ],
+      "sessionPanel": [
+        { "id": "gallery-session", "label": "部品の見本", "icon": "box", "title": "部品の見本を開く", "order": 900 },
+        { "id": "gallery-github", "label": "見本（GitHub）", "icon": "git-branch", "when": "github", "opens": "gallery-session", "order": 901 }
+      ],
+      "sessionHeader": [{ "id": "session-header" }],
+      "worktreeView": [{ "id": "gallery-worktree", "label": "部品の見本", "icon": "box" }],
+      "worktreeTabs": [{ "id": "worktree-tabs" }],
+      "sessionCategories": [{ "id": "session-categories" }],
+      "worktreeGroupings": [{ "id": "worktree-groupings" }]
+    }
+  }
+}

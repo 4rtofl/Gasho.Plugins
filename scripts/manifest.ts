@@ -18,7 +18,9 @@ export const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 export const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const API_RE = /^(\d+)\.(\d+)$/;
 const KEY_RE = /^[A-Za-z][\w-]{0,63}$/;
-const API_MAJOR = 1;
+/** 2.N is of a plugin without what only the plugin API 1 has (OLD_FIELDS). */
+const API_MAJORS = [1, 2];
+const OLD_FIELDS = ["web", "daemon"] as const;
 /** The plugin API that brought themes. */
 const THEME_API_MINOR = 6;
 /** The plugin API that brought the permission terminal. */
@@ -105,10 +107,37 @@ const PLACES: Record<string, (typeof WASM_PARTS)[number]> = {
   sessionCategories: "hub",
   worktreeGroupings: "hub",
   sidebarBadges: "hub",
+  sessionHeader: "daemon",
+  worktreeTabs: "daemon",
 };
+/** Those of plugin API 2.2, for a wasm.api of 2.2 or later. */
+const PLACES_2_2 = ["sessionHeader", "worktreeTabs"];
 const VIEWERS = ["fileViewer", "attachmentViewer"];
-/** The places of Gasho's own lists, which the hub part adds to (ui.contributions): one item each, of the place's id. */
-const LISTS: Record<string, string> = { sessionCategories: "session-categories", worktreeGroupings: "worktree-groupings", sidebarBadges: "sidebar-badges" };
+/** The places of Gasho's own lists, which a part adds to (ui-2.contributions): one item each, of the place's id. */
+const LISTS: Record<string, string> = {
+  sessionCategories: "session-categories",
+  worktreeGroupings: "worktree-groupings",
+  sidebarBadges: "sidebar-badges",
+  sessionHeader: "session-header",
+  worktreeTabs: "worktree-tabs",
+};
+/** The items of a view that plugin API 2.2 added: the place each is for, and what is wrong with a value that is not right. */
+const ITEMS_2_2: Record<string, { place: string; right: (v: unknown, views: unknown[]) => boolean; must: string }> = {
+  order: { place: "sessionPanel", right: (v) => typeof v === "number", must: "be a number" },
+  title: { place: "sessionPanel", right: (v) => isText(v, 80), must: "be 1-80 characters" },
+  when: { place: "sessionPanel", right: (v) => v === "github", must: 'be "github"' },
+  opens: { place: "sessionPanel", right: (v, views) => views.some((o) => isRecord(o) && o.id === v), must: "be the id of a sessionPanel of the plugin" },
+  agents: { place: "sessionPanel", right: isAgents, must: "be 1-16 names of agents (a-z, 0-9 and -, starting with a letter), each once" },
+  layout: { place: "page", right: (v) => v === "full", must: 'be "full"' },
+  after: { place: "homeTile", right: (v) => isText(v, 80), must: "be the id of a tile" },
+  size: { place: "homeTile", right: (v) => ["stat", "small", "medium", "large"].includes(v as string), must: 'be "stat", "small", "medium" or "large"' },
+  tall: { place: "homeTile", right: (v) => typeof v === "boolean", must: "be true or false" },
+};
+
+/** The agents whose sessions have the panel's button ("claude", "codex", …). */
+function isAgents(v: unknown): boolean {
+  return Array.isArray(v) && v.length >= 1 && v.length <= 16 && new Set(v).size === v.length && v.every((a) => typeof a === "string" && a.length <= 32 && /^[a-z][a-z0-9-]*$/.test(a));
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -186,8 +215,8 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
   for (const p of parts) file(wasm[p], `wasm.${p}`, ".wasm");
   if (parts.length === 0) problems.push("wasm must give daemon, hub or app (or several)");
   let process = false;
+  const minor = typeof api === "string" ? Number(WASM_API_RE.exec(api)?.[1] ?? 0) : 0;
   if (permissions !== undefined) {
-    const minor = typeof api === "string" ? Number(WASM_API_RE.exec(api)?.[1] ?? 0) : 0;
     if (!Array.isArray(permissions) || !permissions.every((p) => WASM_PERMISSIONS.includes(p) || WASM_PERMISSIONS_2_1.includes(p))) {
       problems.push(`wasm.permissions can name only ${[...WASM_PERMISSIONS, ...(minor >= 1 ? WASM_PERMISSIONS_2_1 : [])].join(", ")}`);
     } else {
@@ -222,6 +251,11 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
           problems.push(`wasm.contributes has a place Gasho does not have (${place.slice(0, 40)})`);
           continue;
         }
+        // As the Gasho server says it.
+        if (minor < 2 && PLACES_2_2.includes(place)) {
+          problems.push(`${where} は、プラグインの API 2.2 からの場所です。wasm.api を 2.2 以上にしてください。`);
+          continue;
+        }
         if (!Array.isArray(views)) {
           problems.push(`${where} must list views`);
           continue;
@@ -250,6 +284,12 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
           }
           if (v.machines !== undefined && v.machines !== "pick" && v.machines !== "each") problems.push(`${at}.machines must be "pick" or "each"`);
           if (v.hideSessionTabs !== undefined && (place !== "sessionCategories" || typeof v.hideSessionTabs !== "boolean")) problems.push(`${at}.hideSessionTabs is true or false, only for sessionCategories`);
+          for (const [name, item] of Object.entries(ITEMS_2_2)) {
+            if (v[name] === undefined) continue;
+            if (place !== item.place) problems.push(`${at}.${name} is only for ${item.place}`);
+            else if (minor < 2) problems.push(`${at}.${name} は、プラグインの API 2.2 からの項目です。wasm.api を 2.2 以上にしてください。`);
+            else if (!item.right(v[name], views)) problems.push(`${at}.${name} must ${item.must}`);
+          }
         }
         const list = LISTS[place];
         if (list !== undefined && (views.length !== 1 || !isRecord(views[0]) || views[0].id !== list)) problems.push(`${where} must have one item, of the id ${list}`);
@@ -300,7 +340,14 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
   // Which minor version of the plugin API is the newest is up to the Gasho server: it says when it is older.
   const a = typeof api === "string" ? API_RE.exec(api) : null;
   if (!a) problems.push(`api ${JSON.stringify(api)} is not like 1.0`);
-  else if (Number(a[1]) !== API_MAJOR) problems.push(`api ${String(api)} is not of the plugin API ${API_MAJOR}`);
+  else if (!API_MAJORS.includes(Number(a[1]))) problems.push(`api ${String(api)} is not of the plugin API ${API_MAJORS.join(" or ")}`);
+  const isApi2 = a !== null && Number(a[1]) === 2;
+  if (isApi2) {
+    for (const f of OLD_FIELDS) if (raw[f] !== undefined) problems.push(`${f} is of the plugin API 1: with it, api must be 1.N`);
+    if (isRecord(wasm) && wasm.api !== api) problems.push(`api ${String(api)} must be that of wasm (${String(wasm.api)})`);
+  }
+  /** Whether api is older than the minor version of the plugin API 1. */
+  const isBefore = (minor: number) => a !== null && !isApi2 && Number(a[2]) < minor;
 
   const file = (v: unknown, what: string, ext?: string) => {
     const rel = safeRelative(v);
@@ -317,11 +364,12 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     if (part === "web" && value.css !== undefined) file(value.css, "web.css");
   }
   if (theme !== undefined) {
-    if (a && Number(a[2]) < THEME_API_MINOR) problems.push(`theme needs api 1.${THEME_API_MINOR} or later`);
+    if (isBefore(THEME_API_MINOR)) problems.push(`theme needs api 1.${THEME_API_MINOR} or later`);
     const wrong = themeProblem(theme);
     if (wrong) problems.push(wrong);
   }
-  if (web === undefined && daemon === undefined && theme === undefined) problems.push("give web, daemon or theme (or several)");
+  // The parts of plugin API 2 are enough: such a plugin needs a Gasho server and a gasho-daemon that know them.
+  if (web === undefined && daemon === undefined && theme === undefined && wasm === undefined) problems.push("give web, daemon, theme or wasm (or several)");
   if (methods !== undefined) {
     if (!isRecord(methods)) problems.push("methods must be an object");
     else {
@@ -335,15 +383,17 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
           }
         }
       }
-      if (Object.keys(methods).length > 0 && daemon === undefined) problems.push("methods needs daemon");
+      // The hub part has methods too, which the daemon part calls (hub.call).
+      const answers = daemon !== undefined || (isRecord(wasm) && (wasm.daemon !== undefined || wasm.hub !== undefined));
+      if (Object.keys(methods).length > 0 && !answers) problems.push("methods needs daemon, wasm.daemon or wasm.hub");
     }
   }
   if (permissions !== undefined && (!Array.isArray(permissions) || !permissions.every((p) => typeof p === "string" && Object.hasOwn(PERMISSIONS, p)))) {
     problems.push(`permissions can name only ${Object.keys(PERMISSIONS).join(", ")}`);
-  } else if (permissions?.includes("terminal") && a && Number(a[2]) < TERMINAL_API_MINOR) {
+  } else if (permissions?.includes("terminal") && isBefore(TERMINAL_API_MINOR)) {
     problems.push(`permissions' terminal needs api 1.${TERMINAL_API_MINOR} or later`);
   }
-  // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the plugin's api stays 1.x meanwhile.
+  // Plugin API 2, which a Gasho server that knows only plugin API 1 does not read: the api of a plugin that has a web.js or a daemon.js too stays 1.x.
   if (wasm !== undefined) problems.push(...wasmProblems(wasm, file, settings));
   if (settings !== undefined) {
     if (!isRecord(settings)) problems.push("settings must be an object");

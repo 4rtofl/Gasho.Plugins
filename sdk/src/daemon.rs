@@ -7,10 +7,10 @@
 
 use std::marker::PhantomData;
 
-use crate::bindings::daemon::exports::gasho::plugin::{hooks, lifecycle, methods, ui};
+use crate::bindings::daemon::exports::gasho::plugin::{hooks, lifecycle, methods, ui_2};
 use crate::bindings::{parts, types, ui_types};
 use crate::error::PluginError;
-use crate::view::{Session, View, ViewContext, Worktree};
+use crate::view::{Context, Session, View, ViewContext, Worktree};
 
 pub use crate::call::Call;
 pub use hooks::Notification;
@@ -27,8 +27,7 @@ pub mod hub;
 pub mod images;
 #[path = "sessions.rs"]
 pub mod sessions;
-#[path = "shared.rs"]
-pub mod shared;
+pub use crate::shared;
 #[path = "worktrees.rs"]
 pub mod worktrees;
 
@@ -200,6 +199,7 @@ pub mod github {
                     max_age_seconds: options.max_age_seconds,
                     timeout_ms: options.timeout_ms,
                     max_output: options.max_output,
+                    summary: None,
                 })
                 .await
             }
@@ -214,6 +214,9 @@ pub mod github {
         pub media_type: String,
         /// Its bytes: at most 8 MB.
         pub data: Vec<u8>,
+        /// What an image of a view takes to show it ([`crate::tree::Tree::image`], [`crate::tree::NodeRef::swap_image`]), in
+        /// the daemon part's views and in the hub part's: the app asks this working server for the bytes.
+        pub src: String,
     }
 
     /// The image at `https://github.com/user-attachments/assets/<uuid>`: none when anyone may read it there (the app
@@ -227,28 +230,55 @@ pub mod github {
         Ok(image.map(|a| Attachment {
             media_type: a.media_type(),
             data: a.data(),
+            src: a.src(),
         }))
     }
 
-    /// Changes GitHub; the operations log records it.
+    /// What an image of a view takes to show the one at `url` of [`read_attachment`]: the URL itself when anyone may read it
+    /// there, else [`Attachment::src`]. Since plugin API 2.2.
+    pub async fn attachment_src(url: &str) -> Result<String, ExecError> {
+        let src = match current() {
+            Some(f) => f.attachment(url.to_owned()).await?.map(|a| a.src),
+            None => wit::read_attachment(url.to_owned()).await?.map(|a| a.src()),
+        };
+        Ok(src.unwrap_or_else(|| url.to_owned()))
+    }
+
+    /// Changes GitHub, from a "write" method or from what the person did in a view: the operations log has the command.
     pub async fn write<A: Into<String>>(
         args: impl IntoIterator<Item = A>,
         options: WriteOptions,
     ) -> Result<Output, ExecError> {
         let args: Vec<String> = args.into_iter().map(Into::into).collect();
         match current() {
-            Some(f) => {
-                f.gh(GithubCall {
-                    args,
-                    write: true,
-                    repo: Some(options.repo),
-                    max_age_seconds: None,
-                    timeout_ms: options.timeout_ms,
-                    max_output: options.max_output,
-                })
-                .await
-            }
+            Some(f) => f.gh(written(None, args, options)).await,
             None => wit::write(args, options).await,
+        }
+    }
+
+    /// [`write`], with what the operations log says of it in place of the command: a few words for the person ("#17 の
+    /// ラベルを変える"). Since plugin API 2.2.
+    pub async fn write_noted<A: Into<String>>(
+        summary: &str,
+        args: impl IntoIterator<Item = A>,
+        options: WriteOptions,
+    ) -> Result<Output, ExecError> {
+        let args: Vec<String> = args.into_iter().map(Into::into).collect();
+        match current() {
+            Some(f) => f.gh(written(Some(summary.to_owned()), args, options)).await,
+            None => wit::write_noted(summary.to_owned(), args, options).await,
+        }
+    }
+
+    fn written(summary: Option<String>, args: Vec<String>, options: WriteOptions) -> GithubCall {
+        GithubCall {
+            args,
+            write: true,
+            repo: Some(options.repo),
+            max_age_seconds: None,
+            timeout_ms: options.timeout_ms,
+            max_output: options.max_output,
+            summary,
         }
     }
 }
@@ -273,7 +303,7 @@ pub trait DaemonPlugin: 'static {
     /// Before it is stopped; after 5 s it is stopped anyway.
     async fn stop() {}
 
-    /// Something it reads changed: "settings", "folders", or "shared" with its `key`.
+    /// Something it reads changed: "settings", "folders", "sessions", or "shared" with its `key`.
     fn changed(what: String, key: Option<String>) {
         let _ = (what, key);
     }
@@ -294,7 +324,7 @@ pub trait DaemonPlugin: 'static {
     /// What it puts in one of Gasho's lists ("session-header", "worktree-tabs"): nothing by default.
     fn contributions(place: String, session: Option<Session>, worktree: Option<Worktree>) -> parts::Tree {
         let _ = (place, session, worktree);
-        parts::Tree { nodes: Vec::new() }
+        crate::tree::nothing()
     }
 
     /// Something the person did to one of its contributions.
@@ -312,8 +342,11 @@ pub trait DaemonPlugin: 'static {
 /// [`crate::daemon_plugin!`].
 pub struct Export<P>(PhantomData<P>);
 
-/// A view of `P`, as the resource ui.view.
-pub struct ViewResource<V>(V);
+/// A view of `P`, as the resource ui-2.view, and what it shows for.
+pub struct ViewResource<V> {
+    view: V,
+    context: Context,
+}
 
 impl<P: DaemonPlugin> lifecycle::Guest for Export<P> {
     fn init() -> Result<(), PluginError> {
@@ -321,11 +354,12 @@ impl<P: DaemonPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
@@ -346,7 +380,7 @@ impl<P: DaemonPlugin> hooks::Guest for Export<P> {
     }
 }
 
-impl<P: DaemonPlugin> ui::Guest for Export<P> {
+impl<P: DaemonPlugin> ui_2::Guest for Export<P> {
     type View = ViewResource<P::View>;
 
     fn contributions(place: String, session: Option<types::Session>, worktree: Option<types::Worktree>) -> parts::Tree {
@@ -366,17 +400,25 @@ impl<P: DaemonPlugin> ui::Guest for Export<P> {
     }
 }
 
-impl<V: View> ui::GuestView for ViewResource<V> {
+impl<V: View> ui_2::GuestView for ViewResource<V> {
     fn new(instance: String, context: ui_types::ViewContext) -> Self {
-        Self(V::new(instance, ViewContext::from(&context)))
+        let context = Context::from(ViewContext::from(&context));
+        Self {
+            view: V::new(instance, context.clone()),
+            context,
+        }
+    }
+
+    fn update(&self, context: ui_types::ViewContext) {
+        crate::view::update(&self.view, &self.context, ViewContext::from(&context));
     }
 
     fn render(&self) -> parts::Tree {
-        crate::view::render(&self.0)
+        crate::view::render(&self.view)
     }
 
     async fn handle(&self, event: parts::UiEvent, screen: ui_types::Screen) -> Result<(), PluginError> {
-        self.0.handle(event, screen.into()).await
+        self.view.handle(event, screen.into()).await
     }
 }
 

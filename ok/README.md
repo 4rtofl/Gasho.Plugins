@@ -29,7 +29,7 @@ Claude が返答したあと、利用者が次に送りそうな指示を予測�
 
 ## 要る API の版
 
-画面の部分の `api` は `1.4` のまま。daemon の部分（`wasm.api`）は `2.1` で、これに対応した gasho-daemon と Gasho サーバーが要る。画面は、プラグインの API 1.4 に対応していれば、会話の末尾に出す。カードの下端に出すには、API 1.29 に対応した Gasho（`replyCardEnd` を持つ画面）で `ai-response-cards` を On にする。`api` を 1.29 に上げると、1.28 以前の画面（Stable など）がプラグインを読み込まなくなるので、上げない。古い画面は `replyCardEnd` を読まず、`SessionContext.replyCardEnd` も無いので、会話の末尾に出る。
+画面の部分の `api` は `1.4` のまま。daemon の部分（`wasm.api`）は `2.2` で、これに対応した gasho-daemon と Gasho サーバーが要る。画面は、プラグインの API 1.4 に対応していれば、会話の末尾に出す。カードの下端に出すには、API 1.29 に対応した Gasho（`replyCardEnd` を持つ画面）で `ai-response-cards` を On にする。`api` を 1.29 に上げると、1.28 以前の画面（Stable など）がプラグインを読み込まなくなるので、上げない。古い画面は `replyCardEnd` を読まず、`SessionContext.replyCardEnd` も無いので、会話の末尾に出る。
 
 ## キーで選ぶ
 
@@ -42,7 +42,7 @@ Claude が返答したあと、利用者が次に送りそうな指示を予測�
 
 ## 予測のしかた（daemon の部分）
 
-daemon の部分は Rust の component（`daemon.wasm`、`src/daemon/*.rs`）で、プラグインの API 2.1 に対応した gasho-daemon と Gasho サーバーが要る。それより古い gasho-daemon では、`daemon.js` が更新を促すだけになる。
+daemon の部分は Rust の component（`daemon.wasm`、`src/daemon/*.rs`）で、プラグインの API 2.2 に対応した gasho-daemon と Gasho サーバーが要る。それより古い gasho-daemon では、`daemon.js` が更新を促すだけになる。
 
 1. gasho-daemon から、セッションの会話の終わりを 50 発言まで受け取る（`sessions.messages`、権限 `session.read`）
 2. 受け取るのは、利用者の発言と Claude の返答の文だけである。gasho-daemon が、ツールの呼び出しと結果、thinking、サブエージェントの発言、`/model` などのコマンドとその出力、`<system-reminder>`、再開したときに Claude Code が書き足す「No response requested.」は除く

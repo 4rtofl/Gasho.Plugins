@@ -15,16 +15,19 @@
 
 use std::marker::PhantomData;
 
-use crate::bindings::hub::exports::gasho::plugin::{lifecycle, methods, ui};
+use crate::bindings::hub::exports::gasho::plugin::{lifecycle, methods, ui_2};
 use crate::bindings::{parts, types, ui_types};
 use crate::error::PluginError;
-use crate::view::{Session, View, ViewContext, Worktree};
+use crate::testing::FakeHost;
+use crate::view::{Context, Session, View, ViewContext, Worktree};
 
 pub use crate::call::Call;
+pub use crate::shared;
 
 /// This plugin's hub part, on the Gasho server (WIT hub-host).
 pub mod host {
     use crate::bindings::hub::gasho::plugin::hub_host as wit;
+    use crate::error::PluginError;
     use crate::testing::current;
 
     pub use crate::bindings::types::LogLevel;
@@ -54,6 +57,15 @@ pub mod host {
         }
     }
 
+    /// Sets one of those settings, to a value that suits its type: what the person does in the plugin's own part of the
+    /// settings screen. `changed("settings")` follows. Since plugin API 2.2.
+    pub async fn set_setting(name: &str, value: &serde_json::Value) -> Result<(), PluginError> {
+        match current() {
+            Some(f) => f.set_setting(name, value),
+            None => wit::set_setting(name.to_owned(), value.to_string()).await,
+        }
+    }
+
     /// The plugin's own folder on the Gasho server (an absolute path), the only one it can open.
     pub fn data_dir() -> String {
         current().map_or_else(wit::data_dir, |f| f.data_dir())
@@ -65,6 +77,47 @@ pub mod host {
             Some(f) => f.log(level, message),
             None => wit::log(level, message),
         }
+    }
+}
+
+type OnSetSetting = Box<dyn FnMut(&str, &serde_json::Value) -> Result<(), PluginError>>;
+
+/// What the fake host keeps of the settings the plugin set.
+#[derive(Default)]
+pub(crate) struct FakeSettings {
+    set: Vec<(String, serde_json::Value)>,
+    on_set: Option<OnSetSetting>,
+}
+
+impl FakeHost {
+    /// What setting a setting gives ([`host::set_setting`]): it is set, which it is without this too, or it fails.
+    pub fn on_set_setting(
+        &self,
+        f: impl FnMut(&str, &serde_json::Value) -> Result<(), PluginError> + 'static,
+    ) -> &Self {
+        self.0.borrow_mut().settings_set.on_set = Some(Box::new(f));
+        self
+    }
+
+    /// The settings the plugin asked to set, with their values, in order.
+    pub fn settings_set(&self) -> Vec<(String, serde_json::Value)> {
+        self.0.borrow().settings_set.set.clone()
+    }
+
+    fn set_setting(&self, name: &str, value: &serde_json::Value) -> Result<(), PluginError> {
+        let on_set = {
+            let mut s = self.0.borrow_mut();
+            s.settings_set.set.push((name.to_owned(), value.clone()));
+            // Not borrowed while it answers: it may read the host.
+            s.settings_set.on_set.take()
+        };
+        if let Some(mut f) = on_set {
+            let out = f(name, value);
+            self.0.borrow_mut().settings_set.on_set.get_or_insert(f);
+            out?;
+        }
+        self.set_setting_value(name, value);
+        Ok(())
     }
 }
 
@@ -105,7 +158,7 @@ pub trait HubPlugin: 'static {
     /// only where gasho-plugin.json `wasm.contributes` names it): nothing by default.
     fn contributions(place: String, session: Option<Session>, worktree: Option<Worktree>) -> parts::Tree {
         let _ = (place, session, worktree);
-        parts::Tree { nodes: Vec::new() }
+        crate::tree::nothing()
     }
 
     /// Something the person did to one of its contributions: a session dropped in another group, say.
@@ -122,8 +175,11 @@ pub trait HubPlugin: 'static {
 /// The exports of the hub part `P` (lifecycle, methods, ui), for wit-bindgen's export!: see [`crate::hub_plugin!`].
 pub struct Export<P>(PhantomData<P>);
 
-/// A view of `P`, as the resource ui.view.
-pub struct ViewResource<V>(V);
+/// A view of `P`, as the resource ui-2.view, and what it shows for.
+pub struct ViewResource<V> {
+    view: V,
+    context: Context,
+}
 
 impl<P: HubPlugin> lifecycle::Guest for Export<P> {
     fn init() -> Result<(), PluginError> {
@@ -131,11 +187,12 @@ impl<P: HubPlugin> lifecycle::Guest for Export<P> {
     }
 
     async fn run() -> Result<(), PluginError> {
-        P::run().await
+        crate::background::beside(P::run()).await
     }
 
     async fn stop() {
-        P::stop().await
+        P::stop().await;
+        crate::background::stop();
     }
 
     fn changed(what: String, key: Option<String>) {
@@ -150,7 +207,7 @@ impl<P: HubPlugin> methods::Guest for Export<P> {
     }
 }
 
-impl<P: HubPlugin> ui::Guest for Export<P> {
+impl<P: HubPlugin> ui_2::Guest for Export<P> {
     type View = ViewResource<P::View>;
 
     fn contributions(place: String, session: Option<types::Session>, worktree: Option<types::Worktree>) -> parts::Tree {
@@ -170,17 +227,25 @@ impl<P: HubPlugin> ui::Guest for Export<P> {
     }
 }
 
-impl<V: View> ui::GuestView for ViewResource<V> {
+impl<V: View> ui_2::GuestView for ViewResource<V> {
     fn new(instance: String, context: ui_types::ViewContext) -> Self {
-        Self(V::new(instance, ViewContext::from(&context)))
+        let context = Context::from(ViewContext::from(&context));
+        Self {
+            view: V::new(instance, context.clone()),
+            context,
+        }
+    }
+
+    fn update(&self, context: ui_types::ViewContext) {
+        crate::view::update(&self.view, &self.context, ViewContext::from(&context));
     }
 
     fn render(&self) -> parts::Tree {
-        crate::view::render(&self.0)
+        crate::view::render(&self.view)
     }
 
     async fn handle(&self, event: parts::UiEvent, screen: ui_types::Screen) -> Result<(), PluginError> {
-        self.0.handle(event, screen.into()).await
+        self.view.handle(event, screen.into()).await
     }
 }
 

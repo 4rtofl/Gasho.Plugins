@@ -12,6 +12,9 @@
 //! A field is read as `gh::text(&raw["title"])`: `raw["title"]` is null for a field that is not there, and for any field
 //! of what is not an object, and never panics.
 
+#[path = "gh_parts.rs"]
+pub mod parts;
+
 use std::collections::HashMap;
 
 use serde_json::Value;
@@ -671,6 +674,8 @@ pub struct Check {
     pub url: Option<String>,
     /// A commit status's words ([`context_checks`] only).
     pub description: Option<String>,
+    /// When it began, in milliseconds since 1970: 0 when it ended without having, None when it has not yet.
+    pub started_at: Option<i64>,
 }
 
 /// The state of an item of `--json statusCheckRollup`, as git and github-implement sum it up: a cancelled one is
@@ -699,16 +704,20 @@ fn is_completed(c: &Value) -> bool {
     upper(&c["status"]).as_deref() == Some("COMPLETED")
 }
 
+/// See [`Check::started_at`]. gh gives "0001-01-01T00:00:00Z" for one without a time.
+fn started_at(at: &Value, has_ended: bool) -> Option<i64> {
+    let at = text(at).and_then(js::time).filter(|at| *at > 0);
+    at.or(has_ended.then_some(0))
+}
+
 /// The last run of each check of a statusCheckRollup, in the order given, as `gh pr checks` counts them: GitHub gives
 /// the runs before it too, such as one cancelled and run again. `key` is what tells one check from another.
 pub fn last_runs<'a>(rollup: &'a Value, key: impl Fn(&'a Value) -> Vec<&'a Value>) -> Vec<&'a Value> {
     let runs: Vec<(&Value, String, i64)> = list(rollup)
         .iter()
         .map(|c| {
-            let at = text(&c["startedAt"]).and_then(js::time).filter(|at| *at > 0);
-            // Without a time (gh gives "0001-01-01T00:00:00Z"), it has not started yet: it is the last, unless it has
-            // ended.
-            let at = at.unwrap_or(if is_completed(c) { 0 } else { i64::MAX });
+            // One that has not started yet is the last.
+            let at = started_at(&c["startedAt"], is_completed(c)).unwrap_or(i64::MAX);
             let key: Vec<String> = key(c).into_iter().map(Value::to_string).collect();
             (c, key.join(","), at)
         })
@@ -724,6 +733,13 @@ pub fn last_runs<'a>(rollup: &'a Value, key: impl Fn(&'a Value) -> Vec<&'a Value
         .collect()
 }
 
+fn with_workflow(workflow: Option<&str>, name: &str) -> String {
+    match workflow {
+        Some(workflow) if workflow != name => format!("{workflow} / {name}"),
+        _ => name.into(),
+    }
+}
+
 /// The checks of `--json statusCheckRollup`: the last run of each, told by its name and workflow (gh does not say here
 /// which event a run is of), named "workflow / name", with the cancelled apart ([`check_state`]).
 pub fn checks(rollup: &Value) -> Vec<Check> {
@@ -734,28 +750,28 @@ pub fn checks(rollup: &Value) -> Vec<Check> {
                 .or_else(|| text(&c["context"]))
                 .filter(|n| !n.is_empty())?;
             Some(Check {
-                name: match filled(&c["workflowName"]) {
-                    Some(workflow) if workflow != name => format!("{workflow} / {name}"),
-                    _ => name.into(),
-                },
+                name: with_workflow(filled(&c["workflowName"]), name),
                 state: check_state(c),
                 url: https_url(&c["detailsUrl"])
                     .or_else(|| https_url(&c["targetUrl"]))
                     .map(Into::into),
                 description: None,
+                started_at: started_at(&c["startedAt"], is_completed(c)),
             })
         })
         .collect()
 }
 
-/// The checks of GraphQL's `statusCheckRollup { contexts { nodes } }`, as github-review sums them up: all of them, by
-/// their own names; a cancelled one has failed, and an outcome that is not known is [`CheckState::Neutral`].
+/// The checks of GraphQL's `statusCheckRollup { contexts { nodes } }`, as github-review sums them up: all of them, named
+/// "workflow / name" where the query asks for `checkSuite { workflowRun { workflow { name } } }` (jobs of two workflows may
+/// have the same name), and by their own names otherwise. A cancelled one is [`CheckState::Cancelled`], as in
+/// [`check_state`]: whether a pull request may be merged with one is the plugin's to say. An outcome that is not known is
+/// [`CheckState::Neutral`].
 pub fn context_checks(nodes: &Value) -> Vec<Check> {
     let outcome = |v: &Value| match text(v) {
         Some("SUCCESS") => CheckState::Success,
-        Some("FAILURE" | "TIMED_OUT" | "CANCELLED" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => {
-            CheckState::Failure
-        }
+        Some("FAILURE" | "TIMED_OUT" | "ACTION_REQUIRED" | "STARTUP_FAILURE" | "ERROR") => CheckState::Failure,
+        Some("CANCELLED") => CheckState::Cancelled,
         Some("SKIPPED") => CheckState::Skipped,
         Some("PENDING" | "EXPECTED") => CheckState::Pending,
         _ => CheckState::Neutral,
@@ -777,11 +793,13 @@ pub fn context_checks(nodes: &Value) -> Vec<Check> {
                 ),
                 _ => return None,
             };
+            let workflow = filled(&n["checkSuite"]["workflowRun"]["workflow"]["name"]);
             Some(Check {
-                name: filled(name)?.into(),
+                name: with_workflow(workflow, filled(name)?),
                 state,
                 url: https_url(url).map(Into::into),
                 description: description.map(Into::into),
+                started_at: started_at(&n["startedAt"], state != CheckState::Pending),
             })
         })
         .collect()

@@ -231,6 +231,7 @@ fn session(id: &str) -> Session {
         branch: None,
         repos: Vec::new(),
         cwd: "/w/review-r-5".into(),
+        ..Session::default()
     }
 }
 
@@ -511,6 +512,7 @@ fn the_images_of_a_private_repository_are_copied() {
         Ok(url.ends_with('1').then(|| Attachment {
             media_type: "image/png".into(),
             data: b"P".to_vec(),
+            src: "gasho-asset:machine-1/abc".into(),
         }))
     });
     let urls = json!({ "urls": [of(1), of(2), "https://example.com/a.png"] });

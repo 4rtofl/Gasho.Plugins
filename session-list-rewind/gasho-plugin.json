@@ -7,7 +7,7 @@
   "api": "1.7",
   "web": { "js": "web.js" },
   "wasm": {
-    "api": "2.1",
+    "api": "2.2",
     "hub": "hub.wasm",
     "contributes": {
       "sessionCategories": [{ "id": "session-categories", "hideSessionTabs": true }]

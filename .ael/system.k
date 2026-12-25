@@ -153,6 +153,17 @@ impl.Bind(ref.component("shared_model")) {
     owns = [impl.glob("*/src/*.ts", purpose = "daemon の部分と画面の部分の両方が import するファイル。")]
 }
 
+# No file yet: the first plugin with a hub part and a daemon part of its own binds it (README.md, 画面を Rust に移す).
+ael.Component("shared_rust") {
+    title = "両方の部分が使う Rust"
+    statement = "daemon の部分と hub の部分を持つプラグインの src 直下の Rust で、crate の根（lib.rs）と、両方の部分が使う問い合わせ・判断・文を置く。"
+    description = "lib.rs は `mod daemon;` と `mod hub;` を feature で分けて持つので、daemon_side と hub_side を読むことを禁じない。違う部分のコードはビルドに入らないので、部分どうしの分けはコンパイラーが守る。shared_model（TypeScript の src/*.ts）とは、この点で違う。"
+    satisfies = [ref.requirement("plugin_parts")]
+    uses = [
+        ael.Use(ref.component("plugin_sdk_crate")) {purpose = "Rust の SDK（gasho_plugin）の型と、GitHub・git の読み方を使う。"}
+    ]
+}
+
 ael.Component("board_plugins") {
     title = "カンバン用のプラグインの置き場"
     statement = "kanban/plugins で、カンバンが working server の置き場に置き直す型・カードを置く処理・見本を持ち、利用者が書くプラグインの土台になる。"
@@ -206,6 +217,7 @@ ael.Component("plugin_sdk") {
         ael.Forbid(ref.component("screen")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
         ael.Forbid(ref.component("shared_model")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
         ael.Forbid(ref.component("board_plugins")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
+        ael.Forbid(ref.component("parts_gallery")) {per = [ref.decision("plugin_sdk_independent_of_plugins")]}
     ]
 }
 
@@ -222,6 +234,21 @@ ael.Component("plugin_sdk_crate") {
 
 impl.Bind(ref.component("plugin_sdk_crate")) {
     packages = ["gasho_plugin"]
+}
+
+ael.Component("parts_gallery") {
+    title = "画面の部品の見本のプラグイン"
+    statement = "sdk/gallery で、プラグインの API 2.2 の画面の部品をすべて並べ、届いた操作の中身を画面に出す。リリースとカタログには入れない。"
+    description = "同じ Rust のファイルから、crate の feature（daemon・hub）で daemon.wasm と hub.wasm を作る。src/daemon/index.ts は、古い gasho-daemon に更新を促す文を返すだけのもの。"
+    satisfies = [ref.requirement("plugin_parts")]
+    uses = [
+        ael.Use(ref.component("plugin_sdk_crate")) {purpose = "daemon と hub の部分を、Rust の SDK（gasho_plugin の view・tree）で書く。"}
+        ael.Use(ref.component("daemon_side")) {purpose = "古い gasho-daemon に答える daemon.js を、old-daemon の updateNeeded で作る。"}
+    ]
+}
+
+impl.Bind(ref.component("parts_gallery")) {
+    owns = [impl.glob("sdk/gallery/src/**", purpose = "見本のプラグインの Rust と daemon.js になるファイル。")]
 }
 
 ael.Component("test_harness") {

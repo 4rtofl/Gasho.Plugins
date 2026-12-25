@@ -94,6 +94,7 @@ export interface CatalogEntry {
   genre: string;
   api: string;
   permissions: string[];
+  /** Whether it has a part that runs on the working servers: a daemon.js or a daemon.wasm. */
   daemon: boolean;
   release: string;
   file: string;
@@ -109,6 +110,12 @@ export interface Catalog {
   /** The genres in the order of genres.json, by id and name (Gasho's PluginGenre). */
   genres: { id: string; name: string }[];
   plugins: CatalogEntry[];
+}
+
+/** A plugin's folder, from the root of the repository, and its manifest. */
+export interface PluginFolder {
+  folder: string;
+  manifest: CheckedManifest;
 }
 
 /** Something not right in a file (from the root of the repository), for scripts/check.ts to point at. */
@@ -176,7 +183,7 @@ export function entryOf(m: CheckedManifest, file: { sha256: string; size: number
     genre: m.genre,
     api: m.api,
     permissions: m.permissions ?? [],
-    daemon: Boolean(m.daemon),
+    daemon: Boolean(m.daemon || m.wasm?.daemon),
     release: releaseOf(m),
     file: fileOf(m),
     sha256: file.sha256,
@@ -266,20 +273,21 @@ function hasTypecheck(root: string, folder: string): boolean {
  * Checks the plugins of the workspace, each folder of `workspaces` that has a gasho-plugin.json: by the rules of the Gasho
  * server (checkManifest), its id is the folder's name, and it names a genre of genres.json. A plugin with sources (web or
  * daemon) has a typecheck script. A folder with a gasho-plugin.json that is not a workspace is a problem too: it would be
- * neither built nor checked. Gives the plugins and every problem found.
+ * neither built nor checked. A plugin in a folder inside another (sdk/gallery) is a sample: it is built and checked the
+ * same, and never released, nor in the catalog. Gives the plugins, the samples and every problem found.
  */
-export function checkPlugins(root: string): { plugins: { folder: string; manifest: CheckedManifest }[]; problems: Problem[] } {
+export function checkPlugins(root: string): { plugins: PluginFolder[]; samples: PluginFolder[]; problems: Problem[] } {
   let genres: Genre[];
   try {
     genres = readGenres(root);
   } catch (e) {
-    return { plugins: [], problems: [{ file: "genres.json", message: e instanceof Error ? e.message.replace(/^genres\.json: /, "") : String(e) }] };
+    return { plugins: [], samples: [], problems: [{ file: "genres.json", message: e instanceof Error ? e.message.replace(/^genres\.json: /, "") : String(e) }] };
   }
   const ids = genres.map((g) => g.id);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { workspaces?: string[] };
   const workspaces = pkg.workspaces ?? [];
   const problems: Problem[] = [];
-  const plugins = workspaces.flatMap((folder) => {
+  const all = workspaces.flatMap((folder): PluginFolder[] => {
     const file = `${folder}/gasho-plugin.json`;
     if (!fs.existsSync(path.join(root, file))) return [];
     let manifest: Manifest;
@@ -289,7 +297,7 @@ export function checkPlugins(root: string): { plugins: { folder: string; manifes
       problems.push({ file, message: `it is not JSON (${e instanceof Error ? e.message : String(e)})` });
       return [];
     }
-    const found = checkManifest(manifest, { folder, genres: ids });
+    const found = checkManifest(manifest, { folder: path.basename(folder), genres: ids });
     problems.push(...found.map((message) => ({ file, message })));
     if (found.length === 0) problems.push(...crateProblems(root, folder, manifest));
     if ((manifest.web !== undefined || manifest.daemon !== undefined) && !hasTypecheck(root, folder)) {
@@ -303,7 +311,8 @@ export function checkPlugins(root: string): { plugins: { folder: string; manifes
       problems.push({ file: `${entry.name}/gasho-plugin.json`, message: `${entry.name} is not in the workspaces of package.json, so it is neither built nor released` });
     }
   }
-  return { plugins, problems };
+  const isSample = (p: PluginFolder) => p.folder.includes("/");
+  return { plugins: all.filter((p) => !isSample(p)), samples: all.filter(isSample), problems };
 }
 
 /**
@@ -341,7 +350,7 @@ function crateProblems(root: string, folder: string, m: Manifest): Problem[] {
 }
 
 /** The plugins of the workspace (checkPlugins); throws when any of them is not right. */
-export function readPlugins(root: string): { folder: string; manifest: CheckedManifest }[] {
+export function readPlugins(root: string): PluginFolder[] {
   const { plugins, problems } = checkPlugins(root);
   if (problems.length > 0) throw new Error(problems.map((p) => `${p.file}: ${p.message}`).join("\n"));
   return plugins;
@@ -372,21 +381,21 @@ interface Tar {
   gnu?: boolean;
 }
 
+/** The components of a plugin's dist/, as inspectComponent found them. */
+type Components = (Inspected & { file: string })[];
+
 /**
- * Makes the file of a plugin, `out`: the tgz of its dist/, and of its LICENSE when its folder has one. `work` is a
- * temporary folder to gather the files in. Gives the SHA-256 and size of the file, or the problems that keep it from being
- * made: dist/ not the build of its gasho-plugin.json, or a file it names not there.
+ * Checks what npm run build made of a plugin, its dist/: it is the build of its gasho-plugin.json, `m`, the files that
+ * names are there, and each component is of its part's world, and of no newer plugin API than wasm.api. Gives the
+ * components, or the problems.
  */
-function makeFile(
+export function checkBuilt(
   root: string,
   folder: string,
   m: CheckedManifest,
-  work: string,
-  out: string,
-  tar: Tar,
   /** Without wasm-tools, the components are not checked (pack, for Gasho.Epic's staging); a release needs it. */
   check: "always" | "with-wasm-tools" = "always",
-): { sha256: string; size: number; components: (Inspected & { file: string })[] } | { problems: string[] } {
+): { components: Components } | { problems: string[] } {
   const dist = path.join(root, folder, "dist");
   let built: unknown;
   try {
@@ -395,32 +404,49 @@ function makeFile(
     built = undefined;
   }
   if (!isDeepStrictEqual(built, m)) return { problems: [`${folder}/dist is not the build of ${folder}/gasho-plugin.json: run npm run build first`] };
-  const files = path.join(work, "files", m.id);
-  fs.cpSync(dist, files, { recursive: true });
-  // An upstream license (the themes') goes with the files.
-  if (fs.existsSync(path.join(root, folder, "LICENSE"))) fs.copyFileSync(path.join(root, folder, "LICENSE"), path.join(files, "LICENSE"));
-  const wrong = checkManifest(built, { folder, files: new Set(filesOf(files)) });
+  const wrong = checkManifest(built, { folder: path.basename(folder), files: new Set(filesOf(dist)) });
   if (wrong.length > 0) return { problems: wrong.map((w) => `${folder}/dist/gasho-plugin.json: ${w}`) };
-  // Each component is of its part's world, and of no newer plugin API than wasm.api.
-  const components: (Inspected & { file: string })[] = [];
+  const components: Components = [];
   const problems: string[] = [];
   const inspect = check === "always" || hasWasmTools();
   for (const part of PARTS) {
     const file = m.wasm?.[part];
     if (!m.wasm || !file || !inspect) continue;
-    const inspected = inspectComponent(path.join(files, file), part, m.wasm.api, path.join(root, "wit"), m.wasm.permissions);
+    const inspected = inspectComponent(path.join(dist, file), part, m.wasm.api, path.join(root, "wit"), m.wasm.permissions);
     if ("problem" in inspected) problems.push(`${folder}/dist/${file}: ${inspected.problem}`);
     else components.push({ ...inspected, file });
   }
-  if (problems.length > 0) return { problems };
+  return problems.length > 0 ? { problems } : { components };
+}
+
+/**
+ * Makes the file of a plugin, `out`: the tgz of its dist/, and of its LICENSE when its folder has one. `work` is a
+ * temporary folder to gather the files in. Gives the SHA-256 and size of the file, or the problems that keep it from being
+ * made (checkBuilt).
+ */
+function makeFile(
+  root: string,
+  folder: string,
+  m: CheckedManifest,
+  work: string,
+  out: string,
+  tar: Tar,
+  check: "always" | "with-wasm-tools" = "always",
+): { sha256: string; size: number; components: Components } | { problems: string[] } {
+  const checked = checkBuilt(root, folder, m, check);
+  if ("problems" in checked) return checked;
+  const files = path.join(work, "files", m.id);
+  fs.cpSync(path.join(root, folder, "dist"), files, { recursive: true });
+  // An upstream license (the themes') goes with the files.
+  if (fs.existsSync(path.join(root, folder, "LICENSE"))) fs.copyFileSync(path.join(root, folder, "LICENSE"), path.join(files, "LICENSE"));
   tar.gnu ??= execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
   execFileSync("tar", tarArgs(tar.gnu, out, files));
   const data = fs.readFileSync(out);
-  return { sha256: sha256(data), size: data.length, components };
+  return { sha256: sha256(data), size: data.length, components: checked.components };
 }
 
 /** The components of a file, as the log says them. */
-const componentsOf = (components: (Inspected & { file: string })[]) =>
+const componentsOf = (components: Components) =>
   components.length === 0 ? "" : `, with ${components.map((c) => `${c.file} (world ${c.world}, ${c.size} bytes)`).join(", ")}`;
 
 /**

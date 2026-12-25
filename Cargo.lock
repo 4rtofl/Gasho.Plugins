@@ -721,7 +721,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "futures-util",
  "serde",
@@ -738,6 +738,14 @@ dependencies = [
  "serde",
  "serde_json",
  "url",
+]
+
+[[package]]
+name = "gasho-plugin-gallery"
+version = "1.0.0"
+dependencies = [
+ "gasho-plugin",
+ "serde_json",
 ]
 
 [[package]]
