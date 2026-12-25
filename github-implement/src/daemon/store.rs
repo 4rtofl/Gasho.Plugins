@@ -220,6 +220,36 @@ pub fn seen(worktree: &str, repo: &str, branch: Option<&str>, now: u64, repo_dir
     })
 }
 
+/// When Gasho last showed the worktree; 0 for one that is not kept.
+pub fn seen_at(worktree: &str) -> f64 {
+    store(|s| s.get(worktree).map_or(0.0, |w| w.seen_at))
+}
+
+/// It was not removed without asking, for this reason: it is not tried again until it is used after `at`.
+pub fn not_removed(worktree: &str, problem: &str, at: u64) {
+    store(|s| {
+        let kept = s.worktrees.iter_mut().find(|(key, _)| key == worktree);
+        let Some((_, w)) = kept else { return };
+        w.not_removed = Some(NotRemoved {
+            problem: problem.into(),
+            at: at as f64,
+        });
+        s.save();
+    });
+}
+
+/// The worktree is gone: nothing of it is kept, and the background no longer reads it.
+pub fn forget(worktree: &str) {
+    store(|s| {
+        let before = s.worktrees.len();
+        s.worktrees.retain(|(key, _)| key != worktree);
+        if s.worktrees.len() < before {
+            s.gone.insert(worktree.into());
+            s.save();
+        }
+    });
+}
+
 /// A page shows the worktree now, without reading its items: only one kept already.
 pub fn touch(worktree: &str, now: u64) {
     let now = now as f64;

@@ -67,6 +67,19 @@ pub fn text_arg<'a>(v: &'a Value, what: &str, max: usize) -> Result<&'a str, Plu
     Ok(text)
 }
 
+/// A name of up to `max` letters, digits and characters of `more`, which it does not start with: never a flag of gh.
+pub fn is_name(text: &str, max: usize, more: &str) -> bool {
+    text.len() <= max
+        && text.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || more.contains(c))
+}
+
+/// Whether `text` has the form of a node id of GitHub.
+pub fn is_node_id(text: &str) -> bool {
+    let is_one = |b: u8| b.is_ascii_alphanumeric() || b"_=+/-".contains(&b);
+    (1..=200).contains(&text.len()) && text.bytes().all(is_one)
+}
+
 /// The id of a run or a job of GitHub Actions: they are past 10^9, which the number of an item is not.
 pub fn actions_id_arg(v: &Value) -> Result<u64, PluginError> {
     num(v)
@@ -102,6 +115,15 @@ pub fn graphql(repo: &str, query: &str) -> Vec<String> {
 pub fn graphql_of(repo: &str, query: &str, number: u32) -> Vec<String> {
     let mut args = graphql(repo, query);
     args.extend(args!["-F", format!("number={number}")]);
+    args
+}
+
+/// `gh api graphql` of a mutation (or a query of a node), with its variables, texts all.
+pub fn mutation(query: &str, variables: &[(&str, &str)]) -> Vec<String> {
+    let mut args = args!["api", "graphql", "-f", format!("query={query}")];
+    for (key, v) in variables {
+        args.extend(args!["-f", format!("{key}={v}")]);
+    }
     args
 }
 
