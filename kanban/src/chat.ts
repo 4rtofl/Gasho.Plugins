@@ -13,7 +13,7 @@ import type { Board } from "./types.ts";
 
 /** A new board plugin's name, which is its folder's: letters, digits, - and _, not starting with - or _. */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-/** Folders of the board plugins' folder that are not plugins (src/daemon/folder.ts). */
+/** Folders of the board plugins' folder that are not plugins (src/daemon/board.rs). */
 const RESERVED = new Set(["node_modules"]);
 
 /** Why `name` cannot be a new board plugin's, for people; undefined when it can. `names`: the plugins there are. */
