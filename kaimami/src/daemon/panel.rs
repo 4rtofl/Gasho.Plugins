@@ -20,7 +20,7 @@ use gasho_plugin::view::{Context, Screen, Session, View, ViewContext};
 use crate::PEEKS;
 use crate::clock::peeked_at;
 use crate::history::history;
-use crate::peek::{MAX_QUESTION, can_peek};
+use crate::peek::{MAX_QUESTION, Waits, can_peek};
 
 /// What gasho-daemon says in place of an error that is not for the person.
 const FAILED: &str = "処理に失敗しました。詳しくは、working server の gasho-daemon のログを見てください。";
@@ -42,13 +42,18 @@ struct Card {
     key: String,
     question: String,
     said: Said,
-    /// Its peek is waited for no longer.
-    stop: Stop,
+    /// Its peek, until it is over.
+    peek: Option<Rc<Waits>>,
 }
 
 impl Card {
     fn is_waiting(&self) -> bool {
         matches!(self.said, Said::Queued | Said::Peeking)
+    }
+
+    /// Its peek is waited for no longer.
+    fn leave(&self) {
+        self.peek.iter().for_each(|p| p.leave());
     }
 }
 
@@ -70,23 +75,24 @@ impl State {
         self.cards.iter().any(|c| c.is_waiting() && c.question == question)
     }
 
-    fn add(&mut self, question: String, said: Said) -> (String, Stop) {
+    /// Its key.
+    fn add(&mut self, question: String, said: Said, peek: Option<Rc<Waits>>) -> String {
         self.made += 1;
-        let (key, stop) = (format!("peek-{}", self.made), Stop::new());
+        let key = format!("peek-{}", self.made);
         let card = Card {
             key: key.clone(),
             question,
             said,
-            stop: stop.clone(),
+            peek,
         };
         self.cards.insert(0, card);
-        (key, stop)
+        key
     }
 
     /// Nobody waits for its peeks any more.
     fn end(&self) {
         self.over.stop();
-        self.cards.iter().for_each(|c| c.stop.stop());
+        self.cards.iter().for_each(Card::leave);
     }
 }
 
@@ -176,7 +182,7 @@ impl View for Panel {
             ("stop", _) => self.state.borrow_mut().cards.retain(|c| {
                 let stopped = c.is_waiting() && event.key.as_ref() == Some(&c.key);
                 if stopped {
-                    c.stop.stop();
+                    c.leave();
                 }
                 !stopped
             }),
@@ -218,7 +224,7 @@ impl Panel {
                             answer: p.answer,
                             at: p.at.as_f64().unwrap_or_default() as i64,
                         },
-                        stop: Stop::new(),
+                        peek: None,
                     })),
                     Err(e) => state.unread = Some(why(e)),
                 }
@@ -236,24 +242,27 @@ impl Panel {
         let context = self.context.get();
         let asked = PEEKS.with(|peeks| peeks.ask(context.session.as_ref(), question));
         let waits = match asked {
-            Ok(waits) => waits,
+            Ok(waits) => Rc::new(waits),
             Err(e) => {
-                state.add(question.to_owned(), Said::Failed(why(e)));
+                state.add(question.to_owned(), Said::Failed(why(e)), None);
                 return;
             }
         };
         let queued = !waits.has_turn();
         let said = if queued { Said::Queued } else { Said::Peeking };
-        let (key, stop) = state.add(question.to_owned(), said);
+        let key = state.add(question.to_owned(), said, Some(waits.clone()));
         let (state, instance) = (self.state.clone(), self.instance.clone());
         gasho_plugin::spawn(async move {
             let now = |said: Said| {
                 if let Some(card) = state.borrow_mut().cards.iter_mut().find(|c| c.key == key) {
                     card.said = said;
+                    if !card.is_waiting() {
+                        card.peek = None;
+                    }
                 }
                 gasho_plugin::invalidate(&instance);
             };
-            let answered = stop.unless_stopped(async {
+            let answered = waits.unless_left(async {
                 if queued {
                     waits.turn().await;
                     now(Said::Peeking);

@@ -81,10 +81,12 @@ pub struct Peeks {
     copies: RefCell<Vec<Rc<Copy>>>,
 }
 
-/// A peek that waits, until it is dropped: once it has its answer, or once nobody waits for that any more.
+/// A peek that waits for its answer, until it is left or dropped.
 pub struct Waits {
     peeks: Rc<Peeks>,
     copy: Rc<Copy>,
+    /// It is waited for no longer.
+    left: Stop,
 }
 
 impl Waits {
@@ -103,11 +105,18 @@ impl Waits {
         let answer = done.and_then(|()| self.copy.answer.borrow().clone());
         answer.unwrap_or_else(|| Err(PluginError::user(STOPPED)))
     }
-}
 
-impl Drop for Waits {
-    /// The copy stops once nobody waits for it.
-    fn drop(&mut self) {
+    /// What `future` gives; none when the peek is left first.
+    pub async fn unless_left<F: Future>(&self, future: F) -> Option<F::Output> {
+        self.left.unless_stopped(future).await
+    }
+
+    /// Waits for it no longer. The copy stops at once when nobody else does: one that was not asked yet never is.
+    pub fn leave(&self) {
+        if self.left.is_stopped() {
+            return;
+        }
+        self.left.stop();
         let waiters = &self.copy.waiters;
         waiters.set(waiters.get() - 1);
         if waiters.get() == 0 {
@@ -115,6 +124,12 @@ impl Drop for Waits {
             self.peeks.forget(&self.copy);
             self.copy.stop.stop();
         }
+    }
+}
+
+impl Drop for Waits {
+    fn drop(&mut self) {
+        self.leave();
     }
 }
 
@@ -169,6 +184,7 @@ impl Peeks {
         Ok(Waits {
             peeks: self.clone(),
             copy,
+            left: Stop::new(),
         })
     }
 
