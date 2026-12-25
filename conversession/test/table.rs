@@ -241,3 +241,135 @@ fn a_name_that_was_called_is_found_the_same_way() {
 fn the_models_are_read_the_same_way() {
     check(&["parseAgyModelsOutput", "parseAppServerModels"]);
 }
+
+#[test]
+fn an_earlier_name_in_the_utterance_wins_over_a_longer_one_later() {
+    let meeting: Meeting = serde_json::from_value(json!({
+        "id": "00000000-0000-4000-8000-000000000001",
+        "topic": "t",
+        "participants": [
+            { "id": "p1", "name": "Opus" },
+            { "id": "p2", "name": "Opus 2" },
+            { "id": "p3", "name": "GPT-5.4" },
+        ],
+        "entries": [
+            { "seq": 1, "at": 1, "kind": "human", "text": "Opus はどう思う？ GPT-5.4 の案と比べて教えて" }
+        ]
+    }))
+    .unwrap();
+    assert_eq!(
+        engine::mentioned(&meeting, &meeting.participants).map(|p| p.id.as_str()),
+        Some("p1")
+    );
+    let only_others: Vec<Participant> = meeting.participants[1..].to_vec();
+    assert_eq!(
+        engine::mentioned(&meeting, &only_others).map(|p| p.id.as_str()),
+        Some("p3")
+    );
+
+    let mut second = meeting.clone();
+    second.entries[0] = serde_json::from_value(json!({
+        "seq": 1, "at": 1, "kind": "human", "text": "Opus 2 はどう思う？ GPT-5.4 と Opus もあとで"
+    }))
+    .unwrap();
+    assert_eq!(
+        engine::mentioned(&second, &second.participants).map(|p| p.id.as_str()),
+        Some("p2")
+    );
+}
+
+#[test]
+fn json_with_code_fences_inside_or_braces_in_prose_is_read() {
+    let raw_with_fence =
+        r#"{"speech": "例として ```rust\nfn main() {}\n``` があります", "monologue": null, "research": null}"#;
+    assert_eq!(
+        cli::parse_turn(raw_with_fence).and_then(|t| t.speech),
+        Some("例として ```rust\nfn main() {}\n``` があります".into())
+    );
+
+    let fenced_with_inner =
+        "```json\n{\"speech\": \"コマンド ```cargo test``` を流す\", \"monologue\": null, \"research\": null}\n```";
+    assert_eq!(
+        cli::parse_turn(fenced_with_inner).and_then(|t| t.speech),
+        Some("コマンド ```cargo test``` を流す".into())
+    );
+
+    let prose_with_braces = r#"前提 {A, B} を置くと： {"speech": "賛成です", "monologue": null, "research": null}"#;
+    assert_eq!(
+        cli::parse_turn(prose_with_braces).and_then(|t| t.speech),
+        Some("賛成です".into())
+    );
+}
+
+#[test]
+fn numbers_in_versions_decimals_or_ids_are_not_taken_for_401_or_429() {
+    for transient in [
+        "claude-code/2.1.401: stream closed",
+        "codex 0.429.0 connection reset",
+        "timed out after 1.429 s",
+        "2026-12-25T16:42:04.401+09:00 socket hang up",
+        "request req-429-abc failed",
+    ] {
+        assert_eq!(cli::classify(transient), FailureKind::Error, "{transient}");
+    }
+    assert_eq!(cli::classify("HTTP/2 401"), FailureKind::Auth);
+    assert_eq!(cli::classify("status: 429"), FailureKind::Quota);
+    assert_eq!(cli::classify("(429)"), FailureKind::Quota);
+}
+
+#[test]
+fn claude_structured_error_json_is_read() {
+    let auth = r#"{"type":"error","error":{"type":"authentication_error","message":"Invalid API key"}}"#;
+    assert_eq!(
+        cli::parse_claude(auth),
+        Err(Failure::new(FailureKind::Auth, "ログイン切れ"))
+    );
+    let overloaded = r#"{"type":"error","error":{"type":"overloaded_error","message":"529 Overloaded"}}"#;
+    assert_eq!(cli::parse_claude(overloaded), Err(Failure::error("529 Overloaded")));
+}
+
+#[test]
+fn a_very_long_log_keeps_opening_human_and_recent_entries_within_the_limit() {
+    let mut entries = vec![
+        json!({ "seq": 1, "at": 1, "kind": "ai", "participantId": "p1", "stage": "opening", "speech": "OPENING_STANCE_1", "monologue": null }),
+        json!({ "seq": 2, "at": 2, "kind": "ai", "participantId": "p2", "stage": "opening", "speech": "OPENING_STANCE_2", "monologue": null }),
+        json!({ "seq": 3, "at": 3, "kind": "human", "text": "HUMAN_CONSTRAINT_EARLY" }),
+    ];
+    for seq in 4..=260 {
+        let filler = "議論の途中経過です。".repeat(80);
+        entries.push(json!({
+            "seq": seq,
+            "at": seq,
+            "kind": "ai",
+            "participantId": if seq % 2 == 0 { "p1" } else { "p2" },
+            "stage": "discussing",
+            "speech": format!("TURN_MARKER_{seq} {filler}"),
+            "monologue": null,
+        }));
+    }
+    let meeting: Meeting = serde_json::from_value(json!({
+        "id": "00000000-0000-4000-8000-000000000001",
+        "topic": "長期の設計議論",
+        "durationMinutes": 180,
+        "maxTurns": 500,
+        "participants": [
+            { "id": "p1", "agent": "claude", "model": "opus", "modelLabel": "Opus", "effort": "medium", "name": "Opus" },
+            { "id": "p2", "agent": "codex", "model": "gpt-5.4", "modelLabel": "GPT-5.4", "effort": "medium", "name": "GPT-5.4" },
+        ],
+        "entries": entries,
+    }))
+    .unwrap();
+    let p1 = meeting.participant("p1").unwrap();
+    let turn_prompt = prompts::discussion_turn(&meeting, p1, 60_000, &prompts::TurnOptions::default());
+    let router_prompt = prompts::router(&meeting, &meeting.participants, 60_000);
+    let minutes_prompt = prompts::minutes(&meeting);
+    for prompt in [&turn_prompt, &router_prompt, &minutes_prompt] {
+        assert!(prompt.chars().count() < 130_000, "len={}", prompt.chars().count());
+        assert!(prompt.contains("OPENING_STANCE_1"));
+        assert!(prompt.contains("OPENING_STANCE_2"));
+        assert!(prompt.contains("HUMAN_CONSTRAINT_EARLY"));
+        assert!(prompt.contains("TURN_MARKER_260 "));
+        assert!(!prompt.contains("TURN_MARKER_10 "));
+        assert!(prompt.contains("省略"));
+    }
+}

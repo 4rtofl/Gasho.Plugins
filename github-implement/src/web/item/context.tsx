@@ -9,7 +9,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useNavigation, usePluginState, type MachineInfo, type Params, type WorktreeInfo } from "@gasho/plugin-sdk";
 import type { GitHubItemDetail, GitHubKind } from "../../types.ts";
-import { useWriteOp } from "../daemon.ts";
+import { notDone, notUndone, useWriteOp } from "../daemon.ts";
 import { withDraft, type Drafts } from "../ui/input.ts";
 import { useToast } from "../ui/toast.tsx";
 
@@ -142,7 +142,7 @@ export function useChanges(machine: string, where: Where | undefined, after: () 
     setBusy(undefined);
     changed();
     if (!res.ok) {
-      toast({ title: `「${c.summary}」ができませんでした`, description: res.error, tone: "error" });
+      toast(notDone(c.summary, res));
       return false;
     }
     const undo = c.undo;
@@ -152,7 +152,7 @@ export function useChanges(machine: string, where: Where | undefined, after: () 
         undo: async () => {
           const back = await write(machine, undo.op, { ...where, ...undo.params }, `${undo.summary}（取り消し）`);
           changed();
-          return back.ok ? undefined : back.error;
+          return back.ok ? undefined : notUndone(back);
         },
       }),
     });
