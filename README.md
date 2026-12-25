@@ -18,7 +18,7 @@ SPDX-License-Identifier: MPL-2.0
 | `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。仕様は [github-review/README.md](github-review/README.md) |
 | `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [just-chat/README.md](just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、working server でセッションを**フォーク**して（Claude Code・Codex・Antigravity）、その写しに 1 回だけ聞き、いまの様子を時刻つきのカードで出す。質問を書くこともできる。フォークはツールを使えない（Codex は読むだけの）状態で動かし、答えのあと・失敗のあと・止めたあとに、プラグインのフォルダーの覗きごとのフォルダー・記録へのリンク・Antigravity の会話を片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは保存しない。いまは `home` のアカウントのセッションだけに出す。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [kaimami/README.md](kaimami/README.md) |
-| `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。プラグインの API 1.21 に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
+| `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
 | `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の Claude Code の会話の記録の末尾を読み、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 1.4 に対応した gasho-daemon が要る。仕様は [ok/README.md](ok/README.md) |
 | `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。Rust で書いた daemon の部分（`daemon.wasm`）だけを持つ。プラグインの API 2.2 に対応した Gasho と gasho-daemon が要る。仕様は [remote-control-shell/README.md](remote-control-shell/README.md) |
 | `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。プラグインの API 2 の hub の部分（Rust で書いた `hub.wasm`）も持つ。hub の部分の view を描ける画面では、一覧を `web.js` の代わりに hub の部分の木で出す。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
@@ -54,7 +54,7 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 npm install
 npm run build -w git          # git/dist/ に gasho-plugin.json、web.js、web.css、daemon.js を書く
 npm run dev -w git            # 保存するたびにビルドし直す
-npm run samples -- kanban     # daemon の部分の答えを、見本（kanban/test/samples/）に録る
+npm run samples -- <名前>     # TypeScript の daemon の部分の答えを、見本（<名前>/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
@@ -158,6 +158,22 @@ gasho-plugin = { path = "../sdk" }
 
 規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
 
+### `github` と `process` で動かせるもの
+
+gasho-daemon は、一覧にあるものだけを通す。ほかは gh もコマンドも起動せず、どの引数がなぜだめかを書いた誤り（`exec-error`）を返す。オプションごとの一覧は Gasho.Daemon の [docs/wasm-plugins.md](https://github.com/4rtofl/Gasho.Daemon/blob/main/docs/wasm-plugins.md) にある。足りないものがあるときは、その一覧と試験に足す。
+
+- `github.read`：`issue list|view`、`pr list|view|checks`、`run list|view`、`workflow list`、`label list`、`repo list`、`api`（GET と、query だけの `graphql`。`graphql` のほかで `-f`・`-F` を付けると POST になるので使えない）
+- `github.write`：`issue close|reopen|edit|lock|unlock|pin|unpin|transfer|comment`、`pr close|reopen|edit|lock|unlock|comment|merge|ready|update-branch`、`run rerun`、`api`（`--method` を付けたものと、`graphql` の query・mutation）
+- 行き先は github.com だけ。`--repo OWNER/REPO` を必ず付け（`repo list` と `api` のほか）、Issue・Pull request・実行は番号で指す（URL とブランチの名前は使えない）。`api` には path を渡し、`{owner}` などの置き換えは使わない
+- `api` の path は決まったものだけ。`github.read` は `user`・`rate_limit`・`user/packages`・`orgs|users/<名前>/packages` と、`repos/OWNER/REPO/` の `assignees`・`branches`・`commits`・`compare`・`issues`・`labels`・`milestones`・`pulls`・`actions/runs|jobs|workflows`（`user`・`rate_limit` のほかは、その下を含む）。`github.write` は `repos/OWNER/REPO/` の `issues`・`labels`・`milestones`・`pulls` とその下
+- `graphql` の文書には、`"""` の文字列を書けない（値は `-f` の変数で渡す）。`github.read` の文書には、コメントや文字列の中にも `mutation`・`subscription` の語を書けない。`tempCloneToken`・`recoveryCodes` は、どちらでも使えない
+- `github.write` の `repo` は、`--repo` か `api` の path のリポジトリと同じにする
+- 長い本文は、`github.write` の `--body-file=<ファイル>` か `-F <名前>=@<ファイル>` で渡せる。`host.data-dir` の中の普通のファイル（1 MiB まで）だけを、絶対パスで受ける。1.x の `os.tmpdir()` のファイルは使えない。`github.read` は、ファイルも標準入力も受けない
+- `--web`・`--template`・`--input`・`--hostname`・`--jq` の中の `env` と、別名・拡張・`gh auth token` は使えない
+- `process` のプログラムは、gasho-daemon の `PATH` の絶対パスのフォルダーから探す（`cwd` からは探さない。コマンドに渡る `PATH` も、絶対パスのフォルダーだけ）。claude・codex などと gh は、gasho-daemon が使うもの（`GASHO_CLAUDE_BIN` など）
+- `process` の `env` に渡せるのは、`GIT_OPTIONAL_LOCKS`・`LC_ALL`・`LANG`・`NO_COLOR` だけ
+- `process` の `cwd` は、data-dir とその中（省くと data-dir）、`host.folders` のフォルダーとその中、セッションのフォルダー。`..` と symlink を解いた先で確かめる
+
 ### SDK（`sdk/`、crate `gasho-plugin`）
 
 - `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
@@ -221,6 +237,7 @@ impl View for Meaning {
 - 押すもの（`button`・`menu` の項目・`card`・`item` など）には、操作の名前のほか、行き先（`Target::page("issue").param("number", "17")` など）と写す文（`Press::Copy`）を渡せる。この 2 つは、`handle` を通らずに画面がする
 - `form` は `submits`（`Submit` の並び）を、`menu` は `MenuItem` の並び（見出しや線も入れるなら `MenuEntry`）を受ける。`callout` の文は空でもよく、`empty` のボタンは `actions` で並べる
 - `View::new` が受けるのは、`ViewContext` ではなく `Context`。中身は `context.get()` で読む
+- `group`（サイドバーの一覧の見出し）には、題の後ろの薄い字（`subtitle`）、ポインターを乗せたときの説明（`tooltip`）、見出しの「＋」がセッションを起動する worktree（`launch`）を付けられる
 
 ##### 部品の見本（`sdk/gallery/`）
 
@@ -474,7 +491,7 @@ let checks = t.disclosure("チェック", [parts::checks(t, &checks)]).trailing(
 
 #### 古い gasho-daemon のための `daemon.js`
 
-wasm の部分を動かすのは、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーである。それより前では `daemon.js` が動くので、移したプラグインの `src/daemon/index.ts` は、どのメソッドにも更新を促す誤りを返すものにする。元は `old-daemon/src/daemon/index.ts` にある。
+wasm の部分を動かすのは、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーである。`2.1` に対応するのは、Gasho サーバーは 1.128.0 以上、gasho-daemon は 4rtofl/Gasho.Daemon#462 の入ったリリース以上（2026-12-25 の時点では、まだ出ていない）である。`2.2` に対応するものは、どちらもまだ出ていない。それより前では `daemon.js` が動くので、移したプラグインの `src/daemon/index.ts` は、どのメソッドにも更新を促す誤りを返すものにする。元は `old-daemon/src/daemon/index.ts` にある。
 
 ```ts
 import manifest from "../../gasho-plugin.json" with { type: "json" };
