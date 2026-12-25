@@ -1,0 +1,50 @@
+{
+  "plugin": "kanban",
+  "scene": "start-again",
+  "about": "An older kanban's files are written again or taken out, and what each person wrote stays.",
+  "given": {
+    "now": 1798081445000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/r/main"],
+    "files": {
+      "plugins/AGENTS.md": "old guide",
+      "plugins/types.ts": "<plugins/types.ts>",
+      "plugins/check.ts": "old check",
+      "plugins/example/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/mine/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/mine/check.ts": "mine"
+    }
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/check.ts": null,
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>"
+      }
+    },
+    {
+      "method": "plugins",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "dadd4d0d93cf08b8",
+          "names": ["example","mine"],
+          "plugins": [{"name":"example","hash":"395f6a1f38d2fd25"},{"name":"mine","hash":"f78b2105e9c599e8"}],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {}
+    }
+  ]
+}
