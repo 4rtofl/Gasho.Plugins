@@ -23,6 +23,8 @@ mod child;
 pub mod files;
 #[path = "hub_call.rs"]
 pub mod hub;
+#[path = "images.rs"]
+pub mod images;
 #[path = "sessions.rs"]
 pub mod sessions;
 pub use crate::shared;

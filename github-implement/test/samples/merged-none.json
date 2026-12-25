@@ -1,0 +1,32 @@
+{
+  "plugin": "github-implement",
+  "scene": "merged-none",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"merged"},
+      "commands": [],
+      "result": {"answer":{"now":1798081200000,"worktrees":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"status"},
+      "commands": [],
+      "result": {"answer":{"worktrees":0,"recent":0,"refreshSeconds":60}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"merged","shown":["/w"]},
+      "commands": [],
+      "result": {"answer":{"now":1798081200000,"worktrees":[]}},
+      "files": {}
+    }
+  ]
+}

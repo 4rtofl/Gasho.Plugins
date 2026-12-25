@@ -4,7 +4,7 @@
 
 // Images pasted on GitHub: https://github.com/user-attachments/assets/<uuid>. GitHub shows those of a private
 // repository only to people signed in, and the screen loads images without GitHub's cookies, so the daemon part reads
-// them with gh's token (daemon/attachments.ts) and the screen gives Markdown the copies (its `images`).
+// them with gh's token (daemon/lib.rs) and the screen gives Markdown the copies (its `images`).
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 
