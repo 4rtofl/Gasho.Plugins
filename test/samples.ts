@@ -333,6 +333,7 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
     // Of the call that runs now, also for a context that an earlier one (start) was given and the daemon part kept.
     let commands: SampleCommand[] = [];
     let answers: SceneRun | undefined;
+    let folders: string[] = [];
     let running = 0;
     let started = 0;
     // A command without an answer ends the recording at once, whatever the daemon part would make of its failure: the
@@ -370,9 +371,11 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
       return gives;
     };
 
-    /** Until no command runs and none starts: for what goes on after the answer. */
+    // A file read by the daemon part may take long on a busy machine, and a command may follow it.
+    const readsFiles = () => process.getActiveResourcesInfo().some((r) => r.startsWith("FSReq"));
+    /** Until no command runs, none starts and no file is read: for what goes on after the answer. */
     const settle = async (ms: number) => {
-      for (let seen = -1; !ended && (seen !== started || running > 0); ) {
+      for (let seen = -1; !ended && (seen !== started || running > 0 || readsFiles()); ) {
         seen = started;
         for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
         if (ms > 0) await new Promise((r) => setTimeout(r, ms));
@@ -390,13 +393,14 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
       answers = c.run ?? scene.run;
       if (c.now !== undefined) mock.timers.setTime(c.now);
       const session = start ? undefined : c.session === undefined ? given.session : c.session === null ? undefined : outward(sampleSession(c.session));
+      folders = inward(c.folders ?? scene.folders ?? []);
       const { ctx } = fakeContext({
         machine,
         session: session && inward(fakeSession(session)),
         settings: inward(c.settings ?? scene.settings ?? {}),
-        folders: inward(c.folders ?? scene.folders ?? []),
         dataDir,
       });
+      ctx.folders = () => folders;
       ctx.exec = (command, args, options) => run({ command, args, via: "exec", options });
       ctx.github = {
         read: (args, options) => run({ command: "gh", args, via: "github.read", options }),
