@@ -12,6 +12,7 @@ members = [
     "git",
     "github",
     "github-implement",
+    "github-review",
     "just-chat",
     "kaimami",
     "kanban",

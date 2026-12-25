@@ -53,6 +53,28 @@ pub fn worktree_arg(v: &Value) -> Result<&str, PluginError> {
         .ok_or_else(|| PluginError::user("worktree の指定が正しくありません。"))
 }
 
+/// Text for a title, a body, a comment or a search, at most `max` UTF-16 units long; `what` is what it is, for the
+/// message.
+pub fn text_arg<'a>(v: &'a Value, what: &str, max: usize) -> Result<&'a str, PluginError> {
+    let text = text(v).ok_or_else(|| PluginError::user(format!("{what}が正しくありません。")))?;
+    if js_len(text) > max {
+        let max = match max {
+            0..1000 => max.to_string(),
+            _ => format!("{},{:03}", max / 1000, max % 1000),
+        };
+        return Err(PluginError::user(format!("{what}が長すぎます（{max} 文字まで）。")));
+    }
+    Ok(text)
+}
+
+/// The id of a run or a job of GitHub Actions: they are past 10^9, which the number of an item is not.
+pub fn actions_id_arg(v: &Value) -> Result<u64, PluginError> {
+    num(v)
+        .filter(|n| n.fract() == 0.0 && (1.0..=9_007_199_254_740_991.0).contains(n))
+        .map(|n| n as u64)
+        .ok_or_else(|| PluginError::user("GitHub Actions の実行の指定が正しくありません。"))
+}
+
 // ---- arguments and answers ----
 
 /// Arguments of gh, of texts of any kind.
@@ -95,6 +117,30 @@ pub fn parse(json: &str) -> Result<Value, ExecError> {
 pub fn map<const N: usize>(fields: [(&str, Option<Value>); N]) -> Map<String, Value> {
     let there = fields.into_iter().filter_map(|(key, v)| Some((key.to_owned(), v?)));
     there.collect()
+}
+
+/// Whether `v` is one of `words`, with the letters of ASCII in any case.
+pub fn is_any(v: &Value, words: &[&str]) -> bool {
+    text(v).is_some_and(|t| words.iter().any(|w| t.eq_ignore_ascii_case(w)))
+}
+
+/// The nodes of a GraphQL connection.
+pub fn nodes(connection: &Value) -> &[Value] {
+    list(&connection["nodes"])
+}
+
+/// A commit's id of 40 hex digits in lower case, as GitHub gives it.
+pub fn sha(v: &Value) -> Option<&str> {
+    let is_hex = |b: u8| matches!(b, b'0'..=b'9' | b'a'..=b'f');
+    text(v).filter(|o| o.len() == 40 && o.bytes().all(is_hex))
+}
+
+/// How an issue stands: one is never merged.
+pub fn issue_state(v: &Value) -> State {
+    match State::of(v) {
+        State::Closed => State::Closed,
+        _ => State::Open,
+    }
 }
 
 /// The labels of `--json labels` or of GraphQL's nodes, as the screen takes them.
@@ -234,7 +280,7 @@ impl Items {
     /// is the worktree's).
     pub fn parse(answer: &Value, named: Option<u32>, at: u64, head: Option<&str>) -> Self {
         let repository = &answer["data"]["repository"];
-        let pulls = list(&repository["pulls"]["nodes"]).iter();
+        let pulls = nodes(&repository["pulls"]).iter();
         Self {
             named: named.and_then(|n| Summary::of(&repository[format!("n{n}")])),
             pulls: pulls.filter(|p| is_own_pull(p, head)).filter_map(Summary::of).collect(),
@@ -262,7 +308,7 @@ pub fn versions(answer: &Value) -> Vec<(u64, String)> {
     };
     let asked = repository.as_object().into_iter().flatten();
     let asked = asked.filter(|(key, _)| is_alias(key)).map(|(_, v)| v);
-    let all = list(&repository["pulls"]["nodes"]).iter().chain(asked);
+    let all = nodes(&repository["pulls"]).iter().chain(asked);
     all.filter_map(|raw| {
         let updated = filled(&raw["updatedAt"])?;
         // A closed or merged pull request's base and checks moving on do not change it.
@@ -306,4 +352,9 @@ pub fn own_words(message: &str) -> ExecError {
         for_person: true,
         ..ExecError::exited(1, "", "")
     }
+}
+
+/// GitHub answered, and has no issue or pull request of the number.
+pub fn no_item() -> ExecError {
+    own_words("この番号の Issue や Pull request は見つかりません。")
 }

@@ -20,6 +20,7 @@ mod news;
 mod ops;
 mod seen;
 mod store;
+mod threads;
 
 use gasho_plugin::PluginError;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
