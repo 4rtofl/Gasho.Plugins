@@ -1,0 +1,1063 @@
+{
+  "plugin": "github-implement",
+  "scene": "link-writes",
+  "about": "an issue that a pull request closes, and sub-issues: by the node IDs that one query reads first",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($issue: ID!, $pull: ID!) { addCloseIssueReferences(input: {issueId: $issue, pullRequestIds: [$pull]}) { clientMutationId } }","-f","issue=I_3","-f","pull=PR_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":{"id":"PR_7"},"issue":{"id":"I_3"}}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":false},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($issue: ID!, $pull: ID!) { removeCloseIssueReferences(input: {issueId: $issue, pullRequestIds: [$pull]}) { clientMutationId } }","-f","issue=I_3","-f","pull=PR_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":{"id":"PR_7"},"issue":{"id":"I_3"}}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":null,"issue":{"id":"I_3"}}}}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":{"id":"PR_7"},"issue":null}}}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":{"id":""},"issue":{"id":"I_3"}}}}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($issue: ID!, $pull: ID!) { addCloseIssueReferences(input: {issueId: $issue, pullRequestIds: [$pull]}) { clientMutationId } }","-f","issue=I_3","-f","pull=PR_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":{"id":"PR_7"},"issue":{"id":"I_3"}}}}}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","number":7,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":null,"number":7,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"r","number":7,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"--repo","number":7,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"a/b/c","number":7,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":null,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":0,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":1.5,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":"7x","issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":" 7 ","issue":3,"linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #3 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":1000000001,"issue":3,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":null,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":0,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":1.5,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":"7x","linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":" 7 ","linked":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $pull: Int!, $issue: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $pull) { id } issue(number: $issue) { id } } }","-f","owner=o","-f","name=r","-F","pull=7","-F","issue=7"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"#7 の Pull request か #7 の Issue が見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":1000000001,"linked":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":null},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":0},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"link-issue","repo":"o/r","number":7,"issue":3,"linked":"true"},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($parent: ID!, $child: ID!) { addSubIssue(input: {issueId: $parent, subIssueId: $child}) { issue { number } } }","-f","parent=I_1","-f","child=I_2"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"Issue","id":"I_2"}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"remove","parent":1,"child":1,"parentRepo":"o/epic","childRepo":"p/x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($parent: ID!, $child: ID!) { removeSubIssue(input: {issueId: $parent, subIssueId: $child}) { issue { number } } }","-f","parent=I_1","-f","child=I_2"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=epic",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=p",
+            "-f",
+            "cn=x",
+            "-F",
+            "ci=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"Issue","id":"I_2"}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":1,"childRepo":"p/x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($parent: ID!, $child: ID!) { addSubIssue(input: {issueId: $parent, subIssueId: $child}) { issue { number } } }","-f","parent=I_1","-f","child=I_2"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=p",
+            "-f",
+            "cn=x",
+            "-F",
+            "ci=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"Issue","id":"I_2"}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"PullRequest"}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"#2 は Pull request です。親と sub-issue にできるのは Issue だけです。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {"json":{"data":{"parent":{"issueOrPullRequest":{"__typename":"PullRequest","id":"PR_1"}},"child":null}}}
+          }
+        }
+      ],
+      "result": {"error":"#1 は Pull request です。親と sub-issue にできるのは Issue だけです。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"parent":null,"child":{"issueOrPullRequest":{"__typename":"Issue","id":"I_2"}}}}}}
+        }
+      ],
+      "result": {"error":"o/r に #1 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"parent":{"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},"child":null}}}}
+        }
+      ],
+      "result": {"error":"o/r に #2 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"Issue","id":""}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"o/r に #2 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"o/r に #1 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":"not JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($parent: ID!, $child: ID!) { addSubIssue(input: {issueId: $parent, subIssueId: $child}) { issue { number } } }","-f","parent=I_1","-f","child=I_2"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Issue may not contain duplicate sub-issues\n"}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "parent": {"issueOrPullRequest":{"__typename":"Issue","id":"I_1"}},
+                  "child": {"issueOrPullRequest":{"__typename":"Issue","id":"I_2"}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Issue may not contain duplicate sub-issues"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","action":"add","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":null,"action":"add","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"r","action":"add","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"--repo","action":"add","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"a/b/c","action":"add","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":null,"parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"move","parent":1,"child":2},
+      "commands": [],
+      "result": {"error":"足すか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","child":2},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":null,"child":2},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":0,"child":2},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":2,"child":2},
+      "commands": [],
+      "result": {"error":"自分を自分の sub-issue にはできません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":"2"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($po: String!, $pn: String!, $pi: Int!, $co: String!, $cn: String!, $ci: Int!) { parent: repository(owner: $po, name: $pn) { issueOrPullRequest(number: $pi) { __typename ... on Issue { id } } } child: repository(owner: $co, name: $cn) { issueOrPullRequest(number: $ci) { __typename ... on Issue { id } } } }",
+            "-f",
+            "po=o",
+            "-f",
+            "pn=r",
+            "-F",
+            "pi=1",
+            "-f",
+            "co=o",
+            "-f",
+            "cn=r",
+            "-F",
+            "ci=2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"o/r に #1 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2,"parentRepo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2,"parentRepo":"x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2,"childRepo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":2,"childRepo":"x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"sub-issue","repo":"o/r","action":"add","parent":1,"child":1,"parentRepo":"O/R"},
+      "commands": [],
+      "result": {"error":"自分を自分の sub-issue にはできません。"},
+      "files": {}
+    }
+  ]
+}

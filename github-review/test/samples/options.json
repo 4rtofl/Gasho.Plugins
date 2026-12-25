@@ -1,0 +1,407 @@
+{
+  "plugin": "github-review",
+  "scene": "options",
+  "about": "the repositories in the folders, each once, those on GitHub first; what is no repository on this machine is left out",
+  "given": {
+    "now": 1794909600000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/w/zoo-wt","/w/plain","/w/zoo","/w/b_c","/w/b-c","/w/B.d","/w/a10","/w/a9","/w/local","/w/noremote","/w/bare-wt","/w/super/libs/sub","/w/separate","/w/gone"],
+    "files": {}
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [
+        {
+          "command": "git",
+          "args": ["-C","/srv/separate.git","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":128,"stderr":"fatal: not a git repository (or any of the parent directories): .git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/B.d","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://token@github.com/o/B.d/\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/B.d","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/B.d","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/B.d","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a10","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/a10.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a10","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a10","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/a10","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a9","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/a9.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a9","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/a9","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/a9","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b-c","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"ssh://git@github.com/O/b-c\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b-c","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b-c","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/b-c","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b_c","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/b_c.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b_c","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/b_c","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/b_c","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/bare-wt","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/w/bare/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/bare-wt","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/bare","bare","","worktree /w/bare-wt","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/x","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":128,"stderr":"fatal: cannot change to '/w/gone': No such file or directory\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/local","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/srv/git/local.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/local","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/local","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/local","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/noremote","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":2,"stderr":"error: No such remote 'origin'\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/noremote","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/noremote","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/noremote","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/plain","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":128,"stderr":"fatal: not a git repository (or any of the parent directories): .git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/separate","--git-dir","/srv/separate.git","config","--get","core.worktree"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"exitCode":1}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/separate","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/srv/separate.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/separate","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /srv/separate.git","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/super/libs/sub","--git-dir","/w/super/.git/modules/libs/sub","config","--get","core.worktree"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"../../../../libs/sub\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/super/libs/sub","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/sub.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/super/libs/sub","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"../../.git/modules/libs/sub\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/super/libs/sub","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/super/.git/modules/libs/sub","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/zoo","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/zoo.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/zoo","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/zoo-wt","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/w/zoo/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/zoo-wt","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/zoo","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/zoo-wt","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/x","",""]
+            }
+          }
+        }
+      ],
+      "files": {}
+    },
+    {
+      "method": "options",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": [
+          {"path":"/w/a10","github":"o/a10"},
+          {"path":"/w/a9","github":"o/a9"},
+          {"path":"/w/b_c","github":"o/b_c"},
+          {"path":"/w/b-c","github":"O/b-c"},
+          {"path":"/w/B.d","github":"o/B.d"},
+          {"path":"/w/super/libs/sub","github":"o/sub"},
+          {"path":"/w/zoo","github":"o/zoo"},
+          {"path":"/w/local"},
+          {"path":"/w/noremote"}
+        ]
+      },
+      "files": {}
+    }
+  ]
+}

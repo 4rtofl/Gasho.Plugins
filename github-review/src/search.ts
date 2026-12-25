@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The search words of the review page, as GitHub's search reads them, and what github-review does with them. The upper
-// part of the page lists only open pull requests. The words that say where to search are in gh.ts (scopeWords).
+// The order of the search words of the review page, as GitHub's search reads them: the page puts the lists of several
+// working servers in it. What the daemon part does with the words is in daemon/search.rs.
 
 /** The words split as GitHub's search splits them: on spaces, but not inside double quotes (label:"good first issue"). */
 export function splitWords(words: string): string[] {
@@ -20,23 +20,6 @@ interface Qualifier {
 function qualifier(token: string): Qualifier | undefined {
   const m = /^(-?)([A-Za-z-]+):(.+)$/.exec(token);
   return m ? { not: m[1] === "-", key: (m[2] ?? "").toLowerCase(), value: (m[3] ?? "").replace(/^"|"$/g, "").toLowerCase() } : undefined;
-}
-
-const isState = (q: Qualifier | undefined): q is Qualifier =>
-  Boolean(q && ((q.key === "is" && ["open", "closed", "merged", "unmerged"].includes(q.value)) || (q.key === "state" && ["open", "closed", "merged"].includes(q.value))));
-
-/** Whether a word about the state lets an open pull request through. */
-const letsOpen = (q: Qualifier): boolean => (q.not ? q.value !== "open" && q.value !== "unmerged" : q.value === "open" || q.value === "unmerged");
-
-/**
- * The words for open pull requests only: without those about the state (is:open, is:merged, state:closed…), to go
- * after is:open. Undefined when they find no open one (is:merged, -is:open…).
- */
-export function openWords(words: string): string | undefined {
-  const tokens = splitWords(words);
-  const states = tokens.map(qualifier).filter(isState);
-  if (!states.every(letsOpen)) return undefined;
-  return tokens.filter((t) => !isState(qualifier(t))).join(" ");
 }
 
 /** The order GitHub lists in, when the page can put lists from several searches in it too (by the time it gives). */
