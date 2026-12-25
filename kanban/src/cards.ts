@@ -249,17 +249,6 @@ export function stateCardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>
   return cards;
 }
 
-/**
- * Whether `target` names a card of `m` that can be in "Blocked": a worktree that is there and whose pull request is not
- * merged or closed, or an open pull request of mine. The daemon part drops the records that no longer do.
- */
-export function blockable(m: RepoMaterial, target: BlockTarget): boolean {
-  if (target.pr !== undefined) return m.prs.some((p) => p.number === target.pr);
-  const tree = [m.primary, ...m.worktrees].find((t) => t.path === target.path);
-  const state = tree && worktreePrs(m)(tree).shown?.pr.state;
-  return tree !== undefined && state !== "merged" && state !== "closed";
-}
-
 /** What "Blocked にする" names `card` by: its worktree, or else its open pull request; none once its pull request is done. */
 export function blockTarget(card: KanbanCard): BlockTarget | undefined {
   if (card.pr?.state === "merged" || card.pr?.state === "closed") return undefined;
