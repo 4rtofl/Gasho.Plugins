@@ -5,7 +5,7 @@
 // Live & archived meeting view: alternating left/right AI messages, centered human card,
 // dashed muted monologues, typing & research indicators, auto hand-raise + pause button,
 // departed AI rejoin, and Markdown minutes with copy button.
-import { cn, Markdown, useCall, useEvent, useNavigation, type MachineInfo } from "@gasho/plugin-sdk";
+import { cn, Markdown, useCall, useNavigation, type MachineInfo } from "@gasho/plugin-sdk";
 import { ArrowLeft, Check, Copy, Flag, Hand, Pause, Play, RotateCcw, Search, Send, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,11 +14,11 @@ import {
   remainingMs,
   type DiscussionPhase,
   type MeetingEntry,
-  type MeetingEvent,
   type MeetingSnapshot,
   type Participant,
 } from "../types.ts";
 import { computeTimelineSides, formatClock, nextSideForSpeaker, styleOfParticipant } from "./models.ts";
+import { LIST_MS, MEETING_MS, useReadAgain } from "./polling.ts";
 import { BUTTON, DANGER, ICON_BUTTON, PRIMARY, TEXTAREA } from "./ui.ts";
 
 const PHASE_LABEL: Record<DiscussionPhase, string> = {
@@ -70,16 +70,17 @@ export function MeetingView({
   machine,
   meetingId,
   reloadList,
+  onRemoved,
 }: {
   machine: MachineInfo;
   meetingId: string;
   reloadList: () => void;
+  onRemoved?: () => void;
 }) {
   const nav = useNavigation();
   const call = useCall();
   const callRef = useRef(call);
   callRef.current = call;
-  const event = useEvent<MeetingEvent>("meeting", { machine: machine.id });
 
   const [meeting, setMeeting] = useState<MeetingSnapshot>();
   const [loading, setLoading] = useState(true);
@@ -149,11 +150,13 @@ export function MeetingView({
     void fetchSnapshot(true);
   }, [machine.id, meetingId, fetchSnapshot]);
 
-  // Incremental refresh whenever daemon emits an event for this meeting.
-  useEffect(() => {
-    if (!event || event.id !== meetingId) return;
-    void fetchSnapshot(false);
-  }, [event?.revision, event?.id, meetingId, fetchSnapshot]);
+  // What came since, again and again; not before a slow answer is back.
+  useReadAgain(
+    () => {
+      if (!fetchInFlightRef.current) void fetchSnapshot(false);
+    },
+    !machine.connected ? undefined : meeting?.status === "finished" ? LIST_MS : MEETING_MS,
+  );
 
   // Live 1-second timer tick while the meeting clock is running.
   const clockRunning = meeting !== undefined && meeting.runningSince !== null && !meeting.paused && meeting.status !== "finished";
@@ -199,11 +202,10 @@ export function MeetingView({
   };
 
   // Heartbeat every 10s while this browser actively holds hand-raise (so 30s timeout only fires if browser closes).
+  // It must not start over when the draft changes, or it never fires while the person keeps typing.
   const canSpeak = meeting !== undefined && (meeting.status === "opening" || meeting.status === "discussing" || meeting.status === "closing");
   useEffect(() => {
     if (!canSpeak || !machine.connected) return;
-    const source = localRaisedSourceRef.current;
-    if (!source) return;
     const t = setInterval(() => {
       const current = localRaisedSourceRef.current;
       if (!current) return;
@@ -214,7 +216,7 @@ export function MeetingView({
       });
     }, 10_000);
     return () => clearInterval(t);
-  }, [canSpeak, machine.connected, machine.id, meetingId, draft, meeting?.handRaised?.source]);
+  }, [canSpeak, machine.connected, machine.id, meetingId]);
 
   // Auto-scroll timeline to bottom when new entries arrive and reader was at the bottom.
   const entryCount = meeting?.entries.length ?? 0;
@@ -242,10 +244,8 @@ export function MeetingView({
     const hasText = next.trim().length > 0;
     setDraft(next);
     if (!canSpeak || !machine.connected) return;
-    if (!hadText && hasText) {
-      if (localRaisedSourceRef.current !== "button") {
-        localRaisedSourceRef.current = "typing";
-      }
+    if (hasText && localRaisedSourceRef.current === null) {
+      localRaisedSourceRef.current = "typing";
       void callRef.current<MeetingSnapshot>({
         machine: machine.id,
         method: "handRaise",
@@ -280,6 +280,7 @@ export function MeetingView({
       summary: nextRaised ? "挙手する" : "挙手を取り下げる",
     });
     if (!r.ok) {
+      if (nextRaised) localRaisedSourceRef.current = null; // or the heartbeat raises it later
       setActionError(r.error);
       return;
     }
@@ -403,6 +404,7 @@ export function MeetingView({
       return;
     }
     writeDraft(machine.id, meetingId, "");
+    onRemoved?.();
     reloadList();
     nav.openPage("conversession");
   };

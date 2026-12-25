@@ -137,6 +137,8 @@ export function placeCard(card: StateCard, name: string | undefined, plugins: Bo
 export interface RepoHeadings extends ShownHeadings {
   machine: MachineInfo;
   repo: string;
+  /** Its primary checkout: `repo` is the same for two clones of one repository. */
+  path: string;
   plugin: string;
 }
 
@@ -157,7 +159,7 @@ export function boardHeadings(boards: { machine: MachineInfo; board: Board; plug
     .flatMap(({ machine, board, plugins }) =>
       board.repos.flatMap((m): RepoHeadings[] => {
         const shown = repoHeadings(m, plugins);
-        return m.plugin === undefined || !shown ? [] : [{ machine, repo: m.repo, plugin: m.plugin, ...shown }];
+        return m.plugin === undefined || !shown ? [] : [{ machine, repo: m.repo, path: m.primary.path, plugin: m.plugin, ...shown }];
       }),
     );
 }
@@ -247,17 +249,6 @@ export function stateCardsOf(m: RepoMaterial, byPath: Map<string, SessionLike[]>
   return cards;
 }
 
-/**
- * Whether `target` names a card of `m` that can be in "Blocked": a worktree that is there and whose pull request is not
- * merged or closed, or an open pull request of mine. The daemon part drops the records that no longer do.
- */
-export function blockable(m: RepoMaterial, target: BlockTarget): boolean {
-  if (target.pr !== undefined) return m.prs.some((p) => p.number === target.pr);
-  const tree = [m.primary, ...m.worktrees].find((t) => t.path === target.path);
-  const state = tree && worktreePrs(m)(tree).shown?.pr.state;
-  return tree !== undefined && state !== "merged" && state !== "closed";
-}
-
 /** What "Blocked にする" names `card` by: its worktree, or else its open pull request; none once its pull request is done. */
 export function blockTarget(card: KanbanCard): BlockTarget | undefined {
   if (card.pr?.state === "merged" || card.pr?.state === "closed") return undefined;
@@ -295,6 +286,16 @@ export function sessionsByPath(machine: MachineInfo, board: Board): Map<string, 
     live,
     board.repos.flatMap((m) => [m.primary.path, ...m.worktrees.map((w) => w.path)]),
   );
+}
+
+/**
+ * Whether `card` is no longer one of `board`'s, in whatever column: its repository is watched no more, or has it no
+ * more. A repository watched but not read yet (its daemon part just started) does not tell.
+ */
+export function cardGone(machine: MachineInfo, board: Board, card: KanbanCard): boolean {
+  const m = board.repos.find((r) => r.primary.path === card.repoPath);
+  if (!m) return !board.watched.includes(card.repoPath);
+  return !stateCardsOf(m, sessionsByPath(machine, board)).some((c) => c.id === card.id);
 }
 
 /** The cards of one working server's board, with its sessions as they are now. */

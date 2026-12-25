@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// What the daemon part keeps and the web part shows: the list of chats of one working server. Only what names a chat
+// What the daemon part (src/daemon/store.rs) keeps and the web part shows: the list of chats of one working server. Only what names a chat
 // and finds its session is kept; the conversation is the session's transcript, which the plugin never copies.
 import type { EffortLevel, SessionModel } from "@gasho/plugin-sdk";
 
@@ -25,11 +25,15 @@ export interface Chat {
   createdAt: number;
   /** The session that runs its conversation. Absent until it has been started (or when starting it failed). */
   sessionId?: string;
+  /** When a screen began to remove it (ms since the epoch; `startRemove`). */
+  removingAt?: number;
 }
 
 /** A chat with the folder its session runs in (an absolute path on the working server). */
-export interface ChatWithDir extends Chat {
+export interface ChatWithDir extends Omit<Chat, "removingAt"> {
   cwd: string;
+  /** A screen is removing it, so its conversation is not to be opened again. */
+  removing?: true;
 }
 
 /** What `list` answers. */
@@ -58,6 +62,3 @@ export interface RenameParams {
 export interface IdParams {
   id: string;
 }
-
-/** The longest title kept, in characters. */
-export const MAX_TITLE = 200;

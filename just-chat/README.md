@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # Just Chat
 
-どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
+どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。
 
 最初の画面（新しいチャット）：
 
@@ -40,6 +40,7 @@ SPDX-License-Identifier: MPL-2.0
 ## 入り口
 
 - サイドバーの「Chat」（P1）が、Chat の画面（P2、`#/p/just-chat/chat`）を開く。引数なしで開くと、最後に使ったチャットを開く。チャットが無ければ、最初の画面を出す
+- 引数なしで開いたチャットは、利用者が別のものを開くか削除するまで替えない。別のチャットの返答が届いても、そのまま。その working server がオフラインのあいだと、ほかの画面で削除されたときは、別のチャットを開かず、「このチャットは見つかりません」を出す
 - 画面の引数：`machine` と `chat`（開くチャット）、`new=1`（最初の画面）
 - 左の一覧は、上に幅いっぱいの「新しいチャット」（最初の画面を開く）。その下に、すべての working server のチャットを、最後に使った日（セッションの最後の活動、無ければ作った時刻。ブラウザーの時間帯で）で「今日」「昨日」「それより前」に分け、それぞれを最後に使った順に並べる。行には、エージェントのアイコンと題名を出す。開いているチャットの行を明るくする
 - 一覧は daemon の部分から読むので、オフラインの working server のチャットは、つながるまで出ない。読めなかった working server は、名前と理由を一覧の上に出す
@@ -68,6 +69,7 @@ SPDX-License-Identifier: MPL-2.0
 1. daemon の部分の `create` がチャットを一覧に足し、その working server の `dataDir/chats/<chatId>/` に空のフォルダーを作る
 2. 画面の部分が、そのフォルダーで `useLaunchSession` を、`profile: "chat"`、エージェント（Claude Code は `model: "opus"` も）、`trust: true`（プラグインが作った空のフォルダーなので、信頼の問いに「はい」と答える）で呼ぶ。セッションの名前は付けず、gasho-daemon が最初の発言から付ける
 3. 起動できたら、daemon の部分の `attach` がセッションの ID を一覧に覚え、そのチャットを開く
+   - 起動しているあいだに、ほかの画面でそのチャットが削除されたら、起動したセッションを終了して、そう出す
 4. 起動できなかったときも、チャットは一覧に残す。そのチャットを開き、理由と「起動する」を出す。「起動する」は、同じフォルダーで同じ設定のセッションを起動し直す
 
 チャットのツールの制限（Claude Code は WebSearch・WebFetch だけ、Codex は sandbox を read-only・承認を never にして Web 検索あり、Antigravity も Web の検索と取得だけ）と、セッションの印（`SessionInfo.profile`）は gasho-daemon がする。印の付いたセッションは、Gasho の worktree とセッションの一覧に出ない。
@@ -112,8 +114,10 @@ Gasho の設定の Just Chat の欄（`definePlugin` の `settings` の部品）
 Gasho がもうセッションを一覧に出していないチャット（Claude Code が終わって gasho-daemon の記録から消えた、Gasho の画面で削除された、など）は、開いたときに `useResumeSession`（`session.resume`）で、一覧に覚えたセッションの会話を、新しいセッションとして続きから開き直す。
 
 - 開いているあいだは「会話を続きから開いています…」を出す。開き直せたら、`attach` で新しいセッションの ID を一覧に覚え、その会話と入力欄を出す。gasho-daemon はチャットのフォルダーを覚えているので、開き直したセッションも、チャットの印とツールの制限を保つ（4rtofl/Gasho.Daemon#142）。思ったとおりにいかなかったこと（`warning`）があれば、会話の上に出す
+- 開き直す前に、daemon の部分の `list` でチャットの今の状態を確かめる。ほかの画面が削除しているチャット（`removing`）と、もう無いチャットは開き直さない。削除の途中なら「このチャットは、削除の途中です。」を出して 2 秒ごとに確かめ直し、無くなったら「このチャットは見つかりません」を出し、削除がやめになっていたら開き直す
+- 開き直しているあいだにチャットが削除されて `attach` が断られたら、開き直したセッションを終了する
 - 自分から開き直すのは、チャットを開いたときの 1 回だけ。開き直せなかったら、理由と「もう一度開く」「新しいチャットを始める」を出す。一覧の項目は消さない（利用者が削除できる）。会話の記録が working server に無いときなど、開き直せないチャットもある
-- この画面が起動した、または開き直したばかりのセッションは、Gasho の一覧に出るまで少し遅れることがある。30 秒のあいだは、記録の消えたものとみなさず、「セッションを待っています…」を出して待つ
+- この画面が起動した、または開き直したばかりのセッションは、Gasho の一覧に出るまで少し遅れることがある。30 秒のあいだは、記録の消えたものとみなさず、「セッションを待っています…」を出して待つ。ほかの画面がそのチャットを削除しているかは、このあいだも確かめる
 - working server がオフラインのあいだは、開き直さない
 - `session.resume` を知らない古い gasho-daemon では、gasho-hub が断り、その理由を出す
 
@@ -121,11 +125,13 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 
 - 「名前を変える」で題名を入れ、Enter か「保存」で `rename` を呼ぶ。Esc か「やめる」でやめる。空にすると名前を外す。前後の空白と改行を詰め、200 字までにする
 - 名前を付けていないチャットは、エージェントが会話に付けた題（`SessionInfo.title`）、無ければ gasho-daemon が最初の発言から付けたセッションの名前、それも無ければ「新しいチャット」を出す
-- 「削除」→「削除する」で、セッションがあれば `useRemoveSession` で終了してから、daemon の部分の `remove` で一覧の項目とフォルダーを消す。セッションを終了できなかったときは、チャットを消さずに理由を出す。会話の記録は working server に残る（`useRemoveSession` が消さない）
+- 「削除」→「削除する」で、daemon の部分の `startRemove` で削除を始めたことを覚えさせ、セッションがあれば `useRemoveSession` で終了してから、`remove` で一覧の項目とフォルダーを消す。この画面が起動した、または開き直したばかりで、まだ Gasho の一覧に出ていないセッションも終了する。セッションを終了できなかったときは、`cancelRemove` で削除をやめ、チャットを消さずに理由を出す。会話の記録は working server に残る（`useRemoveSession` が消さない）
 
 ## daemon の部分
 
 一覧は、working server ごとに、プラグインの `dataDir` の `chats.json` に置く。持つのは、チャットの名前を出しセッションを探すのに要るものだけで、会話の中身は持たない。GPUI・Mobile からも同じメソッドを呼ぶ。
+
+Rust で書いてあり（`src/daemon/store.rs`）、答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.2.3 までと同じにしている。`test/samples/` は 1.2.3 の答えを録った見本で、`test/daemon.rs` が突き合わせる。`src/daemon/index.ts`（`daemon.js`）は、古い gasho-daemon に更新を促すだけのもの。
 
 ```json
 {
@@ -151,19 +157,22 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 | `model`・`effort` | 起動したときのもの（Claude Code は `opus`）。無ければ Gasho サーバーの既定。入力欄で変えたものは残さない（セッションが持つ） |
 | `createdAt` | 作った時刻（ms） |
 | `sessionId` | チャットの会話を動かすセッション。起動するまでは無い |
+| `removingAt` | 画面が削除を始めた時刻（ms）。削除をやめると消す。60 秒たったら、無いものとして扱う（途中で画面を閉じても、チャットが使えないままにならない） |
 
 | メソッド | 種類 | 引数 | 返す値 |
 |---|---|---|---|
-| `list` | read | なし | `{ chats }`：新しく作った順。それぞれにフォルダー `cwd` を付ける |
+| `list` | read | なし | `{ chats }`：新しく作った順。それぞれにフォルダー `cwd` を付け、削除の途中のものには `removing: true` を付ける（`removingAt` は返さない） |
 | `open` | read | `{ id }` | そのチャット（`cwd` 付き） |
 | `create` | write | `{ agent, model?, effort?, title? }` | 作ったチャット（`cwd` 付き）。フォルダーを空で作る |
-| `attach` | write | `{ id, sessionId }` | セッションを覚えたチャット |
+| `attach` | write | `{ id, sessionId }` | セッションを覚えたチャット。削除の途中なら断る |
 | `rename` | write | `{ id, title }` | 名前を変えたチャット。空の `title` で名前を外す |
-| `remove` | write | `{ id }` | `{ id }`。一覧の項目とフォルダーを消す。セッションは消さない（画面の部分が先に終了する） |
+| `startRemove` | write | `{ id }` | 削除を始めたチャット。ほかの画面が削除している途中なら断る |
+| `cancelRemove` | write | `{ id }` | 削除をやめたチャット |
+| `remove` | write | `{ id }` | `{ id }`。`startRemove` を呼んでいなくても消す。一覧の項目とフォルダーを消す。セッションは消さない（画面の部分が先に終了する） |
 
 - 変更は 1 つずつ、ファイルを読んで直し、隣のファイルに書いてから置き換える。同時に呼ばれても、どちらかの変更を失わない
 - 知らない `agent`・`model`・`effort`、UUID でない `id`（フォルダーの外を指せないように）、`/` や `..` を含むセッションの ID は断る
-- `chats.json` の中で、チャットの形をしていない項目は読み飛ばす。JSON として読めないときは、そのファイルを直すか消すよう出す
+- `chats.json` の中で、チャットの形をしていない項目は読み飛ばす。JSON として読めないときは、そのファイルを直すか消すよう出し、ファイルには書かない
 
 ## 権限
 

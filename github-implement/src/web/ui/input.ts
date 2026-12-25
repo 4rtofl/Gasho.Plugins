@@ -48,6 +48,26 @@ export function leftAfter(now: string, sent: string): string {
   return now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
 }
 
+/**
+ * The edit of a text of GitHub's: what is typed, and GitHub's text when the edit started, as the daemon part refuses to
+ * save over another one. `over`: the text a change just replaced, which the item read before it still shows until it is
+ * read again.
+ */
+export interface TextEdit {
+  draft: string;
+  from: string;
+  over?: string;
+}
+
+/** An edit that starts from the text shown; `read` is the item's, still the one before right after a checkbox is pressed. */
+export const editOf = (shown: string, read: string): TextEdit => ({ draft: shown, from: shown, ...(shown !== read && { over: read }) });
+
+/** GitHub's text now, as far as the screen knows: `read` is the item's. Another than `from`: it changed since the edit started. */
+export const textNow = (e: TextEdit, read: string): string => (e.over === read ? e.from : read);
+
+/** The edit once a save failed: GitHub's text may be what `over` was taken for, so the item's is shown as it is read. */
+export const afterFailed = ({ draft, from }: TextEdit): TextEdit => ({ draft, from });
+
 /** What is typed on the screen of a worktree, by the issue or pull request it is typed for ("4rtofl/app/issues#17"), then by name. */
 export type Drafts = Record<string, Record<string, unknown>>;
 

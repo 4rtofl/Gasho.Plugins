@@ -1,0 +1,3448 @@
+{
+  "plugin": "github",
+  "scene": "project",
+  "about": "A project as a board (real output), page by page up to its limit; seen from another repository.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":4247},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "number": 4247,
+          "title": "GitHub Public Roadmap",
+          "url": "https://github.com/orgs/github/projects/4247",
+          "closed": false,
+          "shortDescription": "The official GitHub product roadmap!",
+          "fields": [
+            {
+              "id": "PVTSSF_lADNJr_NE13Nml4",
+              "name": "Status",
+              "options": [
+                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+              "name": "Product Focus Area",
+              "options": [
+                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+              "name": "Release Phase",
+              "options": [{"id":"2daad5d4","name":"GA","color":"GREEN"},{"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+              "name": "Theme",
+              "options": [
+                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+              "name": "Quarter",
+              "options": [
+                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                {"id":"baf825b3","name":"Future","color":"GRAY"}
+              ]
+            }
+          ],
+          "defaultField": "PVTSSF_lADNJr_NE13Nml4",
+          "items": [
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            }
+          ],
+          "truncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":"4247","fresh":true},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"old-owner","name":"roadmap","url":"https://github.com/old-owner/roadmap"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=old-owner",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "old-owner/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=old-owner",
+            "-f",
+            "name=roadmap",
+            "-F",
+            "number=4247"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "old-owner/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "github/roadmap",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"old-owner","name":"roadmap","url":"https://github.com/old-owner/roadmap"},
+          "number": 4247,
+          "title": "GitHub Public Roadmap",
+          "url": "https://github.com/orgs/github/projects/4247",
+          "closed": false,
+          "shortDescription": "The official GitHub product roadmap!",
+          "fields": [
+            {
+              "id": "PVTSSF_lADNJr_NE13Nml4",
+              "name": "Status",
+              "options": [
+                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+              "name": "Product Focus Area",
+              "options": [
+                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+              "name": "Release Phase",
+              "options": [{"id":"2daad5d4","name":"GA","color":"GREEN"},{"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+              "name": "Theme",
+              "options": [
+                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+              "name": "Quarter",
+              "options": [
+                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                {"id":"baf825b3","name":"Future","color":"GRAY"}
+              ]
+            }
+          ],
+          "defaultField": "PVTSSF_lADNJr_NE13Nml4",
+          "items": [
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            }
+          ],
+          "truncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":4247},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=4247",
+            "-f",
+            "cursor=Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=4247"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 4247,
+                        "title": "GitHub Public Roadmap",
+                        "url": "https://github.com/orgs/github/projects/4247",
+                        "closed": false,
+                        "shortDescription": "The official GitHub product roadmap!",
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13Nml4",
+                              "name": "Status",
+                              "options": [
+                                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+                              "name": "Product Focus Area",
+                              "options": [
+                                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+                              "name": "Release Phase",
+                              "options": [
+                                {"id":"2daad5d4","name":"GA","color":"GREEN"},
+                                {"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+                              "name": "Theme",
+                              "options": [
+                                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+                              "name": "Quarter",
+                              "options": [
+                                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                                {"id":"baf825b3","name":"Future","color":"GRAY"}
+                              ]
+                            },
+                            {"__typename":"ProjectV2Field"}
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            },
+                            {
+                              "layout": "BOARD_LAYOUT",
+                              "verticalGroupByFields": {"nodes":[{"id":"PVTSSF_lADNJr_NE13Nml4"}]}
+                            }
+                          ]
+                        },
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"Y3Vyc29yOnYyOpKqMDAwMDA1MjIuNc4AAtCD"},
+                          "nodes": [
+                            {
+                              "id": "PVTI_lADNJr_NE13OBakjpw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 1093,
+                                "title": "Report code scanning status information at the organisation level [GA]",
+                                "url": "https://github.com/github/roadmap/issues/1093",
+                                "state": "OPEN",
+                                "stateReason": null,
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "0b6e37be",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13Nml4"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "a18553e0",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "2daad5d4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldDateValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OA0SSnA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 928,
+                                "title": "Issues: Nested filtering with `AND` `OR` operators",
+                                "url": "https://github.com/github/roadmap/issues/928",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "3d325d0a",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCLgI8w"}
+                                  },
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "e1e121e4",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OCOPQHA"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQZw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 246,
+                                "title": "Billing Usage API",
+                                "url": "https://github.com/github/roadmap/issues/246",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQcA",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 237,
+                                "title": "Git LFS moves to metered billing",
+                                "url": "https://github.com/github/roadmap/issues/237",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQeQ",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 217,
+                                "title": "Updated billing overview page ",
+                                "url": "https://github.com/github/roadmap/issues/217",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"},
+                                  {
+                                    "__typename": "ProjectV2ItemFieldSingleSelectValue",
+                                    "optionId": "baf825b3",
+                                    "field": {"id":"PVTSSF_lADNJr_NE13OFZ4-4Q"}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "id": "PVTI_lADNJr_NE13OAALQgw",
+                              "type": "ISSUE",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 207,
+                                "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+                                "url": "https://github.com/github/roadmap/issues/207",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"github/roadmap"},
+                                "assignees": {"nodes":[]}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {"__typename":"ProjectV2ItemFieldRepositoryValue"},
+                                  {"__typename":"ProjectV2ItemFieldLabelValue"},
+                                  {"__typename":"ProjectV2ItemFieldTextValue"}
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 4247,
+          "title": "GitHub Public Roadmap",
+          "url": "https://github.com/orgs/github/projects/4247",
+          "closed": false,
+          "shortDescription": "The official GitHub product roadmap!",
+          "fields": [
+            {
+              "id": "PVTSSF_lADNJr_NE13Nml4",
+              "name": "Status",
+              "options": [
+                {"id":"f75ad846","name":"Up Next","color":"GRAY"},
+                {"id":"bebfd2a1","name":"Exploring","color":"GRAY"},
+                {"id":"7bdf8bc2","name":"Shipped","color":"GRAY"},
+                {"id":"0b6e37be","name":"Paused","color":"GRAY"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCLgI8w",
+              "name": "Product Focus Area",
+              "options": [
+                {"id":"3d325d0a","name":"⛰ Platform for collaboration at scale","color":"BLUE"},
+                {"id":"a18553e0","name":"🌱 Secure at every step","color":"GREEN"},
+                {"id":"4c464873","name":"🚀 Accelerate with AI","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OCOPQHA",
+              "name": "Release Phase",
+              "options": [{"id":"2daad5d4","name":"GA","color":"GREEN"},{"id":"e1e121e4","name":"Public Preview","color":"YELLOW"}]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ49Qw",
+              "name": "Theme",
+              "options": [
+                {"id":"dc6f71ab","name":"People Stay In Flow","color":"BLUE"},
+                {"id":"25175cf3","name":"Teams Gain Velocity","color":"GREEN"},
+                {"id":"7864ece2","name":"Companies Scale With Intelligence + Trust","color":"PURPLE"}
+              ]
+            },
+            {
+              "id": "PVTSSF_lADNJr_NE13OFZ4-4Q",
+              "name": "Quarter",
+              "options": [
+                {"id":"cbe2b75d","name":"Q3 2025 – Jul-Sep","color":"GRAY"},
+                {"id":"06d3b931","name":"Q4 2025 – Oct-Dec","color":"GRAY"},
+                {"id":"bbf75708","name":"Q1 2026 – Jan-Mar","color":"GRAY"},
+                {"id":"3463f1d4","name":"Q2 2026 – Apr-Jun","color":"GRAY"},
+                {"id":"626207a8","name":"Q3 2026 – Jul-Sep","color":"GRAY"},
+                {"id":"dd0140ac","name":"Q4 2026 – Oct-Dec","color":"GRAY"},
+                {"id":"baf825b3","name":"Future","color":"GRAY"}
+              ]
+            }
+          ],
+          "defaultField": "PVTSSF_lADNJr_NE13Nml4",
+          "items": [
+            {
+              "id": "PVTI_lADNJr_NE13OBakjpw",
+              "type": "issue",
+              "title": "Report code scanning status information at the organisation level [GA]",
+              "number": 1093,
+              "url": "https://github.com/github/roadmap/issues/1093",
+              "repo": "github/roadmap",
+              "state": "open",
+              "assignees": [],
+              "values": {
+                "PVTSSF_lADNJr_NE13Nml4": "0b6e37be",
+                "PVTSSF_lADNJr_NE13OCLgI8w": "a18553e0",
+                "PVTSSF_lADNJr_NE13OFZ4-4Q": "baf825b3",
+                "PVTSSF_lADNJr_NE13OCOPQHA": "2daad5d4"
+              }
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OA0SSnA",
+              "type": "issue",
+              "title": "Issues: Nested filtering with `AND` `OR` operators",
+              "number": 928,
+              "url": "https://github.com/github/roadmap/issues/928",
+              "repo": "github/roadmap",
+              "state": "closed",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OCLgI8w":"3d325d0a","PVTSSF_lADNJr_NE13OCOPQHA":"e1e121e4"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQZw",
+              "type": "issue",
+              "title": "Billing Usage API",
+              "number": 246,
+              "url": "https://github.com/github/roadmap/issues/246",
+              "repo": "github/roadmap",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQcA",
+              "type": "issue",
+              "title": "Git LFS moves to metered billing",
+              "number": 237,
+              "url": "https://github.com/github/roadmap/issues/237",
+              "repo": "github/roadmap",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQeQ",
+              "type": "issue",
+              "title": "Updated billing overview page ",
+              "number": 217,
+              "url": "https://github.com/github/roadmap/issues/217",
+              "repo": "github/roadmap",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"PVTSSF_lADNJr_NE13OFZ4-4Q":"baf825b3"}
+            },
+            {
+              "id": "PVTI_lADNJr_NE13OAALQgw",
+              "type": "issue",
+              "title": "Kotlin security analysis support in CodeQL code scanning (public beta)",
+              "number": 207,
+              "url": "https://github.com/github/roadmap/issues/207",
+              "repo": "github/roadmap",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            }
+          ],
+          "truncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1",
+            "-f",
+            "cursor=c1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"c2"},
+                          "nodes": [
+                            {
+                              "id": "I18",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"DraftIssue","title":"on page 2"},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1",
+            "-f",
+            "cursor=c2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":false,"endCursor":null},
+                          "nodes": [
+                            {
+                              "id": "I22",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"DraftIssue","title":"on page 3"},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"c1"},
+                          "nodes": [
+                            {
+                              "id": "I14",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"DraftIssue","title":"on page 1"},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [{"id":"F","name":"Stage","options":[{"id":"a","name":"A"}]}],
+          "defaultField": "F",
+          "items": [
+            {"id":"I14","type":"draft","title":"on page 1","assignees":[],"values":{}},
+            {"id":"I18","type":"draft","title":"on page 2","assignees":[],"values":{}},
+            {"id":"I22","type":"draft","title":"on page 3","assignees":[],"values":{}}
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1",
+            "-f",
+            "cursor=c1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "errors": [
+                  {
+                    "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['gist', 'read:org', 'repo', 'workflow'] scopes."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"c1"},
+                          "nodes": [
+                            {
+                              "id": "I23",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"DraftIssue","title":"on page 1"},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 1,
+          "title": "",
+          "url": "",
+          "closed": false,
+          "fields": [],
+          "items": [],
+          "truncated": false,
+          "missing": {"scope":"read:project","command":"gh auth refresh -h github.com -s read:project"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1",
+            "-f",
+            "cursor=c1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":true,"endCursor":"c1"},
+                          "nodes": [
+                            {
+                              "id": "I24",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"DraftIssue","title":"on page 1"},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {"pageInfo":{"hasNextPage":true,"endCursor":""},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"r","url":"https://github.com/o/r"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [{"id":"F","name":"Stage","options":[{"id":"a","name":"A"}]}],
+          "defaultField": "F",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    }
+  ]
+}

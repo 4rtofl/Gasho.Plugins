@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { CallResult } from "@gasho/plugin-sdk";
 import { answerCalls, sdk } from "../../test/sdk.tsx";
 import type { GitHubItemDetail } from "../src/types.ts";
 import More from "../src/web/item/sections/more.tsx";
@@ -16,6 +17,9 @@ const mergedPull = () => item({ kind: "pulls", state: "merged", head: "feat/12-x
 const show = (it = item()) => renderItem(it, <More.View />);
 
 const unlocked = { locked: { data: { locked: false } } };
+/** The connection to the Gasho server was lost before the answer: the change may have been made. */
+const LOST: CallResult<unknown> = { ok: false, error: "Gasho サーバーとの接続が切れたので、結果が分かりません。", unknown: true };
+const LOOK_FIRST = "もう一度行う前に、GitHub の今の内容を確かめてください。";
 const readsOf = (op: string) => sdk.request.mock.calls.filter(([t]) => (t.params as { op?: string }).op === op);
 
 describe("locking the conversation", () => {
@@ -35,6 +39,23 @@ describe("locking the conversation", () => {
     expect(writes()).toMatchObject([{ op: "lock", lock: false }]);
     await userEvent.click(screen.getByRole("button", { name: "元に戻す" }));
     expect(writes()[1]).toMatchObject({ op: "lock", lock: true, reason: "too_heated" });
+  });
+
+  it("says that Undo failed, or that it may have been done when the connection was lost before the answer", async () => {
+    reads({ locked: { data: { locked: true } } });
+    const undo = async (back: CallResult<unknown>) => {
+      answerCalls({ write: (p: { lock: boolean }) => (p.lock ? back : { ok: true, data: undefined }) });
+      const { unmount } = show();
+      await userEvent.click(screen.getByRole("button", { name: "ロックを外す" }));
+      await userEvent.click(screen.getByRole("button", { name: "元に戻す" }));
+      const said = screen.getByRole("alert").textContent;
+      unmount();
+      return said;
+    };
+    expect(await undo({ ok: false, error: "gh: HTTP 403" })).toContain("元に戻せませんでしたgh: HTTP 403");
+    const lost = await undo(LOST);
+    expect(lost).toContain("元に戻せたか分かりません");
+    expect(lost).toContain(LOOK_FIRST);
   });
 
   it("puts the focus back where it was before F8 when the toast's Undo is pressed from the keys", async () => {
@@ -151,5 +172,83 @@ describe("reverting a merged pull request", () => {
     reads(unlocked);
     show(item({ kind: "pulls", state: "open" }));
     expect(screen.queryByRole("button", { name: "Revert する Pull request を作る" })).toBeNull();
+  });
+});
+
+// Another tab of the worktree (a session's) takes the screen away, and it is made anew on going back.
+describe("moving and reverting while the screen is away", () => {
+  const revert = () => screen.getByRole<HTMLButtonElement>("button", { name: "Revert する Pull request を作る" });
+  /** Starts the revert, leaves the screen, and gives what ends it. */
+  const startAndLeave = async () => {
+    let end: (r: CallResult<unknown>) => void = () => {};
+    reads({ ...unlocked, "transfer-targets": { data: ["4rtofl/other"] } });
+    answerCalls({ write: new Promise<CallResult<unknown>>((r) => (end = r)) });
+    const { unmount } = show(mergedPull());
+    await userEvent.click(revert());
+    await userEvent.click(screen.getByRole("button", { name: "作る" }));
+    unmount();
+    return (r: CallResult<unknown>) => act(async () => end(r));
+  };
+  const made: CallResult<unknown> = { ok: true, data: { number: 40, url: `https://github.com/${REPO}/pull/40` } };
+  const NOTICE = "#12 を Revert する Pull request #40 を作りました。";
+
+  it("cannot be pressed again on going back while it runs, and says which pull request it made once it ends", async () => {
+    const end = await startAndLeave();
+    show(mergedPull());
+    expect(screen.queryByRole("button", { name: "Revert する Pull request を作る" })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "作っています…" }).disabled).toBe(true);
+    await end(made);
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(revert().disabled).toBe(false);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it("says which pull request it made on going back after it ended, only on the screen of its number", async () => {
+    const end = await startAndLeave();
+    await end(made);
+    const { unmount } = show(item({ kind: "pulls", state: "merged", number: 13 }));
+    // Not NOTICE: on this screen it would start with "#13".
+    expect(screen.queryByText(/Pull request #40/)).toBeNull();
+    unmount();
+    show(mergedPull());
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "#40 を開く" })).toBeTruthy();
+  });
+
+  it("says why it failed on going back, once, and can be pressed again", async () => {
+    const end = await startAndLeave();
+    await end({ ok: false, error: "gh: merge commit not found" });
+    const { unmount } = show(mergedPull());
+    expect(screen.getByText("「#12 を Revert する Pull request を作る」ができませんでした")).toBeTruthy();
+    expect(screen.getByText("gh: merge commit not found")).toBeTruthy();
+    expect(revert().disabled).toBe(false);
+    unmount();
+    show(mergedPull());
+    expect(screen.queryByText("gh: merge commit not found")).toBeNull();
+  });
+
+  it("says on going back that the pull request may have been made, when the connection was lost before the answer", async () => {
+    const end = await startAndLeave();
+    await end(LOST);
+    show(mergedPull());
+    const said = screen.getByRole("alert").textContent;
+    expect(said).toContain("「#12 を Revert する Pull request を作る」ができたか分かりません");
+    expect(said).toContain(LOOK_FIRST);
+  });
+
+  it("shows an issue still being moved, and then where it went", async () => {
+    let end: (r: CallResult<unknown>) => void = () => {};
+    reads({ ...unlocked, "transfer-targets": { data: ["4rtofl/other"] } });
+    answerCalls({ write: new Promise<CallResult<unknown>>((r) => (end = r)) });
+    const { unmount } = show();
+    await userEvent.click(screen.getByRole("button", { name: "別の repo に移す" }));
+    await userEvent.click(screen.getByRole("button", { name: "4rtofl/other" }));
+    await userEvent.click(screen.getByRole("button", { name: "移す" }));
+    unmount();
+    show();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "移しています…" }).disabled).toBe(true);
+    await act(async () => end({ ok: true, data: { url: "https://github.com/4rtofl/other/issues/3", number: 3 } }));
+    expect(screen.getByText("#12 を 4rtofl/other に移しました（移した先の番号は #3）。この画面の番号では、もう読めません。")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /GitHub で開く/ }).getAttribute("href")).toBe("https://github.com/4rtofl/other/issues/3");
   });
 });

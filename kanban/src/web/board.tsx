@@ -19,7 +19,6 @@ import {
   cn,
   useCall,
   useDaemonReady,
-  useEvent,
   useMachines,
   useNavigation,
   useNow,
@@ -33,6 +32,7 @@ import {
   arrangeCards,
   BOARD_COLUMNS,
   boardHeadings,
+  cardGone,
   COLUMN_WIDTH,
   KANBAN_SORTS,
   kanbanCards,
@@ -50,7 +50,7 @@ import type { PluginSet } from "../board-code.ts";
 import { cardKey, columnsOf, heldBoard, movedCards } from "../chat.ts";
 import type { Board } from "../types.ts";
 import { outdated, useBoardPlugins, type ShownPlugins } from "./board-plugins";
-import { Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
+import { BlockDialog, Card, CardActionsContext, CardSkeleton, CompactCard, type CardActions, type Notice, type Where } from "./card";
 import { clampWidth, columnCompact, columnWidth, setColumnCompact, setColumnSort, setColumnWidth, useKanbanPrefs, type KanbanPrefs } from "./prefs";
 import { CHAT_RUNS, PluginChat, type ChatHold, type ChatRequest } from "./plugin-chat";
 import { ReposDialog } from "./repos-dialog";
@@ -62,6 +62,8 @@ const STALE_MS = 5 * 60_000;
 /** How often the board is asked for: every minute, and every 2 seconds while a reading goes on. */
 const ASK_SECONDS = 60;
 const ASK_READING_SECONDS = 2;
+/** How often the board plugins are asked for: a file saved in their folder shows after this and the reading of it. */
+const PLUGINS_SECONDS = 5;
 /** How long the refresh button waits for a working server to start reading. */
 const REFRESH_WAIT_MS = 3000;
 
@@ -128,16 +130,23 @@ function BoardSource({
   });
   const checking = r.data?.checking === true;
   useEffect(() => setReading(checking), [checking]);
-  // The board plugins: asked for again when the daemon part says they changed (a file saved in their folder), or when
-  // the board has another version of them.
-  const told = useEvent<{ version?: string }>("plugins", { machine: machine.id });
+  // The board plugins: asked for every few seconds while the board shows, which finds a file saved in their folder, and
+  // again when they or the board have another version of them.
+  const folder = useRequest<PluginSet>(on ? { machine: machine.id, method: "plugins" } : undefined, { staleSeconds: 0, refreshSeconds: PLUGINS_SECONDS });
+  const told = folder.data;
   const seenNow = [told?.version, r.data?.pluginsVersion].filter(Boolean).join(" ");
   // While Claude works on the board plugins (hold), they stay as they were when the work started, and so do the board
   // plugin of each repository and what its `fetch` gave (heldBoard): a file saved half written changes nothing. Once
   // the work ends, they are read again, and the board changes once, when they have loaded.
-  const [held, setHeld] = useState<{ seen: string; board?: Board }>();
+  const [held, setHeld] = useState<{ seen: string; board?: Board; ended?: number }>();
   useEffect(() => {
-    if (hold) setHeld((h) => h ?? { seen: seenNow, ...(r.data ? { board: r.data } : {}) });
+    if (hold) {
+      setHeld((h) => ({ seen: h?.seen ?? seenNow, board: h ? h.board : r.data }));
+      return;
+    }
+    // The answer from before the work ended may be of files that were saved since: only one from now on counts.
+    setHeld((h) => h && { ...h, ended: Date.now() });
+    if (held) folder.reload();
   }, [hold]);
   useEffect(() => {
     if (held && !held.board && r.data) setHeld({ ...held, board: r.data });
@@ -148,22 +157,25 @@ function BoardSource({
   // Once the work ends, the board plugins are asked for the board as it is now; it shows when they have answered.
   const { shown: plugins, error: placeError } = useBoardPlugins(machine, on, set.data, hold ? board : r.data);
   const latest = told?.version ?? r.data?.pluginsVersion;
+  // One asked for before the work ended may be answered after it: the question from after it is then still open.
+  const readSince = held?.ended !== undefined && !folder.loading && (folder.at ?? 0) >= held.ended;
   useEffect(() => {
     if (hold || !held) return;
-    if (set.error || !latest || plugins?.version === latest) {
+    if (set.error || folder.error || (readSince && (!latest || plugins?.version === latest))) {
       setHeld(undefined);
       return;
     }
     const t = setTimeout(() => setHeld(undefined), RELEASE_WAIT_MS);
     return () => clearTimeout(t);
-  }, [hold, held, set.error, latest, plugins?.version]);
+  }, [hold, held, set.error, folder.error, readSince, latest, plugins?.version]);
   // The daemon part runs the `fetch` of a plugin that changed before it tells: the board is asked for now, and every 2
   // seconds while that reading goes on, rather than in a minute.
   const toldBefore = useRef(told?.version);
   useEffect(() => {
-    if (told?.version === toldBefore.current) return;
-    toldBefore.current = told?.version;
-    r.reload();
+    const before = toldBefore.current;
+    if (!told || told.version === before) return;
+    toldBefore.current = told.version;
+    if (before !== undefined) r.reload();
   }, [told?.version]);
 
   const call = useCall();
@@ -234,7 +246,7 @@ const watchTrusts = (w: () => void) => {
 };
 
 /** Where the board open now shows the notices of the cards' work, that of a board that was left too. */
-let openBoard: Pick<CardActions, "notify" | "dismiss" | "reload"> | undefined;
+let openBoard: Pick<CardActions, "notify" | "dismiss" | "reload" | "askBlock"> | undefined;
 /** How many sessions the cards are starting, on this board and on one that was left. */
 let starting = 0;
 
@@ -255,6 +267,7 @@ const cardActions: CardActions = {
       };
       setTrustLine([...trustLine, asked]);
     }),
+  askBlock: (row) => openBoard?.askBlock(row),
   begin: () => {
     starting++;
     let ended = false;
@@ -288,6 +301,8 @@ export function KanbanPage(_: PageProps) {
   const [tab, setTab] = useState<BoardColumn>("mine");
   // What a card's menu is doing or did: starting a session.
   const [notice, setNotice] = useState<Notice>();
+  // The card a note is being written for, to put it in "Blocked".
+  const [blocking, setBlocking] = useState<PlacedCard>();
   // The boards as they are now, for a card's menu that changed one (Blocked) to ask for it again.
   const sourcesNow = useRef(sources);
   sourcesNow.current = sources;
@@ -296,6 +311,7 @@ export function KanbanPage(_: PageProps) {
       notify: setNotice,
       dismiss: (n: Notice) => setNotice((cur) => (cur === n ? undefined : cur)),
       reload: (machine: string) => sourcesNow.current[machine]?.reload(),
+      askBlock: setBlocking,
     };
     openBoard = here;
     return () => {
@@ -372,6 +388,14 @@ export function KanbanPage(_: PageProps) {
     () => (reloaded ? new Map(movedRows.map((r) => [cardKey(r), reloaded.moved.get(cardKey(r))!])) : undefined),
     [reloaded, cards],
   );
+  // The note's dialog stays while the board cannot be read (its working server is offline), which does not tell whether
+  // the card is still there.
+  const blockingOn = blocking && ready.find((m) => m.id === blocking.machine.id);
+  const blockingBoard = blockingOn && sources[blockingOn.id]?.board;
+  const blockingGone = blocking && blockingOn && blockingBoard ? cardGone(blockingOn, blockingBoard, blocking.card) : false;
+  useEffect(() => {
+    if (blockingGone) setBlocking(undefined);
+  }, [blockingGone]);
   const placedHeadings = useMemo(() => boardHeadings(boards), [placementKeys, sources]);
   const headings = useMemo(() => withMachines(placedHeadings, machines), [placedHeadings, machines]);
   const problems = ready.flatMap((machine) => (sources[machine.id]?.plugins?.problems ?? []).map((p) => ({ machine, ...p })));
@@ -687,6 +711,7 @@ export function KanbanPage(_: PageProps) {
         />
         {/* Opens anew for the next folder, so that it shows as another question rather than the same one changing. */}
         <TrustDialog key={trust?.path} question={trust} onAnswer={(yes) => trust?.answer(yes)} />
+        <BlockDialog key={blocking && cardKey(blocking)} row={blocking} onClose={() => setBlocking((cur) => (cur === blocking ? undefined : cur))} />
         <Toast
           notice={notice}
           asking={trust !== undefined}
@@ -726,7 +751,7 @@ function Headings({ rows, now }: { rows: RepoHeadings[]; now: number }) {
     <div role="group" aria-label="カンバン用のプラグインの見出し" className="-mt-1 flex flex-wrap items-center gap-2">
       {rows.flatMap((r) => {
         const from = [machines && r.machine.name, repos && r.repo.split("/").pop()].filter(Boolean).join(" · ");
-        const key = `${r.machine.id}/${r.repo}`;
+        const key = `${r.machine.id}/${r.path}`;
         const source = from && <span className="shrink-0 text-neutral-500">{from}</span>;
         if (r.error) {
           return (

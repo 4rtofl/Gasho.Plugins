@@ -1,0 +1,245 @@
+{
+  "plugin": "ok",
+  "scene": "history",
+  "about": "What the person sent after a reply is recorded with the next prediction, which has it as an example.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {"id":"0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f","cwd":"/work/app","managed":true,"repos":[]},
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {"method":"history","kind":"read","params":null,"commands":[],"result":{"answer":{"count":0,"max":1000}},"files":{}},
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"stdout":{"json":{"type":"result","subtype":"success","result":"[\"マージして\",\"テストを足して\"]"}}}
+        }
+      ],
+      "result": {"answer":{"prompts":["マージして","テストを足して"],"reply":"r1"}},
+      "files": {
+        "history.json": {
+          "json": {
+            "examples": [],
+            "pending": {
+              "0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f": {"cwd":"/work/app","at":1,"reply":"直しました。マージしますか？","prompts":["マージして","テストを足して"]}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":2},
+      "messages": [
+        {"id":"u","role":"user","text":"直して"},
+        {"id":"r1","role":"assistant","text":"直しました。マージしますか？"},
+        {"id":"u","role":"user","text":"テストを足して"},
+        {"id":"r2","role":"assistant","text":"足しました。"}
+      ],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nBefore the conversation, <examples> has earlier replies to this human and what the human typed next, the newest first; folder=\"this\" is the folder of this conversation.\nWrite the way the human writes, and prefer what they often ask for. <not_chosen> has suggestions the human was shown and did not choose: do not suggest the like.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<examples>\n<example folder=\"this\">\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nテストを足して\n</human>\n<not_chosen>[\"マージして\"]</not_chosen>\n</example>\n</examples>\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nテストを足して\n</human>\n<agent>\n足しました。\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"stdout":{"json":{"type":"result","subtype":"success","result":"[\"マージして\",\"テストを足して\"]"}}}
+        }
+      ],
+      "result": {"answer":{"prompts":["マージして","テストを足して"],"reply":"r2"}},
+      "files": {
+        "history.json": {
+          "json": {
+            "examples": [
+              {
+                "cwd": "/work/app",
+                "at": 1,
+                "reply": "直しました。マージしますか？",
+                "prompts": ["マージして","テストを足して"],
+                "sent": "テストを足して",
+                "picked": 2
+              }
+            ],
+            "pending": {
+              "0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f": {"cwd":"/work/app","at":2,"reply":"足しました。","prompts":["マージして","テストを足して"]}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":3},
+      "messages": [
+        {"id":"u","role":"user","text":"直して"},
+        {"id":"r1","role":"assistant","text":"直しました。マージしますか？"},
+        {"id":"u","role":"user","text":"テストを足して"},
+        {"id":"r2","role":"assistant","text":"足しました。"},
+        {"id":"u","role":"user","text":"ありがとう。\npush して"},
+        {"id":"r3","role":"assistant","text":"push しました。"}
+      ],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nBefore the conversation, <examples> has earlier replies to this human and what the human typed next, the newest first; folder=\"this\" is the folder of this conversation.\nWrite the way the human writes, and prefer what they often ask for. <not_chosen> has suggestions the human was shown and did not choose: do not suggest the like.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<examples>\n<example folder=\"this\">\n<agent>\n足しました。\n</agent>\n<human>\nありがとう。\npush して\n</human>\n<not_chosen>[\"マージして\",\"テストを足して\"]</not_chosen>\n</example>\n<example folder=\"this\">\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nテストを足して\n</human>\n<not_chosen>[\"マージして\"]</not_chosen>\n</example>\n</examples>\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nテストを足して\n</human>\n<agent>\n足しました。\n</agent>\n<human>\nありがとう。\npush して\n</human>\n<agent>\npush しました。\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"stdout":{"json":{"type":"result","subtype":"success","result":"[\"マージして\",\"テストを足して\"]"}}}
+        }
+      ],
+      "result": {"answer":{"prompts":["マージして","テストを足して"],"reply":"r3"}},
+      "files": {
+        "history.json": {
+          "json": {
+            "examples": [
+              {
+                "cwd": "/work/app",
+                "at": 1,
+                "reply": "直しました。マージしますか？",
+                "prompts": ["マージして","テストを足して"],
+                "sent": "テストを足して",
+                "picked": 2
+              },
+              {
+                "cwd": "/work/app",
+                "at": 2,
+                "reply": "足しました。",
+                "prompts": ["マージして","テストを足して"],
+                "sent": "ありがとう。\npush して",
+                "picked": null
+              }
+            ],
+            "pending": {
+              "0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f": {"cwd":"/work/app","at":3,"reply":"push しました。","prompts":["マージして","テストを足して"]}
+            }
+          }
+        }
+      }
+    },
+    {"method":"history","kind":"read","params":null,"commands":[],"result":{"answer":{"count":2,"max":1000}},"files":{}},
+    {
+      "method": "clearHistory",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"answer":{"count":0,"max":1000}},
+      "files": {"history.json":null}
+    },
+    {"method":"history","kind":"read","params":null,"commands":[],"result":{"answer":{"count":0,"max":1000}},"files":{}},
+    {
+      "method": "clearHistory",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"answer":{"count":0,"max":1000}},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":4},
+      "messages": [
+        {"id":"u","role":"user","text":"直して"},
+        {"id":"r1","role":"assistant","text":"直しました。マージしますか？"},
+        {"id":"u","role":"user","text":"マージ\nして"},
+        {"id":"r4","role":"assistant","text":"しました。"}
+      ],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n<human>\nマージ\nして\n</human>\n<agent>\nしました。\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"stdout":{"json":{"type":"result","subtype":"success","result":"[\"マージして\",\"テストを足して\"]"}}}
+        }
+      ],
+      "result": {"answer":{"prompts":["マージして","テストを足して"],"reply":"r4"}},
+      "files": {
+        "history.json": {
+          "json": {
+            "examples": [],
+            "pending": {
+              "0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f": {"cwd":"/work/app","at":4,"reply":"しました。","prompts":["マージして","テストを足して"]}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "plugin": "notes",
+  "scene": "slow",
+  "about": "git takes too long, so that no time is left for the last command.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","branch":"dev"}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {"notes.json":{"json":{"notes":[{"id":"n1","text":"前から","at":1}]}}}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/app",
+          "maxBuffer": 2048,
+          "answer": {"stdout":{"json":{"login":"ama","id":1}}}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","HEAD"],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 1024,
+          "answer": {"timedOut":true,"stdout":"0123","tookMs":19500}
+        }
+      ],
+      "result": {
+        "answer": {"notes":[{"id":"n1","text":"前から","at":1}],"file":"<data-dir>/notes.json","head":"slow","user":"ama","calls":1}
+      },
+      "files": {}
+    }
+  ]
+}

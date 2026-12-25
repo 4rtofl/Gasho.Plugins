@@ -315,30 +315,38 @@ async function trackSession(pr: Item["pr"], machine: MachineInfo, sessionId: str
   });
 }
 
-/** The session stays: it did not get the review, or it was given other work. */
-async function forgetSession(machine: MachineInfo, sessionId: string, t: Tools): Promise<void> {
-  await t.call({ machine: machine.id, method: "reviewSession", params: { action: "forget", sessionId }, summary: "レビューのセッションを自動では削除しない" });
+/** The session stays: it did not get the review, or it was given other work. False when the daemon part was not told. */
+async function forgetSession(machine: MachineInfo, sessionId: string, t: Tools): Promise<boolean> {
+  return (await t.call({ machine: machine.id, method: "reviewSession", params: { action: "forget", sessionId }, summary: "レビューのセッションを自動では削除しない" })).ok;
 }
 
 /**
- * Removes the session a review was sent to, now that it has posted the result and is at rest (review-session.ts); first
- * claimed from the daemon part, so that one page does it. It is tried once: a session that cannot be removed stays.
+ * What trying the work the page does by itself gave: over (done, or not to be tried again), taken by another page, or
+ * failed, as a call to the daemon part did not get through (shell.tsx tries it again).
  */
-export async function removeFinishedSession(pr: Pick<PrRow, "repo" | "number">, machine: MachineInfo, sessionId: string, t: Tools): Promise<void> {
+export type Tried = "over" | "taken" | "failed";
+
+/**
+ * Removes the session a review was sent to, now that it has posted the result and is at rest (review-session.ts); first
+ * claimed from the daemon part, so that one page does it. A session that cannot be removed stays.
+ */
+export async function removeFinishedSession(pr: Pick<PrRow, "repo" | "number">, machine: MachineInfo, sessionId: string, t: Tools): Promise<Tried> {
   const claim = await t.call<{ claimed: boolean }>({
     machine: machine.id,
     method: "reviewSession",
     params: { action: "claim", sessionId },
     summary: `${pr.repo}#${pr.number} のレビューのセッションを削除し始める`,
   });
-  if (!claim.ok || !claim.data.claimed) return;
+  if (!claim.ok) return "failed";
+  if (!claim.data.claimed) return "taken";
   const r = await t.removeSession({ machine: machine.id, sessionId });
-  await forgetSession(machine, sessionId, t);
+  const forgotten = await forgetSession(machine, sessionId, t);
   t.actions.notify(
     r.ok
       ? { text: `#${pr.number} のレビューの結果を投稿したので、セッションを削除しました。` }
       : { text: `#${pr.number} のレビューのセッションを削除できませんでした：${r.error}`, tone: "danger" },
   );
+  return forgotten ? "over" : "failed";
 }
 
 /**
@@ -524,15 +532,16 @@ const KIND_TEXT: Record<CleanupKind, string> = { merge: "マージ", sendBack: "
  * Removes a review worktree whose merge or send-back is done, with the sessions in it and its local branch, as Gasho's
  * sidebar does; first claimed from the daemon part, so that one page does it. The pull request's head counts as pushed
  * (its branch may be gone from GitHub once merged). Uncommitted changes or other commits keep it, with the reason on
- * its row; it is not tried again.
+ * its row; it is not tried again, unless the daemon part could not be told the reason.
  */
-export async function cleanUp(pr: Pick<PrRow, "repo" | "number" | "head">, machine: MachineInfo, place: Place, t: Tools): Promise<void> {
+export async function cleanUp(pr: Pick<PrRow, "repo" | "number" | "head">, machine: MachineInfo, place: Place, t: Tools): Promise<Tried> {
   const { worktree, cleanup } = place;
-  if (!worktree || !cleanup) return;
+  if (!worktree || !cleanup) return "over";
   const target = { machine: machine.id, method: "cleanup" } as const;
   const ref = { repo: pr.repo, number: pr.number };
   const claim = await t.call<{ claimed: boolean }>({ ...target, params: { ...ref, action: "claim" }, summary: `${pr.repo}#${pr.number} の worktree を片付け始める` });
-  if (!claim.ok || !claim.data.claimed) return;
+  if (!claim.ok) return "failed";
+  if (!claim.data.claimed) return "taken";
   const r = await t.remove({
     machine: machine.id,
     path: worktree.path,
@@ -540,17 +549,21 @@ export async function cleanUp(pr: Pick<PrRow, "repo" | "number" | "head">, machi
     ...(pr.head ? { pushed: [pr.head] } : {}),
   });
   const name = folderName(worktree.path);
+  let tried: Tried = "over";
   if (r.ok) {
+    // Removed: over also when the daemon part does not hear of it, which forgets it once a list finds the worktree gone.
     await t.call({ ...target, params: { ...ref, action: "forget" }, summary: `${pr.repo}#${pr.number} の worktree を片付けた` });
     t.actions.notify({
       text: `#${pr.number} の${KIND_TEXT[cleanup.kind]}が終わったので、${name}${worktree.branch ? "とローカルのブランチ" : ""}を片付けました。${r.warning ? `（${r.warning}）` : ""}`,
     });
   } else {
     const problem = r.changes ? changesProblem(r.changes) : `自動では片付けられませんでした：${r.error}`;
-    await t.call({ ...target, params: { ...ref, action: "fail", problem }, summary: `${pr.repo}#${pr.number} の worktree を片付けられなかった` });
+    const told = await t.call({ ...target, params: { ...ref, action: "fail", problem }, summary: `${pr.repo}#${pr.number} の worktree を片付けられなかった` });
+    if (!told.ok) tried = "failed";
     t.actions.notify({ text: `#${pr.number} の ${name}：${problem}`, tone: "danger" });
   }
   t.actions.reload(machine.id);
+  return tried;
 }
 
 /**

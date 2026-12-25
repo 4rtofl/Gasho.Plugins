@@ -11,7 +11,7 @@
 import { useEffect, useRef } from "react";
 import { removeWorktreeProblem, useCall, useMachines, useRemoveWorktree, useSetting, type MachineInfo } from "@gasho/plugin-sdk";
 import type { MergedWorktree } from "../types.ts";
-import { changesText, dueForRemoval, sessionsIn, trimSlash } from "./item/cleanup.ts";
+import { changesText, dueForRemoval, messageToCome, sessionsIn, trimSlash } from "./item/cleanup.ts";
 
 const ROUND_MS = 60_000;
 /** The first round waits for the page to have read what it shows. */
@@ -64,11 +64,12 @@ async function removeIfDue(id: string, w: MergedWorktree, now: number): Promise<
   const row = latest();
   const machine = row?.machines.find((m) => m.id === id);
   if (!row || !machine || shownOn(id).some((p) => trimSlash(p) === trimSlash(w.path))) return;
-  if (!dueForRemoval(w, sessionsIn(machine, w.path), row.minutes, now)) return;
+  const sessions = sessionsIn(machine, w.path);
+  if (messageToCome(machine, sessions) || !dueForRemoval(w, sessions, row.minutes, now)) return;
   if (removeWorktreeProblem(machine, { path: w.path, repo: w.repoDir }) !== undefined) return;
   const tell = <T>(params: Record<string, unknown>, summary: string) => row.call<T>({ machine: id, method: "write", params: { op: "auto-remove", worktree: w.path, ...params }, summary });
   const name = `マージ済みの ${w.repo}#${w.number} の worktree（${w.path}）`;
-  const claim = await tell<{ claimed: boolean }>({ action: "claim" }, `${name}を、自動で削除し始める`);
+  const claim = await tell<{ claimed: boolean }>({ action: "claim", seenAt: w.seenAt }, `${name}を、自動で削除し始める`);
   if (!claim.ok || !claim.data.claimed) return;
   const res = await row.remove({ machine: id, path: w.path, branch: w.branch, pushed: [w.head] });
   if (res.ok) await tell({ action: "removed" }, `${name}を、自動で削除した`);

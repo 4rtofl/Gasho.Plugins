@@ -17,7 +17,8 @@ export interface TextRef {
   sha?: string;
 }
 
-const OWNER = "[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})";
+// The login of someone of Enterprise Managed Users has an underscore (mona-cat_octo).
+const OWNER = "[A-Za-z0-9][A-Za-z0-9_-]{0,38}";
 const NAME = "[A-Za-z0-9._-]{1,100}";
 const REF = new RegExp(`(?:(${OWNER})/(${NAME}))?(?:#(\\d{1,9})(?![\\w])|@([0-9a-f]{7,40})(?![\\w-]))|([0-9a-f]{7,40})(?![\\w-])`, "g");
 

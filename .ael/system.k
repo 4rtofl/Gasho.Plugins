@@ -54,6 +54,25 @@ impl.Bind(ref.component("hub_side")) {
     ]
 }
 
+ael.Component("app_side") {
+    title = "プラグインの app の部分"
+    statement = "プラグインの API 2.0 の app の部分で、利用者のマシンの Gasho.GPUI（今は Gasho Canary）の中で動き、場所に出す木を返して、コマンドを動かす仕事は daemons.call で working server の daemon の部分に頼む。"
+    description = "src 直下の Rust（word-meaning/src/*.rs）を plugin_sdk で app.wasm（world gasho:plugin/app-plugin@2.0）の WebAssembly の component にしたもので、gasho-plugin.json の wasm.app で Gasho.GPUI に読み込まれる。word-meaning の Rust は daemon_side と同じファイルで、crate の feature（daemon・app）で part を選ぶ。"
+    runtime = "Gasho.GPUI（Gasho Canary）の中"
+    satisfies = [ref.requirement("plugin_parts")]
+    uses = [
+        ael.Use(ref.component("plugin_sdk_crate")) {purpose = "app の部分を、Rust の SDK（gasho_plugin の AppPlugin・daemons・view・tree）で書く。"}
+    ]
+}
+
+impl.Bind(ref.component("app_side")) {
+    # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
+    # word-meaning's Rust is daemon_side's too: the crate builds one part a feature.
+    owns = [
+        impl.glob("word-meaning/src/*.rs", purpose = "word-meaning の app.wasm になる Rust のファイル（daemon.wasm と分け合う）。")
+    ]
+}
+
 ael.Component("screen") {
     title = "プラグインの画面の部分"
     statement = "各プラグインの src/web で、Gasho の画面（ブラウザー）の中で動き、パネルやページを描いて、daemon の部分のメソッドを呼ぶ。"

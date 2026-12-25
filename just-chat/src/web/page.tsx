@@ -4,7 +4,8 @@
 
 // The Chat page (#/p/just-chat/chat): the chats of every working server on the left, and on the right the one open
 // (chat-view.tsx) or the first screen of a new one (new-chat.tsx). Its params: `machine` and `chat` (the chat open), or
-// `new` (the first screen). Without them, the chat used last opens; without any chat, the first screen.
+// `new` (the first screen). Without them, the chat used last opens, and stays open until the person opens another one or
+// removes it, whichever is used meanwhile; without any chat, the first screen.
 import { cn, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
 import { SquarePen } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -58,17 +59,37 @@ export function ChatPage({ params }: PageProps) {
   const now = useNow();
   const { sources, parts } = useSources(machines);
   const lists = useMemo(() => Object.fromEntries(Object.entries(sources).map(([id, s]) => [id, s.list?.chats])), [sources]);
-  const chats = useMemo(() => listChats(machines, lists), [machines, lists]);
+  // The chats removed here: left out before their working server's list is read again.
+  const [removed, setRemoved] = useState<string[]>([]);
+  const chats = useMemo(() => listChats(machines, lists).filter((c) => !removed.includes(c.chat.id)), [machines, lists, removed]);
 
-  const asked = params.chat ? chats.find((c) => c.machine.id === params.machine && c.chat.id === params.chat) : undefined;
+  // The chat of the params; one removed here is as none, until the page is opened without it.
+  const named = params.chat && !removed.includes(params.chat) ? params.chat : undefined;
+  // The chat opened without params, which stays the one asked for.
+  const [first, setFirst] = useState<{ machine: string; chat: string }>();
+  const asked = named ? { machine: params.machine ?? "", chat: named } : params.new ? undefined : first;
   // Without params: the chat used last, once every working server's list has come.
   const read = (s: Source | undefined) => s !== undefined && (!s.ready || s.list !== undefined || s.error !== undefined);
   const allRead = machines.filter(startsChats).every((m) => read(sources[m.id]));
-  const open: ListedChat | undefined = params.new ? undefined : (asked ?? (!params.chat && allRead ? chats[0] : undefined));
+  const open: ListedChat | undefined = asked
+    ? chats.find((c) => c.machine.id === asked.machine && c.chat.id === asked.chat)
+    : !params.new && allRead
+      ? chats[0]
+      : undefined;
+  useEffect(() => {
+    if (named || params.new) setFirst(undefined);
+    else if (!first && open) setFirst({ machine: open.machine.id, chat: open.chat.id });
+  }, [named, params.new, first, open]);
   // A chat asked for waits for its working server's list; one that is offline or does not run the daemon part has none.
-  const waiting = !params.new && !open && (params.chat ? !read(sources[params.machine ?? ""]) && machines.some((m) => m.id === params.machine && startsChats(m)) : !allRead);
+  const waiting = !params.new && !open && (asked ? !read(sources[asked.machine]) && machines.some((m) => m.id === asked.machine && startsChats(m)) : !allRead);
 
   const reload = (machine: string) => sources[machine]?.reload();
+  const onRemoved = ({ machine, chat }: ListedChat) => {
+    setRemoved((cur) => [...cur, chat.id]);
+    setFirst(undefined);
+    reload(machine.id);
+    nav.openPage("chat");
+  };
   const errors = Object.entries(sources).filter(([, s]) => s.error);
 
   return (
@@ -123,8 +144,8 @@ export function ChatPage({ params }: PageProps) {
       </aside>
       <main className={cn("min-h-0 min-w-0 flex-1 flex-col", open || params.new ? "flex" : "hidden md:flex")}>
         {open ? (
-          <ChatView key={`${open.machine.id}/${open.chat.id}`} listed={open} reload={() => reload(open.machine.id)} />
-        ) : params.chat && !waiting ? (
+          <ChatView key={`${open.machine.id}/${open.chat.id}`} listed={open} reload={() => reload(open.machine.id)} onRemoved={() => onRemoved(open)} />
+        ) : asked && !waiting ? (
           <p className="p-6 text-sm text-muted-foreground">このチャットは見つかりません。削除されたか、その working server がオフラインです。</p>
         ) : waiting ? (
           <p className="p-6 text-sm text-muted-foreground">読み込み中…</p>

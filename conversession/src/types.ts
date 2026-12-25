@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Types and constants shared by the daemon part and the web part of Conversession.
+// What the web part knows of the daemon part (src/daemon/types.rs, which has the same names and limits).
 
 export const MEETING_AGENTS = ["claude", "codex"] as const;
 export type MeetingAgent = (typeof MEETING_AGENTS)[number];
@@ -24,17 +24,6 @@ export const MAX_MAX_TURNS = 500;
 
 export const MAX_TOPIC_CHARS = 4000;
 export const MAX_MESSAGE_CHARS = 4000;
-
-export const MAX_RESEARCH_PER_MEETING = 5;
-export const MAX_CONSECUTIVE_SPEAKS = 2;
-export const MAX_MENTION_CHAIN = 4;
-export const MAX_CONSECUTIVE_FAILURES = 3;
-export const MAX_SOURCES = 3;
-
-export const HAND_RAISE_TIMEOUT_MS = 30_000;
-export const TURN_TIMEOUT_MS = 60_000;
-export const RESEARCH_TIMEOUT_MS = 60_000;
-export const MINUTES_TIMEOUT_MS = 120_000;
 
 export type MeetingStatus = "opening" | "discussing" | "closing" | "minutes" | "finished";
 export type DiscussionPhase = "early" | "mid" | "late";
@@ -70,6 +59,8 @@ export interface PendingResearch {
   found: boolean;
   summary: string;
   sources: string[];
+  /** Why the search itself failed; absent when it ran, whether or not it found anything. */
+  failure?: string;
   finishedAt: number;
 }
 
@@ -257,18 +248,6 @@ export interface StartMeetingParams {
   participants: ModelConfig[];
   router: ModelConfig;
   minutesWriter: MinutesModelConfig;
-}
-
-/** Event emitted on topic "meeting" via ctx.emit (at most once per second). */
-export interface MeetingEvent {
-  id: string;
-  status: MeetingStatus;
-  paused: boolean;
-  lastSeq: number;
-  updatedAt: number;
-  activeMeetingId: string | null;
-  /** Incremented on every state change so clients know to refresh even without a new entry. */
-  revision: number;
 }
 
 /** Compute current elapsed ms taking runningSince into account. */

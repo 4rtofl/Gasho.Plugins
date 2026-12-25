@@ -2,11 +2,13 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { CallResult, LaunchResult, SendInputResult } from "@gasho/plugin-sdk";
 import { callsOf, machine, NOW, sdk, session } from "../../test/sdk.tsx";
-import { Card, CardActionsContext, type CardActions } from "../src/web/card.tsx";
+import { BlockDialog, Card, CardActionsContext, type CardActions } from "../src/web/card.tsx";
 import type { KanbanCard, PlacedCard } from "../src/cards.ts";
 
 const card = (over: Partial<KanbanCard> = {}): KanbanCard => ({
@@ -23,19 +25,26 @@ const card = (over: Partial<KanbanCard> = {}): KanbanCard => ({
   ...over,
 });
 
-function draw(row: PlacedCard, actions: Partial<CardActions> = {}) {
+/** The card, with the dialog it asks the page for. */
+function Page({ row, actions }: { row: PlacedCard; actions: Omit<CardActions, "askBlock"> }) {
+  const [blocking, setBlocking] = useState<PlacedCard>();
+  return (
+    <CardActionsContext.Provider value={{ ...actions, askBlock: setBlocking }}>
+      <Card row={row} now={NOW} where={{ machines: false, repos: false }} />
+      <BlockDialog key={blocking?.card.id} row={blocking} onClose={() => setBlocking(undefined)} />
+    </CardActionsContext.Provider>
+  );
+}
+
+function draw(row: PlacedCard, actions: Partial<Omit<CardActions, "askBlock">> = {}) {
   // Counts the sessions being started, as the board does.
   let starting = 0;
   const begin = () => {
     starting++;
     return () => void starting--;
   };
-  const given: CardActions = { notify: vi.fn(), dismiss: vi.fn(), reload: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
-  render(
-    <CardActionsContext.Provider value={given}>
-      <Card row={row} now={NOW} where={{ machines: false, repos: false }} />
-    </CardActionsContext.Provider>,
-  );
+  const given: Omit<CardActions, "askBlock"> = { notify: vi.fn(), dismiss: vi.fn(), reload: vi.fn(), askTrust: vi.fn(async () => false), begin, starting: () => starting, ...actions };
+  render(<Page row={row} actions={given} />);
   return given;
 }
 
@@ -101,6 +110,59 @@ describe("a card's menu", () => {
     await openMenu("issue-1-x");
     await userEvent.click(screen.getByRole("menuitem", { name: "セッションを起動して開く" }));
     await waitFor(() => expect(sdk.nav.openSession).toHaveBeenCalledWith("m1", "launched"));
+  });
+
+  describe("chosen again before the session has started", () => {
+    /** Claude Code and the session answer only when the test says. */
+    const slow = () => {
+      const launches: ((r: LaunchResult) => void)[] = [];
+      const sends: ((r: CallResult<SendInputResult>) => void)[] = [];
+      sdk.launchSession.mockImplementation(() => new Promise<LaunchResult>((resolve) => launches.push(resolve)) as unknown as LaunchResult);
+      sdk.sendInput.mockImplementation(() => new Promise((resolve) => sends.push(resolve)) as unknown as CallResult<SendInputResult>);
+      return { launches, sends };
+    };
+    const choose = async (item: string) => {
+      await openMenu("issue-1-x");
+      await userEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    it("starts one session, and opens it", async () => {
+      const { launches } = slow();
+      draw({ machine: machine({ canLaunch: true }), card: card() });
+      await choose("セッションを起動して開く");
+      await choose("セッションを起動して開く");
+      expect(sdk.launchSession).toHaveBeenCalledTimes(1);
+      await act(async () => launches[0]!({ ok: true, sessionId: "one" }));
+      expect(new Set(sdk.nav.openSession.mock.calls.map(([m, id]) => `${m}/${id}`))).toEqual(new Set(["m1/one"]));
+    });
+
+    it("sends the instructions to that one session, each once the one before was sent", async () => {
+      const { launches, sends } = slow();
+      draw({ machine: machine({ canLaunch: true }), card: card({ actions: [{ label: "実装する", text: "/issue-implement 1" }, { label: "レビューする", text: "/review" }] }) });
+      await choose("実装する");
+      await choose("レビューする");
+      expect(sdk.launchSession).toHaveBeenCalledTimes(1);
+      await act(async () => launches[0]!({ ok: true, sessionId: "one" }));
+      const sent = () => sdk.sendInput.mock.calls.map(([input]) => [input.sessionId, input.text]);
+      expect(sent()).toEqual([["one", "/issue-implement 1"]]);
+      await act(async () => sends[0]!({ ok: true, data: { queued: false } }));
+      expect(sent()).toEqual([["one", "/issue-implement 1"], ["one", "/review"]]);
+      await act(async () => sends[1]!({ ok: true, data: { queued: false } }));
+    });
+
+    it("starts one anew once that one did not start", async () => {
+      const { launches } = slow();
+      const actions = draw({ machine: machine({ canLaunch: true }), card: card() });
+      await choose("セッションを起動して開く");
+      await choose("セッションを起動して開く");
+      await act(async () => launches[0]!({ ok: false, error: "claude が見つかりません" }));
+      expect(actions.notify).toHaveBeenLastCalledWith({ text: "claude が見つかりません", tone: "danger" });
+      expect(sdk.launchSession).toHaveBeenCalledTimes(1);
+      await choose("セッションを起動して開く");
+      expect(sdk.launchSession).toHaveBeenCalledTimes(2);
+      await act(async () => launches[1]!({ ok: true, sessionId: "two" }));
+      expect(sdk.nav.openSession).toHaveBeenLastCalledWith("m1", "two");
+    });
   });
 
   it("offers no instruction for a pull request without a worktree, and says why", async () => {

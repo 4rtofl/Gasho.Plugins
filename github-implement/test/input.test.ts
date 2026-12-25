@@ -7,6 +7,14 @@ import { test } from "node:test";
 import { numberFrom } from "../src/number.ts";
 import { leftAfter, withDraft } from "../src/web/ui/input.ts";
 
+test("a number is taken from 17, #17, or a URL of the same repository only", () => {
+  assert.equal(numberFrom(" #17 ", "4rtofl/Gasho"), 17);
+  assert.equal(numberFrom("https://github.com/4rtofl/Gasho/pull/36/files", "4rtofl/Gasho"), 36);
+  assert.equal(numberFrom("http://github.com/4rtofl/Gasho/issues/3", "4rtofl/Gasho"), 3);
+  assert.equal(numberFrom("https://github.com/4rtofl/GashoPlugins/issues/4", "4rtofl/Gasho"), undefined);
+  assert.equal(numberFrom("abc", "4rtofl/Gasho"), undefined);
+});
+
 test("a number typed in full-width (a Japanese input method) is the same number", () => {
   assert.equal(numberFrom("１７", "4rtofl/Gasho"), 17);
   assert.equal(numberFrom("＃１７", "4rtofl/Gasho"), 17);

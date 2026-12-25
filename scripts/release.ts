@@ -57,7 +57,7 @@ export interface Manifest {
 
 /** gasho-plugin.json `wasm` (Gasho.Daemon's PluginWasmSpec). */
 export interface WasmSpec {
-  /** The plugin API 2 its components are built for ("2.0"). */
+  /** The plugin API 2 its components are built for ("2.1"). */
   api: string;
   /** Its components, relative to its dist/. */
   daemon?: string;
@@ -408,7 +408,7 @@ function makeFile(
   for (const part of PARTS) {
     const file = m.wasm?.[part];
     if (!m.wasm || !file || !inspect) continue;
-    const inspected = inspectComponent(path.join(files, file), part, m.wasm.api, path.join(root, "wit"));
+    const inspected = inspectComponent(path.join(files, file), part, m.wasm.api, path.join(root, "wit"), m.wasm.permissions);
     if ("problem" in inspected) problems.push(`${folder}/dist/${file}: ${inspected.problem}`);
     else components.push({ ...inspected, file });
   }

@@ -1,7 +1,7 @@
 {
   "id": "word-meaning",
   "name": "Word Meaning",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "回答で選んだ語の意味を、前後の文に合わせて一言で出す",
   "genre": "other",
   "api": "1.21",
@@ -48,8 +48,9 @@
     }
   },
   "wasm": {
-    "api": "2.0",
+    "api": "2.1",
     "daemon": "daemon.wasm",
+    "app": "app.wasm",
     "permissions": [
       "process"
     ],
@@ -63,6 +64,7 @@
           "label": "意味を調べる",
           "icon": "book-open",
           "parts": [
+            "app",
             "daemon"
           ]
         }

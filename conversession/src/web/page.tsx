@@ -6,13 +6,14 @@
 // Left sidebar with "+ 新しい会議" and day-grouped meetings across working servers;
 // Right main pane showing either the open meeting (MeetingView) or new meeting setup (NewMeeting).
 // On narrow screens (< md), shows either the list or the open meeting / setup screen (Spec 9).
-import { cn, useDaemonReady, useEvent, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
+import { cn, useDaemonReady, useMachines, useNavigation, useNow, useRequest, type MachineInfo, type PageProps } from "@gasho/plugin-sdk";
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { MeetingEvent, MeetingListResponse } from "../types.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MeetingListResponse } from "../types.ts";
 import { MeetingView } from "./meeting-view.tsx";
 import { byDay, DAY_NAMES, listMeetings, type ListedMeeting } from "./models.ts";
 import { NewMeeting } from "./new-meeting.tsx";
+import { LIST_MS, useReadAgain } from "./polling.ts";
 
 export interface Source {
   ready: boolean;
@@ -27,21 +28,29 @@ export type Sources = Record<string, Source>;
 function MeetingSource({ machine, onSource }: { machine: MachineInfo; onSource: (id: string, s: Source | undefined) => void }) {
   const ready = useDaemonReady(machine.id).ready && machine.connected;
   const r = useRequest<MeetingListResponse>(ready ? { machine: machine.id, method: "list" } : undefined, { staleSeconds: 10 });
-  const ev = useEvent<MeetingEvent>("meeting", { machine: machine.id });
+  // Until the list is asked for, useRequest gives the one kept since the page was last open as if it were just read.
+  const [asked, setAsked] = useState(false);
 
   useEffect(() => {
-    if (ev && ready) r.reload();
-  }, [ev?.status, ev?.activeMeetingId, ev?.paused, ready, r.reload]);
+    if (!ready) return;
+    r.reload();
+    setAsked(true);
+  }, [ready, r.reload]);
+  useReadAgain(r.reload, ready ? LIST_MS : undefined);
+  // useRequest has no error while it reads again: the last one stays until the list is read.
+  const lastError = useRef<string>(undefined);
+  if (r.error || !r.loading) lastError.current = r.error;
+  const error = lastError.current;
 
   useEffect(() => {
     onSource(machine.id, {
       ready,
-      loading: r.loading,
+      loading: r.loading || (ready && !asked),
       reload: r.reload,
       ...(r.data ? { list: r.data } : {}),
-      ...(r.error ? { error: r.error } : {}),
+      ...(error ? { error } : {}),
     });
-  }, [machine.id, ready, r.data, r.error, r.loading, r.reload, onSource]);
+  }, [machine.id, ready, asked, r.data, error, r.loading, r.reload, onSource]);
 
   useEffect(() => () => onSource(machine.id, undefined), [machine.id, onSource]);
   return null;
@@ -62,6 +71,11 @@ function useSources(machines: MachineInfo[]): { sources: Sources; parts: React.R
   return { sources, parts };
 }
 
+interface MeetingRef {
+  machine?: string;
+  meeting: string;
+}
+
 export function ConversessionPage({ params }: PageProps) {
   const machines = useMachines();
   const nav = useNavigation();
@@ -74,13 +88,28 @@ export function ConversessionPage({ params }: PageProps) {
   const read = (s: Source | undefined) => s !== undefined && (!s.ready || s.list !== undefined || s.error !== undefined);
   const allRead = machines.every((m) => read(sources[m.id]));
 
-  const asked = params.meeting ? meetings.find((m) => m.machine.id === params.machine && m.meeting.id === params.meeting) : undefined;
-  const open: ListedMeeting | undefined = params.new || params.list ? undefined : (asked ?? (!params.meeting && allRead ? meetings[0] : undefined));
+  // Opened without choosing: what is shown first (the newest meeting, or "new") stays until the person opens something
+  // else. It is chosen once every list is read, not from the lists kept since the page was last open.
+  const [kept, setKept] = useState<MeetingRef | "new">();
+  // The list still has it until it is read again.
+  const [removedId, setRemovedId] = useState<string>();
+  let first = kept;
+  if (params.new || params.list || params.meeting) {
+    first = undefined;
+  } else if (!first && allRead && !Object.values(sources).some((s) => s.loading)) {
+    const newest = meetings.find((m) => m.meeting.id !== removedId);
+    first = newest ? { machine: newest.machine.id, meeting: newest.meeting.id } : "new";
+  }
+  if (first !== kept) setKept(first);
+
+  const chosen: MeetingRef | undefined = params.meeting ? { machine: params.machine, meeting: params.meeting } : first === "new" ? undefined : first;
+  const open: ListedMeeting | undefined =
+    !params.new && !params.list && chosen ? meetings.find((m) => m.machine.id === chosen.machine && m.meeting.id === chosen.meeting) : undefined;
   const waiting =
     !params.new &&
     !params.list &&
     !open &&
-    (params.meeting ? !read(sources[params.machine ?? ""]) && machines.some((m) => m.id === params.machine) : !allRead);
+    (chosen ? !read(sources[chosen.machine ?? ""]) && machines.some((m) => m.id === chosen.machine) : !first);
 
   const reload = (machineId: string) => sources[machineId]?.reload();
   const errors = Object.entries(sources).filter(([, s]) => s.error);
@@ -159,8 +188,12 @@ export function ConversessionPage({ params }: PageProps) {
             machine={open.machine}
             meetingId={open.meeting.id}
             reloadList={() => reload(open.machine.id)}
+            onRemoved={() => {
+              setRemovedId(open.meeting.id);
+              setKept(undefined);
+            }}
           />
-        ) : params.meeting && !waiting ? (
+        ) : chosen && !waiting ? (
           <p className="p-6 text-sm text-muted-foreground">この会議は見つかりません。削除されたか、working server がオフラインです。</p>
         ) : waiting ? (
           <p className="p-6 text-sm text-muted-foreground">読み込み中…</p>

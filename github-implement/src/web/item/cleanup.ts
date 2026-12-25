@@ -69,10 +69,19 @@ export function pushedOf(item: Pick<GitHubItemDetail, "headOid">): string[] | un
   return item.headOid ? [item.headOid] : undefined;
 }
 
-type SessionTimes = Pick<SessionInfo, "status" | "lastActivityAt" | "startedAt" | "pendingInputs" | "background">;
+type SessionTimes = Pick<SessionInfo, "status" | "lastActivityAt" | "startedAt" | "pendingInputs" | "background" | "awaiting">;
 
-/** At work, or waiting for an answer: also with inputs waiting to be sent, or work going on in the background. */
-const atWork = (s: SessionTimes): boolean => s.status === "busy" || s.status === "waiting" || (s.pendingInputs ?? 0) > 0 || (s.background?.length ?? 0) > 0;
+/**
+ * At work, or waiting for an answer: also with inputs waiting to be sent, or work going on in the background, or when
+ * it said it goes on later by itself (`gasho-daemon session wait`).
+ */
+const atWork = (s: SessionTimes): boolean =>
+  s.status === "busy" || s.status === "waiting" || (s.pendingInputs ?? 0) > 0 || (s.background?.length ?? 0) > 0 || s.awaiting !== undefined;
+
+/** Whether a message is to be sent to one of `sessions` at a time to come: one that could not be sent does not count. */
+export function messageToCome(machine: Pick<MachineInfo, "scheduledMessages">, sessions: Pick<SessionInfo, "sessionId">[]): boolean {
+  return (machine.scheduledMessages ?? []).some((m) => m.state === "waiting" && sessions.some((s) => s.sessionId === m.sessionId));
+}
 
 /**
  * Whether a merged worktree (the operation "merged") is removed now, without asking: no session in it (`sessions`,

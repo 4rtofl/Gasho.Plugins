@@ -24,6 +24,9 @@ export const contextCharsOf = (v: unknown): number =>
 const isLowSurrogate = (c: number) => c >= 0xdc00 && c <= 0xdfff;
 const isHighSurrogate = (c: number) => c >= 0xd800 && c <= 0xdbff;
 
+/** The first `max` characters of `text` (UTF-16), without half of an emoji's surrogate pair (text.rs, js_head). */
+const headOf = (text: string, max: number): string => text.slice(0, isHighSurrogate(text.charCodeAt(max - 1)) ? max - 1 : max);
+
 /**
  * The text given with the word: `chars` characters with the word, half before it and half after; when one side has
  * less, the other gets the rest. An emoji's surrogate pair is not cut in two.
@@ -34,10 +37,8 @@ export function aroundOf(before: string, word: string, after: string, chars: num
   const afterChars = Math.min(after.length, room - Math.min(before.length, half));
   const beforeChars = Math.min(before.length, room - afterChars);
   let from = before.length - beforeChars;
-  let to = afterChars;
   if (from < before.length && isLowSurrogate(before.charCodeAt(from))) from += 1;
-  if (to > 0 && isHighSurrogate(after.charCodeAt(to - 1))) to -= 1;
-  return { before: before.slice(from), after: after.slice(0, to) };
+  return { before: before.slice(from), after: headOf(after, afterChars) };
 }
 
 const SYSTEM_PROMPT =
@@ -97,7 +98,7 @@ function resultOf(stdout: string): { text: string; isError: boolean } | undefine
 function notExplained(why: string | undefined): PluginError {
   // "Not logged in · Please run /login", "Invalid API key · Please run /login": pressing again does not help.
   if (why && /\/login\b/.test(why)) return new PluginError("このマシンの Claude Code にログインしてから、もう一度調べてください（claude を開いて /login）。");
-  return new PluginError(why ? `意味を調べられませんでした（${why.slice(0, 200)}）。` : "意味を調べられませんでした。");
+  return new PluginError(why ? `意味を調べられませんでした（${headOf(why, 200)}）。` : "意味を調べられませんでした。");
 }
 
 /** The meaning in what Claude Code answered. */
@@ -106,7 +107,7 @@ function meaningOf(stdout: string): string {
   if (!out) throw new PluginError("Claude Code の答えを読めませんでした。");
   if (out.isError) throw notExplained(out.text);
   if (!out.text) throw new PluginError("Claude Code が意味を答えませんでした。");
-  return out.text.length > MEANING_CHARS ? `${out.text.slice(0, MEANING_CHARS)}…` : out.text;
+  return out.text.length > MEANING_CHARS ? `${headOf(out.text, MEANING_CHARS)}…` : out.text;
 }
 
 /** Why Claude Code gave no answer, for the person. */

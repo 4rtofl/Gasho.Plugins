@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import type { MachineInfo } from "@gasho/plugin-sdk";
-import { answerCalls, callsOf, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
-import type { MeetingEntry, MeetingEvent, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CallResult, MachineInfo } from "@gasho/plugin-sdk";
+import { answerCalls, callsOf, changed, machine, NOW, respond, sdk, set } from "../../test/sdk.tsx";
+import type { MeetingEntry, MeetingSnapshot, MeetingSummary } from "../src/types.ts";
 import plugin from "../src/web/index.tsx";
 import { MeetingView } from "../src/web/meeting-view.tsx";
 import { availableMinutesModels, availableModels, computeTimelineSides, defaultMinutesWriter, defaultRouter } from "../src/web/models.ts";
@@ -91,6 +91,12 @@ const snapshot = (over: Partial<MeetingSnapshot> = {}): MeetingSnapshot => ({
   ],
   ...over,
 });
+
+/** Lets the tab be seen, or hides it. */
+function show(state: "visible" | "hidden"): void {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+}
 
 describe("models.ts", () => {
   it("lists only Claude Code and Codex models, falls back to daemonCodexModels when machine.agents.codex.models is absent, and excludes Antigravity", () => {
@@ -329,6 +335,145 @@ describe("ConversessionPage & NewMeeting", () => {
   });
 });
 
+describe("ConversessionPage opened without choosing a meeting", () => {
+  /** What `list` gives on each working server; undefined while it is being read for the first time. */
+  type Listed = { meetings: MeetingSummary[]; loading?: boolean } | undefined;
+  const lists = (byMachine: Record<string, Listed>) => {
+    // The same data at every draw, as in Gasho.
+    const states = new Map(
+      Object.entries(byMachine).map(([id, l]) => [id, l && { data: { meetings: l.meetings, activeMeetingId: null }, loading: l.loading ?? false }]),
+    );
+    sdk.request.mockImplementation((t) => (t.method === "list" ? states.get(t.machine) : undefined));
+    changed();
+  };
+  const m1 = server();
+  const m2 = server({ id: "m2", name: "linux" });
+  const older = summary({ id: ID1, topic: "先に開いた会議" });
+  const newer = summary({ id: ID2, topic: "ほかの端末の会議", updatedAt: NOW });
+  const openTopics = () =>
+    within(screen.getByRole("navigation", { name: "会議の一覧" }))
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page")
+      .map((a) => a.textContent);
+
+  beforeEach(() => {
+    answerCalls({
+      get: (p: { id: string }) => ({ ok: true, data: snapshot({ id: p.id }) }),
+      remove: (p: { id: string }) => ({ ok: true, data: { id: p.id } }),
+    });
+  });
+
+  it("keeps the topic being written when another working server connects and when a meeting starts elsewhere", async () => {
+    const user = userEvent.setup();
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [] } });
+    render(<ConversessionPage params={{}} />);
+    await user.type(screen.getByLabelText("議題"), "書きかけの議題");
+    const kept = () => expect(screen.getByLabelText("議題")).toHaveProperty("value", "書きかけの議題");
+
+    act(() => set({ machines: [m1, m2] })); // its list is not read yet
+    kept();
+    act(() => lists({ m1: { meetings: [] }, m2: { meetings: [newer] } }));
+    kept();
+    act(() => lists({ m1: { meetings: [older] }, m2: { meetings: [newer] } }));
+    kept();
+    expect(openTopics()).toEqual([]);
+  });
+
+  it("keeps the meeting it opened with while others become newer and other working servers connect", () => {
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [older] } });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+
+    act(() => lists({ m1: { meetings: [newer, older] } }));
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+    act(() => set({ machines: [m1, m2] }));
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+  });
+
+  it("chooses from the list read now, not from the one kept since the page was last open", () => {
+    set({ machines: [m1] });
+    // As in Gasho, the first draw gives the list kept, and says it is being read only once that was asked for.
+    lists({ m1: { meetings: [older] } });
+    sdk.reload.mockImplementation((method) => {
+      if (method === "list") lists({ m1: { meetings: [older], loading: true } });
+    });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual([]);
+    expect(screen.getByText("読み込み中…")).toBeTruthy();
+    act(() => lists({ m1: { meetings: [newer, older] } }));
+    expect(openTopics()).toEqual(["進行中ほかの端末の会議"]);
+  });
+
+  it("opens the next meeting when the person deletes the open one, but not when it is deleted elsewhere", async () => {
+    const user = userEvent.setup();
+    set({ machines: [m1] });
+    lists({ m1: { meetings: [newer, older] } });
+    render(<ConversessionPage params={{}} />);
+    expect(openTopics()).toEqual(["進行中ほかの端末の会議"]);
+    await user.click(await screen.findByRole("button", { name: "会議を削除" }));
+    await user.click(screen.getByRole("button", { name: "削除する" }));
+    expect(callsOf("remove")).toEqual([{ id: ID2 }]);
+    // The list still has the deleted one until it is read again.
+    expect(openTopics()).toEqual(["進行中先に開いた会議"]);
+
+    const another = summary({ id: "33333333-3333-4333-8333-333333333333", topic: "別の会議" });
+    act(() => lists({ m1: { meetings: [another] } }));
+    expect(openTopics()).toEqual([]);
+    expect(screen.getByText(/この会議は見つかりません/)).toBeTruthy();
+  });
+
+  it("keeps the last error while the list is read again, until it is read", () => {
+    const list = (state: Parameters<typeof respond>[0][string]) => act(() => respond({ list: state }));
+    set({ machines: [m1] });
+    list({ loading: false, error: "つながりません" });
+    render(<ConversessionPage params={{}} />);
+    for (let n = 0; n < 2; n++) {
+      expect(screen.getByText(/つながりません/)).toBeTruthy();
+      expect(screen.getByText("会議はまだありません。")).toBeTruthy();
+      list(undefined);
+      expect(screen.getByText(/つながりません/)).toBeTruthy();
+      expect(screen.getByText("会議はまだありません。")).toBeTruthy();
+      list({ loading: false, error: "つながりません" });
+    }
+    list({ loading: false, data: { meetings: [newer], activeMeetingId: null } });
+    expect(screen.queryByText(/つながりません/)).toBeNull();
+    list({ loading: true, data: { meetings: [newer], activeMeetingId: null } });
+    expect(screen.queryByText(/つながりません/)).toBeNull();
+  });
+
+  it("reads the lists again within 10 seconds, over and over, while the page is seen", () => {
+    vi.useFakeTimers();
+    try {
+      const off = server({ id: "m2", connected: false });
+      set({ machines: [m1, off] });
+      lists({ m1: { meetings: [older, newer] } });
+      const { unmount } = render(<ConversessionPage params={{}} />);
+      sdk.reload.mockClear();
+      for (let n = 1; n <= 3; n++) {
+        act(() => void vi.advanceTimersByTime(8_000));
+        expect(sdk.reload.mock.calls).toEqual(Array(n).fill(["list"]));
+      }
+
+      // Not while the tab is hidden; at once when it is back.
+      show("hidden");
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(3);
+      show("visible");
+      expect(sdk.reload).toHaveBeenCalledTimes(4);
+      act(() => void vi.advanceTimersByTime(8_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(5);
+
+      unmount();
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(sdk.reload).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("MeetingView", () => {
   it("renders alternating AI sides, dashed monologue, centered human card, typing/research indicators, and handles auto hand-raise + send", async () => {
     const user = userEvent.setup();
@@ -471,7 +616,7 @@ describe("MeetingView", () => {
     }
   });
 
-  it("merges incremental entries on useEvent and renders copyable Markdown minutes", async () => {
+  it("merges the entries that came since and renders copyable Markdown minutes", async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -496,16 +641,9 @@ describe("MeetingView", () => {
     render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
     await waitFor(() => expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy());
 
-    // Simulate daemon emitting progress event -> triggers incremental get(afterSeq: 1).
-    await act(async () => {
-      set({
-        events: {
-          meeting: { id: ID1, status: "finished", paused: false, lastSeq: 2, updatedAt: NOW, activeMeetingId: null, revision: 2 } satisfies MeetingEvent,
-        },
-      });
-    });
-
-    await waitFor(() => expect(screen.getByText("最終まとめです。")).toBeTruthy());
+    // The next reading asks only for what came since.
+    await waitFor(() => expect(screen.getByText("最終まとめです。")).toBeTruthy(), { timeout: 2_000 });
+    expect(callsOf("get").slice(0, 2)).toEqual([{ id: ID1, afterSeq: 0 }, { id: ID1, afterSeq: 1 }]);
     // Previous entry is preserved alongside the incrementally fetched entry!
     expect(screen.getByText("速度の恩恵は大きいです。")).toBeTruthy();
     expect(screen.getByRole("region", { name: "議事録" })).toBeTruthy();
@@ -535,6 +673,121 @@ describe("MeetingView", () => {
     await waitFor(() => expect(screen.getByText(/タイムアウトしました/)).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "もう一度作る" }));
     expect(callsOf("retryMinutes")).toEqual([{ id: ID1 }]);
+  });
+});
+
+describe("MeetingView while it is open", () => {
+  const reads = () => callsOf("get").length;
+
+  it("reads the meeting again within 2 seconds while it is seen, and not in a hidden tab, offline or once it is closed", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      answerCalls({ get: { ok: true, data: snapshot() } });
+      const { rerender, unmount } = render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(reads()).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(reads()).toBe(5);
+
+      show("hidden");
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(5);
+      show("visible");
+      expect(reads()).toBe(6);
+
+      rerender(<MeetingView machine={{ ...m, connected: false }} meetingId={ID1} reloadList={() => {}} />);
+      const before = reads();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(before);
+
+      rerender(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      const last = reads();
+      expect(last).toBeGreaterThan(before);
+      unmount();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(reads()).toBe(last);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask again before a slow answer is back, and reads a finished meeting as seldom as the list", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      let answer = (_: CallResult<unknown>) => {};
+      answerCalls({ get: () => new Promise<CallResult<unknown>>((resolve) => (answer = resolve)) });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(reads()).toBe(1);
+
+      answerCalls({ get: { ok: true, data: snapshot({ status: "finished", runningSince: null }) } });
+      await act(async () => answer({ ok: true, data: snapshot({ status: "finished", runningSince: null }) }));
+      await act(() => vi.advanceTimersByTimeAsync(7_900));
+      expect(reads()).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(reads()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("MeetingView hand-raise while writing", () => {
+  const raisedCalls = () => callsOf("handRaise").filter((p) => (p as { raised: boolean }).raised);
+
+  it("raises the hand again within 30 seconds, over and over, while the person keeps typing for 80 seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      const m = server();
+      set({ machines: [m] });
+      const raisedAt: number[] = [];
+      answerCalls({
+        get: { ok: true, data: snapshot() },
+        handRaise: (p: { raised: boolean }) => {
+          if (p.raised) raisedAt.push(Date.now());
+          return { ok: true, data: snapshot({ handRaised: { source: "typing", updatedAt: Date.now() }, paused: true }) };
+        },
+      });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+
+      const box = screen.getByLabelText("会議への発言");
+      const start = Date.now();
+      let text = "";
+      while (Date.now() - start < 80_000) {
+        text += "あ";
+        fireEvent.change(box, { target: { value: text } });
+        await act(() => vi.advanceTimersByTimeAsync(2_000));
+      }
+      const gaps = [...raisedAt, Date.now()].map((t, i) => t - (i === 0 ? start : raisedAt[i - 1]!));
+      expect(Math.max(...gaps)).toBeLessThan(30_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("raises the hand once when the person adds to a draft left from before", async () => {
+    const user = userEvent.setup();
+    const m = server();
+    set({ machines: [m] });
+    window.localStorage.setItem(`conversession:draft:m1:${ID1}`, "書きかけ");
+    try {
+      answerCalls({ get: { ok: true, data: snapshot() }, handRaise: { ok: true, data: snapshot({ handRaised: { source: "typing", updatedAt: NOW }, paused: true }) } });
+      render(<MeetingView machine={m} meetingId={ID1} reloadList={() => {}} />);
+      const box = await screen.findByLabelText("会議への発言");
+      expect(box).toHaveProperty("value", "書きかけ");
+      expect(raisedCalls()).toHaveLength(0);
+
+      await user.type(box, "の続き");
+      expect(raisedCalls()).toEqual([{ id: ID1, raised: true, source: "typing" }]);
+    } finally {
+      window.localStorage.clear();
+    }
   });
 });
 

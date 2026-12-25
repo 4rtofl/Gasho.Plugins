@@ -1,0 +1,547 @@
+{
+  "plugin": "git",
+  "scene": "list-repo",
+  "about": "The repository inside the session's folder that `repo` names, and what is no such repository; a session whose folder is not of GitHub.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w",
+      "managed": true,
+      "repos": [
+        {"path":"app","github":{"owner":"o","name":"app","url":"https://github.com/o/app"},"branch":"main"},
+        {"path":"a/b","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}},
+        {"path":"local"}
+      ]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"app"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"pulls","repo":"a/b","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/lib","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels,isDraft,headRefName,baseRefName,reviewDecision"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {"repo":{"owner":"o","name":"lib","url":"https://github.com/o/lib"},"kind":"pulls","items":[],"truncated":false}
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3,"repo":"a/b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/lib","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 3,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/3",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 3,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/3",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"local"},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3,"repo":"../app"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":"APP"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":""},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [],
+      "result": {"error":"このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":1},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {
+        "kind": "issues",
+        "repo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {
+        "kind": "issues",
+        "repo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {
+        "kind": "issues",
+        "repo": "👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍"
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":""},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"repo":1},
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","repo":1},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": ["issues"],
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": "issues",
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":0},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":""},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":false},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":null},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":"0"},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":1},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":{}},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"kind":"issues","fresh":[]},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+        "branch": "main",
+        "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","list","--repo","o/app","--state","open","--limit","51","--json","number,title,url,author,createdAt,updatedAt,labels"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+          "kind": "issues",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    }
+  ]
+}

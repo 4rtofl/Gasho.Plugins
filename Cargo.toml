@@ -7,7 +7,20 @@
 # with the SDK's fake host.
 [workspace]
 resolver = "3"
-members = ["sdk", "session-list-rewind", "word-meaning"]
+members = [
+    "conversession",
+    "git",
+    "github",
+    "github-implement",
+    "github-review",
+    "just-chat",
+    "kaimami",
+    "kanban",
+    "ok",
+    "sdk",
+    "session-list-rewind",
+    "word-meaning",
+]
 
 [workspace.package]
 edition = "2024"
@@ -16,6 +29,7 @@ license = "MPL-2.0"
 publish = false
 
 [workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wit-bindgen = "0.64.1"
 
