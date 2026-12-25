@@ -4,7 +4,7 @@
 
 [package]
 name = "gasho-plugin"
-version = "2.0.0"
+version = "2.1.0"
 description = "The SDK of Gasho's plugins (plugin API 2.x): the bindings of wit/, a builder of views' trees, and a fake host for tests"
 edition.workspace = true
 rust-version.workspace = true
@@ -18,6 +18,17 @@ hub = []
 app = []
 
 [dependencies]
+# futures-util and serde are of wit-bindgen and serde_json already.
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
+# Characters as shown (gh.rs, cut), as Intl.Segmenter has them. Of Unicode 17, as Node.js 24 is: 1.14 is of Unicode 18.
+unicode-segmentation = "=1.13.3"
 # async-spawn: spawn, for work that goes on after an export returns.
 wit-bindgen = { workspace = true, features = ["async-spawn"] }
+
+# A component with all of plugin API 2.1, which scripts/test/component.test.ts builds and checks.
+[[example]]
+name = "plugin_api_2_1"
+crate-type = ["cdylib"]
+required-features = ["daemon"]

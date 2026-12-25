@@ -1,0 +1,25 @@
+{
+  "plugin": "notes",
+  "scene": "goes-on",
+  "about": "The commands run after the answer are the call's too.",
+  "given": {"now":1767225600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{"kept/":"folder"}},
+    {
+      "method": "refresh",
+      "kind": "read",
+      "params": null,
+      "commands": [
+        {"command":"git","args":["fetch"],"via":"exec","answer":{"stdout":"0123abc\n"}},
+        {
+          "command": "git",
+          "args": ["status"],
+          "via": "exec",
+          "answer": {"stdout":{"lines":["On branch main","nothing to commit",""]}}
+        }
+      ],
+      "result": {"answer":"started"},
+      "files": {}
+    }
+  ]
+}

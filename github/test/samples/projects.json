@@ -1,0 +1,1128 @@
+{
+  "plugin": "github",
+  "scene": "projects",
+  "about": "The projects linked to the repository and its owner's others (real output): open ones first, the linked not again, more than were read; what is odd in them.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "open": {
+                      "totalCount": 1,
+                      "nodes": [
+                        {
+                          "number": 4247,
+                          "title": "GitHub Public Roadmap",
+                          "url": "https://github.com/orgs/github/projects/4247",
+                          "closed": false,
+                          "shortDescription": "The official GitHub product roadmap!",
+                          "updatedAt": "2026-11-17T17:40:27Z",
+                          "items": {"totalCount":648}
+                        }
+                      ]
+                    },
+                    "closed": {"totalCount":0,"nodes":[]},
+                    "owner": {
+                      "login": "github",
+                      "open": {
+                        "totalCount": 15,
+                        "nodes": [
+                          {
+                            "number": 4247,
+                            "title": "GitHub Public Roadmap",
+                            "url": "https://github.com/orgs/github/projects/4247",
+                            "closed": false,
+                            "shortDescription": "The official GitHub product roadmap!",
+                            "updatedAt": "2026-11-17T17:40:27Z",
+                            "items": {"totalCount":648}
+                          },
+                          {
+                            "number": 20381,
+                            "title": "gh-skyline",
+                            "url": "https://github.com/orgs/github/projects/20381",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2026-11-12T18:23:25Z",
+                            "items": {"totalCount":120}
+                          },
+                          {
+                            "number": 9557,
+                            "title": "GitHub Actions VS Code Extension",
+                            "url": "https://github.com/orgs/github/projects/9557",
+                            "closed": false,
+                            "shortDescription": "GitHub Actions extension for Visual Studio Code",
+                            "updatedAt": "2026-11-08T08:11:10Z",
+                            "items": {"totalCount":218}
+                          },
+                          {
+                            "number": 16162,
+                            "title": "MLH Fellowship Spring '23 (classic)",
+                            "url": "https://github.com/orgs/github/projects/16162",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2026-09-07T07:16:06Z",
+                            "items": {"totalCount":16}
+                          },
+                          {
+                            "number": 18315,
+                            "title": "Campus Experts + GitHub Docs program",
+                            "url": "https://github.com/orgs/github/projects/18315",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2026-09-07T07:16:06Z",
+                            "items": {"totalCount":64}
+                          },
+                          {
+                            "number": 12731,
+                            "title": "GitHub OSPO OSS Board",
+                            "url": "https://github.com/orgs/github/projects/12731",
+                            "closed": false,
+                            "shortDescription": "Kanban board for GitHub OSPO's open source project tracking",
+                            "updatedAt": "2026-06-03T23:30:27Z",
+                            "items": {"totalCount":11}
+                          },
+                          {
+                            "number": 12106,
+                            "title": "Coding Standards Public Development Board",
+                            "url": "https://github.com/orgs/github/projects/12106",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2026-04-11T23:57:30Z",
+                            "items": {"totalCount":576}
+                          },
+                          {
+                            "number": 16737,
+                            "title": "Precise ASTs",
+                            "url": "https://github.com/orgs/github/projects/16737",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2025-04-01T16:37:32Z",
+                            "items": {"totalCount":14}
+                          },
+                          {
+                            "number": 19351,
+                            "title": "PR list view/issue list view.",
+                            "url": "https://github.com/orgs/github/projects/19351",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-20T21:08:30Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 18966,
+                            "title": "BUGS",
+                            "url": "https://github.com/orgs/github/projects/18966",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-20T20:05:25Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 18394,
+                            "title": "Polish tasks",
+                            "url": "https://github.com/orgs/github/projects/18394",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-20T19:20:09Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 17411,
+                            "title": "Maintainer workflow",
+                            "url": "https://github.com/orgs/github/projects/17411",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-08T19:27:27Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 17318,
+                            "title": "Feature work planning",
+                            "url": "https://github.com/orgs/github/projects/17318",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-08T19:20:31Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 17079,
+                            "title": "PR Creation",
+                            "url": "https://github.com/orgs/github/projects/17079",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-08T19:00:52Z",
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 16712,
+                            "title": "GHAS + Issue Tracking Integration Development",
+                            "url": "https://github.com/orgs/github/projects/16712",
+                            "closed": false,
+                            "shortDescription": null,
+                            "updatedAt": "2024-08-08T18:27:17Z",
+                            "items": {"totalCount":15}
+                          }
+                        ]
+                      },
+                      "closed": {"totalCount":0,"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [
+            {
+              "number": 4247,
+              "title": "GitHub Public Roadmap",
+              "url": "https://github.com/orgs/github/projects/4247",
+              "closed": false,
+              "shortDescription": "The official GitHub product roadmap!",
+              "updatedAt": "2026-11-17T17:40:27Z",
+              "items": 648
+            }
+          ],
+          "owner": [
+            {
+              "number": 20381,
+              "title": "gh-skyline",
+              "url": "https://github.com/orgs/github/projects/20381",
+              "closed": false,
+              "updatedAt": "2026-11-12T18:23:25Z",
+              "items": 120
+            },
+            {
+              "number": 9557,
+              "title": "GitHub Actions VS Code Extension",
+              "url": "https://github.com/orgs/github/projects/9557",
+              "closed": false,
+              "shortDescription": "GitHub Actions extension for Visual Studio Code",
+              "updatedAt": "2026-11-08T08:11:10Z",
+              "items": 218
+            },
+            {
+              "number": 16162,
+              "title": "MLH Fellowship Spring '23 (classic)",
+              "url": "https://github.com/orgs/github/projects/16162",
+              "closed": false,
+              "updatedAt": "2026-09-07T07:16:06Z",
+              "items": 16
+            },
+            {
+              "number": 18315,
+              "title": "Campus Experts + GitHub Docs program",
+              "url": "https://github.com/orgs/github/projects/18315",
+              "closed": false,
+              "updatedAt": "2026-09-07T07:16:06Z",
+              "items": 64
+            },
+            {
+              "number": 12731,
+              "title": "GitHub OSPO OSS Board",
+              "url": "https://github.com/orgs/github/projects/12731",
+              "closed": false,
+              "shortDescription": "Kanban board for GitHub OSPO's open source project tracking",
+              "updatedAt": "2026-06-03T23:30:27Z",
+              "items": 11
+            },
+            {
+              "number": 12106,
+              "title": "Coding Standards Public Development Board",
+              "url": "https://github.com/orgs/github/projects/12106",
+              "closed": false,
+              "updatedAt": "2026-04-11T23:57:30Z",
+              "items": 576
+            },
+            {
+              "number": 16737,
+              "title": "Precise ASTs",
+              "url": "https://github.com/orgs/github/projects/16737",
+              "closed": false,
+              "updatedAt": "2025-04-01T16:37:32Z",
+              "items": 14
+            },
+            {
+              "number": 19351,
+              "title": "PR list view/issue list view.",
+              "url": "https://github.com/orgs/github/projects/19351",
+              "closed": false,
+              "updatedAt": "2024-08-20T21:08:30Z",
+              "items": 0
+            },
+            {
+              "number": 18966,
+              "title": "BUGS",
+              "url": "https://github.com/orgs/github/projects/18966",
+              "closed": false,
+              "updatedAt": "2024-08-20T20:05:25Z",
+              "items": 0
+            },
+            {
+              "number": 18394,
+              "title": "Polish tasks",
+              "url": "https://github.com/orgs/github/projects/18394",
+              "closed": false,
+              "updatedAt": "2024-08-20T19:20:09Z",
+              "items": 0
+            },
+            {
+              "number": 17411,
+              "title": "Maintainer workflow",
+              "url": "https://github.com/orgs/github/projects/17411",
+              "closed": false,
+              "updatedAt": "2024-08-08T19:27:27Z",
+              "items": 0
+            },
+            {
+              "number": 17318,
+              "title": "Feature work planning",
+              "url": "https://github.com/orgs/github/projects/17318",
+              "closed": false,
+              "updatedAt": "2024-08-08T19:20:31Z",
+              "items": 0
+            },
+            {
+              "number": 17079,
+              "title": "PR Creation",
+              "url": "https://github.com/orgs/github/projects/17079",
+              "closed": false,
+              "updatedAt": "2024-08-08T19:00:52Z",
+              "items": 0
+            },
+            {
+              "number": 16712,
+              "title": "GHAS + Issue Tracking Integration Development",
+              "url": "https://github.com/orgs/github/projects/16712",
+              "closed": false,
+              "updatedAt": "2024-08-08T18:27:17Z",
+              "items": 15
+            }
+          ],
+          "ownerLogin": "github"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {"fresh":true},
+      "session": {
+        "id": "s1",
+        "cwd": "/w/app",
+        "managed": true,
+        "github": {"owner":"4rtoflow","name":"Gasho","url":"https://github.com/4rtoflow/Gasho"},
+        "branch": "main",
+        "repos": []
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=4rtoflow",
+            "-f",
+            "name=Gasho"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "4rtoflow/Gasho",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "open": {"totalCount":0,"nodes":[]},
+                    "closed": {"totalCount":0,"nodes":[]},
+                    "owner": {"login":"4rtofl","open":{"totalCount":0,"nodes":[]},"closed":{"totalCount":0,"nodes":[]}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtoflow","name":"Gasho","url":"https://github.com/4rtoflow/Gasho"},
+          "linked": [],
+          "owner": [],
+          "ownerLogin": "4rtofl"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "open": {"totalCount":0,"nodes":[]},
+                    "closed": {
+                      "totalCount": 1,
+                      "nodes": [
+                        {
+                          "number": 1,
+                          "title": "P1",
+                          "url": "https://github.com/orgs/o/projects/1",
+                          "closed": true,
+                          "items": {"totalCount":0}
+                        }
+                      ]
+                    },
+                    "owner": {
+                      "login": "o",
+                      "open": {
+                        "totalCount": 53,
+                        "nodes": [
+                          {
+                            "number": 10,
+                            "title": "P10",
+                            "url": "https://github.com/orgs/o/projects/10",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 11,
+                            "title": "P11",
+                            "url": "https://github.com/orgs/o/projects/11",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 12,
+                            "title": "P12",
+                            "url": "https://github.com/orgs/o/projects/12",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 13,
+                            "title": "P13",
+                            "url": "https://github.com/orgs/o/projects/13",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 14,
+                            "title": "P14",
+                            "url": "https://github.com/orgs/o/projects/14",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 15,
+                            "title": "P15",
+                            "url": "https://github.com/orgs/o/projects/15",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 16,
+                            "title": "P16",
+                            "url": "https://github.com/orgs/o/projects/16",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 17,
+                            "title": "P17",
+                            "url": "https://github.com/orgs/o/projects/17",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 18,
+                            "title": "P18",
+                            "url": "https://github.com/orgs/o/projects/18",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 19,
+                            "title": "P19",
+                            "url": "https://github.com/orgs/o/projects/19",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 20,
+                            "title": "P20",
+                            "url": "https://github.com/orgs/o/projects/20",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 21,
+                            "title": "P21",
+                            "url": "https://github.com/orgs/o/projects/21",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 22,
+                            "title": "P22",
+                            "url": "https://github.com/orgs/o/projects/22",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 23,
+                            "title": "P23",
+                            "url": "https://github.com/orgs/o/projects/23",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 24,
+                            "title": "P24",
+                            "url": "https://github.com/orgs/o/projects/24",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 25,
+                            "title": "P25",
+                            "url": "https://github.com/orgs/o/projects/25",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 26,
+                            "title": "P26",
+                            "url": "https://github.com/orgs/o/projects/26",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 27,
+                            "title": "P27",
+                            "url": "https://github.com/orgs/o/projects/27",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 28,
+                            "title": "P28",
+                            "url": "https://github.com/orgs/o/projects/28",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 29,
+                            "title": "P29",
+                            "url": "https://github.com/orgs/o/projects/29",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 30,
+                            "title": "P30",
+                            "url": "https://github.com/orgs/o/projects/30",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 31,
+                            "title": "P31",
+                            "url": "https://github.com/orgs/o/projects/31",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 32,
+                            "title": "P32",
+                            "url": "https://github.com/orgs/o/projects/32",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 33,
+                            "title": "P33",
+                            "url": "https://github.com/orgs/o/projects/33",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 34,
+                            "title": "P34",
+                            "url": "https://github.com/orgs/o/projects/34",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 35,
+                            "title": "P35",
+                            "url": "https://github.com/orgs/o/projects/35",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 36,
+                            "title": "P36",
+                            "url": "https://github.com/orgs/o/projects/36",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 37,
+                            "title": "P37",
+                            "url": "https://github.com/orgs/o/projects/37",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 38,
+                            "title": "P38",
+                            "url": "https://github.com/orgs/o/projects/38",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 39,
+                            "title": "P39",
+                            "url": "https://github.com/orgs/o/projects/39",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 40,
+                            "title": "P40",
+                            "url": "https://github.com/orgs/o/projects/40",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 41,
+                            "title": "P41",
+                            "url": "https://github.com/orgs/o/projects/41",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 42,
+                            "title": "P42",
+                            "url": "https://github.com/orgs/o/projects/42",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 43,
+                            "title": "P43",
+                            "url": "https://github.com/orgs/o/projects/43",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 44,
+                            "title": "P44",
+                            "url": "https://github.com/orgs/o/projects/44",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 45,
+                            "title": "P45",
+                            "url": "https://github.com/orgs/o/projects/45",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 46,
+                            "title": "P46",
+                            "url": "https://github.com/orgs/o/projects/46",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 47,
+                            "title": "P47",
+                            "url": "https://github.com/orgs/o/projects/47",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 48,
+                            "title": "P48",
+                            "url": "https://github.com/orgs/o/projects/48",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 49,
+                            "title": "P49",
+                            "url": "https://github.com/orgs/o/projects/49",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 50,
+                            "title": "P50",
+                            "url": "https://github.com/orgs/o/projects/50",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 51,
+                            "title": "P51",
+                            "url": "https://github.com/orgs/o/projects/51",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 52,
+                            "title": "P52",
+                            "url": "https://github.com/orgs/o/projects/52",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 53,
+                            "title": "P53",
+                            "url": "https://github.com/orgs/o/projects/53",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 54,
+                            "title": "P54",
+                            "url": "https://github.com/orgs/o/projects/54",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 55,
+                            "title": "P55",
+                            "url": "https://github.com/orgs/o/projects/55",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 56,
+                            "title": "P56",
+                            "url": "https://github.com/orgs/o/projects/56",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 57,
+                            "title": "P57",
+                            "url": "https://github.com/orgs/o/projects/57",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 58,
+                            "title": "P58",
+                            "url": "https://github.com/orgs/o/projects/58",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 59,
+                            "title": "P59",
+                            "url": "https://github.com/orgs/o/projects/59",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          }
+                        ]
+                      },
+                      "closed": {
+                        "totalCount": 2,
+                        "nodes": [
+                          {
+                            "number": 2,
+                            "title": "P2",
+                            "url": "https://github.com/orgs/o/projects/2",
+                            "closed": true,
+                            "items": {"totalCount":0}
+                          },
+                          {
+                            "number": 1,
+                            "title": "P1",
+                            "url": "https://github.com/orgs/o/projects/1",
+                            "closed": true,
+                            "items": {"totalCount":0}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [{"number":1,"title":"P1","url":"https://github.com/orgs/o/projects/1","closed":true,"items":0}],
+          "owner": [
+            {"number":10,"title":"P10","url":"https://github.com/orgs/o/projects/10","closed":false,"items":0},
+            {"number":11,"title":"P11","url":"https://github.com/orgs/o/projects/11","closed":false,"items":0},
+            {"number":12,"title":"P12","url":"https://github.com/orgs/o/projects/12","closed":false,"items":0},
+            {"number":13,"title":"P13","url":"https://github.com/orgs/o/projects/13","closed":false,"items":0},
+            {"number":14,"title":"P14","url":"https://github.com/orgs/o/projects/14","closed":false,"items":0},
+            {"number":15,"title":"P15","url":"https://github.com/orgs/o/projects/15","closed":false,"items":0},
+            {"number":16,"title":"P16","url":"https://github.com/orgs/o/projects/16","closed":false,"items":0},
+            {"number":17,"title":"P17","url":"https://github.com/orgs/o/projects/17","closed":false,"items":0},
+            {"number":18,"title":"P18","url":"https://github.com/orgs/o/projects/18","closed":false,"items":0},
+            {"number":19,"title":"P19","url":"https://github.com/orgs/o/projects/19","closed":false,"items":0},
+            {"number":20,"title":"P20","url":"https://github.com/orgs/o/projects/20","closed":false,"items":0},
+            {"number":21,"title":"P21","url":"https://github.com/orgs/o/projects/21","closed":false,"items":0},
+            {"number":22,"title":"P22","url":"https://github.com/orgs/o/projects/22","closed":false,"items":0},
+            {"number":23,"title":"P23","url":"https://github.com/orgs/o/projects/23","closed":false,"items":0},
+            {"number":24,"title":"P24","url":"https://github.com/orgs/o/projects/24","closed":false,"items":0},
+            {"number":25,"title":"P25","url":"https://github.com/orgs/o/projects/25","closed":false,"items":0},
+            {"number":26,"title":"P26","url":"https://github.com/orgs/o/projects/26","closed":false,"items":0},
+            {"number":27,"title":"P27","url":"https://github.com/orgs/o/projects/27","closed":false,"items":0},
+            {"number":28,"title":"P28","url":"https://github.com/orgs/o/projects/28","closed":false,"items":0},
+            {"number":29,"title":"P29","url":"https://github.com/orgs/o/projects/29","closed":false,"items":0},
+            {"number":30,"title":"P30","url":"https://github.com/orgs/o/projects/30","closed":false,"items":0},
+            {"number":31,"title":"P31","url":"https://github.com/orgs/o/projects/31","closed":false,"items":0},
+            {"number":32,"title":"P32","url":"https://github.com/orgs/o/projects/32","closed":false,"items":0},
+            {"number":33,"title":"P33","url":"https://github.com/orgs/o/projects/33","closed":false,"items":0},
+            {"number":34,"title":"P34","url":"https://github.com/orgs/o/projects/34","closed":false,"items":0},
+            {"number":35,"title":"P35","url":"https://github.com/orgs/o/projects/35","closed":false,"items":0},
+            {"number":36,"title":"P36","url":"https://github.com/orgs/o/projects/36","closed":false,"items":0},
+            {"number":37,"title":"P37","url":"https://github.com/orgs/o/projects/37","closed":false,"items":0},
+            {"number":38,"title":"P38","url":"https://github.com/orgs/o/projects/38","closed":false,"items":0},
+            {"number":39,"title":"P39","url":"https://github.com/orgs/o/projects/39","closed":false,"items":0},
+            {"number":40,"title":"P40","url":"https://github.com/orgs/o/projects/40","closed":false,"items":0},
+            {"number":41,"title":"P41","url":"https://github.com/orgs/o/projects/41","closed":false,"items":0},
+            {"number":42,"title":"P42","url":"https://github.com/orgs/o/projects/42","closed":false,"items":0},
+            {"number":43,"title":"P43","url":"https://github.com/orgs/o/projects/43","closed":false,"items":0},
+            {"number":44,"title":"P44","url":"https://github.com/orgs/o/projects/44","closed":false,"items":0},
+            {"number":45,"title":"P45","url":"https://github.com/orgs/o/projects/45","closed":false,"items":0},
+            {"number":46,"title":"P46","url":"https://github.com/orgs/o/projects/46","closed":false,"items":0},
+            {"number":47,"title":"P47","url":"https://github.com/orgs/o/projects/47","closed":false,"items":0},
+            {"number":48,"title":"P48","url":"https://github.com/orgs/o/projects/48","closed":false,"items":0},
+            {"number":49,"title":"P49","url":"https://github.com/orgs/o/projects/49","closed":false,"items":0},
+            {"number":50,"title":"P50","url":"https://github.com/orgs/o/projects/50","closed":false,"items":0},
+            {"number":51,"title":"P51","url":"https://github.com/orgs/o/projects/51","closed":false,"items":0},
+            {"number":52,"title":"P52","url":"https://github.com/orgs/o/projects/52","closed":false,"items":0},
+            {"number":53,"title":"P53","url":"https://github.com/orgs/o/projects/53","closed":false,"items":0},
+            {"number":54,"title":"P54","url":"https://github.com/orgs/o/projects/54","closed":false,"items":0},
+            {"number":55,"title":"P55","url":"https://github.com/orgs/o/projects/55","closed":false,"items":0},
+            {"number":56,"title":"P56","url":"https://github.com/orgs/o/projects/56","closed":false,"items":0},
+            {"number":57,"title":"P57","url":"https://github.com/orgs/o/projects/57","closed":false,"items":0},
+            {"number":58,"title":"P58","url":"https://github.com/orgs/o/projects/58","closed":false,"items":0},
+            {"number":59,"title":"P59","url":"https://github.com/orgs/o/projects/59","closed":false,"items":0},
+            {"number":2,"title":"P2","url":"https://github.com/orgs/o/projects/2","closed":true,"items":0}
+          ],
+          "ownerLogin": "o",
+          "ownerTruncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "open": {
+                      "totalCount": 9,
+                      "nodes": [
+                        {
+                          "number": 3,
+                          "title": "P3",
+                          "url": "https://github.com/orgs/o/projects/3",
+                          "closed": false,
+                          "items": {"totalCount":648},
+                          "shortDescription": "d",
+                          "updatedAt": "2026-11-17T17:40:27Z"
+                        },
+                        {
+                          "number": 4,
+                          "title": "",
+                          "url": "https://github.com/orgs/o/projects/4",
+                          "closed": false,
+                          "items": {"totalCount":0}
+                        },
+                        {"number":5,"title":"P5","url":"https://example.com/","closed":false,"items":{"totalCount":0}},
+                        {
+                          "number": 0,
+                          "title": "P0",
+                          "url": "https://github.com/orgs/o/projects/0",
+                          "closed": false,
+                          "items": {"totalCount":0}
+                        },
+                        null,
+                        {
+                          "number": 6,
+                          "title": "P6",
+                          "url": "https://github.com/orgs/o/projects/6",
+                          "closed": "true",
+                          "items": null,
+                          "shortDescription": "",
+                          "updatedAt": 3
+                        }
+                      ]
+                    },
+                    "closed": null,
+                    "owner": {
+                      "login": "",
+                      "open": {
+                        "nodes": [
+                          {
+                            "number": 7,
+                            "title": "P7",
+                            "url": "https://github.com/orgs/o/projects/7",
+                            "closed": false,
+                            "items": {"totalCount":0}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [
+            {
+              "number": 3,
+              "title": "P3",
+              "url": "https://github.com/orgs/o/projects/3",
+              "closed": false,
+              "shortDescription": "d",
+              "updatedAt": "2026-11-17T17:40:27Z",
+              "items": 648
+            },
+            {"number":6,"title":"P6","url":"https://github.com/orgs/o/projects/6","closed":false,"items":0}
+          ],
+          "owner": [{"number":7,"title":"P7","url":"https://github.com/orgs/o/projects/7","closed":false,"items":0}],
+          "ownerLogin": "",
+          "linkedTruncated": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [],
+          "owner": [],
+          "ownerLogin": ""
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":"not json"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [],
+          "owner": [],
+          "ownerLogin": ""
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "projects",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n    open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n    owner {\n      login\n      ... on ProjectV2Owner {\n        open: projectsV2(first: 50, query: \"is:open\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n        closed: projectsV2(first: 50, query: \"is:closed\", orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title url closed shortDescription updatedAt items { totalCount } } }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=github",
+            "-f",
+            "name=roadmap"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "github/roadmap",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "open": {
+                      "nodes": [
+                        {
+                          "number": 1,
+                          "title": "P1",
+                          "url": "https://github.com/orgs/o/projects/1",
+                          "closed": false,
+                          "items": {"totalCount":0}
+                        }
+                      ]
+                    }
+                  }
+                },
+                "errors": [{"message":"Something went wrong"},{},null]
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"github","name":"roadmap","url":"https://github.com/github/roadmap"},
+          "linked": [{"number":1,"title":"P1","url":"https://github.com/orgs/o/projects/1","closed":false,"items":0}],
+          "owner": [],
+          "ownerLogin": ""
+        }
+      },
+      "files": {}
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "plugin": "just-chat",
+  "scene": "attach",
+  "about": "The session of a chat is kept, and another in its place; an id that is no word is refused before the chat is looked for.",
+  "given": {
+    "now": 1798070400000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "chats.json": {
+        "json": {
+          "chats": [
+            {"id":"0b8e7c1a-1111-4222-8333-944445555666","agent":"claude","createdAt":1798070399000},
+            {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}
+          ]
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"3eb1af4d-4444-4555-b666-c77778888999"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "sessionId": "3eb1af4d-4444-4555-b666-c77778888999",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "agent": "claude",
+                "createdAt": 1798070399000,
+                "sessionId": "3eb1af4d-4444-4555-b666-c77778888999"
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "open",
+      "kind": "read",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "sessionId": "3eb1af4d-4444-4555-b666-c77778888999",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"thread_2-x"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "sessionId": "thread_2-x",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "agent": "claude",
+                "createdAt": 1798070399000,
+                "sessionId": "thread_2-x"
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {
+        "id": "0b8e7c1a-1111-4222-8333-944445555666",
+        "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "id": "0b8e7c1a-1111-4222-8333-944445555666",
+          "agent": "claude",
+          "createdAt": 1798070399000,
+          "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+        }
+      },
+      "files": {
+        "chats.json": {
+          "json": {
+            "chats": [
+              {
+                "id": "0b8e7c1a-1111-4222-8333-944445555666",
+                "agent": "claude",
+                "createdAt": 1798070399000,
+                "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              {"id":"1c9f8d2b-2222-4333-9444-a55556666777","agent":"claude","createdAt":1798070399000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {
+        "id": "0b8e7c1a-1111-4222-8333-944445555666",
+        "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"../x"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":""},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"a b"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"セッション"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":"s1\n"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":3},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666","sessionId":null},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"0b8e7c1a-1111-4222-8333-944445555666"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "attach",
+      "kind": "write",
+      "params": {"id":"..","sessionId":"../x"},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"attach","kind":"write","params":null,"commands":[],"result":{"error":"セッションの ID が正しくありません。"},"files":{}},
+    {
+      "method": "list",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "chats": [
+            {
+              "id": "0b8e7c1a-1111-4222-8333-944445555666",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "cwd": "<data-dir>/chats/0b8e7c1a-1111-4222-8333-944445555666"
+            },
+            {
+              "id": "1c9f8d2b-2222-4333-9444-a55556666777",
+              "agent": "claude",
+              "createdAt": 1798070399000,
+              "cwd": "<data-dir>/chats/1c9f8d2b-2222-4333-9444-a55556666777"
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

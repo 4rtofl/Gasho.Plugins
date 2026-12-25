@@ -1,0 +1,294 @@
+{
+  "plugin": "conversession",
+  "scene": "no-such-meeting",
+  "given": {"now":1767225600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "get",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {"meetings/":"folder","work/":"folder"}
+    },
+    {"method":"get","kind":"read","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"get","kind":"read","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"get","kind":"read","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "get",
+      "kind": "read",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"send","kind":"write","params":null,"commands":[],"result":{"error":"発言の内容が正しくありません。"},"files":{}},
+    {"method":"send","kind":"write","params":null,"commands":[],"result":{"error":"発言の内容が正しくありません。"},"files":{}},
+    {"method":"send","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"send","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "send",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "send",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "send",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"handRaise","kind":"write","params":null,"commands":[],"result":{"error":"挙手の指定が正しくありません。"},"files":{}},
+    {"method":"handRaise","kind":"write","params":null,"commands":[],"result":{"error":"挙手の指定が正しくありません。"},"files":{}},
+    {"method":"handRaise","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "handRaise",
+      "kind": "write",
+      "params": {"id":3},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "handRaise",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "handRaise",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "handRaise",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"pause","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"pause","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"pause","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"pause","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "pause",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "pause",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "pause",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"resume","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"resume","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"resume","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"resume","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "resume",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "resume",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "resume",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"wrapUp","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"wrapUp","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"wrapUp","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"wrapUp","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "wrapUp",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "wrapUp",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "wrapUp",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"rejoin","kind":"write","params":null,"commands":[],"result":{"error":"指定が正しくありません。"},"files":{}},
+    {"method":"rejoin","kind":"write","params":null,"commands":[],"result":{"error":"指定が正しくありません。"},"files":{}},
+    {"method":"rejoin","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"rejoin","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rejoin",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {"method":"retryMinutes","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": {"id":3},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "retryMinutes",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    },
+    {"method":"remove","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"remove","kind":"write","params":null,"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"remove","kind":"write","params":{},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {"method":"remove","kind":"write","params":{"id":3},"commands":[],"result":{"error":"会議の ID が正しくありません。"},"files":{}},
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"../x"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"},
+      "commands": [],
+      "result": {"error":"会議の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "remove",
+      "kind": "write",
+      "params": {"id":"ffffffff-ffff-4fff-8fff-ffffffffffff"},
+      "commands": [],
+      "result": {"error":"この会議は見つかりません。削除されたかもしれません。"},
+      "files": {}
+    }
+  ]
+}

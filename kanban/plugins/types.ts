@@ -6,7 +6,8 @@
 // each repository that chose it in "表示するリポジトリ", for what the cards do not have; its `state` for each card of those
 // repositories, with what `fetch` gave, for the column the board puts the card in, the marks on it and the instructions
 // on its menu; and its `headings` for each of those repositories, for the headings above the board. All of it runs in
-// Node.js on the working server; the browser gets what they give. The kanban writes this file again whenever it starts:
+// a JavaScript engine in the kanban's daemon part, on the working server (what it has: AGENTS.md); the browser gets what
+// they give. The kanban writes this file again whenever it starts:
 // do not change it.
 
 /** The columns: my move, the agent works, GitHub works (CI), the reviewers' move, done. */
@@ -176,14 +177,16 @@ export interface FetchContext<K = unknown> {
   /**
    * gh of the working server, run by gasho-daemon for every plugin (ctx.github.read of Gasho's plugin SDK): give gh's
    * arguments without "gh", and name the repository with --repo (or with `{ repo }` for `gh api graphql`). gasho-daemon
-   * answers the same arguments from what gh said within 30 seconds (`maxAgeSeconds`).
+   * answers the same arguments from what gh said within 30 seconds (`maxAgeSeconds`). Only what reads: AGENTS.md has the
+   * commands.
    */
   github: {
     read(args: string[], options?: { maxAgeSeconds?: number; repo?: string; timeoutMs?: number; maxBuffer?: number }): Promise<ExecResult>;
   };
   /**
-   * Runs a command on the working server (ctx.exec of Gasho's plugin SDK): no shell, no terminal, stopped after 30
-   * seconds by default. It throws when the command fails, with `code`, `stdout` and `stderr`. Use `github` for gh.
+   * Runs git, gasho-daemon, ps or lsof on the working server, and no other command: no shell, no terminal, stopped after
+   * 30 seconds by default. `cwd`: a folder Gasho can start sessions in or one inside it, a session's, or the kanban's. `env`:
+   * GIT_OPTIONAL_LOCKS, LC_ALL, LANG and NO_COLOR, and no other. It throws when the command fails, with `code`, `stdout` and `stderr`. Use `github` for gh.
    */
   exec(command: string, args: string[], options?: { cwd?: string; timeoutMs?: number; maxBuffer?: number; env?: Record<string, string> }): Promise<ExecResult>;
   store: FetchStore<K>;

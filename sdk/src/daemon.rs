@@ -15,6 +15,25 @@ use crate::view::{Session, View, ViewContext, Worktree};
 pub use crate::call::Call;
 pub use hooks::Notification;
 
+// Beside this file and not in a folder daemon/: the repository keeps that name for the plugins' daemon parts
+// (.ael/system.k, daemon_side).
+#[path = "child.rs"]
+mod child;
+#[path = "repository_files.rs"]
+pub mod files;
+#[path = "hub_call.rs"]
+pub mod hub;
+#[path = "images.rs"]
+pub mod images;
+#[path = "sessions.rs"]
+pub mod sessions;
+#[path = "shared.rs"]
+pub mod shared;
+#[path = "worktrees.rs"]
+pub mod worktrees;
+
+pub(crate) use child::Fake as FakeSpawns;
+
 /// This plugin's daemon part, on this working server (WIT host).
 pub mod host {
     use crate::bindings::daemon::gasho::plugin::host as wit;
@@ -78,7 +97,8 @@ pub mod process {
     use crate::error::ExecError;
     use crate::testing::{RunCall, current};
 
-    pub use wit::{Output, RunOptions};
+    pub use super::child::{Child, FakeChild, Script, SpawnCall, collect, spawn};
+    pub use wit::{ExitStatus, Output, RunOptions, SpawnOptions, StreamError};
 
     // The bindings derive no Default.
     #[allow(clippy::derivable_impls)]
@@ -94,7 +114,25 @@ pub mod process {
         }
     }
 
-    /// Runs a command, without a shell, and waits for it to end.
+    #[allow(clippy::derivable_impls)]
+    impl Default for SpawnOptions {
+        fn default() -> Self {
+            Self {
+                cwd: None,
+                env: Vec::new(),
+            }
+        }
+    }
+
+    impl ExitStatus {
+        /// It exited by itself, with 0.
+        pub fn success(&self) -> bool {
+            self.code == Some(0)
+        }
+    }
+
+    /// Runs a command, without a shell, and waits for it to end. One that is stopped for taking too long gives nothing
+    /// of what it wrote: [`collect`] does.
     pub async fn run<A: Into<String>>(
         command: &str,
         args: impl IntoIterator<Item = A>,
@@ -102,17 +140,21 @@ pub mod process {
     ) -> Result<Output, ExecError> {
         let args: Vec<String> = args.into_iter().map(Into::into).collect();
         match current() {
-            Some(f) => f.run(RunCall {
-                command: command.to_owned(),
-                args,
-                options,
-            }),
+            Some(f) => {
+                f.run(RunCall {
+                    command: command.to_owned(),
+                    args,
+                    options,
+                })
+                .await
+            }
             None => wit::run(command.to_owned(), args, options).await,
         }
     }
 }
 
-/// gh of the working server, run by gasho-daemon (WIT github).
+/// gh of the working server, run by gasho-daemon (WIT github). A plugin of wasm.api 2.1 or later needs the permission
+/// "github.read" to read, and "github.write" to write.
 pub mod github {
     use crate::bindings::daemon::gasho::plugin::github as wit;
     use crate::error::ExecError;
@@ -150,13 +192,42 @@ pub mod github {
     ) -> Result<Output, ExecError> {
         let args: Vec<String> = args.into_iter().map(Into::into).collect();
         match current() {
-            Some(f) => f.gh(GithubCall {
-                args,
-                write: false,
-                repo: options.repo,
-            }),
+            Some(f) => {
+                f.gh(GithubCall {
+                    args,
+                    write: false,
+                    repo: options.repo,
+                    max_age_seconds: options.max_age_seconds,
+                    timeout_ms: options.timeout_ms,
+                    max_output: options.max_output,
+                })
+                .await
+            }
             None => wit::read(args, options).await,
         }
+    }
+
+    /// An image attached to an issue, a pull request or a comment on GitHub (WIT github.attachment).
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Attachment {
+        /// "image/png", "image/jpeg", …
+        pub media_type: String,
+        /// Its bytes: at most 8 MB.
+        pub data: Vec<u8>,
+    }
+
+    /// The image at `https://github.com/user-attachments/assets/<uuid>`: none when anyone may read it there (the app
+    /// shows it by that URL), else as the account of gh reads it (needs the permission "github.read"). gasho-daemon keeps
+    /// it for a while. Any other URL fails. Since plugin API 2.1.
+    pub async fn read_attachment(url: &str) -> Result<Option<Attachment>, ExecError> {
+        if let Some(f) = current() {
+            return f.attachment(url.to_owned()).await;
+        }
+        let image = wit::read_attachment(url.to_owned()).await?;
+        Ok(image.map(|a| Attachment {
+            media_type: a.media_type(),
+            data: a.data(),
+        }))
     }
 
     /// Changes GitHub; the operations log records it.
@@ -166,11 +237,17 @@ pub mod github {
     ) -> Result<Output, ExecError> {
         let args: Vec<String> = args.into_iter().map(Into::into).collect();
         match current() {
-            Some(f) => f.gh(GithubCall {
-                args,
-                write: true,
-                repo: Some(options.repo),
-            }),
+            Some(f) => {
+                f.gh(GithubCall {
+                    args,
+                    write: true,
+                    repo: Some(options.repo),
+                    max_age_seconds: None,
+                    timeout_ms: options.timeout_ms,
+                    max_output: options.max_output,
+                })
+                .await
+            }
             None => wit::write(args, options).await,
         }
     }

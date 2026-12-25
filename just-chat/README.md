@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # Just Chat
 
-どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。
+どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う（4rtofl/Gasho.Epic#176・#649）。チャットのエージェントが使えるのは Web 検索と Web からの取得だけで、ファイルの操作とシェルは使えない。プラグインの API 1.30 に対応した Gasho（SDK の `Transcript`・`MessageInput` とその `pickers`、`useLaunchSession` の `profile`、`useResumeSession`・`useWakeSession`）と、チャットの起動に対応した gasho-daemon（`MachineInfo.profiles` に `"chat"` を出すもの）が要る。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。
 
 最初の画面（新しいチャット）：
 
@@ -131,6 +131,8 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 
 一覧は、working server ごとに、プラグインの `dataDir` の `chats.json` に置く。持つのは、チャットの名前を出しセッションを探すのに要るものだけで、会話の中身は持たない。GPUI・Mobile からも同じメソッドを呼ぶ。
 
+Rust で書いてあり（`src/daemon/store.rs`）、答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.2.3 までと同じにしている。`test/samples/` は 1.2.3 の答えを録った見本で、`test/daemon.rs` が突き合わせる。`src/daemon/index.ts`（`daemon.js`）は、古い gasho-daemon に更新を促すだけのもの。
+
 ```json
 {
   "chats": [
@@ -170,7 +172,7 @@ Gasho がもうセッションを一覧に出していないチャット（Claud
 
 - 変更は 1 つずつ、ファイルを読んで直し、隣のファイルに書いてから置き換える。同時に呼ばれても、どちらかの変更を失わない
 - 知らない `agent`・`model`・`effort`、UUID でない `id`（フォルダーの外を指せないように）、`/` や `..` を含むセッションの ID は断る
-- `chats.json` の中で、チャットの形をしていない項目は読み飛ばす。JSON として読めないときは、そのファイルを直すか消すよう出す
+- `chats.json` の中で、チャットの形をしていない項目は読み飛ばす。JSON として読めないときは、そのファイルを直すか消すよう出し、ファイルには書かない
 
 ## 権限
 

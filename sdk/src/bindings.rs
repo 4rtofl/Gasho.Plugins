@@ -20,7 +20,7 @@ compile_error!("gasho-plugin: build one world at a time: one of the features dae
 /// The interfaces types, ui-types and parts, which the three worlds import alike.
 pub mod common {
     wit_bindgen::generate!({
-        inline: "package gasho:sdk; world common { import gasho:plugin/ui-types@2.0.0; import gasho:plugin/parts@2.0.0; }",
+        inline: "package gasho:sdk; world common { import gasho:plugin/ui-types@2.1.0; import gasho:plugin/parts@2.1.0; }",
         path: "../wit",
         world: "gasho:sdk/common",
         generate_all,
@@ -38,9 +38,9 @@ pub mod daemon {
         world: "gasho:plugin/daemon-plugin",
         generate_all,
         with: {
-            "gasho:plugin/types@2.0.0": crate::bindings::types,
-            "gasho:plugin/ui-types@2.0.0": crate::bindings::ui_types,
-            "gasho:plugin/parts@2.0.0": crate::bindings::parts,
+            "gasho:plugin/types@2.1.0": crate::bindings::types,
+            "gasho:plugin/ui-types@2.1.0": crate::bindings::ui_types,
+            "gasho:plugin/parts@2.1.0": crate::bindings::parts,
         },
         additional_derives: [PartialEq],
         pub_export_macro: true,
@@ -56,9 +56,9 @@ pub mod hub {
         world: "gasho:plugin/hub-plugin",
         generate_all,
         with: {
-            "gasho:plugin/types@2.0.0": crate::bindings::types,
-            "gasho:plugin/ui-types@2.0.0": crate::bindings::ui_types,
-            "gasho:plugin/parts@2.0.0": crate::bindings::parts,
+            "gasho:plugin/types@2.1.0": crate::bindings::types,
+            "gasho:plugin/ui-types@2.1.0": crate::bindings::ui_types,
+            "gasho:plugin/parts@2.1.0": crate::bindings::parts,
         },
         additional_derives: [PartialEq],
         pub_export_macro: true,
@@ -74,9 +74,9 @@ pub mod app {
         world: "gasho:plugin/app-plugin",
         generate_all,
         with: {
-            "gasho:plugin/types@2.0.0": crate::bindings::types,
-            "gasho:plugin/ui-types@2.0.0": crate::bindings::ui_types,
-            "gasho:plugin/parts@2.0.0": crate::bindings::parts,
+            "gasho:plugin/types@2.1.0": crate::bindings::types,
+            "gasho:plugin/ui-types@2.1.0": crate::bindings::ui_types,
+            "gasho:plugin/parts@2.1.0": crate::bindings::parts,
         },
         additional_derives: [PartialEq],
         pub_export_macro: true,

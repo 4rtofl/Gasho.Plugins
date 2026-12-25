@@ -11,19 +11,19 @@ SPDX-License-Identifier: MPL-2.0
 | フォルダー | プラグイン |
 |---|---|
 | `ayu-dark/` | Gasho の画面全体を、ayu Dark（ayu-theme/vscode-ayu の `ayu-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
-| `conversession/` | 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作る。会議の進行とログの保存は working server の daemon の部分が担い、ブラウザーを閉じても進む。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [conversession/README.md](conversession/README.md) |
-| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。プラグインの API 1.3 に対応した gasho-daemon が要る |
-| `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。プラグインの API 1.3 に対応した gasho-daemon が要る。仕様は [github/README.md](github/README.md) |
-| `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。仕様と足し方は [github-implement/README.md](github-implement/README.md) |
-| `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。仕様は [github-review/README.md](github-review/README.md) |
-| `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。仕様は [just-chat/README.md](just-chat/README.md) |
+| `conversession/` | 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作る。会議の進行とログの保存は working server の daemon の部分が担い、ブラウザーを閉じても進む。プラグインの API 1.16 に対応した Gasho が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [conversession/README.md](conversession/README.md) |
+| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る |
+| `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。仕様は [github/README.md](github/README.md) |
+| `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。仕様と足し方は [github-implement/README.md](github-implement/README.md) |
+| `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。daemon の部分は wasm で、プラグインの API 2.1 に対応したものが要る。仕様は [github-review/README.md](github-review/README.md) |
+| `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [just-chat/README.md](just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、working server でセッションを**フォーク**して（Claude Code・Codex・Antigravity）、その写しに 1 回だけ聞き、いまの様子を時刻つきのカードで出す。質問を書くこともできる。フォークはツールを使えない（Codex は読むだけの）状態で動かし、答えのあと・失敗のあと・止めたあとに、プラグインのフォルダーの覗きごとのフォルダー・記録へのリンク・Antigravity の会話を片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは保存しない。いまは `home` のアカウントのセッションだけに出す。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [kaimami/README.md](kaimami/README.md) |
-| `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。プラグインの API 1.21 に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
-| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の Claude Code の会話の記録の末尾を読み、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 1.4 に対応した gasho-daemon が要る。仕様は [ok/README.md](ok/README.md) |
+| `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
+| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の daemon の部分（Rust の component、`daemon.wasm`）が、会話の終わりを gasho-daemon から受け取り、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 2.1 に対応した gasho-daemon と Gasho サーバーが要る。仕様は [ok/README.md](ok/README.md) |
 | `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。プラグインの API 1.22 に対応した Gasho と、ターミナルの経路を持つ gasho-daemon が要る。仕様は [remote-control-shell/README.md](remote-control-shell/README.md) |
-| `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。プラグインの API 2.0 の hub の部分（Rust で書いた `hub.wasm`）も持つ。hub の部分の view を描ける画面では、一覧を `web.js` の代わりに hub の部分の木で出す。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
+| `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。プラグインの API 2 の hub の部分（Rust で書いた `hub.wasm`）も持つ。hub の部分の view を描ける画面では、一覧を `web.js` の代わりに hub の部分の木で出す。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
 | `vscode-dark-2026/` | Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
-| `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。プラグインの API 2.0 の wasm（Rust で書いた `daemon.wasm`・`app.wasm`）も持ち、gasho-daemon は `daemon.wasm` を動かす。wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は `app.wasm` で、daemon の部分の view を描けるほかの画面は daemon の部分で、吹き出しを画面の木で出す。仕様は [word-meaning/README.md](word-meaning/README.md) |
+| `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。プラグインの API 2 の wasm（Rust で書いた `daemon.wasm`・`app.wasm`）も持ち、gasho-daemon は `daemon.wasm` を動かす。wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は `app.wasm` で、daemon の部分の view を描けるほかの画面は daemon の部分で、吹き出しを画面の木で出す。仕様は [word-meaning/README.md](word-meaning/README.md) |
 
 ## ジャンル
 
@@ -54,6 +54,7 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 npm install
 npm run build -w git          # git/dist/ に gasho-plugin.json、web.js、web.css、daemon.js を書く
 npm run dev -w git            # 保存するたびにビルドし直す
+npm run samples -- <名前>     # TypeScript の daemon の部分の答えを、見本（<名前>/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
@@ -83,7 +84,7 @@ npm run test:coverage         # npm run test:node と同じテストを流し、
 
 ## Rust で書く（プラグインの API 2.x）
 
-プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.0.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分と app の部分、session-list-rewind の hub の部分を移した。
+プラグインの API 2.x では、プラグインの部分を Rust で書き、WebAssembly の component（WASI 0.3、target `wasm32-wasip3`）にする。API は WIT で決め、`wit/` に置いた（package `gasho:plugin@2.1.0`。world は daemon の部分の `daemon-plugin`、hub の部分の `hub-plugin`、app の部分の `app-plugin`）。2.0 のあとに足したものには `@since(version = 2.1.0)` のように足したバージョンを書き、前からあるものは変えない（`scripts/test/component.test.ts` が見る）。`wit/deps/` は、world が include する WASI 0.3.0 の WIT（WebAssembly/WASI の v0.3.0 のタグ）である。設計と移し方は 4rtofl/Gasho.Epic#1174 にある。移すあいだは、1 つのプラグインが 1.x の部分（`web.js`・`daemon.js`）と 2.x の部分を両方持つ。いまは word-meaning の daemon の部分と app の部分、session-list-rewind の hub の部分を移した。
 
 Rust と道具は、`rust-toolchain.toml` の版（1.100.1、target `wasm32-wasip3`）を rustup が入れる。component を確かめる wasm-tools は、別に入れる。
 
@@ -124,7 +125,7 @@ gasho-plugin = { path = "../sdk" }
 
 ```json
 "wasm": {
-  "api": "2.0",
+  "api": "2.1",
   "daemon": "daemon.wasm",
   "app": "app.wasm",
   "permissions": ["process"],
@@ -137,25 +138,56 @@ gasho-plugin = { path = "../sdk" }
 
 - `api`：component を作った API の版（`2.N`）。host は、自分より新しい版の component を動かさない
 - `daemon`・`hub`・`app`：component のファイル（`dist/` の中の `.wasm`）。どれも省ける
-- `permissions`：2.x だけの権限。いまは `process`（`commands` に書いたコマンドを動かす。daemon の部分だけ）。1.x の権限は上の `permissions` に書く
-- `commands`：`process` で動かせるコマンドの名前。`process` が無いときは書けない
+- `permissions`：2.x だけの権限。どれも daemon の部分だけが使う。1.x の権限は上の `permissions` に書く
+  - `process`：`commands` に書いたコマンドを動かす
+  - `github.read`・`github.write`（`api` が `2.1` 以上）：GitHub を読む・変える。`2.0` のプラグインは、書かなくても使えていた。`2.1` 以上で `gasho:plugin/github` を使うなら、どちらかを書く
+  - `files.read`（`2.1` 以上）：git のリポジトリのファイルを読む
+  - `session.read`（`2.1` 以上）：セッションの会話を読む
+  - `session.ask`（`2.1` 以上）：セッションの写しに聞く
+- `commands`：`process` で動かせるコマンドの名前。`process` が無いときは書けない。`gh` は書けない（GitHub は `github.read`・`github.write` で読み書きする）
 - `contributes`：場所（`answerSelection`・`sessionPanel`・`page` など）ごとの view。`id` は a-z・0-9・- の 1〜64 字。`parts` は描く part を使う順に並べる（省くと、その場所の part。Gasho.Web は `app` を飛ばす）
 - `contributes` の `sessionCategories`・`worktreeGroupings`・`sidebarBadges`：Gasho の一覧（サイドバーのセッション・worktree の一覧、サイドバーのバッジ）に hub の部分が足すもの。項目は 1 つで、`id` は場所の名前（`session-categories` など）。書いた場所だけ、画面が hub の部分の `ui.contributions` を求める。`sessionCategories` の `hideSessionTabs: true` は、1.x の同じ名前の値と同じく、一覧を出すあいだセッション画面の上のセッションのタブを隠す
 - `settings`：scope `hub` の設定（Gasho サーバーに 1 つ。hub の部分が `hub-host.settings` で読む）。形は上の `settings` と同じで、scope は `hub` だけ。上の `settings` には `hub` を書けない（1.x の Gasho サーバーが知らない scope で断るため）
 
 規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
 
+### `github` と `process` で動かせるもの
+
+gasho-daemon は、一覧にあるものだけを通す。ほかは gh もコマンドも起動せず、どの引数がなぜだめかを書いた誤り（`exec-error`）を返す。オプションごとの一覧は Gasho.Daemon の [docs/wasm-plugins.md](https://github.com/4rtofl/Gasho.Daemon/blob/main/docs/wasm-plugins.md) にある。足りないものがあるときは、その一覧と試験に足す。
+
+- `github.read`：`issue list|view`、`pr list|view|checks`、`run list|view`、`workflow list`、`label list`、`repo list`、`api`（GET と、query だけの `graphql`。`graphql` のほかで `-f`・`-F` を付けると POST になるので使えない）
+- `github.write`：`issue close|reopen|edit|lock|unlock|pin|unpin|transfer|comment`、`pr close|reopen|edit|lock|unlock|comment|merge|ready|update-branch`、`run rerun`、`api`（`--method` を付けたものと、`graphql` の query・mutation）
+- 行き先は github.com だけ。`--repo OWNER/REPO` を必ず付け（`repo list` と `api` のほか）、Issue・Pull request・実行は番号で指す（URL とブランチの名前は使えない）。`api` には path を渡し、`{owner}` などの置き換えは使わない
+- `api` の path は決まったものだけ。`github.read` は `user`・`rate_limit`・`user/packages`・`orgs|users/<名前>/packages` と、`repos/OWNER/REPO/` の `assignees`・`branches`・`commits`・`compare`・`issues`・`labels`・`milestones`・`pulls`・`actions/runs|jobs|workflows`（`user`・`rate_limit` のほかは、その下を含む）。`github.write` は `repos/OWNER/REPO/` の `issues`・`labels`・`milestones`・`pulls` とその下
+- `graphql` の文書には、`"""` の文字列を書けない（値は `-f` の変数で渡す）。`github.read` の文書には、コメントや文字列の中にも `mutation`・`subscription` の語を書けない。`tempCloneToken`・`recoveryCodes` は、どちらでも使えない
+- `github.write` の `repo` は、`--repo` か `api` の path のリポジトリと同じにする
+- 長い本文は、`github.write` の `--body-file=<ファイル>` か `-F <名前>=@<ファイル>` で渡せる。`host.data-dir` の中の普通のファイル（1 MiB まで）だけを、絶対パスで受ける。1.x の `os.tmpdir()` のファイルは使えない。`github.read` は、ファイルも標準入力も受けない
+- `--web`・`--template`・`--input`・`--hostname`・`--jq` の中の `env` と、別名・拡張・`gh auth token` は使えない
+- `process` のプログラムは、gasho-daemon の `PATH` の絶対パスのフォルダーから探す（`cwd` からは探さない。コマンドに渡る `PATH` も、絶対パスのフォルダーだけ）。claude・codex などと gh は、gasho-daemon が使うもの（`GASHO_CLAUDE_BIN` など）
+- `process` の `env` に渡せるのは、`GIT_OPTIONAL_LOCKS`・`LC_ALL`・`LANG`・`NO_COLOR` だけ
+- `process` の `cwd` は、data-dir とその中（省くと data-dir）、`host.folders` のフォルダーとその中、セッションのフォルダー。`..` と symlink を解いた先で確かめる
+
 ### SDK（`sdk/`、crate `gasho-plugin`）
 
 - `bindings`：`wit/` の bindings（wit-bindgen）。1 度のビルドで world を 1 つだけ選ぶ（feature `daemon`・`hub`・`app`）。`cargo test --workspace` は、Cargo が crate ごとの feature をまとめ、world が 2 つ選ばれて落ちる。試験・clippy・ビルドは、world ごとに分けて流す `node scripts/wasm.ts cargo <test|clippy|build>` で流す
 - `tree`：view の木を組む builder。足した順に番号が付き、`finish` に渡した node（最後に返した node）が根になる。根が持たない node は外す
 - `view`：view の trait（`new`・`render`・`handle`）。`render` は待たずに今の木を返す。時間のかかる仕事は `handle` で `gasho_plugin::spawn` に渡して戻り、終わったら `gasho_plugin::invalidate` で描き直しを頼む
-- `daemon`：daemon の部分の host（`host`・`process`・`github`）と、`DaemonPlugin` を export する `daemon_plugin!`
+- `daemon`：daemon の部分の host と、`DaemonPlugin` を export する `daemon_plugin!`。`host`・`github`、コマンドを動かす `process`（終わるまで待つ `run`、話しながら動かす `spawn`、止めたときもそれまでの出力を返す `collect`）、セッションを読んで動かす `sessions`、worktree の `worktrees`、gasho-hub と分け合う値の `shared`、自分の hub の部分を呼ぶ `hub`
+  - 2.1 で足したもの：GitHub に付けた画像を読む `github::read_attachment`、git のリポジトリのファイルを読む `files`（`stat`・`read_folder`・`read_text`・`real_path`。data-dir のファイルは、下の crate の根の `files`）、会話の終わりを読む `sessions::messages`、セッションの写しに 1 回聞く `sessions::ask_copy`（聞けるかは `can_ask_copy`。答えの前に `Asked` を捨てると、写しも止まる）、GitHub に貼った画像を画面に渡す `data:` の URL にする `images::copies`（`read_attachment` を使う）
 - `hub`：hub の部分の host（`host`。設定は scope `hub`）と、`HubPlugin` を export する `hub_plugin!`。コマンドも gh も無い。hub の部分の `daemons::sessions` は最後に使った順で、`daemons::worktrees` はセッションのものと、登録したリポジトリのほかの worktree（gasho-hub が約束する）
 - `app`：app の部分の host（`host`）と、`AppPlugin` を export する `app_plugin!`。app の部分はコマンドを動かさず、仕事は daemon の部分のメソッドを `daemons::call` で呼ぶ
 - `daemons`：hub と app の部分から見た working server（`all`・`sessions`・`worktrees`）と、その daemon の部分のメソッドを呼ぶ `call`
+- `gh`・`git`：gh と git の答えの読み方。gh の失敗の種類（`gh::failure`。見分けるものは `Tell` で選び、文は `Failure::message` か、違う所だけ呼ぶ側で足す）、JSON の項目、番号と `owner/name` の確かめ、長い文の切り詰め、コメント・レビュー・チェック、worktree の一覧、レビュー用の worktree の名前（`review-<リポジトリ>-<番号>`）。daemon の部分では、`git::run` が git を動かす。TypeScript と同じ答えになることを、録った表（`sdk/tests/fixtures/github.json`）で確かめる
+- `js`：JavaScript の `trim`・`Number`・`Date.parse`・`localeCompare` の写し
+- `time`：今の時刻（`now`）・`sleep`・時間の上限（`with_timeout`）
+- `tasks`：いくつかを同時に動かす `map_concurrent`（同時に動かす数を決める）、外から止める `Stop`、動いているあいだ持ち続ける値の `part_static!`。もっと細かく待つときは、crate `futures-util` を `gasho_plugin::futures` で使える
+- `files`：data-dir のファイル。`write_json` は、途中で止まっても前の中身を残し、TypeScript の部分と同じ形（字下げ 2 と改行）で書く。`read_json` は、片方だけのサロゲートを U+FFFD にして読み、それでも読めないファイルは別の名前（`<名前>.broken-<時刻>`）に移してログに書く
+- `text`：JavaScript と同じ数え方（UTF-16）の長さと、切り詰め（`js_len`・`js_head`・`js_tail`）
+- 呼び出しのあいだで持つ値は、`thread_local!` ではなく `part_static!` で置く。wasm32-wasip3 では、export の呼び出し（`run`・メソッド・`render`）ごとに `thread_local!` の値が別になる。手元の `cargo test` ではこの違いが出ない
+- 待っているものや `Child` は、async の関数の中で捨てる。`init`・`changed`・`render`・`contributions` の中で捨てると、host がその部分を止める。そこからは `Stop` で伝える
 - async の import（`process::run`・`daemons::call` など）は、`.await`（wit-bindgen の async）で待ち、`block_on` で待たない。host は、プラグインが host の中に 1 秒以上いるあいだを「待っている」と見る。`block_on` で回すと、そのあいだも走っている扱いになり、時間の上限で止められる（`testing::block_on` は偽の host の試験のためだけのもの）
-- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
+- `samples`：TypeScript の daemon の部分から録った見本との突き合わせ（下の「daemon の部分を Rust に移す」）
+- `testing`：試験の偽の host。`FakeHost::new()` を作ると、そのスレッドの host の関数がそれに答え、動かしたコマンド・描き直しの頼み・一覧の読み直しの頼み（`refreshes`）・画面への頼みを残す。`daemons` の答えは `working_servers`・`sessions`・`worktrees` で決め、`daemons::call` には `on_daemon_call` で答えて、呼ばれたものを `daemon_calls` で読む。`spawn` した仕事は `run_tasks` で動かす。時計は試験が進める（`advance`）。時計を待つものは `start` で始めるか、`run_until` で終わりまで動かす。`process::spawn` には `on_spawn` で台本を渡し、プロセスは起動しない。2.1 のものには、`on_read_attachment`・`on_messages`・`on_ask_copy` で答え、リポジトリのファイルは `repository`・`repository_file` などで置く（本物のフォルダーには書かない）。本物の git で作った一時フォルダーは、`repositories_on_disk` に渡すと、その下を本物のファイルから同じ決まりで読む。写しを捨てて止めたかは、`copies` の `is_stopped` で分かる。木は `tree::to_json`（Gasho の protocol と同じ jco の形の JSON）で比べられる
 
 ```rust
 impl View for Meaning {
@@ -169,7 +201,136 @@ impl View for Meaning {
 }
 ```
 
-公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・大きさ（16 MiB まで）を wasm-tools で確かめる。
+コマンドと話し、結果をファイルに残す：
+
+```rust
+async fn list_models() -> Result<(), PluginError> {
+    let failed = |message: String| PluginError::user(message);
+    let mut child = process::spawn("codex", ["app-server"], SpawnOptions::default()).map_err(|e| failed(e.message))?;
+    let _ = child.write("{\"id\":1,\"method\":\"model/list\"}\n").await; // 終わっていれば、次の行も無い
+    let line = with_timeout(Duration::from_secs(20), child.next_line()).await;
+    child.kill();
+    let Ok(Ok(Some(line))) = line else {
+        return Err(failed("codex が答えませんでした。".into()));
+    };
+    files::write_json(format!("{}/models.json", host::data_dir()), &line).map_err(|e| failed(e.to_string()))
+}
+```
+
+その試験（プロセスは起動せず、時間も実際には待たない）：
+
+```rust
+let host = FakeHost::new();
+host.on_spawn(|_call, child| {
+    Ok(Box::pin(async move {
+        while let Some(_request) = child.read_line().await {
+            sleep(Duration::from_secs(1)).await;
+            child.println("{\"id\":1,\"result\":[]}").await;
+        }
+        0 // 終了コード
+    }))
+});
+host.run_until(list_models()).unwrap();
+assert!(host.children()[0].is_killed());
+```
+
+### daemon の部分を Rust に移す
+
+1.x の daemon の部分（`src/daemon/index.ts`、TypeScript）を Rust に書き直すときは、書き直す前の答えを「見本」に録り、Rust の答えと 1 つずつ突き合わせる（4rtofl/Gasho.Epic#1671）。
+
+- Rust は、TypeScript と同じ `<プラグイン>/src/daemon/` に置く。crate の根は `src/daemon/lib.rs`（`Cargo.toml` の `[lib]` に `path = "src/daemon/lib.rs"`）、feature は `daemon` だけ、試験は `<プラグイン>/test/*.rs`
+- これから移すプラグインには、メソッドのまだ無い crate を置いてある。`gasho-plugin.json` に `wasm` が無いあいだも、`node scripts/wasm.ts cargo` は crate の feature（`daemon`）で clippy・試験・ビルドを流す。`npm run build` は component を作らず、`daemon.wasm` は公開されない
+
+1 つのプラグインを移す PR では、次の順に進める。
+
+1. 場面を `<プラグイン>/test/scenes.ts` に書き、`npm run samples -- <プラグイン>` で見本を録る。今の試験の場面をすべて入れ、見本だけを先のコミットに入れる
+2. Rust を書き、見本との突き合わせを通す
+3. TypeScript の daemon の部分と、その試験、`test/scenes.ts` を消す。見本（`test/samples/*.json`）は残す。`src/daemon/index.ts` は、古い gasho-daemon に答えるだけのものに替える（下）
+4. `gasho-plugin.json` に `wasm` を足して `version` を上げ、`Cargo.toml` の `version` を同じにし、`package.json` の `build` を `gasho-plugin build && node ../scripts/wasm.ts build` にする
+
+#### 見本を録る（`test/samples.ts`）
+
+場面（`Scene`）は、動かし始めたばかりの daemon の部分への、ひと続きの呼び出しである。前の呼び出しが書いたファイルと、覚えている値は、次の呼び出しに残る。
+
+```ts
+// just-chat/test/scenes.ts
+import type { Scene } from "../../test/samples.ts";
+
+export default [
+  {
+    name: "create-rename-remove", // test/samples/create-rename-remove.json になる
+    now: Date.UTC(2026, 11, 24),
+    files: { "chats.json": { chats: [] } }, // data-dir の始めの中身。文字列はそのまま、値は JSON にして書く
+    calls: [
+      { method: "create", params: { agent: "claude" } },
+      { method: "rename", params: (answers) => ({ id: (answers[0] as { id: string }).id, title: "買い物" }), now: Date.UTC(2026, 11, 25) },
+      { method: "remove", params: (answers) => ({ id: (answers[0] as { id: string }).id }) },
+    ],
+  },
+] satisfies Scene[];
+```
+
+```bash
+npm run samples -- just-chat            # just-chat/test/samples/ に書く
+npm run samples -- --check just-chat    # 書かずに、今の答えと違う見本を言う
+```
+
+- 場面には、セッション（`session`）・設定（`settings`）・フォルダー（`folders`）・時刻（`now`）・コマンドへの答え（`run`。失敗は `test/daemon.ts` の `execError`）を書ける。`session`・`settings`・`folders`・`run` は、呼び出しごとにも書け、その呼び出しだけに効く。呼び出しの `now` は、そこから先の時刻になる。`run` が答えを持たないコマンドが動くと、録るのを止める
+- 時刻は止まっている。コマンドに時間がかかったことにするときは、答えに `tookMs` を付けると、その分だけ進む。同時に動くコマンドのうち 1 つだけに付ける
+- `crypto.randomUUID` は `00000000-0000-4000-8000-000000000001` から順に答える。data-dir のパスは `<data-dir>` と書く（場面の中でも使える）。ほかの一時フォルダーは、`replace` で名前を決める
+- セッションの会話を読むプラグインは、呼び出しに `messages`（`{ id?, role, text }[]`）を書く。Rust の `sessions::messages` が、その呼び出しのセッションの会話として返す。TypeScript が読む会話の記録（jsonl）は、場面が `params` の関数の中で書く
+- `start`（Rust の `init`）が要るプラグインは、はじめの呼び出しを `{ start: true }` にする。答えたあとに動くコマンドも、その呼び出しのものとして録る
+- 録った見本は、呼び出しごとに、メソッド・引数・動いたコマンドとその答え・結果（`answer` は答え、`error` は利用者に見せる `PluginError` の文、`failed` はそれ以外の誤り）・変わったファイルを持つ。TypeScript を消したあとも、これだけで突き合わせられる
+- 同じ場面を録り直しても、ファイルは変わらない。`test/scenes.ts` があるあいだは、`npm run test:node` が録り直して、今の見本と同じことを確かめる
+
+#### 突き合わせる（`gasho_plugin::samples`）
+
+```rust
+// just-chat/test/daemon.rs（Cargo.toml に [[test]] name = "daemon"、path = "test/daemon.rs"）
+#[test]
+fn it_answers_as_the_typescript_did() {
+    Samples::read(concat!(env!("CARGO_MANIFEST_DIR"), "/test/samples")).check::<JustChat>();
+}
+```
+
+違いは、`create-rename-remove.json, call 2 (rename): answer.title: the sample has "買い物", the Rust "買物"` のように、見本・呼び出し・項目ごとに 1 行で出る。
+
+- JSON は値で比べる。項目の順番は見ず、`1` と `1.0` は同じ、無い項目と `null` は違うものとする。ファイルも、JSON なら値で比べる（字下げは見ない）
+- 1 つの呼び出しの中のコマンドは、順番を見ない。同じコマンドを 2 度動かすときは、録った順に答える
+- コマンドは、引数と、次の指定も比べる。`ctx.exec` がいつも付ける `NO_COLOR=1` は見本に無いので、Rust が `env` で渡しても違いにしない
+- 半分だけのサロゲートを含む JSON のファイルは、その半分を U+FFFD に替えて比べる
+
+| 見本（TypeScript） | Rust |
+|---|---|
+| `via: "exec"`（`ctx.exec`） | `process::run` |
+| `via: "github.read"`・`"github.write"`（`ctx.github`） | `github::read`・`github::write` |
+| `maxAgeSeconds` | `max_age_seconds` |
+| `timeoutMs` | `timeout_ms` |
+| `maxBuffer` | `max_output` |
+| `cwd`・`env`・`repo` | 同じ名前 |
+| 答えの `exitCode` | `ExecError` の `exit_code` |
+| 答えの `notFound`（`code` が `"ENOENT"`） | `not_found` |
+| 答えの `timedOut`・`tooLarge`（`killed`） | `killed`。どちらかは `message` で分かる |
+
+- `ExecError` の `message` は、gasho-daemon が component に渡すものにする。`github` は TypeScript が受けたのと同じ文、`process` は別の文になる。`process` が時間切れのときは、`stdout` も `stderr` も空になる
+- 利用者に見せる誤りは `PluginError::user`、それ以外は `PluginError::internal` で返す。`internal` の文は比べない
+- 時刻は `gasho_plugin::time::now`、UUID は `gasho_plugin::random_uuid` で取る。偽の host が、見本と同じ値を答える
+- 覚えておく値は `gasho_plugin::part_static!`（4rtofl/Gasho.Plugins#442）に置く。`thread_local!` は、component では呼び出しごとに別の値になり、次の呼び出しに残らない。`cargo test` では残るので、この間違いは見本との突き合わせでも見つからない
+- 見本ごとに別のスレッドで動かすので、`part_static!` の値は見本ごとに始めに戻る。`static` に直に置いた値は、見本の間で残る
+- TypeScript が data-dir の外のファイルを直に読んでいた所を git などに替えたときは、`Samples::allow` で、見本に無いコマンドに答える。答えたものは、違いに数えない
+
+#### 古い gasho-daemon のための `daemon.js`
+
+wasm の部分を動かすのは、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーである。`2.1` に対応するのは、Gasho サーバーは 1.128.0 以上、gasho-daemon は 1.128.3 以上である。それより前では `daemon.js` が動くので、移したプラグインの `src/daemon/index.ts` は、どのメソッドにも更新を促す誤りを返すものにする。元は `old-daemon/src/daemon/index.ts` にある。
+
+```ts
+import manifest from "../../gasho-plugin.json" with { type: "json" };
+import { updateNeeded } from "../../../old-daemon/src/daemon/index.ts";
+
+export default updateNeeded(manifest);
+```
+
+公開するときは、`release.ts` が、tgz に入れる component ごとに、component であること・world が part のもの（`daemon-plugin@2.N` など。N は `wasm.api` 以下）・import が world の中だけ・使うものの権限が `wasm.permissions` にある（`wasm.api` が `2.1` 以上のとき）・大きさ（16 MiB まで）を wasm-tools で確かめる。
 
 ## 公開する
 

@@ -1,0 +1,2835 @@
+{
+  "plugin": "github",
+  "scene": "packages-pages",
+  "about": "An owner's packages are read page by page until one is not full, 10 at most; the newest version of the first 30 of the repository is read.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/a/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/b/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=2"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "a",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/a",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "b",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/b",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/gasho"}
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [
+            {
+              "type": "npm",
+              "name": "a",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/a"
+            },
+            {
+              "type": "npm",
+              "name": "b",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/b"
+            }
+          ],
+          "undated": 2
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=10"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=2"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=3"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=4"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=5"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=6"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=7"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=8"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=9"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "other",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/other",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"acme/other"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"answer":{"repo":{"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},"packages":[]}},
+      "files": {}
+    },
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-0/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 0,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:00Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-1/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"gh: Bad Gateway (HTTP 502)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-10/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 10,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:10Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-11/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 11,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:11Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/11"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-12/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 12,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:12Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-13/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 13,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:13Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/13"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-14/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 14,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:14Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/14"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-15/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 15,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:15Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/15"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-16/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 16,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:16Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/16"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-17/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 17,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:17Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/17"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-18/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 18,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:18Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/18"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-19/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 19,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:19Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/19"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-2/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 2,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:02Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-20/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 20,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:20Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-21/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 21,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:21Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/21"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-22/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 22,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:22Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/22"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-23/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 23,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:23Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/23"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-24/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 24,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:24Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/24"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-25/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 25,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:25Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/25"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-26/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 26,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:26Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/26"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-27/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 27,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:27Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/27"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-28/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 28,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:28Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/28"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-29/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 29,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:29Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/29"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-3/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 3,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:03Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-4/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 4,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:04Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-5/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 5,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:05Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-6/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 6,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:06Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/6"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-7/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 7,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:07Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/7"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-8/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 8,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:08Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/p-9/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 9,
+                  "name": "1.0.0",
+                  "created_at": "2026-11-01T00:00:09Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/9"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "p-0",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-0",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-1",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-1",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-2",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-2",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-3",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-3",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-4",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-4",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-5",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-5",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-6",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-6",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-7",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-7",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-8",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-8",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-9",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-9",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-10",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-10",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-11",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-11",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-12",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-12",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-13",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-13",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-14",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-14",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-15",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-15",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-16",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-16",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-17",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-17",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-18",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-18",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-19",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-19",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-20",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-20",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-21",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-21",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-22",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-22",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-23",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-23",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-24",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-24",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-25",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-25",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-26",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-26",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-27",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-27",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-28",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-28",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-29",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-29",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-30",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-30",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "p-31",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/p-31",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [
+            {
+              "type": "npm",
+              "name": "p-29",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-29",
+              "publishedAt": "2026-11-01T00:00:29Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-28",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-28",
+              "publishedAt": "2026-11-01T00:00:28Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-27",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-27",
+              "publishedAt": "2026-11-01T00:00:27Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-26",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-26",
+              "publishedAt": "2026-11-01T00:00:26Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-25",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-25",
+              "publishedAt": "2026-11-01T00:00:25Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-24",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-24",
+              "publishedAt": "2026-11-01T00:00:24Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-23",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-23",
+              "publishedAt": "2026-11-01T00:00:23Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-22",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-22",
+              "publishedAt": "2026-11-01T00:00:22Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-21",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-21",
+              "publishedAt": "2026-11-01T00:00:21Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-20",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-20",
+              "publishedAt": "2026-11-01T00:00:20Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-19",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-19",
+              "publishedAt": "2026-11-01T00:00:19Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-18",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-18",
+              "publishedAt": "2026-11-01T00:00:18Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-17",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-17",
+              "publishedAt": "2026-11-01T00:00:17Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-16",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-16",
+              "publishedAt": "2026-11-01T00:00:16Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-15",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-15",
+              "publishedAt": "2026-11-01T00:00:15Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-14",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-14",
+              "publishedAt": "2026-11-01T00:00:14Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-13",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-13",
+              "publishedAt": "2026-11-01T00:00:13Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-12",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-12",
+              "publishedAt": "2026-11-01T00:00:12Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-11",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-11",
+              "publishedAt": "2026-11-01T00:00:11Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-10",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-10",
+              "publishedAt": "2026-11-01T00:00:10Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-9",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-9",
+              "publishedAt": "2026-11-01T00:00:09Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-8",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-8",
+              "publishedAt": "2026-11-01T00:00:08Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-7",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-7",
+              "publishedAt": "2026-11-01T00:00:07Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-6",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-6",
+              "publishedAt": "2026-11-01T00:00:06Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-5",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-5",
+              "publishedAt": "2026-11-01T00:00:05Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-4",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-4",
+              "publishedAt": "2026-11-01T00:00:04Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-3",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-3",
+              "publishedAt": "2026-11-01T00:00:03Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-2",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-2",
+              "publishedAt": "2026-11-01T00:00:02Z"
+            },
+            {
+              "type": "npm",
+              "name": "p-0",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-0"
+            },
+            {
+              "type": "npm",
+              "name": "p-1",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-1"
+            },
+            {
+              "type": "npm",
+              "name": "p-30",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-30"
+            },
+            {
+              "type": "npm",
+              "name": "p-31",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/p-31"
+            }
+          ],
+          "undated": 4
+        }
+      },
+      "files": {}
+    }
+  ]
+}

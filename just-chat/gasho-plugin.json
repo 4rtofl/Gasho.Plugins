@@ -1,13 +1,14 @@
 {
   "id": "just-chat",
   "name": "Just Chat",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "description": "フォルダーを選ばずに、Claude・GPT・Gemini とチャットする",
   "genre": "other",
   "api": "1.30",
   "permissions": ["session.launch", "session.input", "session.remove"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
+  "wasm": { "api": "2.1", "daemon": "daemon.wasm" },
   "methods": {
     "list": { "kind": "read", "timeoutSeconds": 15 },
     "open": { "kind": "read", "timeoutSeconds": 15 },

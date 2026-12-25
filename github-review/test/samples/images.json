@@ -1,0 +1,35 @@
+{
+  "plugin": "github-review",
+  "scene": "images",
+  "about": "addresses that are none of an image pasted on GitHub are not read",
+  "given": {"now":1794909600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {"method":"images","kind":"read","params":{"urls":[]},"commands":[],"result":{"answer":{}},"files":{}},
+    {
+      "method": "images",
+      "kind": "read",
+      "params": {
+        "urls": [
+          "https://example.com/a.png",
+          "https://github.com/user-attachments/files/1/a.png",
+          5,
+          null,
+          "https://github.com/user-attachments/assets/00000000-0000-4000-8000-00000000000"
+        ]
+      },
+      "commands": [],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {"method":"images","kind":"read","params":null,"commands":[],"result":{"error":"画像の指定が正しくありません。"},"files":{}},
+    {
+      "method": "images",
+      "kind": "read",
+      "params": {"urls":"x"},
+      "commands": [],
+      "result": {"error":"画像の指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

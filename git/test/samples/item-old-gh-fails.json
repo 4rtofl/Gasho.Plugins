@@ -1,0 +1,67 @@
+{
+  "plugin": "git",
+  "scene": "item-old-gh-fails",
+  "about": "The second read, without stateReason, fails: its failure is told, and gh is not asked for the field again.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"Unknown JSON field: \"stateReason\"\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/app","--json","number,title,url,state,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub から読み込めませんでした：HTTP 502: Bad Gateway"},
+      "files": {}
+    }
+  ]
+}

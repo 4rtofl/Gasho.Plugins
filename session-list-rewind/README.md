@@ -76,9 +76,9 @@ Gasho の変更（API 1.7）の worktree から試しの Gasho サーバーを�
 - ページを3回読み込み直し、ページの最初から見張っても、worktree の一覧とセッションのタブは一度も出なかった
 - working server を2台にすると、同じパスの Gasho が、working server の名前の付いた2つのカテゴリに分かれた
 
-## プラグインの API 2.0 の hub の部分（hub.wasm）
+## プラグインの API 2 の hub の部分（hub.wasm）
 
-1.x の `web.js` のほかに、プラグインの API 2.0 の hub の部分（`hub.wasm`、world `gasho:plugin/hub-plugin`。Rust の `src/lib.rs`・`src/hub.rs`・`src/categories.rs`）を持つ。gasho-hub は gasho-plugin-host で `hub.wasm` を動かす。hub の部分の view を描ける画面では、`web.js` の代わりに、hub の部分が返す木でサイドバーの一覧を出す。描けない画面と、`wasm` の欄を知らない Gasho サーバーでは、今と同じに `web.js` で動く。
+1.x の `web.js` のほかに、プラグインの API 2 の hub の部分（`hub.wasm`、world `gasho:plugin/hub-plugin`。Rust の `src/lib.rs`・`src/hub.rs`・`src/categories.rs`）を持つ。gasho-hub は gasho-plugin-host で `hub.wasm` を動かす。hub の部分の view を描ける画面では、`web.js` の代わりに、hub の部分が返す木でサイドバーの一覧を出す。描けない画面と、`wasm` の欄を知らない Gasho サーバーでは、今と同じに `web.js` で動く。
 
 - `gasho-plugin.json` の `wasm.contributes.sessionCategories`（`{ "id": "session-categories", "hideSessionTabs": true }`）で、画面が hub の部分にサイドバーのセッションの一覧（`ui.contributions("session-categories")`）を求める。`hideSessionTabs` は 1.x と同じく、セッション画面の上のセッションのタブを隠す
 - 一覧は、`daemons` の working server・セッション・worktree から作る。分け方と並べ方は `web.js`（`src/web/categories.ts`）と同じで、`src/categories.rs` に写した。セッションは gasho-hub が最後に使った順で渡し、worktree はセッションのものと、登録したリポジトリのほかの worktree が来る（セッションの無い worktree が、登録したリポジトリのもの）。セッションの worktree は、worktree の `sessions` がその ID を持つもの

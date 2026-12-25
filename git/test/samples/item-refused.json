@@ -1,0 +1,178 @@
+{
+  "plugin": "git",
+  "scene": "item-refused",
+  "about": "Params of an item that are not right, and in which order that is told.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"o","name":"app","url":"https://github.com/o/app"},
+      "branch": "main",
+      "repos": [{"path":"lib","github":{"owner":"o","name":"lib","url":"https://github.com/o/lib"}}]
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":-1},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":"3"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":[3]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":1000000000},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","1000000000","--repo","o/app","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments"],
+          "via": "github.read",
+          "maxAgeSeconds": 15,
+          "timeoutMs": 20000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 1000000000,
+                "title": "t",
+                "url": "https://github.com/o/app/issues/1000000000",
+                "state": "OPEN",
+                "createdAt": "2026-11-01T10:00:00Z",
+                "updatedAt": "2026-11-02T10:00:00Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "number": 1000000000,
+          "title": "t",
+          "url": "https://github.com/o/app/issues/1000000000",
+          "createdAt": "2026-11-01T10:00:00Z",
+          "updatedAt": "2026-11-02T10:00:00Z",
+          "labels": [],
+          "kind": "issues",
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"x","number":0},
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"number":3},
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":0},
+      "session": null,
+      "commands": [],
+      "result": {"error":"このセッションは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": {"kind":"issues","number":0,"repo":"none"},
+      "commands": [],
+      "result": {"error":"このリポジトリは見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "item",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"error":"一覧の種類（issues か pulls）が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

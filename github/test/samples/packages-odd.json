@@ -1,0 +1,691 @@
+{
+  "plugin": "github",
+  "scene": "packages-odd",
+  "about": "What is odd in the packages is left out; names are encoded; kinds that cannot be read are told, and a scope that is lacking.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/container/org%2Fapp%20%C3%A9'(1)!*~/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "id": 1,
+                  "name": "sha256:ab",
+                  "created_at": "2026-11-01T00:00:01Z",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/x/1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/a/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":"not json"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/b/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[{"id":1,"name":"1"}]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "container",
+                  "name": "org/app é'(1)!*~",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/org/app é'(1)!*~",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"timedOut":true}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"gh: Bad Gateway (HTTP 502)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "a",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/a",
+                  "visibility": null,
+                  "version_count": 0,
+                  "created_at": "",
+                  "repository": {"full_name":"4RTOFL/GASHO"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "b",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/b",
+                  "visibility": "private",
+                  "version_count": "3",
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "c",
+                  "html_url": "https://example.com/",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "other",
+                  "name": "d",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/d",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {
+                  "package_type": "npm",
+                  "name": "e",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/e",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": null
+                },
+                null
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [
+            {
+              "type": "container",
+              "name": "org/app é'(1)!*~",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/org/app é'(1)!*~",
+              "publishedAt": "2026-11-01T00:00:01Z"
+            },
+            {
+              "type": "npm",
+              "name": "a",
+              "visibility": "",
+              "versions": 0,
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/a"
+            },
+            {
+              "type": "npm",
+              "name": "b",
+              "visibility": "private",
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/b"
+            }
+          ],
+          "errors": ["maven","docker"],
+          "undated": 2
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [],
+          "missing": {"scope":"read:packages","command":"gh auth refresh -h github.com -s read:packages"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages/npm/a/versions?per_page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"You need at least read:packages scope to list packages."}},
+            "stderr": "gh: You need at least read:packages scope to list packages. (HTTP 403)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "a",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/a",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 500\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [
+            {
+              "type": "npm",
+              "name": "a",
+              "visibility": "private",
+              "versions": 2,
+              "createdAt": "2026-11-14T12:20:33Z",
+              "url": "https://github.com/orgs/4rtofl/packages/npm/package/a"
+            }
+          ],
+          "missing": {"scope":"read:packages","command":"gh auth refresh -h github.com -s read:packages"},
+          "errors": ["nuget"],
+          "undated": 1
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "packages",
+      "kind": "read",
+      "params": {},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner owner { __typename login } } viewer { login } }","-f","owner=4rtofl","-f","name=Gasho"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 20000,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"nameWithOwner":"4rtofl/Gasho","owner":{"__typename":"Organization","login":"4rtofl"}},
+                  "viewer": {"login":"someone"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=container&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=docker&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=maven&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "package_type": "npm",
+                  "name": "a",
+                  "html_url": "https://github.com/orgs/4rtofl/packages/npm/package/a",
+                  "visibility": "private",
+                  "version_count": 2,
+                  "created_at": "2026-11-14T12:20:33Z",
+                  "repository": {"full_name":"4rtofl/Gasho"}
+                },
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=npm&per_page=100&page=2"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"exitCode":1,"stderr":"HTTP 500\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=nuget&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","orgs/4rtofl/packages?package_type=rubygems&per_page=100&page=1"],
+          "via": "github.read",
+          "maxAgeSeconds": 60,
+          "repo": "4rtofl/Gasho",
+          "timeoutMs": 25000,
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"4rtofl","name":"Gasho","url":"https://github.com/4rtofl/Gasho"},
+          "packages": [],
+          "errors": ["npm"]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

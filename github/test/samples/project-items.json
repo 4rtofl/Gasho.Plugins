@@ -1,0 +1,1172 @@
+{
+  "plugin": "github",
+  "scene": "project-items",
+  "about": "Drafts, pull requests' states, archived and unreadable items; single select and iteration fields, and which of them the columns are made of.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {
+      "id": "s1",
+      "cwd": "/w/app",
+      "managed": true,
+      "github": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+      "branch": "main",
+      "repos": []
+    },
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": true,
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field","id":"T","name":"Title"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [
+                                {"id":"a","name":"A","color":"RED"},
+                                {"id":"b","name":""},
+                                {"id":"","name":"C"},
+                                {"id":"d"},
+                                null
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Iteration",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            },
+                            null,
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "",
+                              "name": "no id",
+                              "options": [{"id":"a","name":"A"}]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "N",
+                              "name": "",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "pageInfo": {"hasNextPage":false,"endCursor":null},
+                          "nodes": [
+                            {
+                              "id": "I1",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "DraftIssue",
+                                "title": "memo",
+                                "assignees": {"nodes":[{"login":"ama"},{"login":""},null]}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I2",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "PullRequest",
+                                "number": 2,
+                                "title": "pr",
+                                "url": "https://github.com/o/r/pull/2",
+                                "state": "OPEN",
+                                "isDraft": true,
+                                "repository": {"nameWithOwner":"o/r"}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I3",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "PullRequest",
+                                "number": 3,
+                                "title": "pr",
+                                "url": "https://github.com/o/r/pull/3",
+                                "state": "MERGED",
+                                "isDraft": true,
+                                "repository": {"nameWithOwner":"o/r"}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I4",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "PullRequest",
+                                "number": 6,
+                                "title": "pr",
+                                "url": "https://github.com/o/r/pull/6",
+                                "state": "CLOSED",
+                                "stateReason": "NOT_PLANNED",
+                                "repository": {"nameWithOwner":"o/r"}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I5",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 4,
+                                "title": "i",
+                                "url": "https://github.com/o/r/issues/4",
+                                "state": "CLOSED",
+                                "stateReason": "NOT_PLANNED",
+                                "repository": {"nameWithOwner":"o/r"}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I6",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 5,
+                                "title": "d",
+                                "url": "https://github.com/o/r/issues/5",
+                                "state": "CLOSED",
+                                "stateReason": "DUPLICATE",
+                                "repository": {"nameWithOwner":"o/r"}
+                              },
+                              "fieldValues": {
+                                "nodes": [
+                                  {
+                                    "__typename": "ProjectV2ItemFieldIterationValue",
+                                    "iterationId": "i4",
+                                    "field": {"id":"IT"}
+                                  },
+                                  {"__typename":"ProjectV2ItemFieldSingleSelectValue","optionId":"b","field":{"id":"F"}},
+                                  {"__typename":"ProjectV2ItemFieldSingleSelectValue","optionId":"a","field":{"id":"F"}},
+                                  {"__typename":"ProjectV2ItemFieldTextValue","text":"x","field":{"id":"T"}},
+                                  {"__typename":"ProjectV2ItemFieldSingleSelectValue","optionId":"a"},
+                                  null
+                                ]
+                              }
+                            },
+                            {
+                              "id": "I7",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 7,
+                                "title": "done",
+                                "state": "CLOSED",
+                                "stateReason": "COMPLETED",
+                                "repository": {"nameWithOwner":"Other/Repo"}
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I8",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {
+                                "__typename": "Issue",
+                                "number": 0,
+                                "title": "",
+                                "url": "https://example.com/",
+                                "state": "open",
+                                "isDraft": true
+                              },
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {"id":"I9","type":"X","isArchived":false,"content":null,"fieldValues":{"nodes":[]}},
+                            {"id":"I10","type":"X","isArchived":false,"content":{},"fieldValues":{"nodes":[]}},
+                            {
+                              "id": "I11",
+                              "type": "X",
+                              "isArchived": true,
+                              "content": {"__typename":"Issue","title":"old"},
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {"content":{"title":"no id"}},
+                            null
+                          ]
+                        },
+                        "shortDescription": "about"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": true,
+          "shortDescription": "about",
+          "fields": [
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A","color":"RED"}]},
+            {
+              "id": "IT",
+              "name": "Iteration",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            }
+          ],
+          "defaultField": "F",
+          "items": [
+            {"id":"I1","type":"draft","title":"memo","assignees":["ama"],"values":{}},
+            {
+              "id": "I2",
+              "type": "pull",
+              "title": "pr",
+              "number": 2,
+              "url": "https://github.com/o/r/pull/2",
+              "state": "draft",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "I3",
+              "type": "pull",
+              "title": "pr",
+              "number": 3,
+              "url": "https://github.com/o/r/pull/3",
+              "state": "merged",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "I4",
+              "type": "pull",
+              "title": "pr",
+              "number": 6,
+              "url": "https://github.com/o/r/pull/6",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "I5",
+              "type": "issue",
+              "title": "i",
+              "number": 4,
+              "url": "https://github.com/o/r/issues/4",
+              "state": "not_planned",
+              "assignees": [],
+              "values": {}
+            },
+            {
+              "id": "I6",
+              "type": "issue",
+              "title": "d",
+              "number": 5,
+              "url": "https://github.com/o/r/issues/5",
+              "state": "duplicate",
+              "assignees": [],
+              "values": {"IT":"i4","F":"a"}
+            },
+            {
+              "id": "I7",
+              "type": "issue",
+              "title": "done",
+              "number": 7,
+              "repo": "Other/Repo",
+              "state": "closed",
+              "assignees": [],
+              "values": {}
+            },
+            {"id":"I8","type":"issue","title":"","assignees":[],"values":{}},
+            {"id":"I9","type":"redacted","title":"（読めない項目）","assignees":[],"values":{}},
+            {"id":"I10","type":"redacted","title":"（読めない項目）","assignees":[],"values":{}}
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "S",
+                              "name": "STATUS",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A"}]},
+            {"id":"S","name":"STATUS","options":[{"id":"a","name":"A"}]}
+          ],
+          "defaultField": "S",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Status",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {
+              "id": "IT",
+              "name": "Status",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            }
+          ],
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Status",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {
+              "id": "IT",
+              "name": "Status",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            },
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A"}]}
+          ],
+          "defaultField": "F",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": null,
+                        "views": {"nodes":[]},
+                        "items": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [],
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field","id":"T","name":"Title"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [
+                                {"id":"a","name":"A","color":"RED"},
+                                {"id":"b","name":""},
+                                {"id":"","name":"C"},
+                                {"id":"d"},
+                                null
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Iteration",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            },
+                            null,
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "",
+                              "name": "no id",
+                              "options": [{"id":"a","name":"A"}]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "N",
+                              "name": "",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            {"layout":"TABLE_LAYOUT","verticalGroupByFields":{"nodes":[{"id":"F"}]}},
+                            {"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[]}},
+                            {"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[{"id":"IT"}]}},
+                            {"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[{"id":"F"}]}}
+                          ]
+                        },
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A","color":"RED"}]},
+            {
+              "id": "IT",
+              "name": "Iteration",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            }
+          ],
+          "defaultField": "IT",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field","id":"T","name":"Title"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [
+                                {"id":"a","name":"A","color":"RED"},
+                                {"id":"b","name":""},
+                                {"id":"","name":"C"},
+                                {"id":"d"},
+                                null
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Iteration",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            },
+                            null,
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "",
+                              "name": "no id",
+                              "options": [{"id":"a","name":"A"}]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "N",
+                              "name": "",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {
+                          "nodes": [
+                            null,
+                            {"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[{"id":"gone"}]}},
+                            {"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[{"id":"IT"}]}}
+                          ]
+                        },
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A","color":"RED"}]},
+            {
+              "id": "IT",
+              "name": "Iteration",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            }
+          ],
+          "defaultField": "F",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "nameWithOwner": "o/r",
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {"__typename":"ProjectV2Field"},
+                            {"__typename":"ProjectV2Field","id":"T","name":"Title"},
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [
+                                {"id":"a","name":"A","color":"RED"},
+                                {"id":"b","name":""},
+                                {"id":"","name":"C"},
+                                {"id":"d"},
+                                null
+                              ]
+                            },
+                            {
+                              "__typename": "ProjectV2IterationField",
+                              "id": "IT",
+                              "name": "Iteration",
+                              "configuration": {
+                                "iterations": [
+                                  {"id":"i5","title":"Iteration 5","startDate":"2026-11-20"},
+                                  {"id":"i4","title":"Iteration 4","startDate":"2026-11-06"},
+                                  {"id":"i6","title":""},
+                                  {"id":"","title":"x"},
+                                  null
+                                ],
+                                "completedIterations": [
+                                  {"id":"i3","title":"Iteration 3","startDate":"2026-10-23"},
+                                  {"id":"i2","title":"Iteration 2","startDate":"2026-10-09"}
+                                ]
+                              }
+                            },
+                            null,
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "",
+                              "name": "no id",
+                              "options": [{"id":"a","name":"A"}]
+                            },
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "N",
+                              "name": "",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[{"layout":"BOARD_LAYOUT","verticalGroupByFields":{"nodes":[{}]}}]},
+                        "items": {"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [
+            {"id":"F","name":"Stage","options":[{"id":"a","name":"A","color":"RED"}]},
+            {
+              "id": "IT",
+              "name": "Iteration",
+              "iteration": true,
+              "options": [
+                {"id":"i2","name":"Iteration 2","startDate":"2026-10-09","completed":true},
+                {"id":"i3","name":"Iteration 3","startDate":"2026-10-23","completed":true},
+                {"id":"i4","name":"Iteration 4","startDate":"2026-11-06"},
+                {"id":"i5","name":"Iteration 5","startDate":"2026-11-20"}
+              ]
+            }
+          ],
+          "defaultField": "F",
+          "items": [],
+          "truncated": false
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "project",
+      "kind": "read",
+      "params": {"number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $cursor: String) {\n  repository(owner: $owner, name: $name) {\n    nameWithOwner\n    owner {\n      ... on ProjectV2Owner {\n        projectV2(number: $number) {\n          number title url closed shortDescription\n          fields(first: 50) {\n            nodes { __typename ... on ProjectV2SingleSelectField { id name options { id name color } } ... on ProjectV2IterationField { id name configuration { iterations { id title startDate } completedIterations { id title startDate } } } }\n          }\n          views(first: 20) {\n            nodes { layout verticalGroupByFields(first: 1) { nodes { ... on ProjectV2SingleSelectField { id } ... on ProjectV2IterationField { id } } } }\n          }\n          items(first: 100, after: $cursor) {\n            pageInfo { hasNextPage endCursor }\n            nodes {\n              id type isArchived\n              content {\n                __typename\n                ... on Issue { number title url state stateReason repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on PullRequest { number title url state isDraft repository { nameWithOwner } assignees(first: 5) { nodes { login } } }\n                ... on DraftIssue { title assignees(first: 5) { nodes { login } } }\n              }\n              fieldValues(first: 30) {\n                nodes {\n                  __typename\n                  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }\n                  ... on ProjectV2ItemFieldIterationValue { iterationId field { ... on ProjectV2IterationField { id } } }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+            "-f",
+            "owner=O",
+            "-f",
+            "name=R",
+            "-F",
+            "number=1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "O/R",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "owner": {
+                      "projectV2": {
+                        "number": 1,
+                        "title": "P",
+                        "url": "https://github.com/orgs/o/projects/1",
+                        "closed": false,
+                        "fields": {
+                          "nodes": [
+                            {
+                              "__typename": "ProjectV2SingleSelectField",
+                              "id": "F",
+                              "name": "Stage",
+                              "options": [{"id":"a","name":"A"}]
+                            }
+                          ]
+                        },
+                        "views": {"nodes":[]},
+                        "items": {
+                          "nodes": [
+                            {
+                              "id": "I12",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"Issue","title":"own","repository":{"nameWithOwner":"o/r"}},
+                              "fieldValues": {"nodes":[]}
+                            },
+                            {
+                              "id": "I13",
+                              "type": "X",
+                              "isArchived": false,
+                              "content": {"__typename":"Issue","title":"other","repository":{"nameWithOwner":"o/s"}},
+                              "fieldValues": {"nodes":[]}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "repo": {"owner":"O","name":"R","url":"https://github.com/O/R"},
+          "number": 1,
+          "title": "P",
+          "url": "https://github.com/orgs/o/projects/1",
+          "closed": false,
+          "fields": [{"id":"F","name":"Stage","options":[{"id":"a","name":"A"}]}],
+          "defaultField": "F",
+          "items": [
+            {"id":"I12","type":"issue","title":"own","assignees":[],"values":{}},
+            {"id":"I13","type":"issue","title":"other","repo":"o/s","assignees":[],"values":{}}
+          ],
+          "truncated": false
+        }
+      },
+      "files": {}
+    }
+  ]
+}
