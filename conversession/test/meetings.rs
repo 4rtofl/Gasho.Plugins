@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! Whole meetings go as they went in TypeScript (test/fixtures/meetings/, recorded from it): every command with its
-//! arguments, stdin and time, every answer, and the files that are left.
+//! Whole meetings go as they were recorded (test/fixtures/meetings/; from the TypeScript, and anew with the prompts of
+//! 1.1.2): every command with its arguments, stdin and time, every answer, and the files that are left.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

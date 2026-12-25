@@ -29,8 +29,8 @@ use gasho_plugin::time::sleep;
 use gasho_plugin::{PluginError, random_uuid, time};
 use serde_json::{Value, json};
 
-use crate::cli::{self, Ask, Failure, FailureKind, Outcome, Turn};
-use crate::prompts::{self, DEFAULT_OPENING_PROMPTS, TurnOptions};
+use crate::cli::{self, Ask, Failure, FailureKind, Outcome, Start, Turn};
+use crate::prompts::{self, DEFAULT_STARTS, TurnOptions};
 use crate::store::{Stamp, Store, code_of, is_id};
 use crate::types::*;
 use crate::{agy, codex_models, work};
@@ -43,6 +43,10 @@ const MODELS_TTL_MS: i64 = 5 * 60_000;
 const STOP_LIMIT: Duration = Duration::from_secs(4);
 
 const NOT_FOUND: &str = "この会議は見つかりません。削除されたかもしれません。";
+/// How the line begins that tells of the wait for the person.
+const WAITS_FOR_REPLY: &str = "返事を待っています。";
+const TALKED_OUT: &str = "話が出尽くしたため、ラスト1周に入ります。";
+const NO_REPLY: &str = "返事が無かったので、続けます。";
 const RESTARTED: &str = "サーバーが再起動したため、一時停止しました。";
 const ANOTHER_ACTIVE: &str =
     "この working server ではすでに別の会議が進行中です。終了または削除してから新しい会議を始めてください。";
@@ -298,7 +302,7 @@ fn new_meeting(params: &Value, t: i64) -> Result<Meeting, PluginError> {
 
 // ---- who speaks ----
 
-fn shuffle(items: &mut [String], random: fn() -> f64) {
+fn shuffle<T>(items: &mut [T], random: fn() -> f64) {
     for i in (1..items.len()).rev() {
         let j = (random() * (i + 1) as f64) as usize;
         items.swap(i, j.min(i));
@@ -420,6 +424,45 @@ fn may_research(m: &Meeting, id: &str, t: i64) -> bool {
     m.phase(t) != Phase::Late
         && m.research_count < MAX_RESEARCH_PER_MEETING
         && m.participant(id).is_some_and(|p| p.researching.is_none())
+}
+
+/// Whether the meeting may wait for the person: once an AI asked something, and once only until the person speaks. What
+/// a search finds comes first.
+fn may_wait_for_reply(m: &Meeting) -> bool {
+    if is_searching(m) {
+        return false;
+    }
+    let since = m
+        .entries
+        .iter()
+        .rev()
+        .take_while(|e| !matches!(e.what, Said::Human { .. }));
+    let mut has_asked = false;
+    for e in since {
+        match &e.what {
+            Said::System { text, .. } if text.starts_with(WAITS_FOR_REPLY) => return false,
+            Said::Ai {
+                speech: Some(speech), ..
+            } => has_asked |= speech.contains(['？', '?']),
+            _ => {}
+        }
+    }
+    has_asked
+}
+
+fn is_searching(m: &Meeting) -> bool {
+    m.participants.iter().any(|p| p.researching.is_some())
+}
+
+/// Whether the person said the last thing: they are to be answered.
+fn has_just_heard(m: &Meeting) -> bool {
+    m.entries.last().is_some_and(|e| matches!(e.what, Said::Human { .. }))
+}
+
+/// Whether the talk may end before its time: each spoke three times or so, and nothing is on its way.
+fn may_end(m: &Meeting) -> bool {
+    let turns = usize::try_from(m.ai_turn_count).unwrap_or_default();
+    !is_searching(m) && m.pending_research.is_empty() && !has_just_heard(m) && turns >= m.active().count() * 3
 }
 
 /// What is left of a meeting that was going on when the part before ended: paused, or its minutes to be tried again.
@@ -1110,20 +1153,20 @@ impl Engine {
     async fn run_opening(self: &Rc<Self>, id: &str) -> Option<()> {
         self.wait_while_paused(id, true).await?;
         if self.with(id, |m| m.wrap_up_requested)? {
-            return self.enter_closing(id);
+            return self.enter_closing(id, None);
         }
         if self.with(id, |m| m.opening_prompts.is_empty())? {
-            self.choose_opening_prompts(id).await?;
+            self.read_occasion(id).await?;
         }
         self.wait_while_paused(id, true).await?;
         if self.with(id, |m| m.wrap_up_requested)? {
-            return self.enter_closing(id);
+            return self.enter_closing(id, None);
         }
 
         let turns: Vec<(String, ModelConfig, String)> = self.with(id, |m| {
             let turns = m.active().filter(|p| !m.opening_done_ids.contains(&p.id)).map(|p| {
-                let question = m.opening_prompts.get(&p.id).map_or(DEFAULT_OPENING_PROMPTS[0], |q| q);
-                (p.id.clone(), p.config.clone(), prompts::opening_turn(m, p, question))
+                let start = m.opening_prompts.get(&p.id).map_or(DEFAULT_STARTS[0], |q| q);
+                (p.id.clone(), p.config.clone(), prompts::opening_turn(m, p, start))
             });
             turns.collect()
         })?;
@@ -1145,7 +1188,7 @@ impl Engine {
             m.speaking_participant_ids.clear();
             m.is_over(now())
         })? {
-            return self.enter_closing(id);
+            return self.enter_closing(id, None);
         }
         self.change(id, |m| {
             pause_for_too_few(m, now());
@@ -1154,24 +1197,35 @@ impl Engine {
         })
     }
 
-    /// Gives each participant its first question: the usual ones, or the router's when the topic needs others.
-    async fn choose_opening_prompts(self: &Rc<Self>, id: &str) -> Option<()> {
+    /// Has the router read what kind of talk the topic is for, and give each participant something to begin with.
+    async fn read_occasion(self: &Rc<Self>, id: &str) -> Option<()> {
         let (topic, count) = self.with(id, |m| (m.topic.clone(), m.participants.len()))?;
-        let answer = self.ask_router(id, prompts::opening_rewrite(&topic, count)).await;
-        let rewritten = answer.ok().and_then(|text| cli::parse_opening_rewrite(&text, count));
-        let mut questions = match rewritten {
-            Some((true, questions)) => questions,
-            _ => DEFAULT_OPENING_PROMPTS
-                .iter()
-                .take(count)
-                .map(|q| (*q).to_owned())
-                .collect(),
+        let answer = self.ask_router(id, prompts::opening_occasion(&topic, count)).await;
+        let (occasion, starts) = cli::parse_opening_occasion(&answer.unwrap_or_default(), count);
+        let usual = || {
+            let starts = DEFAULT_STARTS.iter().take(count).map(|s| Start {
+                text: (*s).to_owned(),
+                search: None,
+            });
+            starts.collect()
         };
-        shuffle(&mut questions, self.random);
-        self.change(id, |m| {
+        let mut starts = starts.unwrap_or_else(usual);
+        shuffle(&mut starts, self.random);
+        let searches: Vec<(String, String)> = self.change(id, |m| {
             let ids = m.participants.iter().map(|p| p.id.clone());
-            m.opening_prompts = ids.zip(questions).collect();
-        })
+            let searches = ids
+                .clone()
+                .zip(&starts)
+                .filter_map(|(who, s)| Some((who, s.search.clone()?)));
+            let searches = searches.take(prompts::first_searches(count)).collect();
+            m.opening_prompts = ids.zip(starts.iter().map(|s| s.text.clone())).collect();
+            m.occasion = occasion;
+            if m.wrap_up_requested { Vec::new() } else { searches }
+        })?;
+        for (who, query) in searches {
+            self.start_research(id, &who, query)?;
+        }
+        Some(())
     }
 
     fn end_opening_turn(self: &Rc<Self>, id: &str, who: &str, turn: Result<Turn, Failure>) -> Option<()> {
@@ -1217,7 +1271,7 @@ impl Engine {
         while self.with(id, |m| m.status == Status::Discussing)? {
             self.wait_while_paused(id, true).await?;
             if self.with(id, |m| m.is_over(now()))? {
-                return self.enter_closing(id);
+                return self.enter_closing(id, None);
             }
             let was_told = self.with(id, |m| m.system_paused_reason == Some(SystemPause::TooFewAis))?;
             if self.with(id, |m| pause_for_too_few(m, now()))? {
@@ -1239,7 +1293,7 @@ impl Engine {
                 continue;
             };
             if self.with(id, |m| m.wrap_up_requested)? {
-                return self.enter_closing(id);
+                return self.enter_closing(id, None);
             }
             if self.with(id, |m| m.wants_pause())? {
                 continue;
@@ -1338,6 +1392,11 @@ impl Engine {
         let (last, count) = self.with(id, |m| (m.last_speaker_id.clone(), m.consecutive_speak_count))?;
         let is_over = |p: &Participant| last.as_deref() == Some(&p.id) && count >= MAX_CONSECUTIVE_SPEAKS;
         let under: Vec<Participant> = eligible.iter().filter(|p| !is_over(p)).cloned().collect();
+        if under.is_empty() && self.with(id, |m| is_searching(m) && !has_just_heard(m))? {
+            // It does not talk to itself while the others search: until one is back.
+            self.wait_for_wake(id).await;
+            return Some(None);
+        }
         let pool = if under.is_empty() { eligible } else { under };
         let speaks = |p: &Participant, router_prompt| {
             Some(Some(Picked {
@@ -1358,17 +1417,30 @@ impl Engine {
             return speaks(p, None);
         }
 
-        let (before, prompt) = self.with(id, |m| {
+        let (before, prompt, may_wait, may_end) = self.with(id, |m| {
+            let (may_wait, may_end) = (may_wait_for_reply(m), may_end(m));
             (
                 (m.last_seq(), m.pending_research.len()),
-                prompts::router(m, &pool, now()),
+                prompts::router(m, &pool, now(), may_wait, may_end),
+                may_wait,
+                may_end,
             )
         })?;
         let answer = self.ask_router(id, prompt).await;
-        if self.with(id, |m| (m.last_seq(), m.pending_research.len()) != before)? {
+        if self.with(id, |m| {
+            (m.last_seq(), m.pending_research.len()) != before || m.wants_pause() || m.wrap_up_requested
+        })? {
             return Some(None);
         }
         if let Some((next, prompt)) = answer.ok().and_then(|text| cli::parse_router(&text)) {
+            if may_wait && next == prompts::HUMAN {
+                self.wait_for_reply(id).await?;
+                return Some(None);
+            }
+            if may_end && next == prompts::END {
+                self.enter_closing(id, Some(TALKED_OUT))?;
+                return Some(None);
+            }
             let by_name = |p: &&Participant| p.name.to_lowercase() == next.to_lowercase();
             if let Some(p) = pool.iter().find(|p| p.id == next).or_else(|| pool.iter().find(by_name)) {
                 return speaks(p, prompt);
@@ -1378,6 +1450,37 @@ impl Engine {
             Some(p) => speaks(p, None),
             None => Some(None),
         }
+    }
+
+    /// Stops the clock until the person says something, or does anything else with the meeting; for a while only, so
+    /// that it comes to its end with nobody there.
+    async fn wait_for_reply(self: &Rc<Self>, id: &str) -> Option<()> {
+        let (asked, minutes, until) = self.change(id, |m| {
+            let t = now();
+            let has_spoken = m.entries.iter().any(|e| matches!(e.what, Said::Human { .. }));
+            let minutes = if has_spoken {
+                REPLY_MINUTES_OF_ONE_WHO_SPOKE
+            } else {
+                REPLY_MINUTES
+            };
+            m.stop_timer(t);
+            let text = format!("{WAITS_FOR_REPLY}{minutes} 分たっても無ければ、そのまま続けます。");
+            m.push_system(t, text, None);
+            (m.last_seq(), minutes, t + minutes * 60_000)
+        })?;
+        let limit = Duration::from_secs(minutes.unsigned_abs() * 60);
+        let timer = self.after(limit, id, |engine, id| engine.wake(id));
+        while self.with(id, |m| {
+            now() < until && m.last_seq() == asked && !m.wants_pause() && !m.wrap_up_requested
+        })? {
+            self.wait_for_wake(id).await;
+        }
+        timer.stop();
+        self.change(id, |m| {
+            if m.last_seq() == asked && !m.wants_pause() && !m.wrap_up_requested {
+                m.push_system(now(), NO_REPLY.into(), None);
+            }
+        })
     }
 
     /// Searches beside the discussion for the one who asked for it, who speaks next once it is done.
@@ -1443,7 +1546,7 @@ impl Engine {
 
     // ---- the last round ----
 
-    fn enter_closing(self: &Rc<Self>, id: &str) -> Option<()> {
+    fn enter_closing(self: &Rc<Self>, id: &str, why: Option<&str>) -> Option<()> {
         self.change(id, |m| {
             let t = now();
             m.stop_timer(t);
@@ -1456,7 +1559,9 @@ impl Engine {
             for p in &mut m.participants {
                 p.researching = None;
             }
-            let why = if m.wrap_up_requested {
+            let why = if let Some(why) = why {
+                why
+            } else if m.wrap_up_requested {
                 "まとめに入ります（ラスト1周）。"
             } else if m.remaining_ms(t) <= 0 {
                 "制限時間に達したため、ラスト1周に入ります。"

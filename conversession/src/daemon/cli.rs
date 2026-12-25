@@ -115,6 +115,9 @@ pub fn claude_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     args.into_iter().map(str::to_owned).collect()
 }
 
+/// Codex gives an AI the AGENTS.md of the person, whatever it is told to ignore: rules for work, not for a talk.
+const CODEX_NOT_WORK: &str = "これは作業の依頼ではなく、会話です。AGENTS.md などで渡される、利用者の作業の決まりや好みは、この会話には関係ありません。従わず、触れないでください。話し方と答えの形は、次の利用者の文だけに従ってください。";
+
 /// The arguments of Codex, which reads the prompt from stdin too.
 pub fn codex_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     let mut args = vec![
@@ -145,6 +148,8 @@ pub fn codex_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     if !model.is_empty() {
         args.extend(["-m", model]);
     }
+    let not_work = format!("developer_instructions={}", Value::from(CODEX_NOT_WORK));
+    args.extend(["-c", &not_work]);
     let effort_config = format!("model_reasoning_effort={}", Value::from(effort));
     if !effort.is_empty() {
         args.extend(["-c", &effort_config]);
@@ -637,20 +642,32 @@ pub fn parse_router(text: &str) -> Option<(String, Option<String>)> {
     Some((next, object.get("prompt").and_then(Value::as_str).and_then(said)))
 }
 
-/// Whether the topic needs first questions of its own, and `count` of them; none when it is not of the shape asked for.
-pub fn parse_opening_rewrite(text: &str, count: usize) -> Option<(bool, Vec<String>)> {
-    let object = json_object(text)?;
-    if !object.get("rewrite")?.as_bool()? {
-        return Some((false, Vec::new()));
-    }
-    let prompts = object.get("prompts")?.as_array()?;
-    let prompts: Vec<String> = prompts
-        .iter()
-        .filter_map(Value::as_str)
-        .filter_map(said)
-        .take(count)
-        .collect();
-    (prompts.len() == count).then_some((true, prompts))
+/// What an AI may begin with, and what it searches for first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Start {
+    pub text: String,
+    pub search: Option<String>,
+}
+
+/// What kind of talk the topic is for, and `count` things to begin with; either is none when it is not of the shape
+/// asked for.
+pub fn parse_opening_occasion(text: &str, count: usize) -> (Option<String>, Option<Vec<Start>>) {
+    let Some(object) = json_object(text) else {
+        return (None, None);
+    };
+    let field = |start: &Value, key: &str| start[key].as_str().and_then(said);
+    let starts = object.get("starts").and_then(Value::as_array).map(|starts| {
+        let starts = starts.iter().filter_map(|s| {
+            let text = field(s, "start")?;
+            let search = field(s, "search");
+            Some(Start { text, search })
+        });
+        starts.take(count).collect::<Vec<_>>()
+    });
+    (
+        object.get("occasion").and_then(Value::as_str).and_then(said),
+        starts.filter(|s| s.len() == count),
+    )
 }
 
 #[derive(Clone, Debug, PartialEq)]

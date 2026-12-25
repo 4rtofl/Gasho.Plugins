@@ -335,7 +335,7 @@ fn the_searches_that_fail_are_told_as_failures() {
         .map(|c| c.stdin())
         .find(|p| p.contains("先ほど行った Web 検索の結果"));
     let after = after.unwrap();
-    assert!(after.contains("検索できませんでした（時間切れ（60秒））"));
+    assert!(after.contains("検索できませんでした（時間切れ（120秒））"));
     assert!(!after.contains("見つかりませんでした"));
 }
 
@@ -360,7 +360,7 @@ fn hanging(host: &FakeHost, hangs: Kind, over: &Value, count: usize) -> (Part, S
 fn removing_a_meeting_ends_its_commands_and_its_file() {
     let codex = json!({ "minutesWriter": { "agent": "codex", "model": "", "modelLabel": "", "effort": "" } });
     for (hangs, over, count) in [
-        (Kind::Rewrite, json!({}), 1),
+        (Kind::Occasion, json!({}), 1),
         (Kind::Opening, json!({}), 2),
         (Kind::Research, json!({}), 2),
         (Kind::Router, json!({}), 1),
@@ -389,7 +389,7 @@ fn removing_a_meeting_leaves_the_commands_of_another() {
     let host = FakeHost::new();
     let (part, first) = hanging(&host, Kind::Research, &json!({}), 2);
     part.call("wrapUp", &json!({ "id": first }));
-    // Its searches go on after it, for 60 s at most.
+    // Its searches go on after it, for 2 minutes at most.
     part.until(&first, is_finished);
     let second = part.start(&json!({}));
     let running = || host.children().iter().filter(|c| c.is_running()).count();
@@ -723,4 +723,200 @@ fn minutes_wrapped_in_a_markdown_fence_are_unwrapped() {
         done["minutes"],
         "## 合意点\n- 決定事項\n\n## ネクストアクション\n- 実行する"
     );
+}
+
+// ---- what kind of talk it is ----
+
+/// What the router reads of the topic, with something to search for each of `searches`.
+fn occasion(searches: &[Option<&str>]) -> Does {
+    let starts = searches.iter().map(|s| json!({ "start": "きっかけ", "search": s }));
+    Does::Says(json!({ "occasion": "案を出し合う場。", "starts": starts.collect::<Vec<_>>() }).to_string())
+}
+
+/// What the commands of a kind were asked.
+fn asked(host: &FakeHost, kind: Kind) -> Vec<String> {
+    let prompts = host.children().into_iter().map(|c| c.stdin());
+    prompts.filter(|p| fake::kind_of(p) == kind).collect()
+}
+
+fn router_says(next: &str) -> Does {
+    Does::Says(json!({ "next": next, "prompt": null }).to_string())
+}
+
+#[test]
+fn what_kind_of_talk_it_is_is_told_to_all_who_speak_and_who_write() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| {
+        (kind == Kind::Occasion).then(|| occasion(&[None, None]))
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    part.until(&id, is_finished);
+    for kind in [
+        Kind::Opening,
+        Kind::Router,
+        Kind::Discussing,
+        Kind::Closing,
+        Kind::Minutes,
+    ] {
+        let prompts = asked(&host, kind);
+        assert!(!prompts.is_empty(), "{kind:?}");
+        assert!(
+            prompts.iter().all(|p| p.contains("どんな場か：案を出し合う場。")),
+            "{kind:?}"
+        );
+    }
+    assert!(asked(&host, Kind::Research).is_empty());
+}
+
+#[test]
+fn some_search_from_the_start_and_say_what_they_found_in_their_next_turn() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| match kind {
+        Kind::Occasion => Some(occasion(&[Some("事例"), Some("価格"), Some("仕様")])),
+        Kind::Research => Some(Does::Says(
+            json!({ "found": true, "summary": "3 社が使う", "sources": [] }).to_string(),
+        )),
+        _ => None,
+    });
+    let part = Part::new(&host);
+    let sonnet = json!({ "agent": "claude", "model": "sonnet", "modelLabel": "Sonnet", "effort": "low" });
+    let id = part.start(&json!({ "maxTurns": 9, "participants": [sonnet, sonnet, sonnet] }));
+    part.until(&id, is_finished);
+    assert_eq!(asked(&host, Kind::Research).len(), 2, "one is left to talk with");
+    let first = asked(&host, Kind::Opening);
+    let searching = first.iter().filter(|p| p.contains("を Web で調べているところです"));
+    assert_eq!((first.len(), searching.count()), (3, 2));
+    let told = asked(&host, Kind::Discussing);
+    assert_eq!(
+        told.iter().filter(|p| p.contains("分かったこと：3 社が使う")).count(),
+        2
+    );
+}
+
+#[test]
+fn a_meeting_searches_15_times() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| match kind {
+        Kind::Opening | Kind::Discussing => Some(Does::Says(searching())),
+        _ => None,
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({ "maxTurns": 100, "durationMinutes": 180 }));
+    let done = part.until(&id, is_finished);
+    assert_eq!(asked(&host, Kind::Research).len(), 15);
+    assert_eq!(done["researchCount"], 15);
+    let last = asked(&host, Kind::Discussing);
+    assert!(last.last().unwrap().contains("今は新しく Web を検索できません"));
+}
+
+#[test]
+fn the_only_one_not_searching_does_not_talk_to_itself_but_answers_the_person() {
+    let host = FakeHost::new();
+    clis(&host, |kind, call| match kind {
+        Kind::Opening if call.command == "claude" => Some(Does::Says(searching())),
+        Kind::Research => Some(Does::Hangs),
+        _ => None,
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({ "maxTurns": 20 }));
+    part.advance(60);
+    let turns = || part.get(&id)["participants"][1]["turnCount"].clone();
+    assert_eq!(turns(), 2);
+    part.call("send", &json!({ "id": id, "text": "どう？" }));
+    part.advance(5);
+    assert_eq!(turns(), 3);
+}
+
+// ---- the person's part ----
+
+/// A meeting whose router waits for the person whenever it may, and whose AIs ask something in each turn.
+fn asking(over: &Value) -> (FakeHost, Part, String) {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| match kind {
+        Kind::Router => Some(router_says("human")),
+        Kind::Opening | Kind::Discussing => Some(Does::Says(turn("いつからですか？"))),
+        _ => None,
+    });
+    let part = Part::new(&host);
+    let id = part.start(over);
+    (host, part, id)
+}
+
+fn waits(m: &Value) -> usize {
+    told(m, "返事を待っています").len()
+}
+
+#[test]
+fn it_waits_for_the_person_with_its_clock_stopped_and_goes_on_once_they_speak() {
+    let (host, part, id) = asking(&json!({ "maxTurns": 6 }));
+    let m = part.until(&id, |m| waits(m) == 1);
+    assert_eq!((&m["runningSince"], &m["paused"]), (&Value::Null, &json!(false)));
+    let ran = host.spawns().len();
+    part.advance(100);
+    assert_eq!(host.spawns().len(), ran);
+    assert_eq!(part.get(&id)["elapsedMs"], m["elapsedMs"]);
+
+    part.call("send", &json!({ "id": id, "text": "先月から" }));
+    part.advance(1);
+    let m = part.get(&id);
+    assert!(m["runningSince"].is_i64());
+    assert!(host.spawns().len() > ran);
+    assert!(told(&m, "返事が無かったので").is_empty());
+    // Asked again, it waits again; longer, for they are there.
+    part.until(&id, |m| waits(m) == 2);
+    part.advance(500);
+    assert!(told(&part.get(&id), "返事が無かったので").is_empty());
+    part.advance(120);
+    assert_eq!(told(&part.get(&id), "返事が無かったので").len(), 1);
+}
+
+#[test]
+fn with_nobody_there_it_waits_once_and_comes_to_its_end() {
+    let (_host, part, id) = asking(&json!({ "maxTurns": 12 }));
+    part.until(&id, |m| waits(m) == 1);
+    part.advance(119);
+    assert!(told(&part.get(&id), "返事が無かったので").is_empty());
+    part.advance(2);
+    assert_eq!(told(&part.get(&id), "返事が無かったので").len(), 1);
+    let done = part.until(&id, is_finished);
+    assert_eq!((waits(&done), &done["aiTurnCount"]), (1, &json!(12)));
+}
+
+#[test]
+fn it_does_not_wait_when_nobody_asked_or_while_it_is_paused_or_wrapped_up() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| (kind == Kind::Router).then(|| router_says("human")));
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    assert_eq!(waits(&part.until(&id, is_finished)), 0);
+
+    let (_host, part, id) = asking(&json!({}));
+    part.until(&id, |m| waits(m) == 1);
+    part.call("pause", &json!({ "id": id }));
+    part.advance(300);
+    let m = part.get(&id);
+    assert_eq!(m["paused"], true);
+    assert!(told(&m, "返事が無かったので").is_empty());
+    part.call("resume", &json!({ "id": id }));
+    part.until(&id, is_finished);
+
+    let (_host, part, id) = asking(&json!({}));
+    part.until(&id, |m| waits(m) == 1);
+    part.call("wrapUp", &json!({ "id": id }));
+    part.advance(1);
+    assert_eq!(part.get(&id)["status"], "closing");
+}
+
+// ---- its end ----
+
+#[test]
+fn it_ends_before_its_time_when_all_was_said_but_not_before_each_spoke_a_few_times() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| (kind == Kind::Router).then(|| router_says("end")));
+    let part = Part::new(&host);
+    let id = part.start(&json!({ "maxTurns": 80 }));
+    let done = part.until(&id, is_finished);
+    assert_eq!(told(&done, "話が出尽くしたため、ラスト1周に入ります。").len(), 1);
+    assert_eq!(done["aiTurnCount"], 6);
 }

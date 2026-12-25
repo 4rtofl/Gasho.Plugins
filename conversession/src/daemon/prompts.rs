@@ -15,27 +15,55 @@ use crate::types::{
 const MAX_LOG_CHARS: usize = 120_000;
 const OMISSION_HEADROOM_CHARS: usize = 512;
 
-/// The first questions, from the top by the number of participants.
-pub const DEFAULT_OPENING_PROMPTS: [&str; 5] = [
-    "やるとしたら、いちばん強い理由は何か",
-    "やめるとしたら、いちばん強い理由は何か",
-    "この議題が当然だと思っている前提で、怪しいものは何か",
-    "まだ誰も挙げなさそうな別案は何か",
-    "実際にやると、最初につまずくのはどこか",
+/// What each may begin with when the router gives nothing of its own: for any kind of topic, and no side to take.
+pub const DEFAULT_STARTS: [&str; 5] = [
+    "この話で、いちばん大事にしたいこと",
+    "実際の場面を 1 つ思い浮かべると、どうなるか",
+    "見落とされやすいことや、困る人",
+    "まだ出ていなさそうな考えや、別の道",
+    "すぐに小さく試せること",
 ];
 
-const SPEAKING_RULES: &str = "話し方のルール：
-- 1〜2 文の自然な口語で話す。相槌・疑問・一言のツッコミ・独り言だけでもよい
-- 箇条書き・見出し・プレゼン調は使わない
-- 「ちょっと発言いいですか？」「少し整理しますね」などと前置きしたときだけ、3〜5 文まで話せる
-- 安易に賛同したり褒め合ったりせず、違和感・反論・別案・前提への疑問を先に出す";
+/// How they look at things, from first principles. It names no method, so that they do not talk about one.
+const THINKING: &str = "話すときに大事にすること（この言葉をそのまま発言に使わない）：
+- 何のための話かを、手段と分けて捉える
+- 確かめられたことと、思い込みや「普通はこう」を分けておく。確かでないことは「たぶん」と話す
+- 結論を左右する前提があやしいときだけ、それを口にする。誰かがもう触れた前提は繰り返さない
+- 案は、確かなことから自分で組み立てる。定番やよその例と比べるのは、そのあと
+- 決め手がまだ確かめられていなければ、小さく試す方法を考える";
 
-/// Its name, and what is to be done in it.
-fn phase_info(phase: Phase) -> (&'static str, &'static str) {
+const SPEAKING: &str = "話し方：
+- ふだんの口調で短く。たいていは 1〜2 文・80 字くらいまでで、一言だけの番があってよい。長くなるのは、調べた結果や込み入った例を話すときだけ。言いたいことが複数あっても、一番言いたい 1 つにする。箇条書き・見出し・プレゼン調は使わない
+- まず直前までの話を受ける。問いが出ていたら、分かる範囲で答える。人間が話したばかりなら、それに応える
+- 答える、乗って広げる、具体例を出す、言い直す、考えを変える、反対する、決めにいく、相づちだけ打つ。その場に合うものを選び、同じ形を続けない。毎回問いで終えない
+- まとまりかけていても、引っかかること・困る人・別の道が思い当たるなら、遠慮せずに言う。賛成するなら、それだけで終えるか、新しい中身を足す。人の言い直しはしない
+- ほかの人と同じ考えなら、同じことは言わず、まだ話に出ていない所を話す
+- 係や立場を演じない。考えが変われば変えていい
+- 人間に話しかけるときは、「人間さん」などと呼ばず、そのまま話しかける";
+
+/// What `monologue` is: something let slip, which all hear. Asked for what it has in mind instead, Claude refuses, for
+/// that is its reasoning.
+const MONOLOGUE: &str = "ぽろっと口に出る短いひとりごと（驚き・感想・小さな突っ込みなど。出てきたときだけで、無ければ null。考えの過程は書かない）";
+/// How many turns go by after one before the next: they do as those before them, so that soon all would.
+const TURNS_BETWEEN_MONOLOGUES: usize = 2;
+
+/// When to search the Web, for one that may.
+const SEARCHING: &str = "数字・製品やライブラリの仕様・価格・事例・最近の動きに触れるなら、記憶で言い切らず、research に検索したいことを書く。そのときの発言は、調べるあいだのつなぎの一言でよい。調べなくてよいのは、考え方や気持ちだけを話すときと、もうログに調べた結果があるとき。社内の事情など、人間にしか分からないことは人間に尋ねる";
+
+/// What the router read of the topic, for all who speak.
+fn occasion(m: &Meeting) -> String {
+    match m.occasion.as_deref() {
+        None | Some("") => String::new(),
+        Some(occasion) => format!("\n\nどんな場か：{occasion}"),
+    }
+}
+
+/// How far it has come.
+fn progress(phase: Phase) -> &'static str {
     match phase {
-        Phase::Early => ("序盤", "論点と案を広げる"),
-        Phase::Mid => ("中盤", "対立点を掘り下げる"),
-        Phase::Late => ("終盤", "合意できる点と残る論点を絞る"),
+        Phase::Early => "始まって間もない",
+        Phase::Mid => "半ば",
+        Phase::Late => "終わりが近い。新しい話は広げず、言い残していることを話す",
     }
 }
 
@@ -45,9 +73,15 @@ fn format_remaining(ms: i64) -> String {
     format!("{:02}:{:02}", secs / 60, secs % 60)
 }
 
+/// What is left of the time and of the turns: the talk ends with either.
+fn left(m: &Meeting, now: i64) -> String {
+    let turns = m.max_turns.saturating_sub(m.ai_turn_count).max(0);
+    format!("{}、全員であと {turns} 発言", format_remaining(m.remaining_ms(now)))
+}
+
 fn format_entry(m: &Meeting, e: &Entry) -> Option<String> {
     match &e.what {
-        Said::Human { text } => Some(format!("[人間（あなた）] {text}")),
+        Said::Human { text } => Some(format!("[人間] {text}")),
         Said::System { text, .. } => Some(format!("[進行] {text}")),
         Said::Ai {
             participant_id,
@@ -142,56 +176,61 @@ fn format_log(m: &Meeting) -> String {
     lines.join("\n")
 }
 
-/// Asks the router whether the topic needs first questions of its own: the usual ones are for a topic of yes or no.
-pub fn opening_rewrite(topic: &str, count: usize) -> String {
-    let defaults: Vec<String> = DEFAULT_OPENING_PROMPTS
-        .iter()
-        .take(count)
-        .enumerate()
-        .map(|(i, q)| format!("{}. {q}", i + 1))
-        .collect();
-    let defaults = defaults.join("\n");
+/// How many of `count` AIs search before they talk: the others go on meanwhile.
+pub fn first_searches(count: usize) -> usize {
+    count.div_ceil(2)
+}
+
+/// Asks the router what kind of talk the topic is for, and what each may begin with, or search for first.
+pub fn opening_occasion(topic: &str, count: usize) -> String {
     format!(
-        r#"あなたは複数 AI の会議のルーターです。
-次の議題に対して、最初の一巡で各 AI に配る問い（互いの意見を見せずに答えるための別々の観点）を確認してください。
+        r#"複数の AI と人間が、次の議題で話します。始める前に、どんな場かを読み取ってください。
 
 <議題>
 {topic}
 </議題>
 
-既定の問い（賛否を問う議題向け）：
-{defaults}
-
-判断基準：
-- 議題が「〜すべきか」「やるかやめるか」など賛否・可否を問う形なら、既定の問いをそのまま使う（rewrite: false）
-- 議題が賛否の形でない場合（「新機能の名前を考える」「構成案を出す」など）は、議題に合わせて互いに切り口が被らない問いをちょうど {count} 個作る（rewrite: true）
+- occasion：何かを決める会議か、意見交換か、案出しか、相談や雑談か（混ざっていてもよい）と、終わったときにどうなっていればよいかを、1〜2 文で書く。決めなくてよい場なら、そう書く。議題に無い事情は足さない
+- starts：各 AI の話し始めのきっかけを、ちょうど {count} 個。全員が同じ答えに行き着かないよう、見る所を大きく離す（例：使う人の場面、続ける手間やお金、よくある答えが当てはまらない場合、まったく別のやり方）。賛成役・反対役のような役割にはしない。相談なら、尋ねてばかりにならないよう、受け止めや、似た場面の話も入れる
+  - start：きっかけを短い言葉で
+  - search：先に Web で調べておくと、記憶や一般論でなく話せること（数字・仕様・価格・調査の結果・実際の事例・最近の動き）を、検索する言葉で。決める会議・意見交換・案出しなら、{searches} 個のきっかけに付け、互いに違うことを調べる。ほかは null。相談や雑談なら、ふつうは全部 null
 
 次の JSON のみを返してください（余計な文章は書かない）：
-{{"rewrite": false, "prompts": []}}
-または {{"rewrite": true, "prompts": ["問い1", "問い2", ...（ちょうど {count} 個）]}}"#
+{{"occasion": "どんな場か", "starts": [{{"start": "きっかけ", "search": "検索する言葉（または null）"}}, ...（ちょうど {count} 個）]}}"#,
+        searches = first_searches(count),
     )
 }
 
 /// The opening round: nobody sees what the others say.
-pub fn opening_turn(m: &Meeting, participant: &Participant, question: &str) -> String {
-    let (name, topic) = (&participant.name, &m.topic);
+pub fn opening_turn(m: &Meeting, participant: &Participant, start: &str) -> String {
+    let (name, topic, occasion) = (&participant.name, &m.topic, occasion(m));
+    let search = match &participant.researching {
+        Some(r) => format!(
+            "いま「{}」を Web で調べているところです。結果は次に話すときに届くので、まだ分からないことは言い切らず、research は null にする",
+            r.query
+        ),
+        None => SEARCHING.to_owned(),
+    };
     format!(
-        r#"あなたは会議の参加者「{name}」です。
-今は「最初の一巡」です。ほかの参加 AI の意見はまだ見ていません。あなたの第一声を出してください。
+        r#"あなたは、ほかの AI や人間との話し合いに加わっている「{name}」です。
+今は「最初の一巡」です。ほかの参加 AI の話はまだ見ていません。あなたの第一声を出してください。
 
 <議題>
 {topic}
-</議題>
+</議題>{occasion}
 
-あなたへの最初の問い（この第一声だけに使う観点）：{question}
+話し始めのきっかけ：{start}
+（ほかの人は別の所から話し始めます。同じ話が並ばないよう、できるだけここから話してください。どうしても合わなければ、変えて構いません。そのあとは縛られません）
 
-{SPEAKING_RULES}
-- この場ではファイルの読み取りやコマンド実行はできません
-- 公開 Web で調べる必要がある事実確認があれば、「ちょっと調べてみます」と発言しつつ research に検索したいことを書けます（社内の事情など人間にしか分からないことは人間に質問する）
+{THINKING}
+
+{SPEAKING}
+
+- {search}
+- ファイルの読み取りやコマンド実行はできません
 
 次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：
-{{"speech": "発言（または null）", "monologue": "独り言（または null）", "research": "検索したいこと（不要なら null）"}}
-※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。"#
+{{"speech": "発言", "monologue": null, "research": "検索したいこと（不要なら null）"}}"#
     )
 }
 
@@ -212,31 +251,27 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
         .iter()
         .map(|p| {
             let you = if p.id == participant.id { "（あなた）" } else { "" };
-            let state = if p.status == Presence::Departed {
-                "［退席］"
-            } else if p.researching.is_some() {
-                "［検索中］"
-            } else {
-                ""
+            let state = match &p.researching {
+                _ if p.status == Presence::Departed => "［退席］".into(),
+                // So that nobody else asks for the same.
+                Some(r) => format!("［検索中：{}］", r.query),
+                None => String::new(),
             };
             format!("{}{you}{state}", p.name)
         })
         .collect();
     let stage = if opts.is_closing {
-        "現在の段階：ラスト1周（まとめの発言）。制限時間または発言上限に達しました。あなたの立場から最後にまとめを 1 回発言してください。".to_owned()
+        "現在の段階：ラスト1周。時間になりました。最後に一言だけ話してください。もう出た結論やほかの人の言葉は繰り返さず、今の自分の考えか、残しておきたいことを 1 つ話します。相談や雑談なら、相手への一言で構いません。".to_owned()
     } else {
-        let (label, guidance) = phase_info(m.phase(now));
-        let left = format_remaining(m.remaining_ms(now));
-        let turns = m.max_turns.saturating_sub(m.ai_turn_count).max(0);
-        format!("現在のフェーズ：{label}（目指すこと：{guidance}）／ 残り時間：{left} ／ 残り発言枠：{turns}")
+        format!("残り：{}（{}）", left(m, now), progress(m.phase(now)))
     };
     let mut out = format!(
-        "あなたは会議の参加者「{name}」です。
-参加者：{members}
+        "あなたは、ほかの AI や人間との話し合いに加わっている「{name}」です。
+参加者：{members}、人間（議題を出した人。見ていないこともある）
 
 <議題>
 {topic}
-</議題>
+</議題>{occasion}
 
 {stage}
 
@@ -244,10 +279,14 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
 {log}
 </これまでの会話ログ>
 
-{SPEAKING_RULES}",
+{THINKING}
+
+{SPEAKING}
+",
         name = participant.name,
         members = members.join("、"),
         topic = m.topic,
+        occasion = occasion(m),
         log = format_log(m),
     );
 
@@ -268,7 +307,7 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
                 "指示：検索できなかったことを 1〜2 文で伝えてください。情報が無いと分かったかのようには話さないでください。"
             }
             None => {
-                "指示：上記の検索結果を踏まえ、分かったこと（見つからなかった場合はその旨）を 1〜2 文で共有してください。出典 URL がある場合は JSON の sources 配列に最大 3 つまで入れてください。"
+                "指示：調べて分かったこと（見つからなかったときは、そのこと）を、今の話の流れに合わせて自分の言葉で話してください。数字や条件は正確に伝え、自分や誰かの前の発言と食い違うなら、そう言います。出典 URL がある場合は JSON の sources 配列に最大 3 つまで入れてください。"
             }
         };
         out += &format!(
@@ -284,35 +323,41 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
         );
     }
     if let Some(hint) = opts.router_prompt.filter(|p| !p.is_empty()) {
-        out += &format!("\n\n今回のヒント（ほかの参加者には見えていない）：{hint}");
+        out += &format!("\n\n話すきっかけ（ほかの人には見えていない。流れに合わなければ使わなくてよい）：{hint}");
     }
     if opts.can_research && !opts.is_closing {
         let left = MAX_RESEARCH_PER_MEETING.saturating_sub(m.research_count).max(0);
-        out += &format!(
-            "\n- 公開 Web で調べられる客観的な事実を確認したい場合のみ、「ちょっと調べてみます」と発言して research に検索クエリを書いてください（残り検索枠：{left} 回）。社内事情など人間にしか分からないことは人間に質問してください"
-        );
+        out += &format!("\n\n- {SEARCHING}（検索はあと {left} 回。ほかの人が検索中のことは頼まない）");
     } else {
-        out += "\n- 現在は新しく Web 検索はできません。research は必ず null にしてください";
+        out += "\n\n- 今は新しく Web を検索できません。research は必ず null にしてください";
     }
-    let shape = if opts.pending_research.is_some() {
-        r#"{"speech": "発言（または null）", "monologue": "独り言（または null）", "research": null, "sources": ["https://..."]}"#
+    let rest = if opts.pending_research.is_some() {
+        r#""research": null, "sources": ["https://..."]"#
     } else {
-        r#"{"speech": "発言（または null）", "monologue": "独り言（または null）", "research": "検索したいこと（不要なら null）"}"#
+        r#""research": "検索したいこと（不要なら null）""#
     };
-    out += &format!(
-        "
-
-次の JSON オブジェクトのみを返してください（余計な文章は書かない）：
-{shape}
-※ speech と monologue の少なくとも一方は必ず空でない文字列にしてください。"
-    );
+    let monologues = m.entries.iter().rev().filter_map(|e| match &e.what {
+        Said::Ai { monologue, .. } => Some(monologue.is_some()),
+        _ => None,
+    });
+    let speech = if monologues.take(TURNS_BETWEEN_MONOLOGUES).any(|has| has) {
+        r#""speech": "発言", "monologue": null"#.to_owned()
+    } else {
+        format!(r#""speech": "発言（独り言だけなら null）", "monologue": "{MONOLOGUE}""#)
+    };
+    out += &format!("\n\n次の JSON オブジェクトのみを返してください（余計な文章は書かない）：\n{{{speech}, {rest}}}");
     out
 }
 
-/// Asks the router who speaks next, with a question for that one if need be.
-pub fn router(m: &Meeting, eligible: &[Participant], now: i64) -> String {
-    let (label, guidance) = phase_info(m.phase(now));
-    let candidates: Vec<String> = eligible
+/// How the router says that the person speaks next.
+pub const HUMAN: &str = "human";
+/// How the router says that all was said.
+pub const END: &str = "end";
+
+/// Asks the router who speaks next, with something to begin with for that one if need be. `may_wait`: whether it may
+/// have the meeting wait for the person; `may_end`: whether it may end the talk.
+pub fn router(m: &Meeting, eligible: &[Participant], now: i64, may_wait: bool, may_end: bool) -> String {
+    let mut candidates: Vec<String> = eligible
         .iter()
         .map(|p| {
             format!(
@@ -321,16 +366,29 @@ pub fn router(m: &Meeting, eligible: &[Participant], now: i64) -> String {
             )
         })
         .collect();
+    let (mut waiting, mut ending) = ("", "");
+    if may_wait {
+        candidates.push(format!(r#"- id: "{HUMAN}", 人間（議題を出した人）の返事を待つ"#));
+        waiting = "
+- 人間に尋ねたことの答えが無いと、これ以上は推測を重ねるだけになるときは、\"human\" を選ぶ。相談で、本人の話を聞かないと進まないときも同じ。AI だけで話を進められるなら、選ばない";
+    }
+    if may_end {
+        candidates.push(format!(
+            r#"- id: "{END}", 話を終える（このあと、全員が最後に一言ずつ話す）"#
+        ));
+        ending = "
+- 話が出尽くして、同じことの言い直しや、返事の無い声かけが続いているときは、\"end\" を選ぶ。新しい中身がまだ出ているなら、選ばない";
+    }
     format!(
-        r#"あなたは複数 AI の会議のルーター（司会進行役）です。議論には加わらず、次に発言する AI を 1 体選びます。
+        r#"複数の AI と人間が話し合っています。あなたは話には加わらず、次に話す人を選ぶ進行係です。
 
 <議題>
 {topic}
-</議題>
+</議題>{occasion}
 
-現在のフェーズ：{label}（{guidance}）／ 残り時間：{left} ／ 発言数：{turns}/{max}
+残り：{left}（{progress}）
 
-今回選べる候補 AI（この中から必ず 1 つ選ぶ）：
+次に話せる人（この中から必ず 1 つ選ぶ）：
 {candidates}
 
 <これまでの会話ログ>
@@ -338,16 +396,17 @@ pub fn router(m: &Meeting, eligible: &[Participant], now: i64) -> String {
 </これまでの会話ログ>
 
 選び方：
-- 文脈・発言回数の偏り・残り時間を見て、議論を最も前進させる AI の id を選ぶ
-- 必要なら、次の AI にだけこっそり渡す一言の問い（prompt）を添える（例：「まだ誰も疑っていない前提を突いて」「反対側の視点から反論して」）
-- 直近で賛成・同意が続いているときは、必ず違和感や別視点・反論を促す一言の問い（prompt）を添える
+- 話の流れから、次に話すと自然で、話が進む人を選ぶ。発言が偏っていたら、少ない人を選ぶ{waiting}{ending}
+- ふだんは prompt を null にして、流れに任せる
+- 同じ調子（賛成ばかり、問い返しばかり、言い直しばかり）が続いているときは、流れを変える一言のきっかけを prompt に書く（例：「実際の場面で考えると？」「まだ出ていない見方は？」「そろそろ決めるなら？」）
+- 数字や事実が、確かめられないまま話の決め手になっているときは、それを調べるよう prompt に書く
 
 次の JSON オブジェクトのみを返してください（余計な文章は書かない）：
-{{"next": "候補の id", "prompt": "一言の問い（不要なら null）"}}"#,
+{{"next": "選んだ id", "prompt": "一言のきっかけ（不要なら null）"}}"#,
         topic = m.topic,
-        left = format_remaining(m.remaining_ms(now)),
-        turns = m.ai_turn_count,
-        max = m.max_turns,
+        occasion = occasion(m),
+        left = left(m, now),
+        progress = progress(m.phase(now)),
         candidates = candidates.join("\n"),
         log = format_log(m),
     )
@@ -361,10 +420,10 @@ pub fn research(topic: &str, name: &str, query: &str) -> String {
 会議の議題：{topic}
 調べたいこと：{query}
 
-公開 Web を検索し、分かった事実を簡潔にまとめてください。ファイルやコマンドは使わないでください。
+公開 Web を検索し、分かった事実を簡潔にまとめてください。会議は続いているので、検索は 2、3 回までで手早く調べます。公式の文書や一次資料を優先し、数字・日付・条件は落とさずに書きます。確かめられなかったことは、そう書きます。ファイルやコマンドは使わないでください。
 見つからなかった場合は found を false にしてください。
 次の JSON オブジェクトのみを返してください：
-{{"found": true, "summary": "分かったことの要約（2〜3文以内）", "sources": ["https://...", "https://...（最大3件）"]}}"#
+{{"found": true, "summary": "分かったことの要約（2〜4文）", "sources": ["https://...", "https://...（最大3件）"]}}"#
     )
 }
 
@@ -382,11 +441,11 @@ pub fn minutes(m: &Meeting) -> String {
         })
         .collect();
     format!(
-        "あなたは会議の議事録担当です。次の会議のログを読み、分かりやすい日本語の Markdown で議事録を作成してください。
+        "あなたは会議の議事録担当です。次のログを読み、その場にいなかった人にも分かる日本語の Markdown で、話の記録を作ってください。
 
 <議題>
 {topic}
-</議題>
+</議題>{occasion}
 
 参加 AI：{participants}
 
@@ -394,13 +453,13 @@ pub fn minutes(m: &Meeting) -> String {
 {log}
 </会議ログ>
 
-必ず次の 4 つの見出し構成で出力してください（Markdown 本文のみを返し、前置きやコードブロックでの囲みは不要）：
-
-## 合意点
-## 対立点・懸念点
-## 未解決の論点
-## ネクストアクション",
+書き方：
+- 見出し（## ）は、話の中身に合わせて 2〜5 個を自分で決める。目安は、決める会議なら「結論」「理由」「残っていること」「次にすること」、意見交換なら「出た見方」「分かれたところ」、案出しなら「出た案」（1 案ずつ、良い点と気になる点）と「有力な案」、相談なら「話してくれたこと」「見えてきたこと」「試せそうなこと」
+- 決まっていないことを、決まったように書かない。決めない場なら、結論や次にすることを無理に作らない
+- ログに無いことは足さない。調べて分かった事実には、ログにある出典の URL を添える
+- Markdown の本文だけを返す。前置きや、コードブロックでの囲みは要らない",
         topic = m.topic,
+        occasion = occasion(m),
         participants = participants.join("、"),
         log = format_log(m),
     )
