@@ -275,6 +275,23 @@ fn a_peek_stopped_before_its_copy_is_asked_asks_nothing_and_gives_its_turn_back(
 }
 
 #[test]
+fn a_peek_whose_panel_is_closed_before_its_copy_is_asked_asks_nothing_and_gives_its_turn_back() {
+    let host = new_host();
+    for question in ["a 1", "b 1"] {
+        let view = open(&host, session("s1"));
+        view.handle(sent(question)).unwrap();
+        assert_eq!(cards(&view)[0].last().unwrap(), PEEKING, "its turn is now");
+        drop(view);
+        host.run_tasks();
+    }
+    assert!(host.copies().is_empty());
+    assert_eq!(host.pending_tasks(), 0);
+    let next = peek(&host, "s1", "c 1");
+    host.advance(secs(1));
+    assert_eq!(said(&next), "s1: c 1");
+}
+
+#[test]
 fn a_copy_that_fails_or_takes_too_long_gives_its_turn_back() {
     let host = new_host();
     host.settings(json!({ "timeoutSeconds": 10 }));
