@@ -4,6 +4,7 @@
 
 // Texts cut as JavaScript counts them (UTF-16), and the JSON JavaScript writes (text).
 
+use gasho_plugin::js;
 use gasho_plugin::text::{from_json, js_head, js_len, js_tail};
 use serde_json::{Value, json};
 
@@ -51,4 +52,17 @@ fn what_is_not_json_is_an_error() {
     ] {
         assert!(from_json::<Value>(text).is_err(), "{text}");
     }
+}
+
+// What Node.js 24 gives for the same.
+#[test]
+fn texts_are_in_the_order_of_node() {
+    let order = [
+        "", "_a", "-a", ".a", "10", "9", "a", "A", "a b", "a_b", "a-b", "a/b", "a1", "aa", "ab", "aB", "ab1", "b",
+        "B2", "example", "Upper", "zoo", "あ", "ア", "い", "日本",
+    ];
+    let mut again = order;
+    again.reverse();
+    again.sort_by(|a, b| js::locale_compare(a, b));
+    assert_eq!(again, order);
 }
