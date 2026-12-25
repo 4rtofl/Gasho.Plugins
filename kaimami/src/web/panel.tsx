@@ -5,11 +5,13 @@
 // The panel 「覗く」 of a session (README.md「出すとき」): a question (optional) and 「覗く」, and the answers of the
 // peeks as cards, the newest first, each with the time it was peeked at. When it opens, it reads the answers the daemon
 // part kept for the session (`history`), below the peeks made meanwhile. Closing the panel stops the peeks that have not
-// answered (`cancel`). It is made again for another session, not when /clear or /resume gives the session a new id.
+// answered (`cancel`). While one has no answer, it asks which wait for their turn (`waiting`). It is made again for
+// another session, not when /clear or /resume gives the session a new id.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Eye, X } from "lucide-react";
-import { Markdown, Panel, useCall, useEvent, useNow, type PanelProps } from "@gasho/plugin-sdk";
-import { MAX_QUESTION, WAITING_TOPIC, type History, type HistoryParams, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { Markdown, Panel, useCall, useNow, type PanelProps } from "@gasho/plugin-sdk";
+import { MAX_QUESTION, type History, type HistoryParams, type Peek, type PeekParams, type Waiting } from "../types.ts";
+import { useWaiting } from "./waiting.ts";
 
 interface Card {
   waiter: string;
@@ -55,12 +57,17 @@ function Peeks({ machine, session }: PanelProps) {
   /** Why the answers kept for the session could not be read. */
   const [unread, setUnread] = useState<string>();
   const now = useNow();
-  const waiting = useEvent<Waiting>(WAITING_TOPIC, { machine: machine.id });
   /** The peeks that have not answered, which closing the panel stops. */
   const pending = useRef(new Set<string>());
   const target = { machine: machine.id, sessionId: session.sessionId };
   const latest = useRef({ call, target });
   latest.current = { call, target };
+
+  const unanswered = cards.filter((c) => c.answer === undefined && c.error === undefined).length;
+  const waiting = useWaiting(async () => {
+    const r = await latest.current.call<Waiting>({ ...latest.current.target, method: "waiting", params: {} });
+    return r.ok ? r.data.waiters : undefined;
+  }, unanswered);
 
   const cancel = (waiter: string) => void latest.current.call({ ...latest.current.target, method: "cancel", params: { waiter } });
 
@@ -162,7 +169,7 @@ function Peeks({ machine, session }: PanelProps) {
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <Eye className="size-3.5 animate-pulse" aria-hidden />
-                    {waiting?.waiters.includes(c.waiter) ? "順番を待っています…" : "覗いています…"}
+                    {waiting.includes(c.waiter) ? "順番を待っています…" : "覗いています…"}
                   </span>
                   <button type="button" className="rounded p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="止める" title="止める" onClick={() => stop(c.waiter)}>
                     <X className="size-3.5" aria-hidden />
