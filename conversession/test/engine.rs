@@ -427,7 +427,7 @@ fn stopping_the_part_ends_its_commands_and_waits_for_those_that_take_long() {
     assert!(!stopped.is_done());
     host.advance(Duration::from_millis(4_100));
     assert!(stopped.is_done(), "gasho-daemon gives it 5 s");
-    assert!(!host.children()[0].is_running());
+    assert!(host.children().iter().all(|c| !c.is_running()));
     assert_eq!(
         fs::read_to_string(part.file(&id)).unwrap(),
         before,
@@ -454,5 +454,273 @@ fn an_ai_that_fails_for_a_while_only_misses_its_turn() {
             .unwrap()
             .iter()
             .all(|p| p["status"] == "active")
+    );
+}
+
+#[test]
+fn concurrent_model_reads_share_one_run() {
+    let host = FakeHost::new();
+    host.on_spawn(|call, child| {
+        let is_codex = call.command == "codex";
+        Ok(Box::pin(async move {
+            gasho_plugin::time::sleep(Duration::from_secs(2)).await;
+            if !is_codex {
+                child.print("gemini-4-neon-high   Gemini 4 Neon (High)\n").await;
+                return 0;
+            }
+            let _ = child.read_line().await;
+            child.println(r#"{"id":1,"result":{}}"#).await;
+            let _ = child.read_line().await;
+            child
+                .println(r#"{"id":2,"result":{"data":[{"model":"gpt-5.4","displayName":"GPT-5.4"}]}}"#)
+                .await;
+            0
+        }))
+    });
+    let part = Part::new(&host);
+    let calls: Vec<_> = (0..3)
+        .map(|_| {
+            let e = part.engine.clone();
+            host.start(async move { e.call("models", r#"{"wantAntigravity":true}"#).await })
+        })
+        .collect();
+    host.advance(Duration::from_secs(3));
+    for c in calls {
+        let v: Value = serde_json::from_str(&c.take().unwrap().unwrap()).unwrap();
+        assert_eq!(v["codex"][0]["id"], "gpt-5.4");
+        assert_eq!(v["antigravity"][0]["id"], "gemini-4-neon");
+    }
+    assert_eq!(host.spawns().len(), 2);
+}
+
+// ---- pauses, router races, searches, closing rejoins and active exclusivity ----
+
+#[test]
+fn pausing_or_wrapping_up_while_opening_questions_are_chosen_holds_before_the_opening_turns() {
+    // Pause or hand-raise while the router rewrites opening questions: opening turns must not launch while paused.
+    for method in ["pause", "handRaise"] {
+        let host = FakeHost::new();
+        clis(&host, |_, _| None);
+        let part = Part::new(&host);
+        let id = part.start(&json!({}));
+        host.advance(Duration::from_millis(500));
+        let paused = part.call(method, &json!({ "id": id, "raised": true, "source": "typing" }));
+        assert_eq!(paused["paused"], true, "{method}");
+        part.advance(10);
+        assert_eq!(host.spawns().len(), 1, "{method}: only the opening rewrite ran");
+        assert_eq!(part.get(&id)["aiTurnCount"], 0, "{method}");
+        part.call("resume", &json!({ "id": id }));
+        part.until(&id, is_finished);
+    }
+
+    // Wrap-up while the router rewrites opening questions: goes straight to closing without running opening turns.
+    let host = FakeHost::new();
+    clis(&host, |_, _| None);
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    host.advance(Duration::from_millis(500));
+    part.call("wrapUp", &json!({ "id": id }));
+    let done = part.until(&id, is_finished);
+    assert_eq!(done["aiTurnCount"], 0);
+    assert_eq!(part.saved(&id)["closingDoneIds"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_message_or_search_that_arrives_while_the_router_chooses_picks_the_next_speaker_anew() {
+    // Human calls GPT-5.4 by name while the router is in the middle of picking Opus with an old hint.
+    let host = FakeHost::new();
+    host.on_spawn(|call, child| {
+        let call = call.clone();
+        Ok(Box::pin(async move {
+            let prompt = String::from_utf8(child.read_to_end().await).unwrap();
+            let kind = fake::kind_of(&prompt);
+            if kind == Kind::Router {
+                gasho_plugin::time::sleep(Duration::from_secs(4)).await;
+                let text = json!({ "next": "p1", "prompt": "古いヒント" }).to_string();
+                child
+                    .print(json!({ "type": "result", "result": text }).to_string())
+                    .await;
+                return 0;
+            }
+            let over = |k, _: &_| (k == Kind::Discussing).then(|| Does::Says(turn("応答")));
+            fake::run(child, &call, &over).await
+        }))
+    });
+    let part = Part::new(&host);
+    let three = json!({
+        "maxTurns": 6,
+        "participants": [
+            { "agent": "claude", "model": "opus", "modelLabel": "Opus", "effort": "medium" },
+            { "agent": "claude", "model": "sonnet", "modelLabel": "Sonnet", "effort": "medium" },
+            { "agent": "codex", "model": "gpt-5.4", "modelLabel": "GPT-5.4", "effort": "medium" },
+        ],
+    });
+    let id = part.start(&three);
+    part.until(&id, |m| m["status"] == "discussing");
+    host.advance(Duration::from_secs(1));
+    part.call("send", &json!({ "id": id, "text": "GPT-5.4 に聞きたい" }));
+    part.until(&id, |m| m["entries"].as_array().unwrap().len() >= 5);
+    let m = part.get(&id);
+    assert_eq!(m["entries"][4]["participantId"], "p3");
+    assert!(
+        !host.children().iter().any(|c| c.stdin().contains("古いヒント")),
+        "stale router hint must be discarded"
+    );
+}
+
+#[test]
+fn wrapping_up_skips_retrying_a_malformed_turn() {
+    let host = FakeHost::new();
+    host.on_spawn(|call, child| {
+        let call = call.clone();
+        Ok(Box::pin(async move {
+            let prompt = String::from_utf8(child.read_to_end().await).unwrap();
+            let kind = fake::kind_of(&prompt);
+            if kind == Kind::Discussing {
+                gasho_plugin::time::sleep(Duration::from_secs(3)).await;
+                child
+                    .print(json!({ "type": "result", "result": "JSON ではない応答" }).to_string())
+                    .await;
+                return 0;
+            }
+            fake::run(child, &call, &|_, _| None).await
+        }))
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({ "maxTurns": 10 }));
+    part.until(&id, |m| {
+        m["status"] == "discussing" && m["speakingParticipantIds"] != json!([])
+    });
+    host.advance(Duration::from_secs(1));
+    part.call("wrapUp", &json!({ "id": id }));
+    part.until(&id, is_finished);
+    assert!(
+        !host
+            .children()
+            .iter()
+            .any(|c| c.stdin().contains("前回の応答は指定の JSON 形式ではありませんでした")),
+        "no retry once wrap-up was requested"
+    );
+}
+
+#[test]
+fn a_search_result_stays_for_the_next_turn_when_reporting_it_fails_once() {
+    let host = FakeHost::new();
+    let failed = Rc::new(Cell::new(false));
+    let flag = failed.clone();
+    clis(&host, move |kind, call| match kind {
+        Kind::Opening if call.command == "claude" => Some(Does::Says(searching())),
+        Kind::Research => Some(Does::Says(
+            json!({ "found": true, "summary": "貴重な調査結果", "sources": ["https://a.example/"] }).to_string(),
+        )),
+        Kind::Discussing if call.command == "claude" && !flag.get() => {
+            flag.set(true);
+            Some(Does::Fails("API Error: 529 Overloaded\n"))
+        }
+        _ => None,
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({ "maxTurns": 8 }));
+    let done = part.until(&id, is_finished);
+    let reported = done["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["participantId"] == "p1" && e["sources"] == json!(["https://a.example/"]));
+    assert!(reported, "the search result is shared on the next turn: {done}");
+}
+
+#[test]
+fn an_ai_brought_back_in_the_last_round_speaks_its_closing_turn() {
+    let host = FakeHost::new();
+    let allow_codex = Rc::new(Cell::new(false));
+    let allow = allow_codex.clone();
+    host.on_spawn(move |call, child| {
+        let (call, allow) = (call.clone(), allow.clone());
+        Ok(Box::pin(async move {
+            let prompt = String::from_utf8(child.read_to_end().await).unwrap();
+            let kind = fake::kind_of(&prompt);
+            if call.command == "codex" && !allow.get() {
+                child.eprint("Not logged in\n").await;
+                return 1;
+            }
+            if kind == Kind::Closing {
+                gasho_plugin::time::sleep(Duration::from_secs(3)).await;
+            }
+            fake::run(child, &call, &|_, _| None).await
+        }))
+    });
+    let part = Part::new(&host);
+    let three = json!({
+        "maxTurns": 6,
+        "participants": [
+            { "agent": "claude", "model": "opus", "modelLabel": "Opus", "effort": "medium" },
+            { "agent": "claude", "model": "sonnet", "modelLabel": "Sonnet", "effort": "medium" },
+            { "agent": "codex", "model": "gpt-5.4", "modelLabel": "GPT-5.4", "effort": "medium" },
+        ],
+    });
+    let id = part.start(&three);
+    part.until(&id, |m| m["participants"][2]["status"] == "departed");
+    part.call("wrapUp", &json!({ "id": id }));
+    part.until(&id, |m| m["status"] == "closing");
+    allow_codex.set(true);
+    part.call("rejoin", &json!({ "id": id, "participantId": "p3" }));
+    let done = part.until(&id, is_finished);
+    let closing_speakers: Vec<&str> = done["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["stage"] == "closing")
+        .filter_map(|e| e["participantId"].as_str())
+        .collect();
+    assert!(
+        closing_speakers.contains(&"p3"),
+        "rejoined p3 must speak in closing: {closing_speakers:?}"
+    );
+}
+
+#[test]
+fn only_one_unfinished_meeting_may_go_on_and_active_tracks_what_remains() {
+    let host = FakeHost::new();
+    let (id_a, before) = left_in_a_turn(&host);
+    let mut second: Value = serde_json::from_str(&before).unwrap();
+    second["id"] = json!(ID);
+    second["updatedAt"] = json!(second["updatedAt"].as_i64().unwrap() - 1_000);
+    second["status"] = json!("minutes");
+    second["minutesError"] = json!("一時失敗");
+    let dir = Path::new(&host.data_dir()).join("meetings");
+    fs::write(dir.join(format!("{ID}.json")), second.to_string()).unwrap();
+
+    clis(&host, |_, _| None);
+    let part = Part::new(&host);
+    assert_eq!(part.call("list", &json!({}))["activeMeetingId"], json!(id_a));
+    // While id_a is the active unfinished meeting, advancing ID is refused.
+    let err = part.try_call("retryMinutes", &json!({ "id": ID })).unwrap_err();
+    assert!(err.contains("別の会議が進行中"), "{err}");
+
+    // Once id_a is removed, ID is the remaining unfinished meeting and becomes activeMeetingId.
+    part.call("remove", &json!({ "id": id_a }));
+    assert_eq!(part.call("list", &json!({}))["activeMeetingId"], json!(ID));
+    assert!(part.try_call("start", &params(&json!({}))).is_err());
+
+    part.call("retryMinutes", &json!({ "id": ID }));
+    part.until(ID, is_finished);
+    assert_eq!(part.call("list", &json!({}))["activeMeetingId"], Value::Null);
+}
+
+#[test]
+fn minutes_wrapped_in_a_markdown_fence_are_unwrapped() {
+    let host = FakeHost::new();
+    clis(&host, |kind, _| {
+        (kind == Kind::Minutes).then(|| {
+            Does::Says("```markdown\n## 合意点\n- 決定事項\n\n## ネクストアクション\n- 実行する\n```\n".into())
+        })
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    let done = part.until(&id, is_finished);
+    assert_eq!(
+        done["minutes"],
+        "## 合意点\n- 決定事項\n\n## ネクストアクション\n- 実行する"
     );
 }
