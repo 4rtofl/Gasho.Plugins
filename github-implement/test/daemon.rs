@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! What the samples (samples.rs) do not show of the daemon part: reads at the same time, the files of its data-dir that
-//! are broken or cannot be written, private images, and what would make a sample too large.
+//! are broken or cannot be written, private images, a change that GitHub may have made, and what would make a sample too
+//! large.
 
 use std::cell::Cell;
 use std::fs;
@@ -490,6 +491,74 @@ fn a_call_that_is_stopped_leaves_no_text_and_one_a_stopped_part_left_goes_3_minu
     host.advance(Duration::from_secs(1));
     assert_eq!(names(&host), ["other.md", "worktrees.json"]);
     assert!(!run.is_done());
+}
+
+// ---- a change that GitHub may have made ----
+
+const STOPPED: &str = "stopped (took too long or was aborted)";
+
+/// The error of a gh that gasho-daemon stopped for its time.
+fn stopped() -> ExecError {
+    ExecError {
+        message: format!("Command failed: gh … ({STOPPED})\n"),
+        ..ExecError::killed("gh")
+    }
+}
+
+#[test]
+fn a_change_whose_gh_was_stopped_may_have_been_made_and_its_message_says_so() {
+    let host = FakeHost::new();
+    host.on_github(|c| {
+        if c.write {
+            return Err(stopped());
+        }
+        out(&json!({ "id": "PR_1" }))
+    });
+    let writes = [
+        ("comment", json!({ "kind": "issues", "body": "LGTM" })),
+        ("create-label", json!({ "name": "bug", "color": "1d76db" })),
+        ("merge", json!({ "action": "merge", "method": "squash" })),
+        ("rerun", json!({ "run": 5 })),
+        ("revert", json!({})),
+    ];
+    for (n, (op, mut params)) in writes.into_iter().enumerate() {
+        params["repo"] = "o/r".into();
+        params["number"] = 12.into();
+        let said = block_on(write(op, params)).unwrap_err();
+        assert!(said.contains("GitHub で行われたか分かりません"), "{op}: {said}");
+        // The screen knows it by this very text (WRITE_UNKNOWN of src/unknown.ts).
+        assert!(
+            include_str!("../src/unknown.ts").contains(&format!("\"{said}\"")),
+            "{op}: {said}"
+        );
+        // The log has why.
+        let logs = host.logs();
+        assert_eq!(logs.len(), n + 1, "{op}: {logs:?}");
+        assert!(logs[n].1.contains(STOPPED), "{op}: {logs:?}");
+    }
+}
+
+#[test]
+fn a_change_that_failed_or_whose_read_before_it_was_stopped_keeps_its_message() {
+    let said = |answer: fn(&GithubCall) -> ExecError, op: &str, params: Value| {
+        let host = FakeHost::new();
+        host.on_github(move |c| Err(answer(c)));
+        block_on(write(op, params)).unwrap_err()
+    };
+    let comment = json!({ "repo": "o/r", "kind": "issues", "number": 12, "body": "LGTM" });
+    assert_eq!(
+        said(|_| ExecError::exited(1, "", "HTTP 403: Forbidden"), "comment", comment),
+        "GitHub での処理に失敗しました：HTTP 403: Forbidden"
+    );
+    let link = json!({ "repo": "o/r", "number": 12, "issue": 3, "linked": true });
+    let read_stopped = |c: &GithubCall| {
+        assert!(!c.write);
+        stopped()
+    };
+    assert_eq!(
+        said(read_stopped, "link-issue", link),
+        "GitHub からの応答が遅く、読み込めませんでした。"
+    );
 }
 
 // ---- the failed jobs run again ----
