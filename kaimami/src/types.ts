@@ -10,9 +10,8 @@ export type PeekAgent = (typeof AGENTS)[number];
 export const isPeekAgent = (agent: string): agent is PeekAgent => (AGENTS as readonly string[]).includes(agent);
 
 /**
- * The plugin API from which gasho-daemon runs the fork with the session's account and connection (ctx.session.run,
- * Gasho.Daemon#311). KAIMAMI asks for 1.16 (gasho-plugin.json), so that it runs on the gasho-daemons before it, which
- * fork the sessions of home only (README.md「プラグインの API の版」).
+ * The plugin API from which gasho-daemon runs an agent with the session's account and connection. The daemon part needs a
+ * newer one (gasho-plugin.json `wasm`); an older one, which cannot peek, shows 「覗く」 for the sessions of home only.
  */
 export const SESSION_RUN_API = "1.31";
 
@@ -33,12 +32,9 @@ export interface PeekParams {
   question?: string;
   /** This browser's id of the peek, which `cancel` names. */
   waiter: string;
-  /** The session's model (SessionInfo.model), for Codex and Antigravity, whose ids it holds. */
+  /** The session's model (SessionInfo.model), for Codex and Antigravity: only peeks of the same one share a copy. */
   model?: string;
-  /**
-   * The session's account (SessionInfo.account). The daemon part refuses one other than home where gasho-daemon cannot
-   * run the fork with it (ctx.session.run), rather than fork it with home's.
-   */
+  /** The session's account (SessionInfo.account). gasho-daemon runs the copy with it, whatever is sent here. */
   account?: string;
 }
 
@@ -71,8 +67,7 @@ export interface CancelParams {
   waiter: string;
 }
 
-/** The event of the peeks waiting for their turn (the limits of runs at a time), retained. */
-export const WAITING_TOPIC = "waiting";
+/** What `waiting` answers: the peeks waiting for their turn (the limits of copies at a time). */
 export interface Waiting {
   /** The waiters (PeekParams.waiter) of the peeks that have not started. */
   waiters: string[];

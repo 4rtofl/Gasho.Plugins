@@ -1,0 +1,335 @@
+{
+  "plugin": "kaimami",
+  "scene": "history",
+  "about": "the answers that are kept, by the ids of the session",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {"id":"s2","cwd":"/work/app","managed":true,"repos":[]},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "x.json": {"json":{"peeks":[{"question":"外","answer":"外の答え","at":5}]}},
+      "answers/s1.json": {
+        "json": {
+          "peeks": [
+            {"question":"前0","answer":"前0の答え","at":0},
+            {"question":"前1","answer":"前1の答え","at":2},
+            {"question":"前2","answer":"前2の答え","at":4},
+            {"question":"前3","answer":"前3の答え","at":6},
+            {"question":"前4","answer":"前4の答え","at":8},
+            {"question":"前5","answer":"前5の答え","at":10},
+            {"question":"前6","answer":"前6の答え","at":12},
+            {"question":"前7","answer":"前7の答え","at":14},
+            {"question":"前8","answer":"前8の答え","at":16},
+            {"question":"前9","answer":"前9の答え","at":18},
+            {"question":"前10","answer":"前10の答え","at":20},
+            {"question":"前11","answer":"前11の答え","at":22},
+            {"question":"前12","answer":"前12の答え","at":24},
+            {"question":"前13","answer":"前13の答え","at":26},
+            {"question":"前14","answer":"前14の答え","at":28},
+            {"question":"前15","answer":"前15の答え","at":30},
+            {"question":"前16","answer":"前16の答え","at":32},
+            {"question":"前17","answer":"前17の答え","at":34},
+            {"question":"前18","answer":"前18の答え","at":36},
+            {"question":"前19","answer":"前19の答え","at":38},
+            {"question":"前20","answer":"前20の答え","at":40},
+            {"question":"前21","answer":"前21の答え","at":42},
+            {"question":"前22","answer":"前22の答え","at":44},
+            {"question":"前23","answer":"前23の答え","at":46},
+            {"question":"前24","answer":"前24の答え","at":48},
+            {"question":"前25","answer":"前25の答え","at":50},
+            {"question":"前26","answer":"前26の答え","at":52},
+            {"question":"前27","answer":"前27の答え","at":54},
+            {"question":"前28","answer":"前28の答え","at":56},
+            {"question":"前29","answer":"前29の答え","at":58},
+            {"question":"前30","answer":"前30の答え","at":60},
+            {"question":"前31","answer":"前31の答え","at":62},
+            {"question":"前32","answer":"前32の答え","at":64},
+            {"question":"前33","answer":"前33の答え","at":66},
+            {"question":"前34","answer":"前34の答え","at":68},
+            {"question":"前35","answer":"前35の答え","at":70},
+            {"question":"前36","answer":"前36の答え","at":72},
+            {"question":"前37","answer":"前37の答え","at":74},
+            {"question":"前38","answer":"前38の答え","at":76},
+            {"question":"前39","answer":"前39の答え","at":78},
+            {"question":"前40","answer":"前40の答え","at":80},
+            {"question":"前41","answer":"前41の答え","at":82},
+            {"question":"前42","answer":"前42の答え","at":84},
+            {"question":"前43","answer":"前43の答え","at":86},
+            {"question":"前44","answer":"前44の答え","at":88},
+            {"question":"前45","answer":"前45の答え","at":90},
+            {"question":"前46","answer":"前46の答え","at":92},
+            {"question":"前47","answer":"前47の答え","at":94},
+            {"question":"前48","answer":"前48の答え","at":96},
+            {"question":"前49","answer":"前49の答え","at":98}
+          ]
+        }
+      },
+      "answers/s2.json": {"json":{"peeks":[{"question":"今","answer":"今の答え","at":1},{"question":"","answer":"いまの答え","at":98}]}},
+      "answers/s3.json": {
+        "json": {
+          "peeks": [
+            {"question":"","answer":"いまの答え","at":98.5},
+            {"question":"同じ時刻 1","answer":"同じ時刻 1の答え","at":98},
+            {"question":"同じ時刻 2","answer":"同じ時刻 2の答え","at":98}
+          ]
+        }
+      }
+    }
+  },
+  "calls": [
+    {
+      "method": "history",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"answer":{"peeks":[{"question":"","answer":"いまの答え","at":98},{"question":"今","answer":"今の答え","at":1}]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {"answer":{"peeks":[{"question":"","answer":"いまの答え","at":98},{"question":"今","answer":"今の答え","at":1}]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "commands": [],
+      "result": {"answer":{"peeks":[{"question":"","answer":"いまの答え","at":98},{"question":"今","answer":"今の答え","at":1}]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[{"question":"","answer":"いまの答え","at":98},{"question":"今","answer":"今の答え","at":1}]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":["s1"]},
+      "commands": [],
+      "result": {
+        "answer": {
+          "peeks": [
+            {"question":"","answer":"いまの答え","at":98},
+            {"question":"前49","answer":"前49の答え","at":98},
+            {"question":"前48","answer":"前48の答え","at":96},
+            {"question":"前47","answer":"前47の答え","at":94},
+            {"question":"前46","answer":"前46の答え","at":92},
+            {"question":"前45","answer":"前45の答え","at":90},
+            {"question":"前44","answer":"前44の答え","at":88},
+            {"question":"前43","answer":"前43の答え","at":86},
+            {"question":"前42","answer":"前42の答え","at":84},
+            {"question":"前41","answer":"前41の答え","at":82},
+            {"question":"前40","answer":"前40の答え","at":80},
+            {"question":"前39","answer":"前39の答え","at":78},
+            {"question":"前38","answer":"前38の答え","at":76},
+            {"question":"前37","answer":"前37の答え","at":74},
+            {"question":"前36","answer":"前36の答え","at":72},
+            {"question":"前35","answer":"前35の答え","at":70},
+            {"question":"前34","answer":"前34の答え","at":68},
+            {"question":"前33","answer":"前33の答え","at":66},
+            {"question":"前32","answer":"前32の答え","at":64},
+            {"question":"前31","answer":"前31の答え","at":62},
+            {"question":"前30","answer":"前30の答え","at":60},
+            {"question":"前29","answer":"前29の答え","at":58},
+            {"question":"前28","answer":"前28の答え","at":56},
+            {"question":"前27","answer":"前27の答え","at":54},
+            {"question":"前26","answer":"前26の答え","at":52},
+            {"question":"前25","answer":"前25の答え","at":50},
+            {"question":"前24","answer":"前24の答え","at":48},
+            {"question":"前23","answer":"前23の答え","at":46},
+            {"question":"前22","answer":"前22の答え","at":44},
+            {"question":"前21","answer":"前21の答え","at":42},
+            {"question":"前20","answer":"前20の答え","at":40},
+            {"question":"前19","answer":"前19の答え","at":38},
+            {"question":"前18","answer":"前18の答え","at":36},
+            {"question":"前17","answer":"前17の答え","at":34},
+            {"question":"前16","answer":"前16の答え","at":32},
+            {"question":"前15","answer":"前15の答え","at":30},
+            {"question":"前14","answer":"前14の答え","at":28},
+            {"question":"前13","answer":"前13の答え","at":26},
+            {"question":"前12","answer":"前12の答え","at":24},
+            {"question":"前11","answer":"前11の答え","at":22},
+            {"question":"前10","answer":"前10の答え","at":20},
+            {"question":"前9","answer":"前9の答え","at":18},
+            {"question":"前8","answer":"前8の答え","at":16},
+            {"question":"前7","answer":"前7の答え","at":14},
+            {"question":"前6","answer":"前6の答え","at":12},
+            {"question":"前5","answer":"前5の答え","at":10},
+            {"question":"前4","answer":"前4の答え","at":8},
+            {"question":"前3","answer":"前3の答え","at":6},
+            {"question":"前2","answer":"前2の答え","at":4},
+            {"question":"前1","answer":"前1の答え","at":2}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":["../x","s1",7,null,"s1","s2","s9"]},
+      "commands": [],
+      "result": {
+        "answer": {
+          "peeks": [
+            {"question":"","answer":"いまの答え","at":98},
+            {"question":"前49","answer":"前49の答え","at":98},
+            {"question":"前48","answer":"前48の答え","at":96},
+            {"question":"前47","answer":"前47の答え","at":94},
+            {"question":"前46","answer":"前46の答え","at":92},
+            {"question":"前45","answer":"前45の答え","at":90},
+            {"question":"前44","answer":"前44の答え","at":88},
+            {"question":"前43","answer":"前43の答え","at":86},
+            {"question":"前42","answer":"前42の答え","at":84},
+            {"question":"前41","answer":"前41の答え","at":82},
+            {"question":"前40","answer":"前40の答え","at":80},
+            {"question":"前39","answer":"前39の答え","at":78},
+            {"question":"前38","answer":"前38の答え","at":76},
+            {"question":"前37","answer":"前37の答え","at":74},
+            {"question":"前36","answer":"前36の答え","at":72},
+            {"question":"前35","answer":"前35の答え","at":70},
+            {"question":"前34","answer":"前34の答え","at":68},
+            {"question":"前33","answer":"前33の答え","at":66},
+            {"question":"前32","answer":"前32の答え","at":64},
+            {"question":"前31","answer":"前31の答え","at":62},
+            {"question":"前30","answer":"前30の答え","at":60},
+            {"question":"前29","answer":"前29の答え","at":58},
+            {"question":"前28","answer":"前28の答え","at":56},
+            {"question":"前27","answer":"前27の答え","at":54},
+            {"question":"前26","answer":"前26の答え","at":52},
+            {"question":"前25","answer":"前25の答え","at":50},
+            {"question":"前24","answer":"前24の答え","at":48},
+            {"question":"前23","answer":"前23の答え","at":46},
+            {"question":"前22","answer":"前22の答え","at":44},
+            {"question":"前21","answer":"前21の答え","at":42},
+            {"question":"前20","answer":"前20の答え","at":40},
+            {"question":"前19","answer":"前19の答え","at":38},
+            {"question":"前18","answer":"前18の答え","at":36},
+            {"question":"前17","answer":"前17の答え","at":34},
+            {"question":"前16","answer":"前16の答え","at":32},
+            {"question":"前15","answer":"前15の答え","at":30},
+            {"question":"前14","answer":"前14の答え","at":28},
+            {"question":"前13","answer":"前13の答え","at":26},
+            {"question":"前12","answer":"前12の答え","at":24},
+            {"question":"前11","answer":"前11の答え","at":22},
+            {"question":"前10","answer":"前10の答え","at":20},
+            {"question":"前9","answer":"前9の答え","at":18},
+            {"question":"前8","answer":"前8の答え","at":16},
+            {"question":"前7","answer":"前7の答え","at":14},
+            {"question":"前6","answer":"前6の答え","at":12},
+            {"question":"前5","answer":"前5の答え","at":10},
+            {"question":"前4","answer":"前4の答え","at":8},
+            {"question":"前3","answer":"前3の答え","at":6},
+            {"question":"前2","answer":"前2の答え","at":4},
+            {"question":"前1","answer":"前1の答え","at":2}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":["s3"]},
+      "commands": [],
+      "result": {
+        "answer": {
+          "peeks": [
+            {"question":"","answer":"いまの答え","at":98.5},
+            {"question":"","answer":"いまの答え","at":98},
+            {"question":"同じ時刻 1","answer":"同じ時刻 1の答え","at":98},
+            {"question":"同じ時刻 2","answer":"同じ時刻 2の答え","at":98},
+            {"question":"今","answer":"今の答え","at":1}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":"s1"},
+      "commands": [],
+      "result": {"error":"セッションの前の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":null},
+      "commands": [],
+      "result": {"error":"セッションの前の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":1},
+      "commands": [],
+      "result": {"error":"セッションの前の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {"previousSessionIds":{}},
+      "commands": [],
+      "result": {"error":"セッションの前の ID が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"s3","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {
+        "answer": {
+          "peeks": [
+            {"question":"","answer":"いまの答え","at":98.5},
+            {"question":"同じ時刻 1","answer":"同じ時刻 1の答え","at":98},
+            {"question":"同じ時刻 2","answer":"同じ時刻 2の答え","at":98}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"s9","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"answer":{"peeks":[]}},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": null,
+      "commands": [],
+      "result": {"error":"セッションが見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "history",
+      "kind": "read",
+      "params": {},
+      "session": {"id":"../s1","cwd":"/work/app","managed":true,"repos":[]},
+      "commands": [],
+      "result": {"error":"セッションの ID が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

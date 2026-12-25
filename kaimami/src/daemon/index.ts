@@ -2,27 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The daemon part of KAIMAMI: a peek at a session, by its agent's fork asked once (peek.ts), and the session's peeks that
-// answered (history.ts). When it starts, it cleans up the peeks a daemon part that ended in the middle of them left, and
-// forgets the sessions not peeked at for long.
-import { defineDaemonPlugin } from "@gasho/plugin-sdk/daemon";
-import { forgetStaleSessions } from "./history.ts";
-import { cancel, history, peek, sweep } from "./peek.ts";
+// daemon.js, for a gasho-daemon that does not run the daemon part (lib.rs, daemon.wasm): it tells the person to update.
+import manifest from "../../gasho-plugin.json" with { type: "json" };
+import { updateNeeded } from "../../../old-daemon/src/daemon/index.ts";
 
-export default defineDaemonPlugin({
-  async start(ctx) {
-    await sweep(ctx);
-    await forgetStaleSessions(ctx.dataDir, ctx.log);
-  },
-  methods: {
-    /** What the session of the call is doing now (PeekParams), from a fork that leaves nothing behind. */
-    peek: (params, ctx) => peek(params, ctx),
-    /** The session's peeks that answered, with those of its earlier ids (HistoryParams), the newest first (History). */
-    history: (params, ctx) => history(params, ctx),
-    /** Stops waiting for a peek (CancelParams): its fork stops once nobody waits for it. */
-    cancel: (params) => {
-      cancel(params);
-      return null;
-    },
-  },
-});
+export default updateNeeded(manifest);
