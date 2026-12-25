@@ -371,9 +371,11 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
       return gives;
     };
 
-    /** Until no command runs and none starts: for what goes on after the answer. */
+    // A file read by the daemon part may take long on a busy machine, and a command may follow it.
+    const readsFiles = () => process.getActiveResourcesInfo().some((r) => r.startsWith("FSReq"));
+    /** Until no command runs, none starts and no file is read: for what goes on after the answer. */
     const settle = async (ms: number) => {
-      for (let seen = -1; !ended && (seen !== started || running > 0); ) {
+      for (let seen = -1; !ended && (seen !== started || running > 0 || readsFiles()); ) {
         seen = started;
         for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
         if (ms > 0) await new Promise((r) => setTimeout(r, ms));

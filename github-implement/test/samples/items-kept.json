@@ -1,0 +1,432 @@
+{
+  "plugin": "github-implement",
+  "scene": "items-kept",
+  "about": "worktrees.json: when each worktree was shown, written at most every 10 minutes; why one was not removed stays with its branch",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "worktrees.json": {
+        "json": {
+          "worktrees": {
+            "/w": {
+              "repo": "o/r",
+              "branch": "feat/7",
+              "seenAt": 1798077600000,
+              "repoDir": "/r",
+              "notRemoved": {"problem":"未コミットの変更が 1 件あります。","at":1798077600000}
+            },
+            "/old": {"repo":"o/r","branch":"feat/8","added":[8],"seenAt":5},
+            "/odd": {"repo":"o/r","branch":3,"seenAt":"12","repoDir":null,"notRemoved":{"problem":"x"}},
+            "/odd2": {"repo":"o/r","seenAt":"soon","notRemoved":"x"},
+            "/none": {"branch":"x"},
+            "/null": null
+          }
+        }
+      }
+    }
+  },
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081200000,"notRemoved":{"problem":"未コミットの変更が 1 件あります。","at":1798077600000}}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {
+                "repo": "o/r",
+                "branch": "feat/7",
+                "seenAt": 1798081200000,
+                "repoDir": "/r",
+                "notRemoved": {"problem":"未コミットの変更が 1 件あります。","at":1798077600000}
+              },
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7"},
+      "now": 1798081740000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081740000,"notRemoved":{"problem":"未コミットの変更が 1 件あります。","at":1798077600000}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7"},
+      "now": 1798081800000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081800000,"notRemoved":{"problem":"未コミットの変更が 1 件あります。","at":1798077600000}}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {
+                "repo": "o/r",
+                "branch": "feat/7",
+                "seenAt": 1798081800000,
+                "repoDir": "/r",
+                "notRemoved": {"problem":"未コミットの変更が 1 件あります。","at":1798077600000}
+              },
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7","repoDir":"/r2"},
+      "now": 1798081860000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081860000,"notRemoved":{"problem":"未コミットの変更が 1 件あります。","at":1798077600000}}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {
+                "repo": "o/r",
+                "branch": "feat/7",
+                "seenAt": 1798081860000,
+                "repoDir": "/r2",
+                "notRemoved": {"problem":"未コミットの変更が 1 件あります。","at":1798077600000}
+              },
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7","repoDir":""},
+      "now": 1798081920000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081920000,"notRemoved":{"problem":"未コミットの変更が 1 件あります。","at":1798077600000}}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {
+                "repo": "o/r",
+                "branch": "feat/7",
+                "seenAt": 1798081920000,
+                "notRemoved": {"problem":"未コミットの変更が 1 件あります。","at":1798077600000}
+              },
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"other"},
+      "now": 1798081980000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=other"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081980000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {"repo":"o/r","branch":"other","seenAt":1798081980000},
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7"},
+      "now": 1798082040000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798082040000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {"repo":"o/r","branch":"feat/7","seenAt":1798082040000},
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/s","worktree":"/w","branch":"feat/7"},
+      "now": 1798082100000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=s",
+            "-f",
+            "branch=feat/7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/s",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pulls":{"nodes":[]}}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798082100000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {"repo":"o/s","branch":"feat/7","seenAt":1798082100000},
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/s","worktree":"/w"},
+      "now": 1798082160000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { __typename } }","-f","owner=o","-f","name=s"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/s",
+          "answer": {"stdout":{"json":{"data":{"repository":{"__typename":"Repository"}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798082160000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/w": {"repo":"o/s","seenAt":1798082160000},
+              "/odd": {"repo":"o/r","seenAt":12},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/odd"},
+      "now": 1798082220000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { __typename } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"__typename":"Repository"}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798082220000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/odd": {"repo":"o/r","seenAt":1798082220000},
+              "/w": {"repo":"o/s","seenAt":1798082160000},
+              "/old": {"repo":"o/r","branch":"feat/8","seenAt":5},
+              "/odd2": {"repo":"o/r","seenAt":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"status"},
+      "now": 1798082280000,
+      "commands": [],
+      "result": {"answer":{"worktrees":2,"recent":2,"refreshSeconds":60}},
+      "files": {}
+    }
+  ]
+}

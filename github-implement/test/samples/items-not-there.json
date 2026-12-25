@@ -1,0 +1,404 @@
+{
+  "plugin": "github-implement",
+  "scene": "items-not-there",
+  "about": "a number GitHub does not have is left out of the query for 10 minutes; a repository it cannot read fails",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/30-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n30: issueOrPullRequest(number: 30) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/30-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":{"pulls":{"nodes":[]},"n30":null}},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to an issue or pull request with the number of 30."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to an issue or pull request with the number of 30.\n"
+          }
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081200000}},
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"feat/30-x","seenAt":1798081200000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/30-x"},
+      "now": 1798081740000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/30-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 31,
+                          "title": "pull 31",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/31",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":31,"title":"pull 31","state":"open","url":"https://github.com/o/r/pull/31"}],
+          "at": 1798081740000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/other","worktree":"/w","branch":"feat/30-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n30: issueOrPullRequest(number: 30) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=other",
+            "-f",
+            "branch=feat/30-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/other",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n30": {
+                      "__typename": "Issue",
+                      "number": 30,
+                      "title": "issue 30",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/30",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":30,"title":"issue 30","state":"open","url":"https://github.com/o/r/issues/30"},
+          "pulls": [],
+          "at": 1798081740000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/other","branch":"feat/30-x","seenAt":1798081740000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/30-x"},
+      "now": 1798081800000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n30: issueOrPullRequest(number: 30) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/30-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n30": {
+                      "__typename": "Issue",
+                      "number": 30,
+                      "title": "issue 30",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/30",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":30,"title":"issue 30","state":"open","url":"https://github.com/o/r/issues/30"},
+          "pulls": [],
+          "at": 1798081800000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"feat/30-x","seenAt":1798081800000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/private","worktree":"/w","branch":"feat/7-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=private",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/private",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":null},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to a Repository with the name 'o/private'."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to a Repository with the name 'o/private'.\n"
+          }
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/private","branch":"feat/7-x","seenAt":1798081800000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/private","worktree":"/w","branch":"feat/7-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=private",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/private",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":7,"title":"issue 7","state":"open","url":"https://github.com/o/r/issues/7"},
+          "pulls": [],
+          "at": 1798081800000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stdout":"{\"data\": \"NOT_FOUND\"","stderr":"gh: odd\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: odd"},
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"main","seenAt":1798081800000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stdout":{"json":{"data":{"repository":{}},"errors":[]}},"stderr":"gh: odd\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: odd"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"data":{"repository":{}},"errors":[{"type":"NOT_FOUND"}]}},
+            "stderr": "gh: odd\n"
+          }
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081800000}},
+      "files": {}
+    }
+  ]
+}
