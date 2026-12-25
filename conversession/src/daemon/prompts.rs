@@ -7,7 +7,13 @@
 
 use gasho_plugin::text::js_head;
 
-use crate::types::{MAX_RESEARCH_PER_MEETING, Meeting, Participant, PendingResearch, Phase, Presence, Said};
+use crate::types::{
+    Entry, MAX_RESEARCH_PER_MEETING, Meeting, Participant, PendingResearch, Phase, Presence, Said, Status,
+};
+
+/// Beyond this many characters of log, older middle AI turns are omitted so long meetings do not time out.
+const MAX_LOG_CHARS: usize = 120_000;
+const OMISSION_HEADROOM_CHARS: usize = 512;
 
 /// The first questions, from the top by the number of participants.
 pub const DEFAULT_OPENING_PROMPTS: [&str; 5] = [
@@ -39,37 +45,99 @@ fn format_remaining(ms: i64) -> String {
     format!("{:02}:{:02}", secs / 60, secs % 60)
 }
 
-/// All that was said so far, thought aloud too.
+fn format_entry(m: &Meeting, e: &Entry) -> Option<String> {
+    match &e.what {
+        Said::Human { text } => Some(format!("[人間（あなた）] {text}")),
+        Said::System { text, .. } => Some(format!("[進行] {text}")),
+        Said::Ai {
+            participant_id,
+            speech,
+            monologue,
+            sources,
+            ..
+        } => {
+            let mut lines = Vec::new();
+            let name = m.participant(participant_id).map_or(participant_id, |p| &p.name);
+            if let Some(speech) = speech.as_deref().filter(|s| !s.is_empty()) {
+                let sources = sources.as_deref().unwrap_or_default();
+                let from = match sources {
+                    [] => String::new(),
+                    _ => format!(" (出典: {})", sources.join(", ")),
+                };
+                lines.push(format!("[{name}] {speech}{from}"));
+            }
+            if let Some(monologue) = monologue.as_deref().filter(|s| !s.is_empty()) {
+                lines.push(format!("[{name} の独り言] {monologue}"));
+            }
+            (!lines.is_empty()).then(|| lines.join("\n"))
+        }
+    }
+}
+
+/// All that was said so far, thought aloud too. When a very long meeting exceeds [`MAX_LOG_CHARS`], the opening stances,
+/// every human message and the most recent discussion turns stay, and older middle AI turns are omitted.
 fn format_log(m: &Meeting) -> String {
     if m.entries.is_empty() {
         return "（まだ発言はありません）".into();
     }
-    let mut lines: Vec<String> = Vec::new();
-    for e in &m.entries {
-        match &e.what {
-            Said::Human { text } => lines.push(format!("[人間（あなた）] {text}")),
-            Said::System { text, .. } => lines.push(format!("[進行] {text}")),
-            Said::Ai {
-                participant_id,
-                speech,
-                monologue,
-                sources,
-                ..
-            } => {
-                let name = m.participant(participant_id).map_or(participant_id, |p| &p.name);
-                if let Some(speech) = speech.as_deref().filter(|s| !s.is_empty()) {
-                    let sources = sources.as_deref().unwrap_or_default();
-                    let from = match sources {
-                        [] => String::new(),
-                        _ => format!(" (出典: {})", sources.join(", ")),
-                    };
-                    lines.push(format!("[{name}] {speech}{from}"));
+    let rendered: Vec<(&Entry, String, usize)> = m
+        .entries
+        .iter()
+        .filter_map(|e| {
+            let text = format_entry(m, e)?;
+            let chars = text.chars().count();
+            Some((e, text, chars))
+        })
+        .collect();
+    let total_chars: usize = rendered.iter().map(|(_, _, c)| *c).sum::<usize>() + rendered.len().saturating_sub(1);
+    if total_chars <= MAX_LOG_CHARS {
+        return rendered.into_iter().map(|(_, t, _)| t).collect::<Vec<_>>().join("\n");
+    }
+
+    let budget = MAX_LOG_CHARS.saturating_sub(OMISSION_HEADROOM_CHARS);
+    let mut kept = vec![false; rendered.len()];
+    let mut used = 0;
+    for (i, (e, _, chars)) in rendered.iter().enumerate() {
+        let is_anchor = matches!(
+            &e.what,
+            Said::Human { .. }
+                | Said::Ai {
+                    stage: Status::Opening,
+                    ..
                 }
-                if let Some(monologue) = monologue.as_deref().filter(|s| !s.is_empty()) {
-                    lines.push(format!("[{name} の独り言] {monologue}"));
-                }
-            }
+        );
+        if is_anchor && used + chars < budget {
+            kept[i] = true;
+            used += chars + 1;
         }
+    }
+    for i in (0..rendered.len()).rev() {
+        if kept[i] {
+            continue;
+        }
+        let chars = rendered[i].2;
+        if used + chars >= budget {
+            break;
+        }
+        kept[i] = true;
+        used += chars + 1;
+    }
+
+    let mut lines: Vec<String> = Vec::new();
+    let mut omitted = 0_usize;
+    for (keep, (_, text, _)) in kept.into_iter().zip(rendered) {
+        if keep {
+            if omitted > 0 {
+                lines.push(format!("（中略：この間の {omitted} 件の発言を省略しました）"));
+                omitted = 0;
+            }
+            lines.push(text);
+        } else {
+            omitted += 1;
+        }
+    }
+    if omitted > 0 {
+        lines.push(format!("（中略：この間の {omitted} 件の発言を省略しました）"));
     }
     lines.join("\n")
 }

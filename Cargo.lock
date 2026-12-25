@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-conversession"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "gasho-plugin",
  "serde",
