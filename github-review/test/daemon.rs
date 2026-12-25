@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part against what the one in TypeScript (up to 1.42.4) answered, and what it gave git and gh (samples/),
-//! and what a sample does not show: when a clone is read with git again, the notification of a review, files that cannot
-//! be read, and calls at once.
+//! The daemon part against what the one in TypeScript (up to 1.42.4) answered, and what it gave git and gh: samples/,
+//! and worktrees.rs for making and removing worktrees with the real git. And what neither shows: when a clone is read with
+//! git again, the notification of a review, files that cannot be read, and calls at once.
 
 mod real_git;
+mod worktrees;
 
 use std::cell::Cell;
 use std::fs;
@@ -121,7 +122,7 @@ fn a_clone_is_read_with_git_again_only_when_it_changed() {
     let worktree = |name: &str| temp.git("app", &["worktree", "add", "-q", "--detach", &temp.path(name)]);
     worktree("review-r-1");
     let host = FakeHost::new();
-    temp.serve(&host);
+    temp.serve(&host, |_, _, _| {});
     host.folders(&[&temp.path("app")]).on_github(all_merged);
     // The first list asks git of the folders too.
     let (first, runs) = listed(&host);
@@ -166,11 +167,53 @@ fn a_clone_whose_git_folder_is_elsewhere_is_read_with_git_each_time() {
     temp.repository("app", "https://github.com/o/r.git");
     temp.git("app", &["init", "-q", "--separate-git-dir", &temp.path("app.git")]);
     let host = FakeHost::new();
-    temp.serve(&host);
+    temp.serve(&host, |_, _, _| {});
     host.folders(&[&temp.path("app")]).on_github(all_merged);
     listed(&host);
     assert_eq!(listed(&host).1, 1);
     assert_eq!(listed(&host).1, 1);
+}
+
+// ---- a worktree is removed only with what the person saw ----
+
+#[test]
+fn a_folder_with_more_files_than_can_be_read_is_not_removed() {
+    let temp = Temp::new("many");
+    temp.repository("sub", "https://github.com/o/sub.git");
+    temp.repository("app", "https://github.com/o/r.git");
+    temp.git("app", &["submodule", "--quiet", "add", &temp.path("sub"), "sub"]);
+    temp.git("app", &["commit", "-q", "-m", "sub"]);
+    temp.git("app", &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    temp.git("app", &["worktree", "add", "-q", "--detach", &temp.path("review-r-1")]);
+    let host = FakeHost::new();
+    temp.serve(&host, |_, _, _| {});
+    host.folders(&[&temp.path("app")]).on_github(|call| {
+        let names = call.args[3].contains("r0: ");
+        let pr = json!({ "repository": { "pullRequest": pull(1, json!({ "headRefOid": null })) } });
+        answer(if names { json!({}) } else { pr })
+    });
+    // Those of a submodule that is not checked out, which git does not tell.
+    let stray = PathBuf::from(temp.path("review-r-1/sub/in"));
+    fs::create_dir(&stray).unwrap();
+    for i in 0..9_999 {
+        fs::write(stray.join(i.to_string()), "").unwrap();
+    }
+    let remove = |params: Value| host.run_until(ask("remove", params));
+    let listed = remove(json!({ "repo": "o/r", "number": 1 })).unwrap();
+    assert_eq!(
+        (&listed["removed"], &listed["files"]),
+        (&json!(false), &json!(["sub/"]))
+    );
+    fs::write(stray.join("one more"), "").unwrap();
+    let why = remove(json!({ "repo": "o/r", "number": 1, "agreed": listed["token"] })).unwrap_err();
+    let folder = stray.display();
+    assert_eq!(
+        why,
+        PluginError::user(format!(
+            "{folder} に 10000 個以上のファイルがあって、すべてを確かめられないので、片付けません。"
+        ))
+    );
+    assert!(stray.is_dir());
 }
 
 // ---- the notification of a review ----
@@ -354,6 +397,22 @@ fn a_file_that_cannot_be_read_is_left_as_it_is() {
     assert_eq!(block_on(ask("watch", json!({ "paths": [] }))), cannot);
     assert_eq!(block_on(ask("watched", Value::Null)), cannot);
     assert!(host.run_until(ask("list", json!({ "query": "" }))).is_ok());
+    let of = |more: Value| {
+        let mut params = json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "kind": "merge" });
+        params
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        params
+    };
+    for (method, action) in [("cleanup", "follow"), ("reviewSession", "track"), ("trackReview", "")] {
+        let kept = block_on(ask(method, of(json!({ "action": action }))));
+        assert!(matches!(kept, Err(PluginError::Internal(_))), "{method}: {kept:?}");
+    }
+    for method in ["cleanup", "reviewSession"] {
+        let claimed = block_on(ask(method, of(json!({ "action": "claim" }))));
+        assert_eq!(claimed, Ok(json!({ "claimed": false })), "{method}");
+    }
     for file in kept {
         assert!(in_data_dir(&host, file).is_dir(), "{file}");
     }

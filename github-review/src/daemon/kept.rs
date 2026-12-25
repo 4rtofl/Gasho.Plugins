@@ -6,6 +6,7 @@
 //! before may still run beside this part for a while: nothing of them is kept in memory, and each change reads the file,
 //! changes it and writes it whole, without waiting in between.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{self, ErrorKind};
 use std::{fs, path::PathBuf};
@@ -56,6 +57,10 @@ pub fn write(file: &str, value: &impl Serialize) -> Result<(), PluginError> {
     files::write_json(path(file), value).map_err(|e| PluginError::internal(format!("could not write {file}: {e}")))
 }
 
+/// Entries kept in a file, at most.
+const MOST: usize = 200;
+const CLAIM_MS: u64 = 2 * 60_000;
+
 /// A list kept in a file of its own, the oldest first.
 pub trait Entry: Serialize + DeserializeOwned {
     const FILE: &'static str;
@@ -88,16 +93,55 @@ pub fn entries_or_none<T: Entry>() -> Vec<T> {
     })
 }
 
-/// Leaves out those `gone` says, and says whether there were any. While the file cannot be read, nothing is written.
-pub fn forget<T: Entry>(mut gone: impl FnMut(&T) -> bool) -> Result<bool, PluginError> {
+/// Changes the entries with `f`, which says whether there is anything to write: what it said. While the file cannot be
+/// read, nothing is written.
+pub fn change<T: Entry>(f: impl FnOnce(&mut Vec<T>) -> bool) -> Result<bool, PluginError> {
     let mut all = entries::<T>().map_err(|e| PluginError::internal(format!("could not read {}: {e}", T::FILE)))?;
-    let before = all.len();
-    all.retain(|e| !gone(e));
-    let changed = all.len() < before;
+    let changed = f(&mut all);
     if changed {
         write(T::FILE, &HashMap::from([(T::LIST, all)]))?;
     }
     Ok(changed)
+}
+
+/// Leaves out those `gone` says, and says whether there were any.
+pub fn forget<T: Entry>(mut gone: impl FnMut(&T) -> bool) -> Result<bool, PluginError> {
+    change(|all| {
+        let before = all.len();
+        all.retain(|e| !gone(e));
+        all.len() < before
+    })
+}
+
+/// Keeps an entry as the newest, in place of one of the same thing; the oldest is left out past [`MOST`].
+pub fn keep<T: Entry>(entry: T) -> Result<(), PluginError> {
+    change(|all| {
+        all.retain(|e: &T| !e.is_of(&entry));
+        all.push(entry);
+        all.drain(..all.len().saturating_sub(MOST));
+        true
+    })
+    .map(drop)
+}
+
+/// Pages that are about to remove something, by what it is and since when: the first to ask has it, until it is done or
+/// the claim runs out, so that two pages open at the same time do not both try.
+#[derive(Default)]
+pub struct Claims(RefCell<HashMap<String, u64>>);
+
+impl Claims {
+    pub fn take(&self, key: &str) -> bool {
+        let (mut claims, now) = (self.0.borrow_mut(), gasho_plugin::time::now());
+        let free = claims.get(key).is_none_or(|at| now.saturating_sub(*at) >= CLAIM_MS);
+        if free {
+            claims.insert(key.into(), now);
+        }
+        free
+    }
+
+    pub fn drop(&self, key: &str) {
+        self.0.borrow_mut().remove(key);
+    }
 }
 
 /// A field that may be missing, but not null.

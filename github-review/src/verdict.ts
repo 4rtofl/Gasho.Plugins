@@ -23,34 +23,8 @@ export interface ReviewMark {
 
 const MARK = /<!--\s*gasho-review\s+verdict=(mergeable|changes)\s+sha=([0-9a-f]{7,40})\s*-->/gi;
 
-/** The mark of a comment's body (the last, when it holds several); undefined when it holds none. */
-export function readMark(body: string): { verdict: Verdict; sha: string } | undefined {
-  let found: { verdict: Verdict; sha: string } | undefined;
-  for (const m of body.matchAll(MARK)) found = { verdict: (m[1] ?? "").toLowerCase() as Verdict, sha: (m[2] ?? "").toLowerCase() };
-  return found;
-}
-
 /** A comment's body without its marks, to show. */
 export const withoutMark = (body: string): string => body.replace(MARK, "").trimEnd();
-
-/** A comment as GitHub gives it, oldest first. */
-export interface MarkComment {
-  mine: boolean;
-  body: string;
-  url: string;
-  at?: string;
-}
-
-/** The latest mark of the comments I wrote; the others' never count, whatever they hold. */
-export function latestMark(comments: readonly MarkComment[]): ReviewMark | undefined {
-  for (let i = comments.length - 1; i >= 0; i--) {
-    const c = comments[i];
-    if (!c?.mine) continue;
-    const m = readMark(c.body);
-    if (m) return { ...m, url: c.url, ...(c.at ? { at: c.at } : {}) };
-  }
-  return undefined;
-}
 
 /** A mark's sha names the head: the whole of it, or (a hand-written one) its start. */
 export function sameHead(sha: string, head: string | undefined): boolean {

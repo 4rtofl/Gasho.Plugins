@@ -10,10 +10,10 @@ use std::collections::HashMap;
 
 use gasho_plugin::daemon::files::{self, FileInfo, FileKind};
 use gasho_plugin::git::{
-    Options, Worktree, error_text, parse_github_url, parse_worktrees, resolve, review_number, review_paths, run,
+    Options, Worktree, error_text, parse_github_url, parse_worktrees, resolve, review_number, review_paths, run, words,
 };
 use gasho_plugin::tasks::map_concurrent;
-use gasho_plugin::{ExecError, js};
+use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 
 /// How many git commands run at once over many folders. Starting git can take a third of a second, and a working server
@@ -101,12 +101,43 @@ impl RepoClone {
     }
 }
 
-async fn read(dir: &str, args: &[&str]) -> Result<String, ExecError> {
+/// Reads with git in the folder `dir`: what it wrote.
+pub async fn git(dir: &str, args: &[&str]) -> Result<String, ExecError> {
     run(dir, args.iter().copied(), Options::default()).await
 }
 
+/// Runs a git that changes something.
+pub async fn write(dir: &str, args: &[&str], timeout_ms: u32) -> Result<(), ExecError> {
+    let options = Options {
+        write: true,
+        timeout_ms,
+        ..Options::default()
+    };
+    run(dir, args.iter().copied(), options).await.map(drop)
+}
+
+/// A step that changes something: a failure says which ("… が"), and git's words.
+pub async fn step(what: &str, run: impl Future<Output = Result<(), ExecError>>) -> Result<(), PluginError> {
+    let ran = run.await;
+    ran.map_err(|e| PluginError::user(format!("{what}できませんでした：{}", words(&e))))
+}
+
+/// A failure of git that says nothing to the person: for the log.
+pub fn failed(e: ExecError) -> PluginError {
+    if e.for_person {
+        PluginError::user(e.message)
+    } else {
+        PluginError::internal(e.message)
+    }
+}
+
+/// Whether there is anything at `path`, a link that leads nowhere too.
+pub async fn is_there(path: &str) -> Result<bool, PluginError> {
+    Ok(files::stat(path).await?.is_some())
+}
+
 /// `path` with its links followed; as it is when nothing is there.
-async fn real_path(path: &str) -> String {
+pub async fn real_path(path: &str) -> String {
     match files::real_path(path).await {
         Ok(p) => p,
         Err(_) => resolve("/", path),
@@ -136,7 +167,7 @@ async fn primary_checkout(dir: &str, common: &str, listed: &str) -> Result<Strin
     if real_path(common).await != listed {
         return Ok(listed.into());
     }
-    let worktree = match read(dir, &["--git-dir", common, "config", "--get", "core.worktree"]).await {
+    let worktree = match git(dir, &["--git-dir", common, "config", "--get", "core.worktree"]).await {
         Ok(out) => js::trim(&out).to_owned(),
         // Not set.
         Err(e) if e.exit_code == Some(1) => String::new(),
@@ -150,12 +181,12 @@ async fn primary_checkout(dir: &str, common: &str, listed: &str) -> Result<Strin
 
 /// The repository whose common git dir is `common`, read in `dir`; None when it is bare.
 async fn repository(common: &str, dir: &str) -> Result<Option<RepoOption>, ExecError> {
-    let trees = parse_worktrees(&read(dir, &["worktree", "list", "--porcelain"]).await?);
+    let trees = parse_worktrees(&git(dir, &["worktree", "list", "--porcelain"]).await?);
     let Some(primary) = trees.first().filter(|t| !t.bare) else {
         return Ok(None);
     };
     let checkout = primary_checkout(dir, common, &primary.path).await?;
-    let github = match read(&checkout, &["remote", "get-url", "origin"]).await {
+    let github = match git(&checkout, &["remote", "get-url", "origin"]).await {
         Ok(url) => parse_github_url(&url),
         Err(e) if error_text(&e).contains("No such remote") => None,
         Err(e) => return Err(e),
@@ -169,7 +200,7 @@ async fn repository(common: &str, dir: &str) -> Result<Option<RepoOption>, ExecE
 /// git fails without saying so (too slow on a busy working server, say), what `before` found there is used.
 pub async fn repo_options(folders: &[String], before: &ReposRead) -> Repos {
     let commons = map_concurrent(folders, PARALLEL_GIT, |dir| async move {
-        let common = match read(dir, &["rev-parse", "--git-common-dir"]).await {
+        let common = match git(dir, &["rev-parse", "--git-common-dir"]).await {
             Ok(out) => Some(resolve(dir, js::trim(&out))),
             // A folder gone is in none either.
             Err(e)
@@ -274,7 +305,7 @@ pub async fn worktrees_stamp(primary: &str) -> Option<String> {
 
 /// The clone of the repository `github` at `path` as it is now: its worktrees, with real paths.
 pub async fn read_clone(path: &str, github: &str) -> Result<RepoClone, ExecError> {
-    let mut worktrees = parse_worktrees(&read(path, &["worktree", "list", "--porcelain"]).await?);
+    let mut worktrees = parse_worktrees(&git(path, &["worktree", "list", "--porcelain"]).await?);
     for (i, w) in worktrees.iter_mut().enumerate() {
         // The first is the primary checkout, by its folder: git gives a submodule's git folder there (primary_checkout).
         w.path = if i == 0 { path.into() } else { real_path(&w.path).await };
