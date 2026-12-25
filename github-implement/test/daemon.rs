@@ -308,6 +308,40 @@ fn a_field_gh_does_not_know_is_left_out_by_reads_that_ran_at_the_same_time() {
     assert_eq!(json_of(&host, "seen.json")["items"].as_object().unwrap().len(), 3);
 }
 
+// ---- whether a pull request can be merged ----
+
+#[test]
+fn a_pull_request_that_github_works_out_is_read_again_once_after_2_500_ms() {
+    // What GitHub says at the first and at the second read, and what the screen is told.
+    let cases = [
+        (["UNKNOWN", "MERGEABLE"], json!([]), 2),
+        (["UNKNOWN", "UNKNOWN"], json!([{ "kind": "unknown" }]), 2),
+        (["UNKNOWN", ""], json!("この番号の Pull request は見つかりません。"), 2),
+        (["MERGEABLE", "MERGEABLE"], json!([]), 1),
+    ];
+    each(cases, |(says, told, reads)| {
+        let host = FakeHost::new();
+        let asked = Cell::new(0);
+        host.now(START).on_github(move |_| {
+            let mergeable = says[asked.replace(asked.get() + 1)];
+            let pull = json!({ "mergeable": mergeable, "mergeStateStatus": mergeable });
+            let pull = (!mergeable.is_empty()).then_some(pull);
+            out(&json!({ "data": { "repository": { "pullRequest": pull } } }))
+        });
+        let read = host.start(read("mergeable", json!({ "repo": "o/r", "number": 7 })));
+        host.advance(Duration::from_millis(2_499));
+        assert_eq!(host.github_calls().len(), 1);
+        assert_eq!(read.is_done(), reads == 1);
+        host.advance(Duration::from_millis(1));
+        assert!(read.is_done());
+        let ages = [Some(55), Some(0)];
+        assert_eq!(max_ages(&host, |_| true), ages[..reads]);
+        let gave = read.take().unwrap();
+        let gave = gave.map_or_else(Value::from, |merge| merge["blockers"].clone());
+        assert_eq!(gave, told);
+    });
+}
+
 // ---- what is sent ----
 
 #[test]
