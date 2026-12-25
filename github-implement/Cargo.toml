@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 4rtofl
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The daemon part of GitHub Implement in Rust (daemon.wasm, world gasho:plugin/daemon-plugin), beside the one in
+# TypeScript that it will take the place of (4rtofl/Gasho.Epic#1674): until gasho-plugin.json has a `wasm`, it is checked
+# and not released. Its version is then gasho-plugin.json's.
+[package]
+name = "gasho-plugin-github-implement"
+version = "1.13.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/daemon/lib.rs"
+# cdylib: the component; rlib: for the tests.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["daemon"]
+daemon = ["gasho-plugin/daemon"]
+
+[dependencies]
+gasho-plugin = { path = "../sdk" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.11"
+
+[[test]]
+name = "samples"
+path = "test/samples.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "daemon"
+path = "test/daemon.rs"
+required-features = ["daemon"]

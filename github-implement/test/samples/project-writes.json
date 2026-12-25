@@ -1,0 +1,1355 @@
+{
+  "plugin": "github-implement",
+  "scene": "project-writes",
+  "about": "an item put into a project with the values it held, taken out, and the values of its fields",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"addProjectV2ItemById":{"item":{"id":"PVTI_9"}}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":[]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"addProjectV2ItemById":{"item":{"id":null}}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "I_7",
+        "values": [
+          {"fieldId":"F_0","value":{"text":"-- $x\n👍"}},
+          {"fieldId":"F_1","value":{"number":3.5}},
+          {"fieldId":"F_2","value":{"number":12}},
+          {"fieldId":"F_3","value":{"number":-0.25}},
+          {"fieldId":"F_4","value":{"number":1e+21}},
+          {"fieldId":"F_5","value":{"number":1e-7}},
+          {"fieldId":"F_6","value":{"number":0.000001}},
+          {"fieldId":"F_7","value":{"number":1.5e+300}},
+          {"fieldId":"F_8","value":{"number":123456789012345680000}},
+          {"fieldId":"F_9","value":{"number":0}},
+          {"fieldId":"F_10","value":{"date":"2026-11-20"}},
+          {"fieldId":"F_11","value":{"singleSelectOptionId":"f75ad846"}},
+          {"fieldId":"F_12","value":{"iterationId":"a=+/_-1"}}
+        ]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"addProjectV2ItemById":{"item":{"id":"PVTI_9"}}}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: String!, $f1: ID!, $f2: ID!, $f3: ID!, $f4: ID!, $f5: ID!, $f6: ID!, $f7: ID!, $f8: ID!, $f9: ID!, $f10: ID!, $v10: Date!, $f11: ID!, $v11: String!, $f12: ID!, $v12: String!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {text: $v0}}) { clientMutationId } s1: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f1, value: {number: 3.5}}) { clientMutationId } s2: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f2, value: {number: 12}}) { clientMutationId } s3: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f3, value: {number: -0.25}}) { clientMutationId } s4: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f4, value: {number: 1e+21}}) { clientMutationId } s5: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f5, value: {number: 1e-7}}) { clientMutationId } s6: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f6, value: {number: 0.000001}}) { clientMutationId } s7: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f7, value: {number: 1.5e+300}}) { clientMutationId } s8: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f8, value: {number: 123456789012345680000}}) { clientMutationId } s9: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f9, value: {number: 0}}) { clientMutationId } s10: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f10, value: {date: $v10}}) { clientMutationId } s11: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f11, value: {singleSelectOptionId: $v11}}) { clientMutationId } s12: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f12, value: {iterationId: $v12}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_9",
+            "-f",
+            "f0=F_0",
+            "-f",
+            "v0=-- $x\n👍",
+            "-f",
+            "f1=F_1",
+            "-f",
+            "f2=F_2",
+            "-f",
+            "f3=F_3",
+            "-f",
+            "f4=F_4",
+            "-f",
+            "f5=F_5",
+            "-f",
+            "f6=F_6",
+            "-f",
+            "f7=F_7",
+            "-f",
+            "f8=F_8",
+            "-f",
+            "f9=F_9",
+            "-f",
+            "f10=F_10",
+            "-f",
+            "v10=2026-11-20",
+            "-f",
+            "f11=F_11",
+            "-f",
+            "v11=f75ad846",
+            "-f",
+            "f12=F_12",
+            "-f",
+            "v12=a=+/_-1"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "I_7",
+        "values": [{"fieldId":"F_1","value":{"number":1}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"addProjectV2ItemById":{"item":{"id":null}}}}}}
+        }
+      ],
+      "result": {"error":"Project に足しましたが、項目の値を戻せませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "I_7",
+        "values": [{"fieldId":"F_1","value":{"number":1}}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"Project に足しましたが、項目の値を戻せませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"not JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'addProjectV2ItemById' field requires one of the following scopes: ['project'], but your token has only been granted the: ['repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {"error":"gh のログインに Projects の権限がありません。working server で gh auth refresh -s project を実行し、ブラウザーで許可してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: {projectId: $project, contentId: $content}) { item { id } } }","-f","project=PVT_1","-f","content=I_7"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!) { deleteProjectV2Item(input: {projectId: $project, itemId: $item}) { deletedItemId } }","-f","project=PVT_1","-f","item=PVTI_2"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "node": {
+                    "projectItems": {
+                      "nodes": [
+                        null,
+                        {"id":"PVTI_0"},
+                        {"id":"PVTI_1","project":{"id":"PVT_0"}},
+                        {"id":"PVTI_2","project":{"id":"PVT_1"}}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{"projectItems":{"nodes":[{"id":"PVTI_1","project":{"id":"PVT_0"}}]}}}}}}
+        }
+      ],
+      "result": {"error":"この Project には入っていません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{"projectItems":{"nodes":[{"id":"","project":{"id":"PVT_1"}}]}}}}}}
+        }
+      ],
+      "result": {"error":"この Project には入っていません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":null}}}}
+        }
+      ],
+      "result": {"error":"この Project には入っていません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'addProjectV2ItemById' field requires one of the following scopes: ['project'], but your token has only been granted the: ['repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {"error":"gh のログインに Projects の権限がありません。working server で gh auth refresh -s project を実行し、ブラウザーで許可してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":"I_7"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($content: ID!) { node(id: $content) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } ... on PullRequest { projectItems(first: 50) { nodes { id project { id } } } } } }","-f","content=I_7"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":"not JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"text":"-- $x\n👍"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: String!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {text: $v0}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_1",
+            "-f",
+            "f0=F_1",
+            "-f",
+            "v0=-- $x\n👍"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":3.5}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 3.5}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":12}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 12}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":-0.25}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: -0.25}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":1e+21}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 1e+21}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":1e-7}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 1e-7}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":0.000001}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 0.000001}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":1.5e+300}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 1.5e+300}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":123456789012345680000}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 123456789012345680000}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":0}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $f0: ID!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {number: 0}}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","f0=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"date":"2026-11-20"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: Date!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {date: $v0}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_1",
+            "-f",
+            "f0=F_1",
+            "-f",
+            "v0=2026-11-20"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"singleSelectOptionId":"f75ad846"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: String!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {singleSelectOptionId: $v0}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_1",
+            "-f",
+            "f0=F_1",
+            "-f",
+            "v0=f75ad846"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"iterationId":"a=+/_-1"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: String!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {iterationId: $v0}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_1",
+            "-f",
+            "f0=F_1",
+            "-f",
+            "v0=a=+/_-1"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=mutation($project: ID!, $item: ID!, $f0: ID!, $v0: String!) { s0: updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $f0, value: {text: $v0}}) { clientMutationId } }",
+            "-f",
+            "project=PVT_1",
+            "-f",
+            "item=PVTI_1",
+            "-f",
+            "f0=F_1",
+            "-f",
+            "v0=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","itemId":"PVTI_1","fieldId":"F_1","value":"x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $field: ID!) { clearProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $field}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","field=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","itemId":"PVTI_1","fieldId":"F_1"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($project: ID!, $item: ID!, $field: ID!) { clearProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $field}) { clientMutationId } }","-f","project=PVT_1","-f","item=PVTI_1","-f","field=F_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "gh: Your token has not been granted the required scopes to execute this query. The 'addProjectV2ItemById' field requires one of the following scopes: ['project'], but your token has only been granted the: ['repo'] scopes.\n"
+          }
+        }
+      ],
+      "result": {"error":"gh のログインに Projects の権限がありません。working server で gh auth refresh -s project を実行し、ブラウザーで許可してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":null,"projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"r","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"--repo","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"a/b/c","projectId":"PVT_1","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Project の操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":null,"contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Project の操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"move","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Project の操作の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Projectの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"a b","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Projectの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"","action":"add","contentId":"I_7"},
+      "commands": [],
+      "result": {"error":"Projectの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add"},
+      "commands": [],
+      "result": {"error":"Issue や Pull requestの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"Issue や Pull requestの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":null},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":"x"},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":{}},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":[null]},
+      "commands": [],
+      "result": {"error":"項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"add","contentId":"I_7","values":[{"fieldId":"F_1"}]},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "I_7",
+        "values": [{"value":{"text":"a"}}]
+      },
+      "commands": [],
+      "result": {"error":"項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "add",
+        "contentId": "I_7",
+        "values": [
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}},
+          {"fieldId":"F","value":{"number":1}}
+        ]
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove"},
+      "commands": [],
+      "result": {"error":"Issue や Pull requestの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"remove","contentId":null},
+      "commands": [],
+      "result": {"error":"Issue や Pull requestの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","fieldId":"F_1"},
+      "commands": [],
+      "result": {"error":"Project の項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","itemId":"-- ","fieldId":"F_1"},
+      "commands": [],
+      "result": {"error":"Project の項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","itemId":"PVTI_1"},
+      "commands": [],
+      "result": {"error":"項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"clear","itemId":"PVTI_1","fieldId":3},
+      "commands": [],
+      "result": {"error":"項目の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"set","itemId":"PVTI_1","fieldId":"F_1"},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"set","itemId":"PVTI_1","fieldId":"F_1","value":null},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"set","itemId":"PVTI_1","fieldId":"F_1","value":"a"},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"set","itemId":"PVTI_1","fieldId":"F_1","value":[]},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"project","repo":"o/r","projectId":"PVT_1","action":"set","itemId":"PVTI_1","fieldId":"F_1","value":{}},
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"text":""}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"text":"　"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"text":3}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"text":"a","number":1}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":"1"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"number":null}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"date":"2026-1-2"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"date":"2026-01-02T00:00"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"date":"２０２６-01-02"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"singleSelectOptionId":null}
+      },
+      "commands": [],
+      "result": {"error":"選択肢の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"singleSelectOptionId":"a b"}
+      },
+      "commands": [],
+      "result": {"error":"選択肢の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"iterationId":3}
+      },
+      "commands": [],
+      "result": {"error":"イテレーションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "project",
+        "repo": "o/r",
+        "projectId": "PVT_1",
+        "action": "set",
+        "itemId": "PVTI_1",
+        "fieldId": "F_1",
+        "value": {"other":"a"}
+      },
+      "commands": [],
+      "result": {"error":"項目の値の指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

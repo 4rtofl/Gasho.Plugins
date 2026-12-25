@@ -11,10 +11,13 @@ use std::cell::Cell;
 
 use gasho_plugin::ExecError;
 use gasho_plugin::daemon::github::{self, ReadOptions};
-use gasho_plugin::gh::{self, CheckState, CloseReason, Decision, Numbers, State, Tell};
+use gasho_plugin::gh::{self, Check, CloseReason, Comment, Decision, Label, Numbers, Review, State, Tell};
 use gasho_plugin::text::from_json;
 use gasho_plugin::time;
-use serde_json::{Map, Value, json};
+use gasho_plugin::view::GithubRepo;
+use serde_json::{Value, json};
+
+use crate::place::Kind;
 
 /// Items sent per list.
 const LIST_LIMIT: usize = 50;
@@ -26,7 +29,7 @@ const ISSUE_DETAIL_FIELDS: &str =
 const PULL_DETAIL_FIELDS: &str = "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,comments,reviews,isDraft,\
      headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,files,commits,statusCheckRollup";
 /// The commits `gh pr view --json commits` gives at most; a pull request of more is counted with the REST API.
-const COMMITS_LISTED: usize = 100;
+const COMMITS_LISTED: f64 = 100.0;
 /// What reading one item may take in all, within the item read's 25 seconds (gasho-plugin.json).
 const ITEM_MS: u64 = 23_000;
 /// Comments per item, and files per pull request.
@@ -38,20 +41,7 @@ gasho_plugin::part_static! {
     static KNOWS_STATE_REASON: Cell<bool> = Cell::new(true);
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub enum Kind {
-    Issues,
-    Pulls,
-}
-
 impl Kind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Issues => "issues",
-            Self::Pulls => "pulls",
-        }
-    }
-
     /// gh's command.
     fn command(self) -> &'static str {
         match self {
@@ -62,9 +52,19 @@ impl Kind {
 }
 
 /// A repository of GitHub.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Repo {
     pub owner: String,
     pub name: String,
+}
+
+impl From<&GithubRepo> for Repo {
+    fn from(r: &GithubRepo) -> Self {
+        Self {
+            owner: r.owner.clone(),
+            name: r.name.clone(),
+        }
+    }
 }
 
 impl Repo {
@@ -73,9 +73,80 @@ impl Repo {
         format!("{}/{}", self.owner, self.name)
     }
 
-    fn json(&self) -> Value {
-        json!({ "owner": self.owner, "name": self.name, "url": format!("https://github.com/{}", self.path()) })
+    pub fn url(&self) -> String {
+        format!("https://github.com/{}", self.path())
     }
+
+    pub fn json(&self) -> Value {
+        json!({ "owner": self.owner, "name": self.name, "url": self.url() })
+    }
+}
+
+/// The open issues or pull requests of a repository, newest first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct List {
+    pub items: Vec<Item>,
+    /// More are open than are here.
+    pub truncated: bool,
+    /// Issues are turned off in the repository (as in a fork, by default): there is no list.
+    pub disabled: bool,
+}
+
+/// An issue or a pull request, as a list has it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    pub number: f64,
+    pub title: String,
+    pub url: String,
+    pub author: Option<String>,
+    /// As GitHub writes a time ("2026-12-22T16:47:39Z").
+    pub created_at: String,
+    pub updated_at: String,
+    pub labels: Vec<Label>,
+    // Of a pull request:
+    pub draft: bool,
+    pub head: Option<String>,
+    pub base: Option<String>,
+    pub review: Option<Decision>,
+}
+
+/// One issue or pull request with its text and conversation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Detail {
+    pub item: Item,
+    pub kind: Kind,
+    pub state: State,
+    pub reason: Option<CloseReason>,
+    pub closed_at: Option<String>,
+    pub merged_at: Option<String>,
+    pub assignees: Vec<String>,
+    pub body: String,
+    /// The last ones, oldest first.
+    pub comments: Vec<Comment>,
+    /// How many older comments are not here.
+    pub comments_left_out: usize,
+    pub pull: Option<Pull>,
+}
+
+/// What only a pull request has.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pull {
+    /// Those that say something.
+    pub reviews: Vec<Review>,
+    pub files: Vec<File>,
+    pub additions: Option<f64>,
+    pub deletions: Option<f64>,
+    pub changed_files: Option<f64>,
+    pub commits: Option<f64>,
+    pub checks: Vec<Check>,
+}
+
+/// A file that a pull request changes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct File {
+    pub path: String,
+    pub additions: f64,
+    pub deletions: f64,
 }
 
 /// Why a `gh` call failed, for the person looking at the list.
@@ -100,63 +171,28 @@ fn read_json(text: &str) -> Result<Value, ExecError> {
     from_json(text).map_err(|e| odd(format!("gh's answer is no JSON: {e}")))
 }
 
-/// Puts what is there of `fields` in `o`.
-fn put<const N: usize>(o: &mut Map<String, Value>, fields: [(&str, Option<Value>); N]) {
-    o.extend(fields.into_iter().filter_map(|(key, v)| Some((key.to_owned(), v?))));
-}
-
-/// The object of what is there of `fields`.
-fn object<const N: usize>(fields: [(&str, Option<Value>); N]) -> Value {
-    let mut o = Map::new();
-    put(&mut o, fields);
-    o.into()
-}
-
 /// An item of `gh issue list` / `gh pr list --json …`; none when it is malformed.
-fn item(raw: &Value, kind: Kind) -> Option<Map<String, Value>> {
-    let labels: Vec<Value> = gh::labels(&raw["labels"])
-        .into_iter()
-        .map(|l| object([("name", Some(l.name.into())), ("color", l.color.map(Into::into))]))
-        .collect();
-    let mut item = Map::new();
-    put(
-        &mut item,
-        [
-            ("number", Some(gh::json_num(gh::num(&raw["number"])?))),
-            ("title", Some(gh::text(&raw["title"])?.into())),
-            // Shown as links in browsers: only pages on github.com.
-            ("url", Some(gh::github_url(&raw["url"])?.into())),
-            ("author", gh::login(&raw["author"]).map(Into::into)),
-            (
-                "createdAt",
-                Some(gh::text(&raw["createdAt"]).unwrap_or_default().into()),
-            ),
-            (
-                "updatedAt",
-                Some(gh::text(&raw["updatedAt"]).unwrap_or_default().into()),
-            ),
-            ("labels", Some(labels.into())),
-        ],
-    );
-    if kind == Kind::Pulls {
-        put(
-            &mut item,
-            [
-                ("draft", (raw["isDraft"] == true).then_some(Value::Bool(true))),
-                ("head", gh::text(&raw["headRefName"]).map(Into::into)),
-                ("base", gh::text(&raw["baseRefName"]).map(Into::into)),
-                (
-                    "review",
-                    Decision::of(&raw["reviewDecision"]).map(|d| d.as_str().into()),
-                ),
-            ],
-        );
-    }
-    Some(item)
+fn item(raw: &Value, kind: Kind) -> Option<Item> {
+    let owned = |v: &Value| gh::text(v).map(str::to_owned);
+    let of_pull = |v: &Value| owned(v).filter(|_| kind == Kind::Pulls);
+    Some(Item {
+        number: gh::num(&raw["number"])?,
+        title: owned(&raw["title"])?,
+        // Shown as links in browsers: only pages on github.com.
+        url: gh::github_url(&raw["url"])?.to_owned(),
+        author: gh::login(&raw["author"]).map(str::to_owned),
+        created_at: owned(&raw["createdAt"]).unwrap_or_default(),
+        updated_at: owned(&raw["updatedAt"]).unwrap_or_default(),
+        labels: gh::labels(&raw["labels"]),
+        draft: kind == Kind::Pulls && raw["isDraft"] == true,
+        head: of_pull(&raw["headRefName"]),
+        base: of_pull(&raw["baseRefName"]),
+        review: Decision::of(&raw["reviewDecision"]).filter(|_| kind == Kind::Pulls),
+    })
 }
 
 /// The open issues or pull requests of `repo`, newest first, from what gh said up to `max_age` seconds ago.
-pub async fn list(repo: &Repo, kind: Kind, max_age: u32) -> Result<Value, ExecError> {
+pub async fn list(repo: &Repo, kind: Kind, max_age: u32) -> Result<List, ExecError> {
     let limit = (LIST_LIMIT + 1).to_string();
     let path = repo.path();
     let fields = match kind {
@@ -185,119 +221,79 @@ pub async fn list(repo: &Repo, kind: Kind, max_age: u32) -> Result<Value, ExecEr
         Ok(out) => out,
         // gh: "the 'owner/name' repository has disabled issues"
         Err(e) if kind == Kind::Issues && gh::says(&e.stderr, "repository has disabled issues") => {
-            return Ok(
-                json!({ "repo": repo.json(), "kind": kind.as_str(), "items": [], "truncated": false, "disabled": true }),
-            );
+            return Ok(List {
+                items: Vec::new(),
+                truncated: false,
+                disabled: true,
+            });
         }
         Err(e) => return Err(e),
     };
-    let mut items: Vec<Value> = gh::list(&read_json(&out.stdout)?)
+    let mut items: Vec<Item> = gh::list(&read_json(&out.stdout)?)
         .iter()
-        .filter_map(|raw| Some(item(raw, kind)?.into()))
+        .filter_map(|raw| item(raw, kind))
         .collect();
     let truncated = items.len() > LIST_LIMIT;
     items.truncate(LIST_LIMIT);
-    Ok(json!({ "repo": repo.json(), "kind": kind.as_str(), "items": items, "truncated": truncated }))
+    Ok(List {
+        items,
+        truncated,
+        disabled: false,
+    })
 }
 
 // ---- one issue or pull request ----
 
 /// `gh issue view` / `gh pr view --json …` output as an item; none when it is not one.
-fn detail(raw: &Value, kind: Kind) -> Option<Map<String, Value>> {
-    let mut item = item(raw, kind)?;
+fn detail(raw: &Value, kind: Kind) -> Option<Detail> {
     let state = State::of(&raw["state"]);
-    let reason = CloseReason::of(&raw["stateReason"])
-        .filter(|r| state == State::Closed && matches!(r, CloseReason::Completed | CloseReason::NotPlanned));
-    let assignees: Vec<&str> = gh::list(&raw["assignees"])
-        .iter()
-        .filter_map(|a| gh::filled(&a["login"]))
-        .collect();
-    let (comments, left_out) = gh::latest(gh::comments(&raw["comments"]), COMMENTS_MAX);
-    let comments: Vec<Value> = comments
-        .into_iter()
-        .map(|c| {
-            object([
-                ("author", c.author.map(Into::into)),
-                ("createdAt", Some(c.created_at.into())),
-                ("body", Some(c.body.into())),
-                ("url", c.url.map(Into::into)),
-                ("minimized", c.minimized.then_some(Value::Bool(true))),
-            ])
-        })
-        .collect();
-    put(
-        &mut item,
-        [
-            ("kind", Some(kind.as_str().into())),
-            ("state", Some(state.as_str().into())),
-            ("stateReason", reason.map(|r| r.as_str().into())),
-            ("closedAt", gh::filled(&raw["closedAt"]).map(Into::into)),
-            ("mergedAt", gh::filled(&raw["mergedAt"]).map(Into::into)),
-            ("assignees", Some(assignees.into())),
-            (
-                "body",
-                Some(gh::clip(gh::text(&raw["body"]).unwrap_or_default()).into()),
-            ),
-            ("comments", Some(comments.into())),
-            ("commentsLeftOut", (left_out > 0).then(|| left_out.into())),
-        ],
-    );
-    if kind == Kind::Pulls {
-        put(&mut item, pull_detail(raw));
-    }
-    Some(item)
+    let filled = |v: &Value| gh::filled(v).map(str::to_owned);
+    let (comments, comments_left_out) = gh::latest(gh::comments(&raw["comments"]), COMMENTS_MAX);
+    Some(Detail {
+        item: item(raw, kind)?,
+        kind,
+        state,
+        reason: CloseReason::of(&raw["stateReason"]).filter(|_| state == State::Closed),
+        closed_at: filled(&raw["closedAt"]),
+        merged_at: filled(&raw["mergedAt"]),
+        assignees: gh::list(&raw["assignees"])
+            .iter()
+            .filter_map(|a| filled(&a["login"]))
+            .collect(),
+        body: gh::clip(gh::text(&raw["body"]).unwrap_or_default()),
+        comments,
+        comments_left_out,
+        pull: (kind == Kind::Pulls).then(|| pull(raw)),
+    })
 }
 
-/// What only a pull request has.
-fn pull_detail(raw: &Value) -> [(&'static str, Option<Value>); 7] {
-    let reviews: Vec<Value> = gh::reviews(&raw["reviews"])
-        .into_iter()
-        .filter(|r| !r.bare)
-        .map(|r| {
-            object([
-                ("author", r.author.map(Into::into)),
-                ("submittedAt", Some(r.submitted_at.into())),
-                ("state", Some(r.state.as_str().into())),
-                ("body", Some(r.body.into())),
-            ])
+fn pull(raw: &Value) -> Pull {
+    let file = |f: &Value| {
+        Some(File {
+            path: gh::filled(&f["path"])?.to_owned(),
+            additions: gh::num(&f["additions"]).unwrap_or(0.0),
+            deletions: gh::num(&f["deletions"]).unwrap_or(0.0),
         })
-        .collect();
-    let number = |v: &Value| gh::num(v).map(gh::json_num);
-    let files: Vec<Value> = gh::list(&raw["files"])
-        .iter()
-        .filter_map(|f| {
-            Some(json!({
-                "path": gh::filled(&f["path"])?,
-                "additions": number(&f["additions"]).unwrap_or(0.into()),
-                "deletions": number(&f["deletions"]).unwrap_or(0.into()),
-            }))
-        })
-        .take(FILES_MAX)
-        .collect();
-    let checks: Vec<Value> = gh::checks(&raw["statusCheckRollup"])
-        .into_iter()
-        .map(|c| {
-            object([
-                ("name", Some(c.name.into())),
-                ("state", Some(CheckState::as_str(c.state).into())),
-                ("url", c.url.map(Into::into)),
-            ])
-        })
-        .collect();
-    [
-        ("reviews", Some(reviews.into())),
-        ("files", Some(files.into())),
-        ("additions", number(&raw["additions"])),
-        ("deletions", number(&raw["deletions"])),
-        ("changedFiles", number(&raw["changedFiles"])),
-        ("commits", raw["commits"].as_array().map(|c| c.len().into())),
-        ("checks", Some(checks.into())),
-    ]
+    };
+    Pull {
+        reviews: gh::reviews(&raw["reviews"]).into_iter().filter(|r| !r.bare).collect(),
+        files: gh::list(&raw["files"])
+            .iter()
+            .filter_map(file)
+            .take(FILES_MAX)
+            .collect(),
+        additions: gh::num(&raw["additions"]),
+        deletions: gh::num(&raw["deletions"]),
+        changed_files: gh::num(&raw["changedFiles"]),
+        #[expect(clippy::cast_precision_loss, reason = "gh lists 100 at most")]
+        commits: raw["commits"].as_array().map(|c| c.len() as f64),
+        checks: gh::checks(&raw["statusCheckRollup"]),
+    }
 }
 
 /// One issue or pull request of `repo` with its text, comments and (pull requests) reviews, changes and checks, from
 /// what gh said up to `max_age` seconds ago.
-pub async fn view(repo: &Repo, kind: Kind, number: u32, max_age: u32) -> Result<Value, ExecError> {
+pub async fn view(repo: &Repo, kind: Kind, number: u32, max_age: u32) -> Result<Detail, ExecError> {
     let began = time::now();
     let knows = KNOWS_STATE_REASON.with(Cell::get);
     let out = match read_view(repo, kind, number, max_age, knows).await {
@@ -312,16 +308,16 @@ pub async fn view(repo: &Repo, kind: Kind, number: u32, max_age: u32) -> Result<
         let what = if kind == Kind::Issues { "issue" } else { "pull request" };
         odd(format!("gh returned no {what} #{number}"))
     })?;
-    let listed = item.get("commits").and_then(Value::as_u64).unwrap_or(0);
     let left = ITEM_MS.saturating_sub(time::now().saturating_sub(began));
     // The count is all it adds: when it cannot be read, the pull request is shown with the commits gh listed.
-    if listed >= COMMITS_LISTED as u64
+    if let Some(pull) = &mut item.pull
+        && pull.commits.is_some_and(|n| n >= COMMITS_LISTED)
         && left >= 1_000
         && let Some(commits) = count_commits(repo, number, max_age, left).await
     {
-        item.insert("commits".into(), commits);
+        pull.commits = Some(commits);
     }
-    Ok(item.into())
+    Ok(item)
 }
 
 /// `gh issue view` / `gh pr view`.
@@ -351,7 +347,7 @@ async fn read_view(repo: &Repo, kind: Kind, number: u32, max_age: u32, reason: b
 }
 
 /// The number of commits of a pull request, by the REST API.
-async fn count_commits(repo: &Repo, number: u32, max_age: u32, timeout_ms: u64) -> Option<Value> {
+async fn count_commits(repo: &Repo, number: u32, max_age: u32, timeout_ms: u64) -> Option<f64> {
     let args = ["api".to_owned(), format!("repos/{}/pulls/{number}", repo.path())];
     let options = ReadOptions {
         max_age_seconds: Some(max_age),
@@ -360,5 +356,5 @@ async fn count_commits(repo: &Repo, number: u32, max_age: u32, timeout_ms: u64) 
     };
     let out = github::read(args, options).await.ok()?;
     let pull: Value = from_json(&out.stdout).ok()?;
-    gh::num(&pull["commits"]).map(gh::json_num)
+    gh::num(&pull["commits"])
 }
