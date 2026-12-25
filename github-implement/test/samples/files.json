@@ -1,0 +1,2005 @@
+{
+  "plugin": "github-implement",
+  "scene": "files",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": [
+                {"filename":"README.md","status":"modified","additions":1,"deletions":2},
+                {"filename":"新しい.ts","status":"added","additions":1,"deletions":2,"previous_filename":"x"},
+                {"filename":"a/copy.ts","status":"copied","additions":1,"deletions":2,"previous_filename":"a/new.ts"},
+                {"filename":"a/gone.ts","status":"removed","additions":1,"deletions":2},
+                {
+                  "filename": "b/moved.ts",
+                  "status": "renamed",
+                  "additions": 1,
+                  "deletions": 2,
+                  "previous_filename": "a/moved.ts"
+                },
+                {"filename":"b/moved2.ts","status":"renamed","additions":1,"deletions":2,"previous_filename":""},
+                {"filename":"run.sh","status":"changed","additions":null,"deletions":"3"},
+                {"filename":"x","status":null,"additions":1,"deletions":2},
+                {"filename":"","status":"modified","additions":1,"deletions":2},
+                {"filename":3,"status":"modified","additions":1,"deletions":2},
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {
+            "path": "README.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5"
+          },
+          {
+            "path": "新しい.ts",
+            "status": "added",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-83a744f160eae56b390cd18728822f52aaabf151a95522b5db088d66a157704e"
+          },
+          {
+            "path": "a/copy.ts",
+            "status": "added",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-743b909f7aba1c3e3a684b72ef89da0b84fbff7c8084e6db145f7398dac98e95"
+          },
+          {
+            "path": "a/gone.ts",
+            "status": "removed",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-16dcfa451e5984174ec1c966cb31ab4c790243b3f7cfd8627a088dec7be21395"
+          },
+          {
+            "path": "b/moved.ts",
+            "status": "renamed",
+            "previousPath": "a/moved.ts",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-67f912b51437d1498239e644533d1d53a031cc7e82c02d2b6b555c72dacdc37a"
+          },
+          {
+            "path": "b/moved2.ts",
+            "status": "renamed",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-c0e5f601f7f3cce148d11c91c60af7f56794a168af96b8546d6f640599666fe0"
+          },
+          {
+            "path": "run.sh",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d31ce0453051853c17ba2a5225b3d1bfab548e095bab0967d6acfd1b3ce1b35d"
+          },
+          {
+            "path": "x",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+          }
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":[]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": [
+                {"filename":"1/0"},
+                {"filename":"1/1"},
+                {"filename":"1/2"},
+                {"filename":"1/3"},
+                {"filename":"1/4"},
+                {"filename":"1/5"},
+                {"filename":"1/6"},
+                {"filename":"1/7"},
+                {"filename":"1/8"},
+                {"filename":"1/9"},
+                {"filename":"1/10"},
+                {"filename":"1/11"},
+                {"filename":"1/12"},
+                {"filename":"1/13"},
+                {"filename":"1/14"},
+                {"filename":"1/15"},
+                {"filename":"1/16"},
+                {"filename":"1/17"},
+                {"filename":"1/18"},
+                {"filename":"1/19"},
+                {"filename":"1/20"},
+                {"filename":"1/21"},
+                {"filename":"1/22"},
+                {"filename":"1/23"},
+                {"filename":"1/24"},
+                {"filename":"1/25"},
+                {"filename":"1/26"},
+                {"filename":"1/27"},
+                {"filename":"1/28"},
+                {"filename":"1/29"},
+                {"filename":"1/30"},
+                {"filename":"1/31"},
+                {"filename":"1/32"},
+                {"filename":"1/33"},
+                {"filename":"1/34"},
+                {"filename":"1/35"},
+                {"filename":"1/36"},
+                {"filename":"1/37"},
+                {"filename":"1/38"},
+                {"filename":"1/39"},
+                {"filename":"1/40"},
+                {"filename":"1/41"},
+                {"filename":"1/42"},
+                {"filename":"1/43"},
+                {"filename":"1/44"},
+                {"filename":"1/45"},
+                {"filename":"1/46"},
+                {"filename":"1/47"},
+                {"filename":"1/48"},
+                {"filename":"1/49"},
+                {"filename":"1/50"},
+                {"filename":"1/51"},
+                {"filename":"1/52"},
+                {"filename":"1/53"},
+                {"filename":"1/54"},
+                {"filename":"1/55"},
+                {"filename":"1/56"},
+                {"filename":"1/57"},
+                {"filename":"1/58"},
+                {"filename":"1/59"},
+                {"filename":"1/60"},
+                {"filename":"1/61"},
+                {"filename":"1/62"},
+                {"filename":"1/63"},
+                {"filename":"1/64"},
+                {"filename":"1/65"},
+                {"filename":"1/66"},
+                {"filename":"1/67"},
+                {"filename":"1/68"},
+                {"filename":"1/69"},
+                {"filename":"1/70"},
+                {"filename":"1/71"},
+                {"filename":"1/72"},
+                {"filename":"1/73"},
+                {"filename":"1/74"},
+                {"filename":"1/75"},
+                {"filename":"1/76"},
+                {"filename":"1/77"},
+                {"filename":"1/78"},
+                {"filename":"1/79"},
+                {"filename":"1/80"},
+                {"filename":"1/81"},
+                {"filename":"1/82"},
+                {"filename":"1/83"},
+                {"filename":"1/84"},
+                {"filename":"1/85"},
+                {"filename":"1/86"},
+                {"filename":"1/87"},
+                {"filename":"1/88"},
+                {"filename":"1/89"},
+                {"filename":"1/90"},
+                {"filename":"1/91"},
+                {"filename":"1/92"},
+                {"filename":"1/93"},
+                {"filename":"1/94"},
+                {"filename":"1/95"},
+                {"filename":"1/96"},
+                {"filename":"1/97"},
+                {"filename":"1/98"},
+                {"filename":"1/99"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=2","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":[{"filename":"2/0"},{"filename":"2/1"},{"filename":"2/2"}]}}
+        }
+      ],
+      "result": {
+        "answer": [
+          {
+            "path": "1/0",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-18d6e1cac2a8adaf25577cca14db7753507f4f03a288124ce9fe2d60babd7bb0"
+          },
+          {
+            "path": "1/1",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-253d950f11ebdbeb4c2d54c57803deb69869b832a2e03010620d462a85d15290"
+          },
+          {
+            "path": "1/2",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d939926f05444b0f4495fb9629ecbfa80d99a8ec1a20d06800ca5a3d5f4fd276"
+          },
+          {
+            "path": "1/3",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-0d7f0e336166042f8cc9e4c20ae427ba367c279d6e3dfd1bd7247b0fbce61d50"
+          },
+          {
+            "path": "1/4",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f70b94aeb67de2a5eb4bd8c2ea85128f13776cb545a661abe422b378a6cf3099"
+          },
+          {
+            "path": "1/5",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-bd82a28b1f088b3a186737712fb16fe7323aecb3abc234b38c9534349aaa1757"
+          },
+          {
+            "path": "1/6",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-8f854692d8bc8def84a88d511dd150de9dd8b6bfe000d5a417dde49e4a3d12c2"
+          },
+          {
+            "path": "1/7",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-2da190e578ddcfcde27e772094a620aacca6b6b5f26f3ce58a42640b4363b509"
+          },
+          {
+            "path": "1/8",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-52e90ae24326591c8161e2e05a8f3b9b57287ca13aba3be7e84043691e160ba6"
+          },
+          {
+            "path": "1/9",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-7dbf57a3ed617234cd386b0f2042474ab8a0f152f17305ad0d1f8e62412a2629"
+          },
+          {
+            "path": "1/10",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-9d5d5c10c5dfaa296101bfabcab5d27d45675232f717d055b60662578d31e64c"
+          },
+          {
+            "path": "1/11",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-00e48c98b384f9d3b64d1f0644299058c1503bed78050c82211f47ba75d16748"
+          },
+          {
+            "path": "1/12",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-47ba35745effadff9e578cbc46df1652bbf082998fb90393de64b5c1f5bd1fa6"
+          },
+          {
+            "path": "1/13",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-4b6172b339b629d9e1ed224ccd57488affd1d42b1023baa1701fd167e61381d5"
+          },
+          {
+            "path": "1/14",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-65e3fe75fe8dab391bef2dfd6f9b798bd1349c41b19e83ca804e8852870180e0"
+          },
+          {
+            "path": "1/15",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-ab5395ff3008252e1644d7c0f5789b09735ed04ab821770eed6d6c23a4315af3"
+          },
+          {
+            "path": "1/16",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-ece2d97a690303566cb7ba329f7bf3e25baedb393c113372798d4230af8de720"
+          },
+          {
+            "path": "1/17",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-2c624356e34ccb5fb997f6b93834cc1245b78cefe431f96feaf6f140f3ee32a6"
+          },
+          {
+            "path": "1/18",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-142bd7f8865666d65368717226453ee888b41b2a828d9dfb89dc9b01b0c32887"
+          },
+          {
+            "path": "1/19",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-5a79080aefc9a49333b12b68597aa74127c919b54bcf13234cedbe84930883f3"
+          },
+          {
+            "path": "1/20",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-10f7f6b8715b5b8071c4d2c4871a440032c4f053b401697236c3a19ce503a4bc"
+          },
+          {
+            "path": "1/21",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-77c9a9746d80535c436f6dab2cb0443d8957a0c6372cec66c433401b2467dce2"
+          },
+          {
+            "path": "1/22",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-9916798fc65a6bc9c79a77f197fde1fc6f6ec0647f5f17f25204cbdf210d4759"
+          },
+          {
+            "path": "1/23",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f09fd1c45ad5e1295d9e12471722708741e8e4da68b60c790ee2cde72bce777b"
+          },
+          {
+            "path": "1/24",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-8f3ccc3707f2ccfd7e9e0865fc507f30685543e84b32fe75f0d8d9f769e81c01"
+          },
+          {
+            "path": "1/25",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f4c4a538074d228998c97603b1c8d66449c8b1988b36b9ea748fec04b2000a2c"
+          },
+          {
+            "path": "1/26",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-99bf5c0f84d3941d099ad0b19918718c7f3d7e92c37d49b755b7fd08162f8bdb"
+          },
+          {
+            "path": "1/27",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-4dce63c862d6301ee100a582b9f4e1ae3059332d08205de7417d4abd7501ebaa"
+          },
+          {
+            "path": "1/28",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f39049fd8eccb0c8ada139f64372205019c68dd59f0c59f5281d25c328d1a762"
+          },
+          {
+            "path": "1/29",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-9a917a14de39327aa3c3529737077498187e5664de8e6b951c38a213d8acc17d"
+          },
+          {
+            "path": "1/30",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-da951ee49d260d3c37eb7a33d91276ed34ed549194f5eb632bee50b5d68f1f0e"
+          },
+          {
+            "path": "1/31",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-e36a2566300310c8e484930d4deac2189854d1b65ddfbb2f4f5bf8ff67a6819a"
+          },
+          {
+            "path": "1/32",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-3e73599650206e2796fa5fc8897cc0dda0f7ac4527437f218ccdddfe274c565d"
+          },
+          {
+            "path": "1/33",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-998e71d423d32537606e0c29d2b160fa64f5b4997983541aa00ce64e20f9f80a"
+          },
+          {
+            "path": "1/34",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-b488fa727903cc6963676e256901c5b6be209a82e7c079a7f23d92758cc7e498"
+          },
+          {
+            "path": "1/35",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-cf7d4568358ba9b2e166c9bfccf814a115a23b8eceec8c874c4af31df37b1121"
+          },
+          {
+            "path": "1/36",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d8db71771b7087d0ea2bc33439e8fe3a34ef0e3fbd844e5112de7519716fdae2"
+          },
+          {
+            "path": "1/37",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-058584c53b4cf8d8d6f9b166dc12d2fb04ae33aeef790db047489b47c3d8fcf9"
+          },
+          {
+            "path": "1/38",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-4c1fe4932d3cecab543e899fadbfb2e53c8b700108a7d9cc011a1d5de8d3cb1f"
+          },
+          {
+            "path": "1/39",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d2eb82ce8102d9af5fb795b49a920216056ce99465eb46d8455782b022942f4d"
+          },
+          {
+            "path": "1/40",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-edafd4ca829fef7ef92f16043e1660383a5ed5237dd3399b2ca3c9b4602eec91"
+          },
+          {
+            "path": "1/41",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-45d6e1eb5c04f804d6002d15a47be2b9c9219be9ac8d951512c605ce1cce247c"
+          },
+          {
+            "path": "1/42",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-73cfd0ff7ed12b4104a97edb03154e288ac057d31c53a651ac589b5a2b91d734"
+          },
+          {
+            "path": "1/43",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-7c0f037fdbd74debe1c140a5c010d5ada0aadbab63b11006f990fe3e3b113572"
+          },
+          {
+            "path": "1/44",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-02e074c9574c5e8d87215bd7b26c211c646f5718d2ae41375dcc3087991d738c"
+          },
+          {
+            "path": "1/45",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-8ac2868ef1c1949e036b5a3c148600a75145db419e15145924dbf852d1dce095"
+          },
+          {
+            "path": "1/46",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-a82b3599d8febdb14f7b4042b926b5c3e873374447be33d7fc11f435fbc3ddbc"
+          },
+          {
+            "path": "1/47",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f94473f0f43fb2e2d1c8e17f705abfc70d373d98e892ba77da8e9d2aea557fe5"
+          },
+          {
+            "path": "1/48",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f63627d56ce2c1122a2be2422a419679d7b516ebcbe868c861a752c625507169"
+          },
+          {
+            "path": "1/49",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-72f35a12eb6696263bb3b6b481ee1e20f6d264848c1ce2ecd377de9333a73222"
+          },
+          {
+            "path": "1/50",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-60ae2ffd0feea140ac096e6719c76efdb10aa24730b50f518b24e0fee75eda78"
+          },
+          {
+            "path": "1/51",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-8abfcc44d2f31c72824b4efe4bb5bf48eb934081894c58eeb246fdf4a42fed0e"
+          },
+          {
+            "path": "1/52",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-9c1d6d373ccb3c716fb745a76caf3ea50034413c308b2546003906b25c6133a7"
+          },
+          {
+            "path": "1/53",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-3e8edbd8579fcf42a8115941eb1af68576fdc5a35902e9aacba0ef31a2ecd9ea"
+          },
+          {
+            "path": "1/54",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-c997b7580a92306dd337cd2b48d2f51c0479c6af68c082dde7c71f062dd8c046"
+          },
+          {
+            "path": "1/55",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d6432af5b44453b880fb548055d05447630a08442f8163b3d858d2df9318809e"
+          },
+          {
+            "path": "1/56",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-2fd4b940faebed1829bf46c3a91f77144d4011a72b32bcdf4873778a6bdf3647"
+          },
+          {
+            "path": "1/57",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-e8fcf29d2d81223c7db38556bcaa11f045f3b4245ffca5c2f2b70f434e108685"
+          },
+          {
+            "path": "1/58",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-c44dca91e20423b22d443d7fbcbf7acfc862763e359607468f1ceed60746830a"
+          },
+          {
+            "path": "1/59",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-7864cb96faa8d272ad89a805650fa8ddc7e916ed2b6bb3251a6e01db25a2579b"
+          },
+          {
+            "path": "1/60",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-854a836ab796af873b3856adc09f2f4d1376b97d90c08bc076d5009c8a74bacc"
+          },
+          {
+            "path": "1/61",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-a97b54dafb1c16c4fed4586a74703f0c6840591f89a2446436ec80cf9cef3a2f"
+          },
+          {
+            "path": "1/62",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-3bd4035601b8457f2fd02f1dc67ddb29f276bcc9182185746b1c76e1505588df"
+          },
+          {
+            "path": "1/63",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-fd7064e926981f9a2b611d6e7a0689a0f24fa089e8d9202eb45665a512074caa"
+          },
+          {
+            "path": "1/64",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-67724395556a4671828193b7da450fe1c4fdfe9f736688855289ec363b31f9a5"
+          },
+          {
+            "path": "1/65",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-63c4351c79e199118bdf07ff2d299b1ec811b7eebdf452c8810c9d0707659079"
+          },
+          {
+            "path": "1/66",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-c82339b503f11f8594b815a119ef93f7e939b24ef12b8df7b32d76370b74850e"
+          },
+          {
+            "path": "1/67",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-bbcef615e1bafdd9f3af25cede64d7c1a9652cdeff8b21be6b71a92958a69cb5"
+          },
+          {
+            "path": "1/68",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-6165d8a9ab47c33dc70090aa21435015b13227ec37db44d9fef869f7e0d2c96e"
+          },
+          {
+            "path": "1/69",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-b134ea5aac450c6ce8ee9745893d2db22fc1dd00e6de8c7c3354c8376149aa4d"
+          },
+          {
+            "path": "1/70",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-be1f2223c2f71d76cb280a0a4562d7f39eceaace573db11f256691be5fe3f9cd"
+          },
+          {
+            "path": "1/71",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-853edc7f5999f3291405729d55a79f6767ebed1d134140a2aeccffb5aa92e694"
+          },
+          {
+            "path": "1/72",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-63b2d5c3de0917b5506589913e25c742fddd3a52f6abb10c28e4fe26dcf655c4"
+          },
+          {
+            "path": "1/73",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-e80b62be7340a444a192e48225f001e63294016c18c88405d2780ac45d359bec"
+          },
+          {
+            "path": "1/74",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-702b67ce57abe36397ee9c815227949078d11b9128efb18dbf34883b0be51379"
+          },
+          {
+            "path": "1/75",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-7e3f1f7653585a1f17358b78f3f27d529eb7af6ad5ba3c9d5e3addfa9059a1c0"
+          },
+          {
+            "path": "1/76",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-75016d60f6987f084b2b1ae9769b9cd8a5395f2ac87345a1440a79984f5f85c6"
+          },
+          {
+            "path": "1/77",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-3757ac8d444aee278ce4b211d0f6fff8929415a55daa435aef7d6013186cf93f"
+          },
+          {
+            "path": "1/78",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d31648da5e70dc8ac48853c487d2368963edff98ebc93eb833968c1f7248f934"
+          },
+          {
+            "path": "1/79",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-49d2b76bf8b65726f23ead873628dace82d724bae8dceb72289f04428f8368d6"
+          },
+          {
+            "path": "1/80",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-792df107ffbb1ff74e7859e5dcecbc7c1266ae2372cdba8a76558b92a6ffabba"
+          },
+          {
+            "path": "1/81",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-aab8a507528e9e11be2963a587addd4ad5398eb04b12a0802b6e67a529cb57bd"
+          },
+          {
+            "path": "1/82",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-d691d7017c0d7e1ce4f6eaedd282e50ec0e58df125ff8fb3ddc719485be0d9d7"
+          },
+          {
+            "path": "1/83",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-11e90f49631e787aea806a6bcca83257ee91297456f4ea33704cef9d1b4b3d82"
+          },
+          {
+            "path": "1/84",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-a5fd64d4fb8c9b9682ab1a39873830f90e70ee144668d09c414b176d40601d52"
+          },
+          {
+            "path": "1/85",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-1317b17e1a5aac7a4355c2c224f07575bd962d0847bda459f45b02725c4fa356"
+          },
+          {
+            "path": "1/86",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-a096d2d06e1cf9c7450c4239c7af1a2a245f80d6abe9891c85fe9e6ccc25dcd4"
+          },
+          {
+            "path": "1/87",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-1b722d433c8ea2582933d946821670658c9766dcb1f3a8b46086767ba4ea54e3"
+          },
+          {
+            "path": "1/88",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-5c52f7f02d36f551d1da682eb74d47e42295827352caa5cf9f58b72e55551409"
+          },
+          {
+            "path": "1/89",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-cfa0e67dd1c567783b8895cb7d65ca7cfd89085ca75f1518d156e83a4bad62fd"
+          },
+          {
+            "path": "1/90",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-66f8cd9eb74e595018e3c67a54a36f4eb3258c8fe6e0aada249658212b1641e9"
+          },
+          {
+            "path": "1/91",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-054b5e50a8716935c49d0a0104bc52a61f86bcd5d23a6c633b416720cf366f75"
+          },
+          {
+            "path": "1/92",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f3cdd54c36eb3f55a36c4e6fe5f744476bfffe65b22927660591727240bb7be2"
+          },
+          {
+            "path": "1/93",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-80166d27d91d5b305f6f4c46536cd621c5174bced1c5e19de272034b657de161"
+          },
+          {
+            "path": "1/94",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-ce6c638f311f6dbc35c7f55eec180c3527754feb6bdc6ade8bdc710d042571cc"
+          },
+          {
+            "path": "1/95",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-633156e37536c396a2ccf84d035dc3343bc00df8d9d0740f127c0089f8243be2"
+          },
+          {
+            "path": "1/96",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-380defbd201d5e694656674e2e8f61d5893e47303c16391083924b255ba19762"
+          },
+          {
+            "path": "1/97",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-69c92fdf02c208b5e834404e6d77dbee3c6098401668fe2df30629b976ff068f"
+          },
+          {
+            "path": "1/98",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-f3771fa2a2182d1e863df91610bcfb0de3620c16216acdeea1ca03801bc330eb"
+          },
+          {
+            "path": "1/99",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-8a23c7cea0a7d822fe19d8449064a35b4093abcb59dfabd56ca74dd51eb26a83"
+          },
+          {
+            "path": "2/0",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-98ce94b2b196906ca4859e068b8ef92e6de9e641972d54de4af1d6eaa6431147"
+          },
+          {
+            "path": "2/1",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-1d800ad9f4e99e1c61aa45473623da4013509f1ab2e23718f713de921b0eee90"
+          },
+          {
+            "path": "2/2",
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0,
+            "anchor": "diff-58c0e7476a0d98d74ec64f7d9241c9d5e7c0e0991739eb1cde0b4d173a988e14"
+          }
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": [
+                {"filename":"","status":"modified","additions":1,"deletions":2},
+                {"filename":"1","status":"modified","additions":1,"deletions":2},
+                {"filename":"2","status":"modified","additions":1,"deletions":2},
+                {"filename":"3","status":"modified","additions":1,"deletions":2},
+                {"filename":"4","status":"modified","additions":1,"deletions":2},
+                {"filename":"5","status":"modified","additions":1,"deletions":2},
+                {"filename":"6","status":"modified","additions":1,"deletions":2},
+                {"filename":"7","status":"modified","additions":1,"deletions":2},
+                {"filename":"8","status":"modified","additions":1,"deletions":2},
+                {"filename":"9","status":"modified","additions":1,"deletions":2},
+                {"filename":"10","status":"modified","additions":1,"deletions":2},
+                {"filename":"11","status":"modified","additions":1,"deletions":2},
+                {"filename":"12","status":"modified","additions":1,"deletions":2},
+                {"filename":"13","status":"modified","additions":1,"deletions":2},
+                {"filename":"14","status":"modified","additions":1,"deletions":2},
+                {"filename":"15","status":"modified","additions":1,"deletions":2},
+                {"filename":"16","status":"modified","additions":1,"deletions":2},
+                {"filename":"17","status":"modified","additions":1,"deletions":2},
+                {"filename":"18","status":"modified","additions":1,"deletions":2},
+                {"filename":"19","status":"modified","additions":1,"deletions":2},
+                {"filename":"20","status":"modified","additions":1,"deletions":2},
+                {"filename":"21","status":"modified","additions":1,"deletions":2},
+                {"filename":"22","status":"modified","additions":1,"deletions":2},
+                {"filename":"23","status":"modified","additions":1,"deletions":2},
+                {"filename":"24","status":"modified","additions":1,"deletions":2},
+                {"filename":"25","status":"modified","additions":1,"deletions":2},
+                {"filename":"26","status":"modified","additions":1,"deletions":2},
+                {"filename":"27","status":"modified","additions":1,"deletions":2},
+                {"filename":"28","status":"modified","additions":1,"deletions":2},
+                {"filename":"29","status":"modified","additions":1,"deletions":2},
+                {"filename":"30","status":"modified","additions":1,"deletions":2},
+                {"filename":"31","status":"modified","additions":1,"deletions":2},
+                {"filename":"32","status":"modified","additions":1,"deletions":2},
+                {"filename":"33","status":"modified","additions":1,"deletions":2},
+                {"filename":"34","status":"modified","additions":1,"deletions":2},
+                {"filename":"35","status":"modified","additions":1,"deletions":2},
+                {"filename":"36","status":"modified","additions":1,"deletions":2},
+                {"filename":"37","status":"modified","additions":1,"deletions":2},
+                {"filename":"38","status":"modified","additions":1,"deletions":2},
+                {"filename":"39","status":"modified","additions":1,"deletions":2},
+                {"filename":"40","status":"modified","additions":1,"deletions":2},
+                {"filename":"41","status":"modified","additions":1,"deletions":2},
+                {"filename":"42","status":"modified","additions":1,"deletions":2},
+                {"filename":"43","status":"modified","additions":1,"deletions":2},
+                {"filename":"44","status":"modified","additions":1,"deletions":2},
+                {"filename":"45","status":"modified","additions":1,"deletions":2},
+                {"filename":"46","status":"modified","additions":1,"deletions":2},
+                {"filename":"47","status":"modified","additions":1,"deletions":2},
+                {"filename":"48","status":"modified","additions":1,"deletions":2},
+                {"filename":"49","status":"modified","additions":1,"deletions":2},
+                {"filename":"50","status":"modified","additions":1,"deletions":2},
+                {"filename":"51","status":"modified","additions":1,"deletions":2},
+                {"filename":"52","status":"modified","additions":1,"deletions":2},
+                {"filename":"53","status":"modified","additions":1,"deletions":2},
+                {"filename":"54","status":"modified","additions":1,"deletions":2},
+                {"filename":"55","status":"modified","additions":1,"deletions":2},
+                {"filename":"56","status":"modified","additions":1,"deletions":2},
+                {"filename":"57","status":"modified","additions":1,"deletions":2},
+                {"filename":"58","status":"modified","additions":1,"deletions":2},
+                {"filename":"59","status":"modified","additions":1,"deletions":2},
+                {"filename":"60","status":"modified","additions":1,"deletions":2},
+                {"filename":"61","status":"modified","additions":1,"deletions":2},
+                {"filename":"62","status":"modified","additions":1,"deletions":2},
+                {"filename":"63","status":"modified","additions":1,"deletions":2},
+                {"filename":"64","status":"modified","additions":1,"deletions":2},
+                {"filename":"65","status":"modified","additions":1,"deletions":2},
+                {"filename":"66","status":"modified","additions":1,"deletions":2},
+                {"filename":"67","status":"modified","additions":1,"deletions":2},
+                {"filename":"68","status":"modified","additions":1,"deletions":2},
+                {"filename":"69","status":"modified","additions":1,"deletions":2},
+                {"filename":"70","status":"modified","additions":1,"deletions":2},
+                {"filename":"71","status":"modified","additions":1,"deletions":2},
+                {"filename":"72","status":"modified","additions":1,"deletions":2},
+                {"filename":"73","status":"modified","additions":1,"deletions":2},
+                {"filename":"74","status":"modified","additions":1,"deletions":2},
+                {"filename":"75","status":"modified","additions":1,"deletions":2},
+                {"filename":"76","status":"modified","additions":1,"deletions":2},
+                {"filename":"77","status":"modified","additions":1,"deletions":2},
+                {"filename":"78","status":"modified","additions":1,"deletions":2},
+                {"filename":"79","status":"modified","additions":1,"deletions":2},
+                {"filename":"80","status":"modified","additions":1,"deletions":2},
+                {"filename":"81","status":"modified","additions":1,"deletions":2},
+                {"filename":"82","status":"modified","additions":1,"deletions":2},
+                {"filename":"83","status":"modified","additions":1,"deletions":2},
+                {"filename":"84","status":"modified","additions":1,"deletions":2},
+                {"filename":"85","status":"modified","additions":1,"deletions":2},
+                {"filename":"86","status":"modified","additions":1,"deletions":2},
+                {"filename":"87","status":"modified","additions":1,"deletions":2},
+                {"filename":"88","status":"modified","additions":1,"deletions":2},
+                {"filename":"89","status":"modified","additions":1,"deletions":2},
+                {"filename":"90","status":"modified","additions":1,"deletions":2},
+                {"filename":"91","status":"modified","additions":1,"deletions":2},
+                {"filename":"92","status":"modified","additions":1,"deletions":2},
+                {"filename":"93","status":"modified","additions":1,"deletions":2},
+                {"filename":"94","status":"modified","additions":1,"deletions":2},
+                {"filename":"95","status":"modified","additions":1,"deletions":2},
+                {"filename":"96","status":"modified","additions":1,"deletions":2},
+                {"filename":"97","status":"modified","additions":1,"deletions":2},
+                {"filename":"98","status":"modified","additions":1,"deletions":2},
+                {"filename":"99","status":"modified","additions":1,"deletions":2}
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {
+            "path": "1",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+          },
+          {
+            "path": "2",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+          },
+          {
+            "path": "3",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+          },
+          {
+            "path": "4",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+          },
+          {
+            "path": "5",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+          },
+          {
+            "path": "6",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+          },
+          {
+            "path": "7",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+          },
+          {
+            "path": "8",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3"
+          },
+          {
+            "path": "9",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7"
+          },
+          {
+            "path": "10",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5"
+          },
+          {
+            "path": "11",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+          },
+          {
+            "path": "12",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-6b51d431df5d7f141cbececcf79edf3dd861c3b4069f0b11661a3eefacbba918"
+          },
+          {
+            "path": "13",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278"
+          },
+          {
+            "path": "14",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-8527a891e224136950ff32ca212b45bc93f69fbb801c3b1ebedac52775f99e61"
+          },
+          {
+            "path": "15",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb"
+          },
+          {
+            "path": "16",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-b17ef6d19c7a5b1ee83b907c595526dcb1eb06db8227d650d5dda0a9f4ce8cd9"
+          },
+          {
+            "path": "17",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4523540f1504cd17100c4835e85b7eefd49911580f8efff0599a8f283be6b9e3"
+          },
+          {
+            "path": "18",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a"
+          },
+          {
+            "path": "19",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-9400f1b21cb527d7fa3d3eabba93557a18ebe7a2ca4e471cfe5e4c5b4ca7f767"
+          },
+          {
+            "path": "20",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+          },
+          {
+            "path": "21",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-6f4b6612125fb3a0daecd2799dfd6c9c299424fd920f9b308110a2c1fbd8f443"
+          },
+          {
+            "path": "22",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09"
+          },
+          {
+            "path": "23",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-535fa30d7e25dd8a49f1536779734ec8286108d115da5045d77f3b4185d8f790"
+          },
+          {
+            "path": "24",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-c2356069e9d1e79ca924378153cfbbfb4d4416b1f99d41a2940bfdb66c5319db"
+          },
+          {
+            "path": "25",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569"
+          },
+          {
+            "path": "26",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-5f9c4ab08cac7457e9111a30e4664920607ea2c115a1433d7be98e97e64244ca"
+          },
+          {
+            "path": "27",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-670671cd97404156226e507973f2ab8330d3022ca96e0c93bdbdb320c41adcaf"
+          },
+          {
+            "path": "28",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-59e19706d51d39f66711c2653cd7eb1291c94d9b55eb14bda74ce4dc636d015a"
+          },
+          {
+            "path": "29",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-35135aaa6cc23891b40cb3f378c53a17a1127210ce60e125ccf03efcfdaec458"
+          },
+          {
+            "path": "30",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-624b60c58c9d8bfb6ff1886c2fd605d2adeb6ea4da576068201b6c6958ce93f4"
+          },
+          {
+            "path": "31",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-eb1e33e8a81b697b75855af6bfcdbcbf7cbbde9f94962ceaec1ed8af21f5a50f"
+          },
+          {
+            "path": "32",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-e29c9c180c6279b0b02abd6a1801c7c04082cf486ec027aa13515e4f3884bb6b"
+          },
+          {
+            "path": "33",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-c6f3ac57944a531490cd39902d0f777715fd005efac9a30622d5f5205e7f6894"
+          },
+          {
+            "path": "34",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-86e50149658661312a9e0b35558d84f6c6d3da797f552a9657fe0558ca40cdef"
+          },
+          {
+            "path": "35",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-9f14025af0065b30e47e23ebb3b491d39ae8ed17d33739e5ff3827ffb3634953"
+          },
+          {
+            "path": "36",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-76a50887d8f1c2e9301755428990ad81479ee21c25b43215cf524541e0503269"
+          },
+          {
+            "path": "37",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25"
+          },
+          {
+            "path": "38",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-aea92132c4cbeb263e6ac2bf6c183b5d81737f179f21efdc5863739672f0f470"
+          },
+          {
+            "path": "39",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-0b918943df0962bc7a1824c0555a389347b4febdc7cf9d1254406d80ce44e3f9"
+          },
+          {
+            "path": "40",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103"
+          },
+          {
+            "path": "41",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-3d914f9348c9cc0ff8a79716700b9fcd4d2f3e711608004eb8f138bcba7f14d9"
+          },
+          {
+            "path": "42",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+          },
+          {
+            "path": "43",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-44cb730c420480a0477b505ae68af508fb90f96cf0ec54c6ad16949dd427f13a"
+          },
+          {
+            "path": "44",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-71ee45a3c0db9a9865f7313dd3372cf60dca6479d46261f3542eb9346e4a04d6"
+          },
+          {
+            "path": "45",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-811786ad1ae74adfdd20dd0372abaaebc6246e343aebd01da0bfc4c02bf0106c"
+          },
+          {
+            "path": "46",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-25fc0e7096fc653718202dc30b0c580b8ab87eac11a700cba03a7c021bc35b0c"
+          },
+          {
+            "path": "47",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-31489056e0916d59fe3add79e63f095af3ffb81604691f21cad442a85c7be617"
+          },
+          {
+            "path": "48",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-98010bd9270f9b100b6214a21754fd33bdc8d41b2bc9f9dd16ff54d3c34ffd71"
+          },
+          {
+            "path": "49",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-0e17daca5f3e175f448bacace3bc0da47d0655a74c8dd0dc497a3afbdad95f1f"
+          },
+          {
+            "path": "50",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-1a6562590ef19d1045d06c4055742d38288e9e6dcd71ccde5cee80f1d5a774eb"
+          },
+          {
+            "path": "51",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-031b4af5197ec30a926f48cf40e11a7dbc470048a21e4003b7a3c07c5dab1baa"
+          },
+          {
+            "path": "52",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-41cfc0d1f2d127b04555b7246d84019b4d27710a3f3aff6e7764375b1e06e05d"
+          },
+          {
+            "path": "53",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-2858dcd1057d3eae7f7d5f782167e24b61153c01551450a628cee722509f6529"
+          },
+          {
+            "path": "54",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-2fca346db656187102ce806ac732e06a62df0dbb2829e511a770556d398e1a6e"
+          },
+          {
+            "path": "55",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-02d20bbd7e394ad5999a4cebabac9619732c343a4cac99470c03e23ba2bdc2bc"
+          },
+          {
+            "path": "56",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-7688b6ef52555962d008fff894223582c484517cea7da49ee67800adc7fc8866"
+          },
+          {
+            "path": "57",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-c837649cce43f2729138e72cc315207057ac82599a59be72765a477f22d14a54"
+          },
+          {
+            "path": "58",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-6208ef0f7750c111548cf90b6ea1d0d0a66f6bff40dbef07cb45ec436263c7d6"
+          },
+          {
+            "path": "59",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-3e1e967e9b793e908f8eae83c74dba9bcccce6a5535b4b462bd9994537bfe15c"
+          },
+          {
+            "path": "60",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-39fa9ec190eee7b6f4dff1100d6343e10918d044c75eac8f9e9a2596173f80c9"
+          },
+          {
+            "path": "61",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-d029fa3a95e174a19934857f535eb9427d967218a36ea014b70ad704bc6c8d1c"
+          },
+          {
+            "path": "62",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-81b8a03f97e8787c53fe1a86bda042b6f0de9b0ec9c09357e107c99ba4d6948a"
+          },
+          {
+            "path": "63",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-da4ea2a5506f2693eae190d9360a1f31793c98a1adade51d93533a6f520ace1c"
+          },
+          {
+            "path": "64",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-a68b412c4282555f15546cf6e1fc42893b7e07f271557ceb021821098dd66c1b"
+          },
+          {
+            "path": "65",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-108c995b953c8a35561103e2014cf828eb654a99e310f87fab94c2f4b7d2a04f"
+          },
+          {
+            "path": "66",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-3ada92f28b4ceda38562ebf047c6ff05400d4c572352a1142eedfef67d21e662"
+          },
+          {
+            "path": "67",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-49d180ecf56132819571bf39d9b7b342522a2ac6d23c1418d3338251bfe469c8"
+          },
+          {
+            "path": "68",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-a21855da08cb102d1d217c53dc5824a3a795c1c1a44e971bf01ab9da3a2acbbf"
+          },
+          {
+            "path": "69",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-c75cb66ae28d8ebc6eded002c28a8ba0d06d3a78c6b5cbf9b2ade051f0775ac4"
+          },
+          {
+            "path": "70",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-ff5a1ae012afa5d4c889c50ad427aaf545d31a4fac04ffc1c4d03d403ba4250a"
+          },
+          {
+            "path": "71",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-7f2253d7e228b22a08bda1f09c516f6fead81df6536eb02fa991a34bb38d9be8"
+          },
+          {
+            "path": "72",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-8722616204217eddb39e7df969e0698aed8e599ba62ed2de1ce49b03ade0fede"
+          },
+          {
+            "path": "73",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-96061e92f58e4bdcdee73df36183fe3ac64747c81c26f6c83aada8d2aabb1864"
+          },
+          {
+            "path": "74",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-eb624dbe56eb6620ae62080c10a273cab73ae8eca98ab17b731446a31c79393a"
+          },
+          {
+            "path": "75",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-f369cb89fc627e668987007d121ed1eacdc01db9e28f8bb26f358b7d8c4f08ac"
+          },
+          {
+            "path": "76",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-f74efabef12ea619e30b79bddef89cffa9dda494761681ca862cff2871a85980"
+          },
+          {
+            "path": "77",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-a88a7902cb4ef697ba0b6759c50e8c10297ff58f942243de19b984841bfe1f73"
+          },
+          {
+            "path": "78",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-349c41201b62db851192665c504b350ff98c6b45fb62a8a2161f78b6534d8de9"
+          },
+          {
+            "path": "79",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a"
+          },
+          {
+            "path": "80",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-48449a14a4ff7d79bb7a1b6f3d488eba397c36ef25634c111b49baf362511afc"
+          },
+          {
+            "path": "81",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-5316ca1c5ddca8e6ceccfce58f3b8540e540ee22f6180fb89492904051b3d531"
+          },
+          {
+            "path": "82",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-a46e37632fa6ca51a13fe39a567b3c23b28c2f47d8af6be9bd63e030e214ba38"
+          },
+          {
+            "path": "83",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-bbb965ab0c80d6538cf2184babad2a564a010376712012bd07b0af92dcd3097d"
+          },
+          {
+            "path": "84",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-44c8031cb036a7350d8b9b8603af662a4b9cdbd2f96e8d5de5af435c9c35da69"
+          },
+          {
+            "path": "85",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-b4944c6ff08dc6f43da2e9c824669b7d927dd1fa976fadc7b456881f51bf5ccc"
+          },
+          {
+            "path": "86",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-434c9b5ae514646bbd91b50032ca579efec8f22bf0b4aac12e65997c418e0dd6"
+          },
+          {
+            "path": "87",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-bdd2d3af3a5a1213497d4f1f7bfcda898274fe9cb5401bbc0190885664708fc2"
+          },
+          {
+            "path": "88",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-8b940be7fb78aaa6b6567dd7a3987996947460df1c668e698eb92ca77e425349"
+          },
+          {
+            "path": "89",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-cd70bea023f752a0564abb6ed08d42c1440f2e33e29914e55e0be1595e24f45a"
+          },
+          {
+            "path": "90",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-69f59c273b6e669ac32a6dd5e1b2cb63333d8b004f9696447aee2d422ce63763"
+          },
+          {
+            "path": "91",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-1da51b8d8ff98f6a48f80ae79fe3ca6c26e1abb7b7d125259255d6d2b875ea08"
+          },
+          {
+            "path": "92",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-8241649609f88ccd2a0a5b233a07a538ec313ff6adf695aa44a969dbca39f67d"
+          },
+          {
+            "path": "93",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-6e4001871c0cf27c7634ef1dc478408f642410fd3a444e2a88e301f5c4a35a4d"
+          },
+          {
+            "path": "94",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-e3d6c4d4599e00882384ca981ee287ed961fa5f3828e2adb5e9ea890ab0d0525"
+          },
+          {
+            "path": "95",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-ad48ff99415b2f007dc35b7eb553fd1eb35ebfa2f2f308acd9488eeb86f71fa8"
+          },
+          {
+            "path": "96",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-7b1a278f5abe8e9da907fc9c29dfd432d60dc76e17b0fabab659d2a508bc65c4"
+          },
+          {
+            "path": "97",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-d6d824abba4afde81129c71dea75b8100e96338da5f416d2f69088f1960cb091"
+          },
+          {
+            "path": "98",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-29db0c6782dbd5000559ef4d9e953e300e2b479eed26d887ef3f92b921c06a67"
+          },
+          {
+            "path": "99",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2,
+            "anchor": "diff-8c1f1046219ddd216a023f792356ddf127fce372a72ec9b4cdac989ee5b0b455"
+          }
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": [
+                {"filename":"1/0"},
+                {"filename":"1/1"},
+                {"filename":"1/2"},
+                {"filename":"1/3"},
+                {"filename":"1/4"},
+                {"filename":"1/5"},
+                {"filename":"1/6"},
+                {"filename":"1/7"},
+                {"filename":"1/8"},
+                {"filename":"1/9"},
+                {"filename":"1/10"},
+                {"filename":"1/11"},
+                {"filename":"1/12"},
+                {"filename":"1/13"},
+                {"filename":"1/14"},
+                {"filename":"1/15"},
+                {"filename":"1/16"},
+                {"filename":"1/17"},
+                {"filename":"1/18"},
+                {"filename":"1/19"},
+                {"filename":"1/20"},
+                {"filename":"1/21"},
+                {"filename":"1/22"},
+                {"filename":"1/23"},
+                {"filename":"1/24"},
+                {"filename":"1/25"},
+                {"filename":"1/26"},
+                {"filename":"1/27"},
+                {"filename":"1/28"},
+                {"filename":"1/29"},
+                {"filename":"1/30"},
+                {"filename":"1/31"},
+                {"filename":"1/32"},
+                {"filename":"1/33"},
+                {"filename":"1/34"},
+                {"filename":"1/35"},
+                {"filename":"1/36"},
+                {"filename":"1/37"},
+                {"filename":"1/38"},
+                {"filename":"1/39"},
+                {"filename":"1/40"},
+                {"filename":"1/41"},
+                {"filename":"1/42"},
+                {"filename":"1/43"},
+                {"filename":"1/44"},
+                {"filename":"1/45"},
+                {"filename":"1/46"},
+                {"filename":"1/47"},
+                {"filename":"1/48"},
+                {"filename":"1/49"},
+                {"filename":"1/50"},
+                {"filename":"1/51"},
+                {"filename":"1/52"},
+                {"filename":"1/53"},
+                {"filename":"1/54"},
+                {"filename":"1/55"},
+                {"filename":"1/56"},
+                {"filename":"1/57"},
+                {"filename":"1/58"},
+                {"filename":"1/59"},
+                {"filename":"1/60"},
+                {"filename":"1/61"},
+                {"filename":"1/62"},
+                {"filename":"1/63"},
+                {"filename":"1/64"},
+                {"filename":"1/65"},
+                {"filename":"1/66"},
+                {"filename":"1/67"},
+                {"filename":"1/68"},
+                {"filename":"1/69"},
+                {"filename":"1/70"},
+                {"filename":"1/71"},
+                {"filename":"1/72"},
+                {"filename":"1/73"},
+                {"filename":"1/74"},
+                {"filename":"1/75"},
+                {"filename":"1/76"},
+                {"filename":"1/77"},
+                {"filename":"1/78"},
+                {"filename":"1/79"},
+                {"filename":"1/80"},
+                {"filename":"1/81"},
+                {"filename":"1/82"},
+                {"filename":"1/83"},
+                {"filename":"1/84"},
+                {"filename":"1/85"},
+                {"filename":"1/86"},
+                {"filename":"1/87"},
+                {"filename":"1/88"},
+                {"filename":"1/89"},
+                {"filename":"1/90"},
+                {"filename":"1/91"},
+                {"filename":"1/92"},
+                {"filename":"1/93"},
+                {"filename":"1/94"},
+                {"filename":"1/95"},
+                {"filename":"1/96"},
+                {"filename":"1/97"},
+                {"filename":"1/98"},
+                {"filename":"1/99"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=2","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Server Error (HTTP 502)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Server Error (HTTP 502)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

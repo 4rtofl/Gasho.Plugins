@@ -89,22 +89,23 @@ ael.Invariant("board_plugin_failure_contained") {
 impl.Bind(ref.invariant("board_plugin_failure_contained")) {
     verified_by = [
         impl.symbol("a_card_goes_in_the_column_its_repository_s_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_the_plugin_fails", "kanban/test/kanban.test.ts", purpose = "例外を投げる・知らない列を返す・空の指示を返す・読めないプラグインで、カードが mine に置かれ、理由が付くことを確かめる。")
-        impl.symbol("a_board_plugin_loads_with_the_files_it_imports_runs_its_fetch_here_and_its_state_from_the_same_code_and_a_broken_one_says_which_file_and_why", "kanban/test/kanban.test.ts", purpose = "壊れたプラグインが、どのファイルのどこがなぜ読めないかを返すことを確かめる。")
+        impl.symbol("a_broken_board_plugin_says_which_file_and_why_and_the_others_go_on", "kanban/test/board_plugins.rs", purpose = "daemon の部分（Rust）で、壊れたプラグインが、どのファイルのどこがなぜ読めないかを返し、カードが mine に置かれ、ほかのプラグインは動き続けることを確かめる。")
     ]
 }
 
 ael.Invariant("peek_leaves_nothing") {
     category = "safety"
     title = "覗いた跡を残さない"
-    statement = "KAIMAMI の覗きは、親のセッションを止めず、フォークの会話・記録へのリンク・覗きのフォルダーを、答えのあとも失敗のあとも片付ける。"
+    statement = "KAIMAMI の覗きは、親のセッションには何も送らず、写しに聞くことだけを gasho-daemon の ask-copy に頼む。待つ人がいなくなった写しと時間切れの写しは手放し、止めることと片付けることを gasho-daemon に任せる。前の daemon.js が途中で残した覗きのフォルダーは消す。"
     scope = [ref.component("daemon_side")]
 }
 
 impl.Bind(ref.invariant("peek_leaves_nothing")) {
     verified_by = [
-        impl.symbol("claude_code_forks_the_parent_from_a_link_to_its_transcript_without_tools_or_a_saved_session_and_leaves_nothing", "kaimami/test/peek.test.ts", purpose = "Claude Code のフォークがツールも保存もなしに動き、覗きのフォルダーとリンクが消え、親の記録が元のままであることを確かめる。")
-        impl.symbol("claude_code_says_why_it_could_not_peek_and_cleans_up_all_the_same", "kaimami/test/peek.test.ts", purpose = "覗きに失敗しても、同じく片付けることを確かめる。")
-        impl.symbol("cleans_up_when_it_starts_what_a_daemon_part_that_ended_in_the_middle_of_peeks_left", "kaimami/test/peek.test.ts", purpose = "途中で止まった daemon の部分が残したものを、次に動き始めたときに片付け、覗きのものでないものは残すことを確かめる。")
+        impl.symbol("a_peek_asks_a_copy_once_and_runs_nothing_else", "kaimami/test/peek.rs", purpose = "覗きが、写しに 1 回聞くほかに、プロセスも GitHub への問い合わせも起こさないことを確かめる。")
+        impl.symbol("a_shared_copy_is_let_go_of_only_once_nobody_waits_for_it", "kaimami/test/peek.rs", purpose = "待つ人がいなくなった写しを手放し、待つ人が残る写しは手放さないことを確かめる。")
+        impl.symbol("a_copy_that_fails_or_takes_too_long_gives_its_turn_back", "kaimami/test/peek.rs", purpose = "失敗した写しと時間切れの写しのあとに、番を返し、続きの仕事を残さないことを確かめる。")
+        impl.symbol("what_the_daemon_js_before_left_of_its_peeks_is_removed", "kaimami/test/peek.rs", purpose = "前の daemon.js が途中で残した覗きのフォルダーを消し、動いているかもしれない新しいものは、待ってから消すことを確かめる。")
     ]
-    unverified = [impl.Gap {reason = "試験は spawn を偽物にしている。本物の Claude Code・Codex・Antigravity が、フォークの会話を別の場所に残すように変わっても、試験は落ちない。"}]
+    unverified = [impl.Gap {reason = "写しが何も残さないことは、Gasho.Daemon の不変条件 copies_leave_nothing が受け持つ。このリポジトリの試験は写しを偽物にしているので、gasho-daemon が片付けなくなっても落ちない。"}]
 }

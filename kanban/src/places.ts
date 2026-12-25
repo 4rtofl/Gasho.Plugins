@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // What the web part asks the daemon part's `place` with, and what it takes of the answer. The board plugins run in the
-// daemon part only (src/daemon/place.ts): the web part sends the cards of the repositories that chose one, and gets
+// daemon part only (src/daemon/place.rs): the web part sends the cards of the repositories that chose one, and gets
 // JSON with where each card goes, its marks and instructions, and the headings above the board. It takes of that only
 // what has the right form: a column of the board, and texts up to a length; anything else is dropped. No React here, so
 // that the tests run it as it is.

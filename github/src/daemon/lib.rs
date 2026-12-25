@@ -3,39 +3,46 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The daemon part of the GitHub plugin (daemon.wasm): it reads a session's repository's Actions, Projects and Packages
-//! with the working server's gh, through gasho-daemon (`github::read`). Every method only reads. The web part names the
-//! session and, in a folder of several repositories, the repository inside it; these lead to the folder's GitHub
-//! repository as gasho-daemon found it, whose owner/name is checked before it goes to gh as --repo.
+//! with the working server's gh, through gasho-daemon (`github::read`), and draws them in the panels beside the session
+//! (view/). Everything only reads. A panel names the session and, in a folder of several repositories, the repository
+//! inside it; these lead to the folder's GitHub repository as gasho-daemon found it, whose owner/name is checked before
+//! it goes to gh as --repo.
+//!
+//! No panel calls a method: they are for the web part of the versions before 2.3.0, which a browser runs until its page
+//! is loaded again.
 #![cfg(feature = "daemon")]
 
 mod actions;
+mod data;
 mod gh;
 mod log;
 mod packages;
 mod projects;
+mod view;
 
 use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::gh::{all_text, branch_arg, id_arg, repo_of};
 use gasho_plugin::text::js_len;
-use gasho_plugin::view::NoViews;
+use gasho_plugin::view::GithubRepo;
 use gasho_plugin::{ExecError, PluginError};
 use serde_json::{Map, Value, json};
 
 pub struct GitHub;
 
 impl DaemonPlugin for GitHub {
-    type View = NoViews;
+    type View = view::Panel;
 
     async fn call(method: String, params: String, call: Call) -> Result<String, PluginError> {
         let p: Value = serde_json::from_str(&params).unwrap_or_default();
+        let repo = || Repo::of(&p, &call);
         let answer = match method.as_str() {
-            "runs" => runs(&p, &call).await?,
-            "run" => run(&p, &call).await?,
-            "projects" => projects(&p, &call).await?,
-            "project" => project(&p, &call).await?,
-            "packages" => packages(&p, &call).await?,
-            "package" => package(&p, &call).await?,
+            "runs" => runs(&repo()?, &p).await?,
+            "run" => run(&repo()?, &p).await?,
+            "projects" => projects(&repo()?, &p).await?,
+            "project" => project(&repo()?, &p).await?,
+            "packages" => packages(&repo()?, &p).await?,
+            "package" => package(&repo()?, &p).await?,
             _ => return Err(PluginError::internal(format!("github has no method {method}"))),
         };
         Ok(Value::from(answer).to_string())
@@ -46,18 +53,16 @@ gasho_plugin::daemon_plugin!(GitHub);
 
 type Answer = Result<Map<String, Value>, PluginError>;
 
-/// The runs of the repository, newest first: { repo?, workflow?, branch?, fresh? } → Runs.
-async fn runs(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// The runs of the repository, newest first: { workflow?, branch?, fresh? } → Runs.
+async fn runs(repo: &Repo, p: &Value) -> Answer {
     let workflow = optional_id(p, "workflow", "ワークフローの指定")?;
     let branch = branch_arg(&p["branch"])?;
     let read = actions::list_runs(&repo.path, workflow, branch, max_age(p, 10)).await;
     Ok(repo.with(read.map_err(|e| failed(&format!("the runs of {}", repo.path), &e))?))
 }
 
-/// One run with its jobs and steps, at its latest attempt or at `attempt`: { repo?, id, attempt?, fresh? } → RunDetail.
-async fn run(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// One run with its jobs and steps, at its latest attempt or at `attempt`: { id, attempt?, fresh? } → RunDetail.
+async fn run(repo: &Repo, p: &Value) -> Answer {
     let id = id_arg(&p["id"], "実行の番号")?;
     let attempt = optional_id(p, "attempt", "実行の回")?;
     let read = actions::view_run(&repo.path, id, attempt, max_age(p, 10)).await;
@@ -72,16 +77,14 @@ async fn run(p: &Value, call: &Call) -> Answer {
     })
 }
 
-/// The projects linked to the repository and its owner's others: { repo?, fresh? } → Projects.
-async fn projects(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// The projects linked to the repository and its owner's others: { fresh? } → Projects.
+async fn projects(repo: &Repo, p: &Value) -> Answer {
     let read = projects::list_projects(&repo.path, max_age(p, 60)).await;
     Ok(repo.with(read.map_err(|e| failed(&format!("the projects of {}", repo.path), &e))?))
 }
 
-/// One project of the repository's owner as a board: { repo?, number, fresh? } → Board.
-async fn project(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// One project of the repository's owner as a board: { number, fresh? } → Board.
+async fn project(repo: &Repo, p: &Value) -> Answer {
     let number = id_arg(&p["number"], "Project の番号")?;
     let missing = || PluginError::user(format!("{} の Project #{number} は見つかりません。", repo.owner));
     let board = projects::read_board(&repo.path, number, max_age(p, 30))
@@ -96,16 +99,14 @@ async fn project(p: &Value, call: &Call) -> Answer {
     Ok(repo.with(board.ok_or_else(missing)?))
 }
 
-/// The packages of the repository: { repo?, fresh? } → Packages.
-async fn packages(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// The packages of the repository: { fresh? } → Packages.
+async fn packages(repo: &Repo, p: &Value) -> Answer {
     let read = packages::list_packages(&repo.path, max_age(p, 60)).await;
     Ok(repo.with(read.map_err(|e| failed(&format!("the packages of {}", repo.path), &e))?))
 }
 
-/// One package of the repository with its versions: { repo?, type, name, fresh? } → PackageDetail.
-async fn package(p: &Value, call: &Call) -> Answer {
-    let repo = Repo::of(p, call)?;
+/// One package of the repository with its versions: { type, name, fresh? } → PackageDetail.
+async fn package(repo: &Repo, p: &Value) -> Answer {
     let (Some(kind), Some(name)) = (packages::type_arg(&p["type"]), packages::name_arg(&p["name"])) else {
         return Err(PluginError::user("パッケージの指定が正しくありません。"));
     };
@@ -114,7 +115,7 @@ async fn package(p: &Value, call: &Call) -> Answer {
         Ok(read) => Ok(repo.with(read.ok_or_else(not_there)?)),
         Err(e) => {
             if let Some(missing) = gh::missing(&all_text(&e)) {
-                let url = format!("https://github.com/{}/packages", repo.path);
+                let url = format!("{}/packages", repo.url());
                 return Ok(repo.with(gh::map([
                     (
                         "package",
@@ -133,7 +134,8 @@ async fn package(p: &Value, call: &Call) -> Answer {
     }
 }
 
-/// The GitHub repository a call is about.
+/// The GitHub repository a call or a panel is about.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Repo {
     owner: String,
     name: String,
@@ -162,6 +164,10 @@ impl Repo {
                 .github
                 .as_ref()
         };
+        Self::on_github(github)
+    }
+
+    fn on_github(github: Option<&GithubRepo>) -> Result<Self, PluginError> {
         let github = github.ok_or_else(|| {
             PluginError::user("このリポジトリは GitHub にありません（origin が GitHub のリポジトリではありません）。")
         })?;
@@ -172,12 +178,15 @@ impl Repo {
         })
     }
 
+    fn url(&self) -> String {
+        format!("https://github.com/{}", self.path)
+    }
+
     /// `answer` with the repository it is of.
     fn with(&self, mut answer: Map<String, Value>) -> Map<String, Value> {
-        let url = format!("https://github.com/{}", self.path);
         answer.insert(
             "repo".into(),
-            json!({ "owner": self.owner, "name": self.name, "url": url }),
+            json!({ "owner": self.owner, "name": self.name, "url": self.url() }),
         );
         answer
     }
