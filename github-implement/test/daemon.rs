@@ -383,6 +383,7 @@ fn only_the_images_that_not_everyone_can_read_are_copied() {
         PRIVATE => Ok(Some(Attachment {
             media_type: "image/png".into(),
             data: vec![1, 2, 3],
+            src: "gasho-asset:machine-1/abc".into(),
         })),
         PUBLIC => Ok(None),
         _ => Err(ExecError::exited(1, "", "")),

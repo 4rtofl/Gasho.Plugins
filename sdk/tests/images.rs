@@ -28,6 +28,7 @@ fn the_images_not_for_anyone_are_copied_for_a_screen() {
         PRIVATE => Ok(Some(Attachment {
             media_type: "image/png".into(),
             data: vec![1, 2, 3, 0xff],
+            src: "gasho-asset:machine-1/abc".into(),
         })),
         _ => Err(ExecError::exited(1, "", "it is a video")),
     });
@@ -78,6 +79,7 @@ fn the_copies_of_one_answer_have_a_limit() {
         Ok(Some(Attachment {
             media_type: "image/gif".into(),
             data: vec![0; len],
+            src: "gasho-asset:machine-1/abc".into(),
         }))
     });
     host.answers_after(secs(1));

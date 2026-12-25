@@ -13,7 +13,7 @@
     "js": "daemon.js"
   },
   "wasm": {
-    "api": "2.1",
+    "api": "2.2",
     "daemon": "daemon.wasm",
     "permissions": [
       "session.ask"
