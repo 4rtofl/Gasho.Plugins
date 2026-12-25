@@ -782,6 +782,28 @@ pub fn parse_head(json: &str) -> Result<Option<Pr>, PluginError> {
     Ok(parse_pr(&parse(json)?["data"]["repository"]["pullRequest"]))
 }
 
+/// The query that tells whether GitHub has a commit in a repository. It still has one a force-push left behind (of a
+/// fork's pull request too), and gives null for one never pushed.
+pub fn commit_args(repo: &str, commit: &str) -> Vec<String> {
+    let (owner, name) = owner_name(repo);
+    let query = "query($owner: String!, $name: String!, $oid: GitObjectID!) { repository(owner: $owner, name: $name) { object(oid: $oid) { ... on Commit { oid } } } }";
+    let vars = [
+        format!("owner={owner}"),
+        format!("name={name}"),
+        format!("oid={commit}"),
+    ];
+    graphql(query, vars.into_iter().flat_map(|v| ["-f".into(), v]).collect())
+}
+
+pub fn parse_commit(json: &str, commit: &str) -> Result<bool, PluginError> {
+    Ok(parse(json)?["data"]["repository"]["object"]["oid"] == commit)
+}
+
+/// The words for an answer that is none of GitHub's.
+pub fn unreadable(e: &PluginError) -> String {
+    format!("GitHub から読み込めませんでした：{}", js_head(e.message(), 200))
+}
+
 /// The query that reads what the side panel shows of a pull request: its body, its latest comments and its checks.
 pub fn detail_args(repo: &str, number: u32) -> Vec<String> {
     pull_args(repo, number, &format!("{PR_FIELDS} {DETAIL_FIELDS}"))

@@ -483,7 +483,7 @@ export async function recordAll(folder: string, onFailed?: (call: string, cause:
 }
 
 /** JSON that a person reads: a value on one line where it fits (a command's arguments up to 300 characters), else each of what it holds on its own. */
-function format(v: unknown, indent = ""): string {
+export function format(v: unknown, indent = ""): string {
   const flat = JSON.stringify(v);
   const room = Array.isArray(v) && v.every((x) => typeof x === "string") ? 300 : 120;
   if (typeof v !== "object" || v === null || indent.length + flat.length <= room) return flat;
