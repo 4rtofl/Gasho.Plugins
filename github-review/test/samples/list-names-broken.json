@@ -1,0 +1,101 @@
+{
+  "plugin": "github-review",
+  "scene": "list-names-broken",
+  "about": "an answer of the names that is no JSON fails the list",
+  "given": {"now":1794909600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/w/app"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [
+        {
+          "command": "git",
+          "args": ["-C","/w/app","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        }
+      ],
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"stdout":"no JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"stdout":{"json":{"data":null}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {"stdout":{"json":{"data":null}}}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {"lines":["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]}
+          }
+        }
+      ],
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "files": {}
+    }
+  ]
+}

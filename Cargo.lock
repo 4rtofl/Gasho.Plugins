@@ -767,6 +767,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gasho-plugin-github-review"
+version = "1.42.4"
+dependencies = [
+ "gasho-plugin",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "gasho-plugin-just-chat"
 version = "1.3.0"
 dependencies = [

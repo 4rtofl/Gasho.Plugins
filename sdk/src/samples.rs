@@ -40,7 +40,7 @@ use serde_json::{Map, Value};
 
 use crate::daemon::{Call, DaemonPlugin, github, process};
 use crate::error::{ExecError, PluginError};
-use crate::testing::{FakeHost, GithubCall, RunCall, block_on, current};
+use crate::testing::{FakeHost, GithubCall, RunCall, current};
 use crate::view::{GithubRepo, Session, SessionRepo};
 
 /// The data-dir in a sample's texts.
@@ -591,7 +591,8 @@ impl Recorded {
                     P::init().map(|()| None)
                 } else {
                     let params = swap(&c.params, DATA_DIR, &dir).to_string();
-                    block_on(P::call(c.method.clone(), params, call)).map(Some)
+                    // With the tasks the part started: the call may wait for one.
+                    host.run_until(P::call(c.method.clone(), params, call)).map(Some)
                 };
                 host.run_tasks();
                 gave
