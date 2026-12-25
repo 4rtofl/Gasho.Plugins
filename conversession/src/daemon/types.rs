@@ -25,15 +25,19 @@ pub const MAX_MAX_TURNS: i64 = 500;
 pub const MAX_TOPIC_CHARS: usize = 4000;
 pub const MAX_MESSAGE_CHARS: usize = 4000;
 
-pub const MAX_RESEARCH_PER_MEETING: i64 = 5;
+pub const MAX_RESEARCH_PER_MEETING: i64 = 15;
 pub const MAX_CONSECUTIVE_SPEAKS: i64 = 2;
 pub const MAX_MENTION_CHAIN: i64 = 4;
 pub const MAX_CONSECUTIVE_FAILURES: i64 = 3;
 pub const MAX_SOURCES: usize = 3;
 
 pub const HAND_RAISE_TIMEOUT_MS: u32 = 30_000;
+/// How many minutes the meeting waits for what the person says before it goes on without: one who spoke in it is more
+/// likely there.
+pub const REPLY_MINUTES: i64 = 2;
+pub const REPLY_MINUTES_OF_ONE_WHO_SPOKE: i64 = 10;
 pub const TURN_TIMEOUT_MS: u32 = 60_000;
-pub const RESEARCH_TIMEOUT_MS: u32 = 60_000;
+pub const RESEARCH_TIMEOUT_MS: u32 = 120_000;
 pub const MINUTES_TIMEOUT_MS: u32 = 120_000;
 
 /// A field that is not there, or null, is as a new meeting has it. One of another type makes the file none that can be
@@ -273,7 +277,10 @@ pub struct Meeting {
     pub opening_done_ids: Vec<String>,
     #[serde(default, deserialize_with = "or_default")]
     pub closing_done_ids: Vec<String>,
-    /// The first question of each participant, by its id.
+    /// What kind of talk it is, and how it is well at its end, as the router read the topic.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub occasion: Option<String>,
+    /// What each participant may begin with, by its id.
     #[serde(default, deserialize_with = "or_default")]
     pub opening_prompts: BTreeMap<String, String>,
     /// What a search found, until the one that asked for it speaks, by its id.
@@ -303,13 +310,14 @@ impl Meeting {
         self.total_ms().saturating_sub(self.elapsed_at(now)).max(0)
     }
 
-    /// The first 35% of the time is early, the last 20% late.
+    /// The first 35% is early, the last 20% late: of the time or of the turns, whichever runs out first.
     pub fn phase(&self, now: i64) -> Phase {
         let total = self.total_ms();
         if total <= 0 {
             return Phase::Late;
         }
-        let ratio = self.elapsed_at(now) as f64 / total as f64;
+        let turns = self.ai_turn_count as f64 / self.max_turns.max(1) as f64;
+        let ratio = turns.max(self.elapsed_at(now) as f64 / total as f64);
         if ratio < 0.35 {
             Phase::Early
         } else if ratio < 0.8 {

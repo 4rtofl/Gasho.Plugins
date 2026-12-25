@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! What only reads or makes a text gives what it gave in TypeScript: the arguments of the CLIs, what they say, why they
-//! failed, the prompts and what is told of a meeting (test/fixtures/table.json, recorded from the TypeScript).
+//! failed and what is told of a meeting (test/fixtures/table.json, recorded from the TypeScript; the prompts, since
+//! 1.1.2, from here).
 
 use std::fs;
 
@@ -108,10 +109,14 @@ fn answer(function: &str, args: &[Value], meeting: Option<&Meeting>) -> Value {
         "parseRouterJson" => {
             json!(cli::parse_router(text(0)).map(|(next, prompt)| json!({ "next": next, "prompt": prompt })))
         }
-        "parseOpeningRewriteJson" => json!(
-            cli::parse_opening_rewrite(text(0), count(1))
-                .map(|(rewrite, prompts)| json!({ "rewrite": rewrite, "prompts": prompts }))
-        ),
+        "parseOpeningOccasionJson" => {
+            let (occasion, starts) = cli::parse_opening_occasion(text(0), count(1));
+            let starts = starts.map(|starts| {
+                let starts = starts.iter().map(|s| json!({ "start": s.text, "search": s.search }));
+                starts.collect::<Vec<_>>()
+            });
+            json!({ "occasion": occasion, "starts": starts })
+        }
         "parseResearchJson" => {
             let r = cli::parse_research(text(0));
             json!({ "found": r.found, "summary": r.summary, "sources": r.sources })
@@ -128,7 +133,10 @@ fn answer(function: &str, args: &[Value], meeting: Option<&Meeting>) -> Value {
         "remainingMs" => json!(m().remaining_ms(int(1))),
         "summaryOf" => json!(Summary::from(m())),
         "snapshotOf" => json!(Snapshot::new(m(), int(1), int(2))),
-        "buildRouterPrompt" => json!(prompts::router(m(), &those(1), int(2))),
+        "buildRouterPrompt" => {
+            let may = |n: usize| args.get(n) == Some(&json!(true));
+            json!(prompts::router(m(), &those(1), int(2), may(3), may(4)))
+        }
         "buildMinutesPrompt" => json!(prompts::minutes(m())),
         "buildOpeningTurnPrompt" => json!(prompts::opening_turn(m(), participant(1), text(2))),
         "buildDiscussionTurnPrompt" => {
@@ -142,7 +150,7 @@ fn answer(function: &str, args: &[Value], meeting: Option<&Meeting>) -> Value {
             };
             json!(prompts::discussion_turn(m(), participant(1), int(2), &options))
         }
-        "buildOpeningRewritePrompt" => json!(prompts::opening_rewrite(text(0), count(1))),
+        "buildOpeningOccasionPrompt" => json!(prompts::opening_occasion(text(0), count(1))),
         "buildResearchPrompt" => json!(prompts::research(text(0), text(1), text(2))),
         "detectMentionedParticipant" => json!(engine::mentioned(m(), &those(1)).map(|p| &p.id)),
         "parseAgyModelsOutput" => json!(agy::parse_models(text(0))),
@@ -204,7 +212,7 @@ fn what_the_ais_answer_is_read_the_same_way() {
     check(&[
         "parseTurnJson",
         "parseRouterJson",
-        "parseOpeningRewriteJson",
+        "parseOpeningOccasionJson",
         "parseResearchJson",
     ]);
 }
@@ -216,7 +224,7 @@ fn the_ais_get_the_same_prompts() {
         "buildMinutesPrompt",
         "buildOpeningTurnPrompt",
         "buildDiscussionTurnPrompt",
-        "buildOpeningRewritePrompt",
+        "buildOpeningOccasionPrompt",
         "buildResearchPrompt",
     ]);
 }
@@ -361,7 +369,7 @@ fn a_very_long_log_keeps_opening_human_and_recent_entries_within_the_limit() {
     .unwrap();
     let p1 = meeting.participant("p1").unwrap();
     let turn_prompt = prompts::discussion_turn(&meeting, p1, 60_000, &prompts::TurnOptions::default());
-    let router_prompt = prompts::router(&meeting, &meeting.participants, 60_000);
+    let router_prompt = prompts::router(&meeting, &meeting.participants, 60_000, false, false);
     let minutes_prompt = prompts::minutes(&meeting);
     for prompt in [&turn_prompt, &router_prompt, &minutes_prompt] {
         assert!(prompt.chars().count() < 130_000, "len={}", prompt.chars().count());
@@ -372,4 +380,18 @@ fn a_very_long_log_keeps_opening_human_and_recent_entries_within_the_limit() {
         assert!(!prompt.contains("TURN_MARKER_10 "));
         assert!(prompt.contains("省略"));
     }
+}
+
+#[test]
+fn a_meeting_nears_its_end_with_its_time_or_with_its_turns() {
+    let phase = |turns: i64, elapsed_ms: i64| {
+        let m: Meeting = serde_json::from_value(json!({
+            "id": "00000000-0000-4000-8000-000000000001", "topic": "t", "participants": [], "entries": [],
+            "durationMinutes": 10, "elapsedMs": elapsed_ms, "maxTurns": 20, "aiTurnCount": turns,
+        }))
+        .unwrap();
+        json!(m.phase(0))
+    };
+    assert_eq!([phase(6, 0), phase(7, 0), phase(16, 0)], ["early", "mid", "late"]);
+    assert_eq!([phase(1, 300_000), phase(1, 480_000)], ["mid", "late"]);
 }

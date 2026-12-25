@@ -254,6 +254,27 @@ fn a_peek_stopped_while_it_waits_for_its_turn_asks_nothing() {
 }
 
 #[test]
+fn a_peek_stopped_before_its_copy_is_asked_asks_nothing_and_gives_its_turn_back() {
+    let host = new_host();
+    // As many as run at a time for a session: one that kept its turn would hold up the next.
+    let views = ["a 1", "b 1"].map(|question| {
+        let view = open(&host, session("s1"));
+        // Not `ask` and `stop`, which go on to where the copy is asked.
+        view.handle(sent(question)).unwrap();
+        assert_eq!(cards(&view)[0].last().unwrap(), PEEKING, "its turn is now");
+        view.handle(pressed_stop(&view, 0)).unwrap();
+        host.run_tasks();
+        assert!(cards(&view).is_empty());
+        view
+    });
+    assert!(host.copies().is_empty());
+    let next = peek(&host, "s1", "c 1");
+    host.advance(secs(1));
+    assert_eq!(said(&next), "s1: c 1");
+    drop(views);
+}
+
+#[test]
 fn a_copy_that_fails_or_takes_too_long_gives_its_turn_back() {
     let host = new_host();
     host.settings(json!({ "timeoutSeconds": 10 }));

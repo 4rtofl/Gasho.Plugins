@@ -79,19 +79,23 @@ pub fn open(host: &FakeHost, session: Session) -> FakeView<Panel> {
     view
 }
 
-/// Sends the form of the panel with this question.
-pub fn ask(host: &FakeHost, view: &FakeView<Panel>, question: &str) {
+/// The form of the panel, sent with this question.
+pub fn sent(question: &str) -> UiEvent {
     let fields = vec![("question".to_owned(), FieldValue::Text(question.into()))];
-    let event = UiEvent {
+    UiEvent {
         value: EventValue::Form(fields),
         ..action("peek")
-    };
-    view.handle(event).unwrap();
+    }
+}
+
+/// Sends the form of the panel with this question.
+pub fn ask(host: &FakeHost, view: &FakeView<Panel>, question: &str) {
+    view.handle(sent(question)).unwrap();
     host.run_tasks();
 }
 
-/// Presses × of the card `at`, the first for 0.
-pub fn stop(host: &FakeHost, view: &FakeView<Panel>, at: usize) {
+/// × of the card `at`, the first for 0, pressed.
+pub fn pressed_stop(view: &FakeView<Panel>, at: usize) -> UiEvent {
     let tree = view.render();
     let card = cards_of(&tree)[at];
     let button = below(&tree, card)
@@ -99,11 +103,15 @@ pub fn stop(host: &FakeHost, view: &FakeView<Panel>, at: usize) {
         .find(|i| matches!(&tree.nodes[*i as usize].part, Part::Button(b) if b.tooltip.as_deref() == Some("止める")));
     let button = &tree.nodes[button.expect("the card has ×") as usize];
     assert!(matches!(&button.part, Part::Button(b) if b.label.is_empty() && b.icon.as_deref() == Some("x")));
-    let event = UiEvent {
+    UiEvent {
         key: button.key.clone(),
         ..action("stop")
-    };
-    view.handle(event).unwrap();
+    }
+}
+
+/// Presses × of the card `at`, the first for 0.
+pub fn stop(host: &FakeHost, view: &FakeView<Panel>, at: usize) {
+    view.handle(pressed_stop(view, at)).unwrap();
     host.run_tasks();
 }
 
