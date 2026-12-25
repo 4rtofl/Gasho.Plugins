@@ -11,8 +11,8 @@
 use std::collections::HashSet;
 
 use gasho_plugin::gh::{
-    Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list, login, num,
-    rollup_state, text,
+    CheckState, Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list,
+    login, num, rollup_state, text,
 };
 use gasho_plugin::text::{from_json, js_head, js_len};
 use gasho_plugin::{ExecError, PluginError, js};
@@ -844,7 +844,11 @@ pub fn parse_detail(json: &str) -> Result<Option<Detail>, PluginError> {
     let contexts = &raw["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"];
     let checks = context_checks(contexts).into_iter().map(|c| Check {
         name: c.name,
-        state: c.state.as_str(),
+        // The side panel has no look of its own for a cancelled check: it shows it as failed.
+        state: match c.state {
+            CheckState::Cancelled => CheckState::Failure.as_str(),
+            state => state.as_str(),
+        },
         url: c.url,
         description: c.description,
     });
