@@ -1,0 +1,87 @@
+{
+  "plugin": "github-review",
+  "scene": "watched",
+  "about": "the repositories watched, each once and 30 at most, without gh",
+  "given": {
+    "now": 1794909600000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "watched.json": {
+        "json": {
+          "paths": [
+            "/w/b",
+            "/w/a",
+            "/w/b",
+            5,
+            null,
+            "/w/r40",
+            "/w/r39",
+            "/w/r38",
+            "/w/r37",
+            "/w/r36",
+            "/w/r35",
+            "/w/r34",
+            "/w/r33",
+            "/w/r32",
+            "/w/r31",
+            "/w/r30",
+            "/w/r29",
+            "/w/r28",
+            "/w/r27",
+            "/w/r26",
+            "/w/r25",
+            "/w/r24",
+            "/w/r23",
+            "/w/r22",
+            "/w/r21",
+            "/w/r20",
+            "/w/r19",
+            "/w/r18",
+            "/w/r17",
+            "/w/r16",
+            "/w/r15",
+            "/w/r14",
+            "/w/r13",
+            "/w/r12",
+            "/w/r11",
+            "/w/r10",
+            "/w/r9",
+            "/w/r8",
+            "/w/r7",
+            "/w/r6",
+            "/w/r5",
+            "/w/r4",
+            "/w/r3",
+            "/w/r2",
+            "/w/r1"
+          ]
+        }
+      }
+    }
+  },
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "watched",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": ["/w/b","/w/a","/w/r40","/w/r39","/w/r38","/w/r37","/w/r36","/w/r35","/w/r34","/w/r33","/w/r32","/w/r31","/w/r30","/w/r29","/w/r28","/w/r27","/w/r26","/w/r25","/w/r24","/w/r23","/w/r22","/w/r21","/w/r20","/w/r19","/w/r18","/w/r17","/w/r16","/w/r15","/w/r14","/w/r13"]
+      },
+      "files": {}
+    },
+    {
+      "method": "watched",
+      "kind": "read",
+      "params": {"x":1},
+      "commands": [],
+      "result": {
+        "answer": ["/w/b","/w/a","/w/r40","/w/r39","/w/r38","/w/r37","/w/r36","/w/r35","/w/r34","/w/r33","/w/r32","/w/r31","/w/r30","/w/r29","/w/r28","/w/r27","/w/r26","/w/r25","/w/r24","/w/r23","/w/r22","/w/r21","/w/r20","/w/r19","/w/r18","/w/r17","/w/r16","/w/r15","/w/r14","/w/r13"]
+      },
+      "files": {}
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "plugin": "github-review",
+  "scene": "review-session",
+  "about": "a session to remove once its review is posted: tracked, claimed by one page at a time, forgotten",
+  "given": {"now":1794909600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":5},
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":""},
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"a b"},
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {
+        "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "commands": [],
+      "result": {"error":"セッションの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1"},
+      "commands": [],
+      "result": {"error":"セッションの削除の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"x"},
+      "commands": [],
+      "result": {"error":"セッションの削除の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","before":null},
+      "commands": [],
+      "result": {"error":"レビューの結果のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","before":5},
+      "commands": [],
+      "result": {"error":"レビューの結果のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {
+        "sessionId": "s1",
+        "action": "track",
+        "before": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+      },
+      "commands": [],
+      "result": {"error":"レビューの結果のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","repo":"o","number":1},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "commands": [],
+      "result": {"answer":{"claimed":false}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","repo":"o/r","number":5,"before":"https://github.com/o/r/pull/5#c"},
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "session-removals.json": {
+          "json": {
+            "sessions": [{"sessionId":"s1","repo":"o/r","number":5,"at":1794909600000,"before":"https://github.com/o/r/pull/5#c"}]
+          }
+        }
+      }
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {
+        "sessionId": "s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2",
+        "action": "track",
+        "repo": "O/R",
+        "number": 6,
+        "before": ""
+      },
+      "now": 1794909600001,
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "session-removals.json": {
+          "json": {
+            "sessions": [
+              {"sessionId":"s1","repo":"o/r","number":5,"at":1794909600000,"before":"https://github.com/o/r/pull/5#c"},
+              {
+                "sessionId": "s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2",
+                "repo": "O/R",
+                "number": 6,
+                "at": 1794909600001
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {
+        "sessionId": "s3",
+        "action": "track",
+        "repo": "o/r",
+        "number": 5,
+        "before": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+      },
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "session-removals.json": {
+          "json": {
+            "sessions": [
+              {"sessionId":"s1","repo":"o/r","number":5,"at":1794909600000,"before":"https://github.com/o/r/pull/5#c"},
+              {
+                "sessionId": "s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2",
+                "repo": "O/R",
+                "number": 6,
+                "at": 1794909600001
+              },
+              {
+                "sessionId": "s3",
+                "repo": "o/r",
+                "number": 5,
+                "at": 1794909600001,
+                "before": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "commands": [],
+      "result": {"answer":{"claimed":true}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "now": 1794909720000,
+      "commands": [],
+      "result": {"answer":{"claimed":false}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "now": 1794909720001,
+      "commands": [],
+      "result": {"answer":{"claimed":true}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"track","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "session-removals.json": {
+          "json": {
+            "sessions": [
+              {
+                "sessionId": "s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2",
+                "repo": "O/R",
+                "number": 6,
+                "at": 1794909600001
+              },
+              {
+                "sessionId": "s3",
+                "repo": "o/r",
+                "number": 5,
+                "at": 1794909600001,
+                "before": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+              },
+              {"sessionId":"s1","repo":"o/r","number":7,"at":1794909720001}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "commands": [],
+      "result": {"answer":{"claimed":true}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s4","action":"forget"},
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"forget"},
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "session-removals.json": {
+          "json": {
+            "sessions": [
+              {
+                "sessionId": "s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2s-_2",
+                "repo": "O/R",
+                "number": 6,
+                "at": 1794909600001
+              },
+              {
+                "sessionId": "s3",
+                "repo": "o/r",
+                "number": 5,
+                "at": 1794909600001,
+                "before": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "reviewSession",
+      "kind": "write",
+      "params": {"sessionId":"s1","action":"claim"},
+      "commands": [],
+      "result": {"answer":{"claimed":false}},
+      "files": {}
+    }
+  ]
+}
