@@ -15,6 +15,19 @@ fn text(v: &Value) -> &str {
     v.as_str().unwrap()
 }
 
+#[test]
+fn a_path_of_git_is_resolved_as_node_does() {
+    for (dir, path, want) in [
+        ("/w/app", ".git", "/w/app/.git"),
+        ("/w/app", "../app/.git/", "/w/app/.git"),
+        ("/w/app/", "/r//.git/./modules/x/..", "/r/.git/modules"),
+        ("/w", "../../..", "/"),
+        ("/w", "", "/w"),
+    ] {
+        assert_eq!(git::resolve(dir, path), want, "{dir} {path}");
+    }
+}
+
 // ---- 6. the worktrees and the remote ----
 
 #[test]

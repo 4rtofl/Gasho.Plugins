@@ -1,0 +1,987 @@
+{
+  "plugin": "github-implement",
+  "scene": "item-version",
+  "about": "an item's reads use what gasho-daemon kept since its version was first read, up to 10 minutes; the reload button and `fresh` do not",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":7,"title":"issue 7","state":"open","url":"https://github.com/o/r/issues/7"},
+          "pulls": [],
+          "at": 1798081200000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"feat/7-x","seenAt":1798081200000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081200000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081230000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081255000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081320000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 120,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082220000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082280000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:01:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082300000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082400000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:02:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7,"fresh":true},
+      "now": 1798082410000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082500000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502"}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"fresh","repo":"O/R"},
+      "now": 1798082510000,
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7-x"},
+      "now": 1798082512000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 2,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:02:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":7,"title":"issue 7","state":"open","url":"https://github.com/o/r/issues/7"},
+          "pulls": [],
+          "at": 1798082512000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"feat/7-x","seenAt":1798082512000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 2,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798082520000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 10,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/s","worktree":"/w","branch":"feat/7-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=s",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/s",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {"nodes":[]},
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":7,"title":"issue 7","state":"open","url":"https://github.com/o/r/issues/7"},
+          "pulls": [],
+          "at": 1798082520000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/s","branch":"feat/7-x","seenAt":1798082520000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"fresh"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"fresh","repo":"-x/y"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}
