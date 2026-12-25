@@ -19,7 +19,6 @@ import {
   cn,
   useCall,
   useDaemonReady,
-  useEvent,
   useMachines,
   useNavigation,
   useNow,
@@ -63,6 +62,8 @@ const STALE_MS = 5 * 60_000;
 /** How often the board is asked for: every minute, and every 2 seconds while a reading goes on. */
 const ASK_SECONDS = 60;
 const ASK_READING_SECONDS = 2;
+/** How often the board plugins are asked for: a file saved in their folder shows after this and the reading of it. */
+const PLUGINS_SECONDS = 5;
 /** How long the refresh button waits for a working server to start reading. */
 const REFRESH_WAIT_MS = 3000;
 
@@ -129,16 +130,23 @@ function BoardSource({
   });
   const checking = r.data?.checking === true;
   useEffect(() => setReading(checking), [checking]);
-  // The board plugins: asked for again when the daemon part says they changed (a file saved in their folder), or when
-  // the board has another version of them.
-  const told = useEvent<{ version?: string }>("plugins", { machine: machine.id });
+  // The board plugins: asked for every few seconds while the board shows, which finds a file saved in their folder, and
+  // again when they or the board have another version of them.
+  const folder = useRequest<PluginSet>(on ? { machine: machine.id, method: "plugins" } : undefined, { staleSeconds: 0, refreshSeconds: PLUGINS_SECONDS });
+  const told = folder.data;
   const seenNow = [told?.version, r.data?.pluginsVersion].filter(Boolean).join(" ");
   // While Claude works on the board plugins (hold), they stay as they were when the work started, and so do the board
   // plugin of each repository and what its `fetch` gave (heldBoard): a file saved half written changes nothing. Once
   // the work ends, they are read again, and the board changes once, when they have loaded.
-  const [held, setHeld] = useState<{ seen: string; board?: Board }>();
+  const [held, setHeld] = useState<{ seen: string; board?: Board; ended?: number }>();
   useEffect(() => {
-    if (hold) setHeld((h) => h ?? { seen: seenNow, ...(r.data ? { board: r.data } : {}) });
+    if (hold) {
+      setHeld((h) => ({ seen: h?.seen ?? seenNow, board: h ? h.board : r.data }));
+      return;
+    }
+    // The answer from before the work ended may be of files that were saved since: only one from now on counts.
+    setHeld((h) => h && { ...h, ended: Date.now() });
+    if (held) folder.reload();
   }, [hold]);
   useEffect(() => {
     if (held && !held.board && r.data) setHeld({ ...held, board: r.data });
@@ -149,22 +157,25 @@ function BoardSource({
   // Once the work ends, the board plugins are asked for the board as it is now; it shows when they have answered.
   const { shown: plugins, error: placeError } = useBoardPlugins(machine, on, set.data, hold ? board : r.data);
   const latest = told?.version ?? r.data?.pluginsVersion;
+  // One asked for before the work ended may be answered after it: the question from after it is then still open.
+  const readSince = held?.ended !== undefined && !folder.loading && (folder.at ?? 0) >= held.ended;
   useEffect(() => {
     if (hold || !held) return;
-    if (set.error || !latest || plugins?.version === latest) {
+    if (set.error || folder.error || (readSince && (!latest || plugins?.version === latest))) {
       setHeld(undefined);
       return;
     }
     const t = setTimeout(() => setHeld(undefined), RELEASE_WAIT_MS);
     return () => clearTimeout(t);
-  }, [hold, held, set.error, latest, plugins?.version]);
+  }, [hold, held, set.error, folder.error, readSince, latest, plugins?.version]);
   // The daemon part runs the `fetch` of a plugin that changed before it tells: the board is asked for now, and every 2
   // seconds while that reading goes on, rather than in a minute.
   const toldBefore = useRef(told?.version);
   useEffect(() => {
-    if (told?.version === toldBefore.current) return;
-    toldBefore.current = told?.version;
-    r.reload();
+    const before = toldBefore.current;
+    if (!told || told.version === before) return;
+    toldBefore.current = told.version;
+    if (before !== undefined) r.reload();
   }, [told?.version]);
 
   const call = useCall();

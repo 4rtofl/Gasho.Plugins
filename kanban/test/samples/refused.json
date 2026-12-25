@@ -1,0 +1,541 @@
+{
+  "plugin": "kanban",
+  "scene": "refused",
+  "about": "Params that are not right, for each method that takes any.",
+  "given": {"now":1798081445000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/r/main"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/": "folder",
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {"method":"watch","kind":"write","params":null,"commands":[],"result":{"error":"表示するリポジトリの指定が正しくありません。"},"files":{}},
+    {"method":"watch","kind":"write","params":{},"commands":[],"result":{"error":"表示するリポジトリの指定が正しくありません。"},"files":{}},
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":"/r/main"},
+      "commands": [],
+      "result": {"error":"表示するリポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[1]},
+      "commands": [],
+      "result": {"error":"表示するリポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/etc"]},
+      "commands": [
+        {
+          "command": "git",
+          "args": ["-C","/r/main","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {"error":"選べない repo です：/etc"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/etc","/r/main","/x"]},
+      "commands": [],
+      "result": {"error":"選べない repo です：/etc、/x"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {
+        "paths": ["/r/0","/r/1","/r/2","/r/3","/r/4","/r/5","/r/6","/r/7","/r/8","/r/9","/r/10","/r/11","/r/12","/r/13","/r/14","/r/15","/r/16","/r/17","/r/18","/r/19","/r/20","/r/21","/r/22","/r/23","/r/24","/r/25","/r/26","/r/27","/r/28","/r/29","/r/30"]
+      },
+      "commands": [],
+      "result": {"error":"表示するリポジトリは、1 台の working server に 30 個までです。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":1},
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":null},
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":{"/r/main":1}},
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":{"/r/main":""}},
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":{"/r/main":"a/b"}},
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {
+        "paths": [],
+        "plugins": {
+          "/r/main": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "commands": [],
+      "result": {"error":"カンバン用のプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[],"plugins":[]},
+      "commands": [],
+      "result": {"answer":{"watched":[],"plugins":{},"repos":[],"errors":[],"pluginsVersion":"177a2e94d7a010f9"}},
+      "files": {}
+    },
+    {"method":"place","kind":"read","params":null,"commands":[],"result":{"error":"列を決めるカードの指定が正しくありません。"},"files":{}},
+    {"method":"place","kind":"read","params":{},"commands":[],"result":{"error":"列を決めるカードの指定が正しくありません。"},"files":{}},
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":1,"repos":[]},
+      "commands": [],
+      "result": {"error":"列を決めるカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"","repos":{}},
+      "commands": [],
+      "result": {"error":"列を決めるカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"","repos":[null]},
+      "commands": [],
+      "result": {"error":"列を決めるカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"","repos":[{"path":"/r/main","plugin":"x","cards":[null]}]},
+      "commands": [],
+      "result": {"error":"列を決めるカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"","repos":[{"path":"/r/main","plugin":"x","cards":[{"id":"x"}]}]},
+      "commands": [],
+      "result": {"error":"列を決めるカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"","repos":[]},
+      "commands": [],
+      "result": {"answer":{"repos":[]}},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"作るプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"作るプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":5},
+      "commands": [],
+      "result": {"error":"作るプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"x","sample":1},
+      "commands": [],
+      "result": {"error":"作るプラグインの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":""},
+      "commands": [],
+      "result": {"error":"名前を入れてください。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"../x"},
+      "commands": [],
+      "result": {"error":"名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"-x"},
+      "commands": [],
+      "result": {"error":"名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+      "commands": [],
+      "result": {"error":"名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"日本"},
+      "commands": [],
+      "result": {"error":"名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"node_modules"},
+      "commands": [],
+      "result": {"error":"node_modules は、カンバンが使う名前です。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"example"},
+      "commands": [],
+      "result": {"error":"example は、もう置き場にあります。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"a/b","sessionId":"s"},
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"a","sessionId":5},
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"a","sessionId":""},
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"a","sessionId":null},
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {
+        "plugin": "a",
+        "sessionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"覚える会話の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": null,
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main"},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main"},
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","pr":1},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","pr":1},
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":0},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":0},
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":1.5},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":1.5},
+      "commands": [],
+      "result": {"error":"Blocked を外すカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":5},
+      "commands": [],
+      "result": {"error":"Blocked にするカードの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":5},
+      "commands": [],
+      "result": {"answer":{"watched":[],"plugins":{},"repos":[],"errors":[],"pluginsVersion":"177a2e94d7a010f9"}},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {
+        "primary": "/r/main",
+        "path": "/r/wt-1",
+        "note": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+      },
+      "commands": [],
+      "result": {"error":"一言は 200 文字までです。"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {
+        "primary": "/r/main",
+        "path": "/r/wt-1",
+        "note": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+      },
+      "commands": [],
+      "result": {"answer":{"watched":[],"plugins":{},"repos":[],"errors":[],"pluginsVersion":"177a2e94d7a010f9"}},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":null},
+      "commands": [],
+      "result": {"error":"見ていない repo です：/r/main"},
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":null},
+      "commands": [],
+      "result": {"answer":{"watched":[],"plugins":{},"repos":[],"errors":[],"pluginsVersion":"177a2e94d7a010f9"}},
+      "files": {}
+    }
+  ]
+}
