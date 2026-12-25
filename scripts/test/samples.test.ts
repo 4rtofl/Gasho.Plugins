@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -124,6 +125,19 @@ test("start is a call like the others, and commands run after the answer are the
     git(["fetch"], { answer: { stdout: "0123abc\n" } }),
     git(["status"], { answer: { stdout: { lines: ["On branch main", "nothing to commit", ""] } } }),
   ]);
+});
+
+test("commands run after the answer are the call's however long the files read between them take", async () => {
+  // Every thread that reads files has other work, as on a busy machine.
+  let busy = true;
+  const work = () => void (busy && crypto.pbkdf2("a", "b", 50_000, 64, "sha512", work));
+  for (let i = 0; i < 4; i++) work();
+  try {
+    const [, refresh] = (await notes("goes-on")).calls;
+    assert.deepEqual(refresh?.commands.map((c) => c.args), [["fetch"], ["status"]]);
+  } finally {
+    busy = false;
+  }
 });
 
 test("a command the scene has no answer for stops the recording, also when the daemon part catches it", async () => {
