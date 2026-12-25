@@ -19,7 +19,7 @@ SPDX-License-Identifier: MPL-2.0
 | `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [just-chat/README.md](just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、working server でセッションを**フォーク**して（Claude Code・Codex・Antigravity）、その写しに 1 回だけ聞き、いまの様子を時刻つきのカードで出す。質問を書くこともできる。フォークはツールを使えない（Codex は読むだけの）状態で動かし、答えのあと・失敗のあと・止めたあとに、プラグインのフォルダーの覗きごとのフォルダー・記録へのリンク・Antigravity の会話を片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは保存しない。いまは `home` のアカウントのセッションだけに出す。プラグインの API 1.16 に対応した Gasho と gasho-daemon が要る。仕様は [kaimami/README.md](kaimami/README.md) |
 | `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](kanban/README.md) |
-| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の Claude Code の会話の記録の末尾を読み、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 1.4 に対応した gasho-daemon が要る。仕様は [ok/README.md](ok/README.md) |
+| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の daemon の部分（Rust の component、`daemon.wasm`）が、会話の終わりを gasho-daemon から受け取り、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 2.1 に対応した gasho-daemon と Gasho サーバーが要る。仕様は [ok/README.md](ok/README.md) |
 | `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。プラグインの API 1.22 に対応した Gasho と、ターミナルの経路を持つ gasho-daemon が要る。仕様は [remote-control-shell/README.md](remote-control-shell/README.md) |
 | `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。プラグインの API 2 の hub の部分（Rust で書いた `hub.wasm`）も持つ。hub の部分の view を描ける画面では、一覧を `web.js` の代わりに hub の部分の木で出す。仕様は [session-list-rewind/README.md](session-list-rewind/README.md) |
 | `vscode-dark-2026/` | Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
@@ -310,6 +310,7 @@ npm run samples -- --check just-chat    # 書かずに、今の答えと違う�
 - 場面には、セッション（`session`）・設定（`settings`）・フォルダー（`folders`）・時刻（`now`）・コマンドへの答え（`run`。失敗は `test/daemon.ts` の `execError`）を書ける。`session`・`settings`・`folders`・`run` は、呼び出しごとにも書け、その呼び出しだけに効く。呼び出しの `now` は、そこから先の時刻になる。`run` が答えを持たないコマンドが動くと、録るのを止める
 - 時刻は止まっている。コマンドに時間がかかったことにするときは、答えに `tookMs` を付けると、その分だけ進む。同時に動くコマンドのうち 1 つだけに付ける
 - `crypto.randomUUID` は `00000000-0000-4000-8000-000000000001` から順に答える。data-dir のパスは `<data-dir>` と書く（場面の中でも使える）。ほかの一時フォルダーは、`replace` で名前を決める
+- セッションの会話を読むプラグインは、呼び出しに `messages`（`{ id?, role, text }[]`）を書く。Rust の `sessions::messages` が、その呼び出しのセッションの会話として返す。TypeScript が読む会話の記録（jsonl）は、場面が `params` の関数の中で書く
 - `start`（Rust の `init`）が要るプラグインは、はじめの呼び出しを `{ start: true }` にする。答えたあとに動くコマンドも、その呼び出しのものとして録る
 - 録った見本は、呼び出しごとに、メソッド・引数・動いたコマンドとその答え・結果（`answer` は答え、`error` は利用者に見せる `PluginError` の文、`failed` はそれ以外の誤り）・変わったファイルを持つ。TypeScript を消したあとも、これだけで突き合わせられる
 - 同じ場面を録り直しても、ファイルは変わらない。`test/scenes.ts` があるあいだは、`npm run test:node` が録り直して、今の見本と同じことを確かめる
@@ -328,7 +329,8 @@ fn it_answers_as_the_typescript_did() {
 
 - JSON は値で比べる。項目の順番は見ず、`1` と `1.0` は同じ、無い項目と `null` は違うものとする。ファイルも、JSON なら値で比べる（字下げは見ない）
 - 1 つの呼び出しの中のコマンドは、順番を見ない。同じコマンドを 2 度動かすときは、録った順に答える
-- コマンドは、引数と、次の指定も比べる
+- コマンドは、引数と、次の指定も比べる。`ctx.exec` がいつも付ける `NO_COLOR=1` は見本に無いので、Rust が `env` で渡しても違いにしない
+- 半分だけのサロゲートを含む JSON のファイルは、その半分を U+FFFD に替えて比べる
 
 | 見本（TypeScript） | Rust |
 |---|---|
