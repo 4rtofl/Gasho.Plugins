@@ -551,8 +551,11 @@ fn everything(t: &Tree) -> NodeRef<'_> {
             "組",
             [t.session_item(MACHINE, "s1"), t.worktree_item(MACHINE, "/r")],
         )
+        .subtitle("mac")
+        .tooltip("mac · /r")
         .icon(icon("folder"))
         .collapsed()
+        .launch(MACHINE, "/r")
         .on_drop("drop"));
     add(t
         .worktree_tab("issue", "#17")
@@ -582,6 +585,39 @@ fn the_builder_writes_every_part_and_all_that_each_has() {
     let missing = walk.missing("tree");
     assert!(missing.is_empty(), "nothing gives these of parts-2.wit: {missing:#?}");
     drop(host);
+}
+
+#[test]
+fn a_group_has_a_dimmer_text_a_tooltip_and_the_worktree_its_heading_starts_a_session_in_only_when_told() {
+    let group = |told: bool| {
+        let t = Tree::new();
+        let group = t.group("g", "Gasho", Vec::<NodeId>::new());
+        let group = if told {
+            group
+                .subtitle("…/work · mac")
+                .tooltip("mac · /work/Gasho")
+                .launch("m1", "/work/Gasho")
+        } else {
+            group
+        };
+        to_json(&t.finish(group))["nodes"][0]["part"]["val"].clone()
+    };
+    assert_eq!(
+        group(false),
+        json!({ "id": "g", "title": "Gasho", "collapsed": false, "children": [] })
+    );
+    assert_eq!(
+        group(true),
+        json!({
+            "id": "g",
+            "title": "Gasho",
+            "subtitle": "…/work · mac",
+            "tooltip": "mac · /work/Gasho",
+            "collapsed": false,
+            "children": [],
+            "launch": { "machine": "m1", "path": "/work/Gasho" },
+        })
+    );
 }
 
 #[test]
