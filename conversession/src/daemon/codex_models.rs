@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use gasho_plugin::daemon::process::{self, Child, SpawnOptions};
 use gasho_plugin::js::trim;
+use gasho_plugin::tasks::Stop;
 use gasho_plugin::text::from_json;
 use gasho_plugin::time::with_timeout;
 use serde_json::{Value, json};
@@ -48,6 +49,14 @@ pub fn parse_page(page: &Value) -> (Vec<ModelInfo>, Option<String>) {
 
 /// Asks a `codex app-server` of its own. None on a failure.
 pub async fn read(cwd: &Path) -> Vec<ModelInfo> {
+    read_until(cwd, &Stop::new()).await
+}
+
+/// Asks a `codex app-server` of its own, ending it when `stop` is told to.
+pub async fn read_until(cwd: &Path, stop: &Stop) -> Vec<ModelInfo> {
+    if stop.is_stopped() {
+        return Vec::new();
+    }
     let options = SpawnOptions {
         cwd: Some(cwd.to_string_lossy().into_owned()),
         env: env(),
@@ -55,7 +64,10 @@ pub async fn read(cwd: &Path) -> Vec<ModelInfo> {
     let Ok(mut child) = process::spawn("codex", ["app-server"], options) else {
         return Vec::new();
     };
-    let models = with_timeout(TIMEOUT, list(&mut child)).await.unwrap_or_default();
+    let models = match stop.unless_stopped(with_timeout(TIMEOUT, list(&mut child))).await {
+        Some(Ok(models)) => models,
+        _ => Vec::new(),
+    };
     work::end(child);
     models
 }

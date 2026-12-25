@@ -18,20 +18,32 @@ gasho_plugin::part_static! {
     static ENDED: RefCell<Option<Stop>> = RefCell::new(None);
 }
 
+fn finish_one() {
+    let left = RUNNING.with(|n| {
+        n.set(n.get().saturating_sub(1));
+        n.get()
+    });
+    if left == 0
+        && let Some(ended) = ENDED.with(RefCell::take)
+    {
+        ended.stop();
+    }
+}
+
+/// Counts `work` while it runs, so [`all_ended`] waits for it too.
+pub async fn track<T>(work: impl Future<Output = T>) -> T {
+    RUNNING.with(|n| n.set(n.get() + 1));
+    let out = work.await;
+    finish_one();
+    out
+}
+
 /// Starts work that goes on by itself.
 pub fn start(work: impl Future<Output = ()> + 'static) {
     RUNNING.with(|n| n.set(n.get() + 1));
     gasho_plugin::spawn(async move {
         work.await;
-        let left = RUNNING.with(|n| {
-            n.set(n.get().saturating_sub(1));
-            n.get()
-        });
-        if left == 0
-            && let Some(ended) = ENDED.with(RefCell::take)
-        {
-            ended.stop();
-        }
+        finish_one();
     });
 }
 

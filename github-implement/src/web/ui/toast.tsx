@@ -21,8 +21,8 @@ export interface ToastInput {
   title: string;
   description?: string;
   tone?: ToastTone;
-  /** Puts the change back; resolves to an error message when it could not. Makes it an Undo Toast. */
-  undo?: () => Promise<string | undefined>;
+  /** Puts the change back; resolves to the toast to show instead when it did not go through. Makes it an Undo Toast. */
+  undo?: () => Promise<ToastInput | undefined>;
 }
 
 interface Shown extends ToastInput {
@@ -132,8 +132,8 @@ function ToastCard({ toast, onDone, onLeave, onFailed }: { toast: Shown; onDone:
     // The button goes away with the focus on it, after Enter.
     onLeave();
     setPhase("undoing");
-    const error = await toast.undo();
-    if (error) onFailed({ title: "元に戻せませんでした", description: error, tone: "error" });
+    const failed = await toast.undo();
+    if (failed) onFailed(failed);
     else setPhase("restored");
   };
 
