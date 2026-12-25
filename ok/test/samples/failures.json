@@ -1,0 +1,856 @@
+{
+  "plugin": "ok",
+  "scene": "failures",
+  "about": "Why Claude Code failed, in its own words. A failure is not kept.",
+  "given": {
+    "now": 1767225600000,
+    "machine": {"id":"m1","name":"mac"},
+    "session": {"id":"0b5e9a52-2f4c-4a57-9d43-2a1c3b4d5e6f","cwd":"/work/app","managed":true,"repos":[]},
+    "settings": {},
+    "folders": [],
+    "files": {}
+  },
+  "calls": [
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"次の指示を、時間内に予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"tooLarge":true,"stdout":"["}
+        }
+      ],
+      "result": {"error":"次の指示を、時間内に予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"Claude Code が見つかりません（gasho-daemon の GASHO_CLAUDE_BIN）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":127,"stderr":"sh: claude: not found"}
+        }
+      ],
+      "result": {"error":"Claude Code が見つかりません（gasho-daemon の GASHO_CLAUDE_BIN）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":1,"stderr":"Invalid API key\nmore"}
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（Invalid API key）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"Invalid API key · Please run /login\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（Invalid API key · Please run /login）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"You've hit your limit\\nmore\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（You've hit your limit）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: 529 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"overloaded_error\\\",\\\"message\\\":\\\"Overloaded\\\"}}\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: 529 Overloaded）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"Failed to authenticate. API Error: 401 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"authentication_error\\\",\\\"message\\\":\\\"OAuth token has expired.\\\"}}\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（Failed to authenticate. API Error: 401 OAuth token has expired.）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: 401 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"authentication_error\\\",\\\"message\\\":\\\"OAuth token has expired.\\\"}} · Please run /login\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: 401 OAuth token has expired. · Please run /login）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: 529 {oops}\\nmore\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: 529 {oops}）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: 529 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"x\\\"}}\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: 529 {\"type\":\"error\",\"error\":{\"type\":\"x\"}}）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: 529 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"message\\\":\\\" \\\"}}\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: 529 {\"type\":\"error\",\"error\":{\"message\":\" \"}}）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"API Error: x {} API Error: 5 {\\\"error\\\":{\\\"message\\\":\\\" $& 二つめ \\\"}}\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（API Error: x {} API Error: 5 $& 二つめ）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"\"}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":3}\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":1,"stdout":"null"}
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":1,"stdout":{"json":[1]}}
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"in the JSON\"}\n",
+            "stderr": "on stderr\nmore"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（on stderr）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stdout": "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"duration_ms\":330,\"result\":\"in the JSON\"}\n",
+            "stderr": "\n"
+          }
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":1,"stdout":"not json\nmore"}
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした（not json）。"},
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長😀"
+          }
+        }
+      ],
+      "result": {
+        "error": "次の指示を予測できませんでした（長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長�）。"
+      },
+      "files": {}
+    },
+    {
+      "method": "predict",
+      "kind": "read",
+      "params": {"at":1},
+      "messages": [{"id":"u","role":"user","text":"直して"},{"id":"r1","role":"assistant","text":"直しました。マージしますか？"}],
+      "commands": [
+        {
+          "command": "claude",
+          "args": [
+            "-p",
+            "Below is the end of a conversation between a human and a coding agent. The agent has just replied.\nPredict the 3 messages the human is most likely to type next, the likeliest first.\nWrite each as the human would type it: at most 200 characters, in the language the human uses, and something the agent can act on.\nWhen the agent asked a question or offered choices, answer it (\"はい、進めて\", \"2 で\"). Do not repeat what was already done.\nAnswer with a JSON array of strings only, such as [\"...\", \"...\", \"...\"], with nothing else.\n\n<conversation>\n<human>\n直して\n</human>\n<agent>\n直しました。マージしますか？\n</agent>\n</conversation>",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--settings",
+            "{\"disableAllHooks\":true}"
+          ],
+          "via": "exec",
+          "cwd": "<data-dir>",
+          "timeoutMs": 90000,
+          "maxBuffer": 1048576,
+          "answer": {"exitCode":3}
+        }
+      ],
+      "result": {"error":"次の指示を予測できませんでした。"},
+      "files": {}
+    }
+  ]
+}

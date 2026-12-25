@@ -15,6 +15,7 @@ members = [
     "github-review",
     "just-chat",
     "kanban",
+    "ok",
     "sdk",
     "session-list-rewind",
     "word-meaning",
