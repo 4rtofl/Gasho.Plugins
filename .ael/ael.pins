@@ -2,9 +2,10 @@
   "entities": {
     "invariant.board_plugin_failure_contained": {
       "verifier_symbols": {
-        "kanban::test::kanban.test::a_board_plugin_loads_with_the_files_it_imports_runs_its_fetch_here_and_its_state_from_the_same_code_and_a_broken_one_says_which_file_and_why": {
-          "file": "kanban/test/kanban.test.ts",
-          "body_hash": "c32abf7d694ea4794f2eb34553cce3f14e92dd29a803f4a9b210f856d5508292"
+        "kanban::test::board_plugins::a_broken_board_plugin_says_which_file_and_why_and_the_others_go_on": {
+          "file": "kanban/test/board_plugins.rs",
+          "signature_hash": "4ea3716fab9a0afa9ea4c8136fea241b8f1c9f6b4d340e9a6cfc7dce76e09a34",
+          "body_hash": "63113a0adb4fab83316c5148de8d5a5af0192f4acb0145f1aa59646cda6a28ea"
         },
         "kanban::test::kanban.test::a_card_goes_in_the_column_its_repository_s_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_the_plugin_fails": {
           "file": "kanban/test/kanban.test.ts",

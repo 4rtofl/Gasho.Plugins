@@ -1,0 +1,740 @@
+{
+  "plugin": "kanban",
+  "scene": "problems",
+  "about": "Why each board plugin cannot be used, with its file and line, on its cards too; and the versions of those that can.",
+  "given": {
+    "now": 1798081445000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/r/main"],
+    "files": {
+      "plugins/syntax/index.ts": {"lines":["export const state = () => ({ column: \"mine\" });","const x: = 1;",""]},
+      "plugins/syntax-end/index.ts": "export const state = () => ({ column: \"mine\" ",
+      "plugins/syntax-string/index.ts": {"lines":["","const a = \"日本","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/syntax-lib/index.ts": {"lines":["import { a } from \"./lib.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/syntax-lib/lib.ts": {"lines":["// 日本語","","export const a = ;",""]},
+      "plugins/syntax-twice/index.ts": {"lines":["const a = 1;","const a = 2;","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/syntax-await/index.ts": "export const state = () => { await 1; };\n",
+      "plugins/enum/index.ts": {"lines":["export enum Column { Mine = \"mine\" }","export const state = () => ({ column: Column.Mine });",""]},
+      "plugins/namespace/index.ts": {"lines":["","namespace A { export const a = 1; }","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/parameter/index.ts": {
+        "lines": ["class A {","  constructor(private a: number) {}","}","export const state = () => ({ column: \"mine\" });",""]
+      },
+      "plugins/import-equals/index.ts": {"lines":["import fs = require(\"fs\");","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/assertion/index.ts": {"lines":["const a = <string>\"x\";","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/nostate/index.ts": "export const headings = () => [];\n",
+      "plugins/odd-state/index.ts": "export const state = \"mine\";\n",
+      "plugins/odd-fetch/index.ts": {"lines":["export const fetch = 1;","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/odd-headings/index.ts": {"lines":["export const headings = null;","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/node/index.ts": {"lines":["import fs from \"node:fs\";","export const state = () => ({ column: fs ? \"mine\" : \"done\" });",""]},
+      "plugins/npm/index.ts": {"lines":["","/* a","*/ import _ from \"lodash\";","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/absolute/index.ts": {"lines":["import a from \"/etc/a.ts\";","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/reexport/index.ts": {"lines":["export const state = () => ({ column: \"mine\" });","export * from \"zod\";",""]},
+      "plugins/missing/index.ts": {"lines":["import { a } from \"./a.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/outside/index.ts": {"lines":["import { a } from \"../../a.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/extension/index.ts": {"lines":["import { a } from \"./a\";","export const state = () => ({ column: a });",""]},
+      "plugins/extension-js/index.ts": {"lines":["import { a } from \"./a.js\";","export const state = () => ({ column: a });",""]},
+      "plugins/dynamic/index.ts": {
+        "lines": ["const あ = 1;","const a = await import(\"./a.ts\");","export const state = () => ({ column: \"mine\" });",""]
+      },
+      "plugins/loop/index.ts": {"lines":["import { a } from \"./a.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/loop/a.ts": {"lines":["import { b } from \"./b.ts\";","export const a = b;",""]},
+      "plugins/loop/b.ts": {"lines":["import { a } from \"./a.ts\";","export const b = \"mine\";","export const c = a;",""]},
+      "plugins/loop-self/index.ts": {"lines":["import * as me from \"./index.ts\";","export const state = () => ({ column: me });",""]},
+      "plugins/no-export/index.ts": {"lines":["","import { a, b } from \"./lib.ts\";","export const state = () => ({ column: a, b });",""]},
+      "plugins/no-export/lib.ts": "export const a = \"mine\";\n",
+      "plugins/no-default/index.ts": {"lines":["import a from \"./lib.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/no-default/lib.ts": "export const a = \"mine\";\n",
+      "plugins/throws/index.ts": {"lines":["import { a } from \"./lib.ts\";","export const state = () => ({ column: a });",""]},
+      "plugins/throws/lib.ts": {"lines":["export const a = \"mine\";","throw new Error(\"boom\");",""]},
+      "plugins/throws-deep/index.ts": {
+        "lines": ["export const state = () => ({ column: \"mine\" });","function f() {","  g();","}","const g = () => {","  throw new TypeError(\"deep\");","};","f();",""]
+      },
+      "plugins/throws-text/index.ts": {"lines":["export const state = () => ({ column: \"mine\" });","throw \"a text\";",""]},
+      "plugins/throws-undefined/index.ts": {"lines":["export const state = () => ({ column: \"mine\" });","throw undefined;",""]},
+      "plugins/typed/index.ts": {
+        "lines": [
+          "import type { State } from \"../types.ts\";",
+          "import { type Info, columnOf, 名前 } from \"./lib.ts\";",
+          "import { shared } from \"../shared.ts\";",
+          "export type { Info } from \"./lib.ts\";",
+          "interface A<T extends object = {}> { a?: T }",
+          "declare const nothing: string;",
+          "abstract class B implements A { declare x: number; readonly y: number = 1; #z?: string; abstract w(): void; get z(): string | undefined { return this.#z as string | undefined; } }",
+          "class C extends B { override w(): void {} }",
+          "function f(this: void, a: number, b?: string): asserts a is 1;",
+          "function f(a: any): void {}",
+          "const g = async <T,>(t: T): Promise<T> => t!;",
+          "export const state: State<Info> = (card, info) => ({ column: columnOf(info satisfies Info | undefined), reason: `${名前}${shared}${card.label}${new C().y}` as string });",
+          ""
+        ]
+      },
+      "plugins/typed/lib.ts": {
+        "lines": ["export interface Info { open: number }","export const columnOf = (info: Info | undefined): \"github\" | \"mine\" => (info && info.open > 0 ? \"github\" : \"mine\");","export const 名前 = \"名前\";",""]
+      },
+      "plugins/shared.ts": "export const shared: string = \"・\";\n",
+      "plugins/later/index.ts": {
+        "lines": ["const a = await Promise.resolve(1);","export { state } from \"./lib.ts\";","export * as lib from './lib.ts';","export const at = import.meta.url === undefined ? a : a;",""]
+      },
+      "plugins/later/lib.ts": "export function state() { return { column: 'done' }; }\n",
+      "plugins/Upper/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/a_b/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/a-c/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/ab/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/10/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/9/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/日本/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/.hidden/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/node_modules/x/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/notes/readme.md": "not a plugin",
+      "plugins/top.ts": "export const state = () => ({ column: \"mine\" });"
+    }
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "plugins",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "08ec105021234726",
+          "names": [
+            "10",
+            "9",
+            "a_b",
+            "a-c",
+            "ab",
+            "absolute",
+            "assertion",
+            "dynamic",
+            "enum",
+            "example",
+            "extension",
+            "extension-js",
+            "import-equals",
+            "later",
+            "loop",
+            "loop-self",
+            "missing",
+            "namespace",
+            "no-default",
+            "no-export",
+            "node",
+            "nostate",
+            "npm",
+            "odd-fetch",
+            "odd-headings",
+            "odd-state",
+            "outside",
+            "parameter",
+            "reexport",
+            "syntax",
+            "syntax-await",
+            "syntax-end",
+            "syntax-lib",
+            "syntax-string",
+            "syntax-twice",
+            "throws",
+            "throws-deep",
+            "throws-text",
+            "throws-undefined",
+            "typed",
+            "Upper",
+            "日本"
+          ],
+          "plugins": [
+            {"name":"10","hash":"8b01a4d968f4b77d"},
+            {"name":"9","hash":"941e8a6002815b51"},
+            {"name":"a_b","hash":"0b70d916cf34f9a6"},
+            {"name":"a-c","hash":"beafc4e621aaf6e9"},
+            {"name":"ab","hash":"e4c8a7303e5413b4"},
+            {"name":"example","hash":"3cae40fcd5af7720"},
+            {"name":"later","hash":"6f26a5cd09e34ecc"},
+            {"name":"typed","hash":"94c57f4fb125051d"},
+            {"name":"Upper","hash":"490aa45a1fe206bf"},
+            {"name":"日本","hash":"619ed7a5fee8159e"}
+          ],
+          "problems": [
+            {
+              "plugin": "absolute",
+              "file": "absolute/index.ts",
+              "line": 1,
+              "error": "/etc/a.ts は import できません。import できるのは、この置き場の .ts のファイルだけです。"
+            },
+            {
+              "plugin": "assertion",
+              "file": "assertion/index.ts",
+              "line": 1,
+              "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：The angle-bracket syntax for type assertions, `<T>expr`, is not supported in type strip mode. Instead, use the 'as' syntax: `expr as T`."
+            },
+            {"plugin":"dynamic","file":"dynamic/index.ts","line":2,"error":"import() は使えません。ファイルの先頭の import 文で読み込みます。"},
+            {
+              "plugin": "enum",
+              "file": "enum/index.ts",
+              "line": 1,
+              "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：TypeScript enum is not supported in strip-only mode"
+            },
+            {"plugin":"extension","file":"extension/index.ts","line":1,"error":"./a：拡張子 .ts を付けて import します。"},
+            {"plugin":"extension-js","file":"extension-js/index.ts","line":1,"error":"./a.js：拡張子 .ts を付けて import します。"},
+            {
+              "plugin": "import-equals",
+              "file": "import-equals/index.ts",
+              "line": 1,
+              "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：TypeScript import equals declaration is not supported in strip-only mode"
+            },
+            {
+              "plugin": "loop",
+              "file": "loop/index.ts",
+              "error": "import が輪になっています：loop/index.ts → loop/a.ts → loop/b.ts → loop/a.ts"
+            },
+            {
+              "plugin": "loop-self",
+              "file": "loop-self/index.ts",
+              "error": "import が輪になっています：loop-self/index.ts → loop-self/index.ts"
+            },
+            {"plugin":"missing","file":"missing/index.ts","line":1,"error":"./a.ts がありません。"},
+            {
+              "plugin": "namespace",
+              "file": "namespace/index.ts",
+              "line": 2,
+              "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：TypeScript namespace declaration is not supported in strip-only mode"
+            },
+            {
+              "plugin": "no-default",
+              "file": "no-default/index.ts",
+              "error": "読み込めません：The requested module 'no-default/lib.ts' does not provide an export named 'default'",
+              "line": 1
+            },
+            {
+              "plugin": "no-export",
+              "file": "no-export/index.ts",
+              "error": "読み込めません：The requested module 'no-export/lib.ts' does not provide an export named 'b'",
+              "line": 2
+            },
+            {
+              "plugin": "node",
+              "file": "node/index.ts",
+              "line": 1,
+              "error": "node:fs は import できません。import できるのは、この置き場の .ts のファイルだけです。"
+            },
+            {
+              "plugin": "nostate",
+              "file": "nostate/index.ts",
+              "error": "state を export していません。カードの列を決める state(card, fetched) が要ります。"
+            },
+            {
+              "plugin": "npm",
+              "file": "npm/index.ts",
+              "line": 3,
+              "error": "lodash は import できません。import できるのは、この置き場の .ts のファイルだけです。"
+            },
+            {"plugin":"odd-fetch","file":"odd-fetch/index.ts","error":"export した fetch が関数ではありません。"},
+            {"plugin":"odd-headings","file":"odd-headings/index.ts","error":"export した headings が関数ではありません。"},
+            {
+              "plugin": "odd-state",
+              "file": "odd-state/index.ts",
+              "error": "state を export していません。カードの列を決める state(card, fetched) が要ります。"
+            },
+            {"plugin":"outside","file":"outside/index.ts","line":1,"error":"../../a.ts は置き場の外です。"},
+            {
+              "plugin": "parameter",
+              "file": "parameter/index.ts",
+              "line": 2,
+              "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：TypeScript parameter property is not supported in strip-only mode"
+            },
+            {
+              "plugin": "reexport",
+              "file": "reexport/index.ts",
+              "line": 2,
+              "error": "zod は import できません。import できるのは、この置き場の .ts のファイルだけです。"
+            },
+            {
+              "plugin": "syntax",
+              "file": "syntax/index.ts",
+              "line": 2,
+              "error": "TypeScript として読めません：Unexpected token `=`. Expected an identifier, void, yield, null, await, break, a string literal, a numeric literal, true, false, `, -, import, this, typeof, {, [, ("
+            },
+            {
+              "plugin": "syntax-await",
+              "file": "syntax-await/index.ts",
+              "line": 1,
+              "error": "TypeScript として読めません：await isn't allowed in non-async function"
+            },
+            {
+              "plugin": "syntax-end",
+              "file": "syntax-end/index.ts",
+              "line": 1,
+              "error": "TypeScript として読めません：Expected ',', got '<eof>'"
+            },
+            {
+              "plugin": "syntax-lib",
+              "file": "syntax-lib/lib.ts",
+              "line": 3,
+              "error": "TypeScript として読めません：Expression expected"
+            },
+            {
+              "plugin": "syntax-string",
+              "file": "syntax-string/index.ts",
+              "line": 2,
+              "error": "TypeScript として読めません：Unterminated string constant"
+            },
+            {
+              "plugin": "syntax-twice",
+              "file": "syntax-twice/index.ts",
+              "error": "読み込めません：Identifier 'a' has already been declared"
+            },
+            {"plugin":"throws","file":"throws/lib.ts","error":"読み込めません：boom","line":2},
+            {"plugin":"throws-deep","file":"throws-deep/index.ts","error":"読み込めません：deep","line":6},
+            {"plugin":"throws-text","file":"throws-text/index.ts","error":"読み込めません：a text"},
+            {"plugin":"throws-undefined","file":"throws-undefined/index.ts","error":"読み込めません：undefined"}
+          ],
+          "places": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/r/main"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o: String!, $n: String!) { repository(owner: $o, name: $n) { nameWithOwner } }","-f","o=o","-f","n=r"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"data":{"repository":{"nameWithOwner":"o/r"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/wt-6","rev-parse","--absolute-git-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git/worktrees/wt-6\n"}
+        }
+      ],
+      "result": {
+        "answer": {"watched":["/r/main"],"plugins":{},"repos":[],"errors":[],"checking":true,"pluginsVersion":"08ec105021234726"}
+      },
+      "files": {"watched.json":{"json":{"paths":["/r/main"],"plugins":{}}}}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "pluginsVersion": "08ec105021234726"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"syntax","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [
+                {
+                  "id": "x",
+                  "column": "mine",
+                  "reason": {
+                    "text": "列を決められませんでした（syntax）",
+                    "error": "TypeScript として読めません：Unexpected token `=`. Expected an identifier, void, yield, null, await, break, a string literal, a numeric literal, true, false, `, -, import, this, typeof, {, [, ("
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"enum","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [
+                {
+                  "id": "x",
+                  "column": "mine",
+                  "reason": {
+                    "text": "列を決められませんでした（enum）",
+                    "error": "型を取り除くだけでは動かない書き方です（enum、namespace などは使えません）：TypeScript enum is not supported in strip-only mode"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"loop","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [
+                {
+                  "id": "x",
+                  "column": "mine",
+                  "reason": {
+                    "text": "列を決められませんでした（loop）",
+                    "error": "import が輪になっています：loop/index.ts → loop/a.ts → loop/b.ts → loop/a.ts"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"throws","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [{"id":"x","column":"mine","reason":{"text":"列を決められませんでした（throws）","error":"読み込めません：boom"}}]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"gone","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [{"id":"x","column":"mine","reason":{"text":"列を決められませんでした（gone）","error":"置き場に gone/index.ts がありません。"}}]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"typed","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {"answer":{"repos":[{"path":"/r/main","cards":[{"id":"x","column":"mine","reason":{"text":"名前・x1"}}]}]}},
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "08ec105021234726",
+        "repos": [{"path":"/r/main","plugin":"later","cards":[{"id":"x","repo":"o/r","label":"x","title":"x","sessions":[]}]}]
+      },
+      "commands": [],
+      "result": {"answer":{"repos":[{"path":"/r/main","cards":[{"id":"x","column":"done"}]}]}},
+      "files": {}
+    }
+  ]
+}
