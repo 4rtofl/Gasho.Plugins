@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 4rtofl
+//
+// SPDX-License-Identifier: MPL-2.0
+
+//! The daemon part of GitHub Implement in Rust (daemon.wasm), which will take the place of the one in TypeScript beside
+//! it (index.ts; 4rtofl/Gasho.Epic#1674): a worktree's issues and pull requests, and one of them in full, all with gh
+//! through gasho-daemon (`gasho_plugin::daemon::github`).
+//!
+//! The screen calls an operation through the method `read` or `write` with `{ op: <its name>, … }` ([`ops`]). What the
+//! operations share is in [`core`] (how old an answer may be, the reads of a worktree's items and of one item), [`gh`]
+//! (gh's arguments and answers), [`detail`] (what is read of one item), [`store`] and [`seen`] (what is kept in the
+//! data-dir).
+#![cfg(feature = "daemon")]
+
+mod core;
+mod detail;
+mod gh;
+mod head;
+mod news;
+mod ops;
+mod seen;
+mod store;
+
+use gasho_plugin::PluginError;
+use gasho_plugin::daemon::{Call, DaemonPlugin};
+use gasho_plugin::view::NoViews;
+use serde_json::Value;
+
+use crate::ops::Kind;
+
+pub struct GitHubImplement;
+
+impl DaemonPlugin for GitHubImplement {
+    type View = NoViews;
+
+    async fn call(method: String, params: String, _: Call) -> Result<String, PluginError> {
+        let kind = match method.as_str() {
+            "read" => Kind::Read,
+            "write" => Kind::Write,
+            _ => {
+                return Err(PluginError::internal(format!(
+                    "github-implement has no method {method}"
+                )));
+            }
+        };
+        let p: Value = serde_json::from_str(&params).unwrap_or_default();
+        Ok(ops::run(kind, &p).await?.to_string())
+    }
+}
+
+gasho_plugin::daemon_plugin!(GitHubImplement);
