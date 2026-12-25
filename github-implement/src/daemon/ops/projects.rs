@@ -84,7 +84,7 @@ pub async fn projects(p: &Value) -> Answer {
 
 /// gh's login has no scope for projects: a classic token without "project" (and "read:project" for reading). GitHub names
 /// the scopes it wants in quotes.
-fn lacks_scope(e: &ExecError) -> bool {
+pub fn lacks_scope(e: &ExecError) -> bool {
     let text = all_text(e);
     text.contains("not been granted the required scopes")
         && (text.contains("'project'") || text.contains("'read:project'"))

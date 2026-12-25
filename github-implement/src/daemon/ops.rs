@@ -5,31 +5,65 @@
 //! The operations, by the name the screen calls them with (`{ op, … }`) through the method `read` or `write`: one that
 //! changes GitHub or what is kept is of `write`, whose calls Gasho's operation log has.
 
+mod auto_remove;
 mod card;
+mod change;
+mod comment;
 mod comments;
+mod edit;
 mod events;
 mod files;
 mod items;
+mod link;
 mod links;
 mod lists;
 mod lock;
 mod log;
+mod merge;
 mod mergeable;
 mod news;
+mod project;
 mod projects;
+mod rerun;
 mod stack;
 mod sub_issues;
 
-use gasho_plugin::PluginError;
 use gasho_plugin::daemon::images;
 use gasho_plugin::gh::repo_arg;
+use gasho_plugin::{ExecError, PluginError};
 use serde_json::{Value, json};
 
 use crate::core::{self, ItemRead, ask_fresh, failed};
-use crate::gh::Kind as ItemKind;
+use crate::gh::{self, Kind as ItemKind};
 
 /// What an operation gives.
 type Answer = Result<Value, PluginError>;
+
+/// What one that changes something gives when it did.
+fn done() -> Answer {
+    Ok(json!({ "ok": true }))
+}
+
+/// The same, of the command of gh that did it; `what` it was to do is for the log.
+fn changed(what: &str, ran: Result<String, ExecError>) -> Answer {
+    ran.map_err(failed(what))?;
+    done()
+}
+
+/// What gh printed once it did what it was asked, as JSON. That it is not is no failure of gh.
+fn parsed(json: &str) -> Result<Value, PluginError> {
+    gh::parse(json).map_err(|e| PluginError::internal(e.message))
+}
+
+/// What a call gives under `key`, null too.
+fn given<'a>(p: &'a Value, key: &str) -> Option<&'a Value> {
+    p.get(key)
+}
+
+/// true or false; `wrong` is the message for anything else.
+fn yes_arg(v: &Value, wrong: &str) -> Result<bool, PluginError> {
+    v.as_bool().ok_or_else(|| PluginError::user(wrong))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
@@ -43,6 +77,9 @@ pub async fn run(called: Kind, p: &Value) -> Answer {
     let op = p["op"].as_str().unwrap_or_default();
     if called != Kind::Read && READS.contains(&op) {
         return Err(PluginError::user(format!("操作「{op}」は read で呼んでください。")));
+    }
+    if called != Kind::Write && WRITES.contains(&op) {
+        return Err(PluginError::user(format!("操作「{op}」は write で呼んでください。")));
     }
     match op {
         "items" => items::items(p).await,
@@ -70,6 +107,28 @@ pub async fn run(called: Kind, p: &Value) -> Answer {
         "milestones" => lists::milestones(p).await,
         "meta" => lists::meta(p).await,
         "transfer-targets" => lists::transfer_targets(p).await,
+        "auto-remove" => auto_remove::auto_remove(p),
+        "base" => change::base(p).await,
+        "comment" => comment::comment(p).await,
+        "comment-delete" => comment::delete(p).await,
+        "comment-edit" => comment::edit(p).await,
+        "create-label" => change::create_label(p).await,
+        "edit" => edit::edit(p).await,
+        "link-issue" => link::link_issue(p).await,
+        "lock" => change::lock(p).await,
+        "merge" => merge::merge(p).await,
+        "milestone" => change::milestone(p).await,
+        "pin" => change::pin(p).await,
+        "project" => project::project(p).await,
+        "reaction" => comment::reaction(p).await,
+        "ready" => change::ready(p).await,
+        "rerun" => rerun::rerun(p).await,
+        "revert" => merge::revert(p).await,
+        "reviewers" => change::reviewers(p).await,
+        "state" => change::state(p).await,
+        "sub-issue" => link::sub_issue(p).await,
+        "transfer" => change::transfer(p).await,
+        "update-branch" => change::update_branch(p).await,
         _ => Err(PluginError::user(
             "github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。",
         )),
@@ -105,6 +164,32 @@ const READS: [&str; 25] = [
     "transfer-targets",
 ];
 
+/// The operations of `write`.
+const WRITES: [&str; 22] = [
+    "auto-remove",
+    "base",
+    "comment",
+    "comment-delete",
+    "comment-edit",
+    "create-label",
+    "edit",
+    "link-issue",
+    "lock",
+    "merge",
+    "milestone",
+    "pin",
+    "project",
+    "reaction",
+    "ready",
+    "rerun",
+    "revert",
+    "reviewers",
+    "state",
+    "sub-issue",
+    "transfer",
+    "update-branch",
+];
+
 /// One issue or pull request with its conversation: { repo, kind, number, fresh? } → GitHubItemDetail.
 async fn item(p: &Value) -> Answer {
     repo_arg(&p["repo"])?;
@@ -120,5 +205,5 @@ async fn item(p: &Value) -> Answer {
 /// before. It changes only what is kept in memory: a read.
 fn fresh(p: &Value) -> Answer {
     ask_fresh(repo_arg(&p["repo"])?);
-    Ok(json!({ "ok": true }))
+    done()
 }

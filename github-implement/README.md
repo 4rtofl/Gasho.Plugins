@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # GitHub Implement（github-implement）
 
-worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読み、GitHub を開かずに操作する。gh は gasho-daemon の `ctx.github` で動かす。プラグインの API 1.10 に対応した Gasho が要る。マージ済みの worktree を消すため、権限 `worktree.remove` を使う。
+worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読み、GitHub を開かずに操作する。daemon の部分は Rust の wasm（`daemon.wasm`）で、`wasm.api`（2.1）のプラグインの API に対応した gasho-daemon が要り、gh は gasho-daemon に頼んで動かす（`github.read`・`github.write`）。プラグインの API 1.10 に対応した Gasho が要る。マージ済みの worktree を消すため、権限 `worktree.remove` を使う。
 
 - タブの行に、Issue と Pull request が 1 件ずつ並ぶ。Issue と Pull request のタブのアイコンは、GitHub と同じ形と色で状態（Open・Draft・マージ済み・閉じた・対応しないで閉じた・重複で閉じた）を出す
 - 1 件の画面は、題と、状態の行（右端に閉じる・開き直す・Draft の切り替え・会話のロックなどのボタン）、見出しをそろえた行（担当、ラベル、Pull request のブランチなど）と、タブに分かれる。タブは「会話」「コミット」「チェック」「ファイル」で、Issue は「会話」だけ
@@ -14,7 +14,7 @@ worktree の Issue（ブランチ名の番号）と Pull request（そのブラ�
 - Pull request のレビュアーの欄では、＋ でレビューを頼み、「待ち」の札の × で依頼を取り消す。レビュー済み（承認・修正を依頼・コメント・取り消し）の人の札には、GitHub と同じく右端に頼み直すボタン（回る矢印）を出す。押すと ＋ で頼むときと同じく依頼を送り、Toast の「元に戻す」で取り消せる。閉じた・マージ済みの Pull request では、どちらのボタンも出さない
 - 1 件の画面は、ほかのリポジトリの Issue・Pull request も開く。「親」「sub-issue」「閉じる Pull request」「閉じる Issue」「親と子」の行と、本文・コメント・レビューの番号を押すと、リポジトリが違っても worktree の中のこの画面で開き（⌘・Ctrl・Shift を押しながらだと、ブラウザーの新しいタブで開く）、読み取りと操作はそのリポジトリに対して行う。右上の「GitHub」は、そのリポジトリの番号の GitHub のページを開く。ほかのリポジトリの番号は worktree のタブに足さず、worktree のタブの新着の数と「マージ済み」の枠は、worktree のリポジトリの番号のものだけを扱う
 - 画面の URL の params は、worktree のリポジトリの番号なら worktree のタブと同じ `kind`・`number`、ほかのリポジトリの番号なら `kind` と `ref`（`owner/name#番号`）。Gasho は、URL がタブの params を全部含むとそのタブを選んだ表示にするので、ほかのリポジトリの番号に `number` を使うと、同じ番号の worktree のタブが選ばれて見える。本文の番号のように種類が分からないときは `kind` を付けず、画面は読んだ種類で出す
-- 「そのブランチのもの」は、このリポジトリのブランチから出た Pull request で、fork の同じ名前のブランチから出たものは入れない。マージ済みのものは、worktree の HEAD がその head の commit と同じときだけ入れる（同じブランチ名で前にマージされたものを、作り直した worktree のものとしない）。HEAD は、Claude Code が信頼したフォルダー（`ctx.folders()`）にその worktree か本体の checkout があるときに、そこで `git worktree list --porcelain` を流して読む。読めないときは、マージ済みのものを入れない
+- 「そのブランチのもの」は、このリポジトリのブランチから出た Pull request で、fork の同じ名前のブランチから出たものは入れない。マージ済みのものは、worktree の HEAD がその head の commit と同じときだけ入れる（同じブランチ名で前にマージされたものを、作り直した worktree のものとしない）。HEAD は、Claude Code が信頼したフォルダー（`host::folders`）にその worktree か本体の checkout があるときに、そこで `git worktree list --porcelain` を流して読む。読めないときは、マージ済みのものを入れない
 - 開いている Pull request の「マージ」の枠は 1 行で、左にいまの状態（「マージできます」「マージできません」「チェックを待っています」「自動マージが入っています」「マージキューに入っています」など）とその下の理由、右にいま押せる操作を 1 つだけ出す（GitHub で開く・自動マージを入れる・マージする…・自動マージをやめる・読み直す）。理由が 2 つ以上あると「・」でつなぐ。状態の印は、マージできるときと自動マージが入っているときだけ緑にする。「マージする…」の ▾ で、マージの方法（Rebase できないときは理由も出す）と、マージしたら head のブランチを消すかを選び、選んだものを理由の行に出す。「マージする…」を押すと、同じ行で「Squash でマージしますか？」と聞き直し、聞いたあとに head のブランチに push があると、もう一度聞く
 - マージ済みの Pull request を、その head のブランチの worktree（main の worktree ではないもの）で開き、その Pull request が上の「そのブランチのもの」に入っていると、「マージ済み」の枠に「worktree とセッションを削除」のボタンを出す。確かめのダイアログに、worktree のフォルダー・ブランチと、一緒に終わるセッションの名前を出し、「ローカルのブランチも消す」は既定で入れておく。Pull request の head の commit を push 済みとして渡すので、squash でマージして GitHub のブランチを消したあとでも、手元の commit が head までならそのまま消せる。未コミットの変更や push していない commit があるときは件数を出し、「変更を捨てて削除」をもう一度押したときだけ消す。消えると Gasho がホームへ移る。working server がオフラインのときや、gasho-daemon が古いときは、ボタンを押せなくして理由を出す
 - 設定 `removeMergedMinutes`（分。既定の 0 は止める。ここ 24 時間に開いた worktree だけを見るので、720 分まで）を 1 以上にすると、上の削除を、確かめずに行う。消すのは、ここ 24 時間に開いた worktree のうち「マージ済み」の枠が出るもので、最後に使ってから設定の分がたったもの。最後に使ったときは、中のセッションが最後に動いたときと、Gasho でその worktree の画面を最後に開いていたときの新しいほう。github-review のレビュー用の worktree（`review-…`）は、github-review が片付けるので消さない。セッションが作業中・確認待ちのとき（送る前の入力やバックグラウンドの作業があるときも）、`gasho-daemon session wait` で続きを待っているとき、時刻を決めて送る予約が残っているとき（送れなかった予約は数えない）は消さない。変更を捨てずに消すので、未コミットの変更か push していない commit があると消さず、理由を「マージ済み」の枠に出し、その worktree がもう一度使われるまで試さない。Gasho のセッションか worktree の画面を開いているブラウザーが 1 分おきに見て、ブラウザーがいくつあっても、1 つの worktree を消すのは 1 つのブラウザーだけにする。見たあとに、ほかのブラウザーで開かれた worktree も消さない。動いているあいだは、`refreshSeconds` を 0 や 600 秒より長くしていても、ここ 24 時間に開いた worktree を 10 分おきに gh で読む（worktree 1 つにつき 1 点）
@@ -34,17 +34,18 @@ worktree の Issue（ブランチ名の番号）と Pull request（そのブラ�
 
 ## 足すときの置き場
 
-足すものは、どれも 1 つ 1 ファイルで置く。画面と daemon の部分は、フォルダーの中のファイルを全部読み込む（Vite の `import.meta.glob`）ので、ほかのファイルに登録を書き足さない。並行の Pull request が同じ行を変えてぶつからないようにするため。
+画面に足すものは、どれも 1 つ 1 ファイルで置く。画面は、フォルダーの中のファイルを全部読み込む（Vite の `import.meta.glob`）ので、ほかのファイルに登録を書き足さない。並行の Pull request が同じ行を変えてぶつからないようにするため。daemon の部分の操作は、`src/daemon/ops.rs` の表にも足す。
 
 | 足すもの | 置き場 | 書き出すもの |
 |---|---|---|
-| daemon の部分の操作 | `src/daemon/ops/<操作>.ts` | `{ kind: "read" \| "write", run(params, ctx) }`。ファイル名が操作の名前になる |
-| 1 件の読み取り（`gh issue view` / `gh pr view --json`）に足す項目 | `src/daemon/detail/<名前>.ts` | `{ fields: { issues?, pulls? }, read(raw, item) }`。足す型は同じファイルで `declare module "../../types.ts"` に書く（`detail/commits.ts` が見本） |
+| daemon の部分の操作 | `src/daemon/ops/*.rs` | `async fn <操作>(p: &Value) -> Answer`。近い操作は同じファイルに置き、`src/daemon/ops.rs` の `run` と、`READS`（読む操作）か `WRITES`（書く操作）に名前を足す |
+| 画面が読む、操作の答えの型 | `src/daemon/ops/<操作>.ts` | `export interface …`。型だけを置き、画面は `import type` で読む |
+| 1 件の読み取り（`gh issue view` / `gh pr view --json`）に足す項目 | `src/daemon/detail.rs` | `MORE_ISSUES`・`MORE_PULLS` に gh の項目の名前、`parse` に読み方。足す型は `src/types.ts` の `GitHubItemDetail` に書く |
 | 1 件の画面のタブ | `src/web/item/tabs/<名前>.tsx` | `ItemTab`（`src/web/item/parts.ts`） |
 | 題とタブのあいだの行 | `src/web/item/sections/<名前>.tsx` | `ItemSection`。`place` が `"actions"` なら状態の行の右端のボタン、`"row"` なら見出しをそろえた行（`Row`、`src/web/item/row.tsx`）、無ければその下の枠。`side`（右の列での順番）があると、2 列の幅では右の列に置く。右の列では `Row` が見出しを上にして描き、`Row` を使わない枠は `useInSide()` で見分ける |
 | 会話の項目、本文の下に出すもの | `src/web/item/conversation/<名前>.tsx` | `ConversationPart`。`useEntries` は項目を返すフックで、`UnderBody` は本文の下（項目の上）に出す部品。項目の `pin` で、時刻によらずいちばん上か下に置ける |
 | 1 件の画面の ⌘K の操作 | `src/web/item/commands/<名前>.tsx` | `ItemCommands`（`src/web/item/palette.tsx`）。`useCommands` は、いま走らせられる操作を返すフック |
-| テスト | `test/<操作>.test.ts` | |
+| テスト | 画面は `test/<名前>.test.tsx`、daemon の部分は `test/daemon.rs` | `test/samples/` は、1.12.4 までの TypeScript の daemon の部分の答えの見本。`test/samples.rs` が、Rust の答えと突き合わせる。操作の答えを変えるときは、その見本も直す |
 
 - 部品の中では、`useItem()`（`src/web/item/context.tsx`）で、いまの Issue・PR と、変える操作を走らせる `run` を使う。`run` に `undo` を渡すと、Toast に「元に戻す」が出る。操作のあとは、1 件とタブを読み直す。部品が自分で読むものは `useAfterChange` で読み直す
 - 画面から daemon の部分を呼ぶときは、`readOp(machine, "<操作>", params)`（`useRequest` に渡す）と `useWriteOp()`（`src/web/daemon.ts`）を使う
@@ -52,6 +53,8 @@ worktree の Issue（ブランチ名の番号）と Pull request（そのブラ�
 
 ## daemon の部分のメソッド
 
-`gasho-plugin.json` の `methods` は `read`（30 秒）と `write`（60 秒）の 2 つだけで、どちらも `{ op: "<操作>", ... }` を受け取り、`src/daemon/ops/` の操作を走らせる。`write` の操作を `read` で呼ぶと断る（`write` の呼び出しだけが Gasho の操作のログに残るため）。
+`gasho-plugin.json` の `methods` は `read`（30 秒）と `write`（60 秒）の 2 つだけで、どちらも `{ op: "<操作>", ... }` を受け取り、`src/daemon/ops.rs` の表にある操作を走らせる。`write` の操作を `read` で呼ぶと断る（`write` の呼び出しだけが Gasho の操作のログに残るため）。
 
-操作の名前・引数・結果は、`src/daemon/ops/<操作>.ts` の先頭のコメントに書く。ここには表にしない（操作を足す Pull request が、同じ表に行を足してぶつかるため）。
+操作の名前・引数・結果は、`src/daemon/ops/` の関数の説明（`///`）に書く。ここには表にしない（操作を足す Pull request が、同じ表に行を足してぶつかるため）。
+
+本文とコメントは、data-dir に書いた `text-<UUID>.md` で gh に渡し、gh が終わると消す。途中で止まって残ったものは、次に動き始めて 3 分たつと消す。
