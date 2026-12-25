@@ -251,6 +251,25 @@ fn a_peek_stopped_while_it_waits_for_its_turn_asks_nothing() {
 }
 
 #[test]
+fn a_peek_stopped_before_its_copy_is_asked_asks_nothing_and_gives_its_turn_back() {
+    let host = new_host();
+    // As many as run at a time for a session: one that kept its turn would hold up the next.
+    for waiter in ["w1", "w2"] {
+        let params = json!({ "waiter": waiter, "question": waiter });
+        // Not `peek`, which goes on to where the copy is asked.
+        let stopped = host.start(call("s1", "peek", params));
+        assert_eq!(waiting(&host), json!([]), "its turn is now");
+        cancel(&host, waiter);
+        host.run_tasks();
+        assert_eq!(said(&stopped), STOPPED);
+    }
+    assert!(host.copies().is_empty());
+    let next = peek(&host, "s1", "w3", "c 1");
+    host.advance(secs(1));
+    assert_eq!(said(&next), "s1: c 1");
+}
+
+#[test]
 fn a_call_that_gasho_daemon_gives_up_lets_go_of_its_copy() {
     let host = new_host();
     let params = json!({ "waiter": "w1", "question": "a 60" });
