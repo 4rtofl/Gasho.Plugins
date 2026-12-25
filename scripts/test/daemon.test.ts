@@ -20,12 +20,9 @@ test("every plugin's daemon part loads, with its import.meta.glob, and defines t
   assert.ok(ids.includes("kanban"));
   for (const id of ids) await loadDaemon(id);
 
-  // The files of kanban/plugins/ that kanban writes in the working server's folder (read as text, with ?raw) are what its
-  // import.meta.glob found.
-  const boards = (await import(pathToFileURL(path.join(ROOT, "kanban/src/daemon/board-plugins.ts")).href)) as { PLACED: Record<string, string>; SAMPLE: Record<string, string> };
-  assert.equal(boards.PLACED["types.ts"], fs.readFileSync(path.join(ROOT, "kanban/plugins/types.ts"), "utf8"));
-  assert.ok(!Object.keys(boards.PLACED).some((f) => f.includes("/")));
-  assert.equal(boards.SAMPLE["example/index.ts"], fs.readFileSync(path.join(ROOT, "kanban/plugins/example/index.ts"), "utf8"));
+  // The text of a file (read with ?raw) is what its import.meta.glob found.
+  const { TEXTS } = (await import(pathToFileURL(path.join(ROOT, FIXTURE, "src/daemon/texts.ts")).href)) as { TEXTS: Record<string, string> };
+  assert.deepEqual(TEXTS, { "./index.ts": fs.readFileSync(path.join(ROOT, FIXTURE, "src/daemon/index.ts"), "utf8") });
 });
 
 test("a daemon part whose methods are not those of its gasho-plugin.json is not loaded", async () => {
