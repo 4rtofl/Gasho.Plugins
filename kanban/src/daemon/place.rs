@@ -5,24 +5,10 @@
 //! Runs the board plugins' `state` and `headings`, for the cards of the repositories that chose one, as cards.rs makes
 //! them from what was read and the sessions of the moment: where each goes.
 
-#[cfg(not(target_family = "wasm"))]
-use gasho_plugin::PluginError;
 use serde_json::{Value, json};
 
-use crate::daemon::folder::{self, Loaded};
-use crate::daemon::{dates, engine, reader};
-
-/// Whether `v` is what the screen sent (before.rs): { version, repos: [{ path, plugin, cards }] }.
-#[cfg(not(target_family = "wasm"))]
-fn is_ask(v: &Value) -> bool {
-    let card = |c: &Value| c["id"].is_string() && c["sessions"].is_array();
-    let repo = |r: &Value| {
-        r["path"].is_string()
-            && r["plugin"].is_string()
-            && r["cards"].as_array().is_some_and(|all| all.iter().all(card))
-    };
-    v["version"].is_string() && v["repos"].as_array().is_some_and(|all| all.iter().all(repo))
-}
+use crate::daemon::folder::Loaded;
+use crate::daemon::{engine, reader};
 
 /// Where a card goes when its board plugin `name` could not tell, with why.
 pub fn unplaced(id: &Value, name: &str, error: &str) -> Value {
@@ -60,27 +46,4 @@ pub async fn one(repo: &Value, name: &str, plugin: Option<&Loaded>, read: reader
         answer.extend(shown);
     }
     answer
-}
-
-/// Where the board plugins put the cards of `params`, with the marks and instructions, and the headings (PlaceAnswer).
-#[cfg(not(target_family = "wasm"))]
-pub async fn place(params: &Value) -> Result<Value, PluginError> {
-    if !is_ask(params) {
-        return Err(PluginError::user("列を決めるカードの指定が正しくありません。"));
-    }
-    dates::refresh().await;
-    let plugins = folder::at(params["version"].as_str().unwrap_or_default());
-    let mut repos = Vec::new();
-    for repo in params["repos"].as_array().into_iter().flatten() {
-        let name = repo["plugin"].as_str().unwrap_or_default();
-        let plugin = plugins.get(name);
-        let hash = plugin
-            .and_then(|p| p.as_ref().ok())
-            .filter(|p| p.fetch)
-            .map(|p| p.code.hash.as_str());
-        if let Some(read) = reader::placing(repo["path"].as_str().unwrap_or_default(), name, hash) {
-            repos.push(one(repo, name, plugin, read).await);
-        }
-    }
-    Ok(json!({ "repos": repos }))
 }
