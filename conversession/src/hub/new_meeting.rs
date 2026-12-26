@@ -529,10 +529,17 @@ fn repository<'t>(t: &'t Tree, draft: &Draft) -> Option<NodeRef<'t>> {
     let all = all.map(|r| SelectOption::new(&*r.path, &*r.name).hint(&*r.path));
     let options = [SelectOption::new("", "選ばない")].into_iter().chain(all);
     let picked = draft.repository.as_deref().unwrap_or_default();
-    let hint = format!(
-        "選ぶと、AI がそのコードを読んで話します。コードの抜粋は、AI の会社（{}）に送られます。",
+    let goes_to = format!(
+        "コードの抜粋は、AI の会社（{}）に送られます。",
         draft.companies().join("・")
     );
+    let hint = match picked {
+        "" => format!("選ぶと、AI がそのコードを読んで話します。{goes_to}"),
+        _ => format!(
+            "始めの 1〜4 分で、AI がコードを読みます（制限時間には入りません）。{goes_to}\
+             .env や鍵のファイルは読みませんが、ほかのファイルに書いたパスワードなどは送られることがあります。"
+        ),
+    };
     let select = t.select("repository", "リポジトリ（任意）", picked, options);
     Some(select.hint(hint).on_change("repository").key("repository"))
 }

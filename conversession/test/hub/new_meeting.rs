@@ -478,6 +478,21 @@ fn it_says_to_which_companies_the_code_goes() {
 }
 
 #[test]
+fn once_a_repository_is_picked_it_says_of_the_wait_and_of_the_secrets_in_the_code() {
+    let (host, answers) = new_host(&[studio()]);
+    answers.set("m1", "repositories", repositories(&["/work/shop"]));
+    let page = page(&host, &[("new", "1")]);
+    let hint = || repository(&page.render()).unwrap().hint.clone().unwrap();
+    let says = |hint: &str| ["始めの 1〜4 分", ".env や鍵のファイルは読みません"].map(|s| hint.contains(s));
+    assert_eq!(says(&hint()), [false, false], "{}", hint());
+    pick(&page, "リポジトリ（任意）", "shop");
+    assert_eq!(says(&hint()), [true, true], "{}", hint());
+    assert!(hint().contains("コードの抜粋は、AI の会社（Anthropic・OpenAI）に送られます。"));
+    pick(&page, "リポジトリ（任意）", "選ばない");
+    assert_eq!(says(&hint()), [false, false], "{}", hint());
+}
+
+#[test]
 fn a_daemon_part_that_knows_of_no_repositories_starts_meetings_as_before() {
     for answer in [
         Err(PluginError::user("このメソッドはありません：repositories")),

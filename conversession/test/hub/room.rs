@@ -259,12 +259,23 @@ fn an_ai_that_left_says_why_and_can_be_brought_back() {
     assert!(!has_button(&tree, "戻す") && callouts(&tree).is_empty());
 }
 
+/// The lines of who looks for what: a question put to the code is long, and goes on in the next lines.
+fn searching(tree: &WitTree) -> Vec<&str> {
+    let rows = parts(tree).into_iter().filter_map(|p| match p {
+        Part::Row(r) if r.icon.as_ref().is_some_and(|i| i.name == "search") => Some(r),
+        _ => None,
+    });
+    rows.inspect(|r| assert!(r.wrap, "{}", r.title))
+        .map(|r| &*r.title)
+        .collect()
+}
+
 #[test]
 fn who_searches_the_web_and_what_for_is_said() {
     let mut searches = participant("p1", "Opus", 0, 2);
     searches["researching"] = json!({ "query": "Rust 採用事例", "startedAt": NOW });
     let tree = shown(json!({ "participants": [searches] }));
-    assert!(texts(&tree).contains(&"Opus が調べています：Rust 採用事例"));
+    assert_eq!(searching(&tree), ["Opus が調べています：Rust 採用事例"]);
 }
 
 #[test]
@@ -280,7 +291,7 @@ fn it_says_of_which_repository_the_meeting_is_and_who_looks_into_the_code() {
         })
     };
     assert_eq!(repository(&of_one), Some(("shop".into(), Some("/work/shop".into()))));
-    assert!(texts(&of_one).contains(&"Opus がコードを調べています：決済の再試行"));
+    assert_eq!(searching(&of_one), ["Opus がコードを調べています：決済の再試行"]);
     assert_eq!(repository(&of_none), None);
 }
 

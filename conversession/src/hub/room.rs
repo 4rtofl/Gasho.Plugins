@@ -351,8 +351,8 @@ impl Room {
             if let Some(research) = &p.researching {
                 let what = if research.in_code { "コードを" } else { "" };
                 let text = format!("{} が{what}調べています：{}", p.name, research.query);
-                let row = t.row([t.icon("search"), t.text(text).small().muted()]);
-                shown.push(row.key(format!("research-{}", p.id)));
+                let row = t.item(text).icon("search").wrap();
+                shown.push(t.rows([row]).key(format!("research-{}", p.id)));
             }
         }
         shown
