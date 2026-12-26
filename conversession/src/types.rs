@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! A meeting, as it is kept in its file and as the methods give it: src/types.ts has the same for the screen.
+//! A meeting, as the daemon part keeps it in its file, and what its methods give to the hub part.
 
 use std::collections::BTreeMap;
 
@@ -406,11 +406,11 @@ impl Meeting {
 }
 
 /// What `list` gives of a meeting.
-#[derive(Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Summary<'a> {
-    pub id: &'a str,
-    pub topic: &'a str,
+pub struct Summary {
+    pub id: String,
+    pub topic: String,
     pub created_at: i64,
     pub updated_at: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -423,16 +423,16 @@ pub struct Summary<'a> {
     pub ai_turn_count: i64,
     pub max_turns: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub repository: Option<&'a str>,
+    pub repository: Option<String>,
     pub participant_count: usize,
     pub entry_count: usize,
 }
 
-impl<'a> From<&'a Meeting> for Summary<'a> {
-    fn from(m: &'a Meeting) -> Self {
+impl From<&Meeting> for Summary {
+    fn from(m: &Meeting) -> Self {
         Self {
-            id: &m.id,
-            topic: &m.topic,
+            id: m.id.clone(),
+            topic: m.topic.clone(),
             created_at: m.created_at,
             updated_at: m.updated_at,
             finished_at: m.finished_at,
@@ -443,11 +443,20 @@ impl<'a> From<&'a Meeting> for Summary<'a> {
             running_since: m.running_since,
             ai_turn_count: m.ai_turn_count,
             max_turns: m.max_turns,
-            repository: m.repository.as_deref(),
+            repository: m.repository.clone(),
             participant_count: m.participants.len(),
             entry_count: m.entries.len(),
         }
     }
+}
+
+/// What `list` gives: the meetings of a working server, the newest first.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub meetings: Vec<Summary>,
+    /// The one that goes on: no other can be started meanwhile.
+    pub active_meeting_id: Option<String>,
 }
 
 /// What `get` and the methods that change a meeting give of it.
@@ -531,8 +540,34 @@ impl<'a> Snapshot<'a> {
     }
 }
 
+/// What `models` gives: the models of the agents it was asked for.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Models {
+    #[serde(default)]
+    pub codex: Vec<ModelInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub antigravity: Option<Vec<ModelInfo>>,
+}
+
+/// What `repositories` gives: those a meeting on the working server can be about.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Repositories {
+    pub repositories: Vec<Repository>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Repository {
+    pub path: String,
+    pub name: String,
+}
+
+/// The name of the folder of a repository.
+pub fn repository_name(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
+}
+
 /// A model `models` offers (AgentModel of @gasho/protocol).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     pub id: String,

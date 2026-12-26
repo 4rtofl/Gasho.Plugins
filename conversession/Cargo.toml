@@ -2,48 +2,60 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# The daemon part of Conversession (daemon.wasm, world gasho:plugin/daemon-plugin). node scripts/wasm.ts builds it for
-# wasm32-wasip3 (npm run build). Its version is gasho-plugin.json's.
+# The daemon part of Conversession (daemon.wasm, world gasho:plugin/daemon-plugin) and its hub part (hub.wasm, world
+# gasho:plugin/hub-plugin): node scripts/wasm.ts builds each with its feature for wasm32-wasip3 (npm run build). Its
+# version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-conversession"
-version = "1.2.0"
+version = "1.3.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [lib]
-path = "src/daemon/lib.rs"
+path = "src/lib.rs"
 # cdylib: the component; rlib: for the tests.
 crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["daemon"]
-daemon = ["gasho-plugin/daemon"]
+daemon = ["gasho-plugin/daemon", "dep:url"]
+hub = ["gasho-plugin/hub"]
 
 [dependencies]
 gasho-plugin = { path = "../sdk" }
 serde.workspace = true
 serde_json.workspace = true
 # The addresses of sources, as JavaScript's URL has them.
-url = "2.5"
+url = { version = "2.5", optional = true }
 
 [[test]]
 name = "samples"
 path = "test/samples.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "table"
 path = "test/table.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "meetings"
 path = "test/meetings.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "engine"
 path = "test/engine.rs"
+required-features = ["daemon"]
 
 [[test]]
 name = "agents"
 path = "test/agents.rs"
+required-features = ["daemon"]
+
+[[test]]
+name = "hub"
+path = "test/hub/main.rs"
+required-features = ["hub"]
