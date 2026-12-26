@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 use js::{Broken, Engine, Loading, Request};
 pub use js::{Exports, FETCH_MAX_BYTES, Failed, Fetched, Keep, Problem};
 
-use crate::code::PluginCode;
+use crate::daemon::code::PluginCode;
 
 /// The engines kept.
 const KEEP: usize = 16;
@@ -570,7 +570,7 @@ mod tests {
         std::fs::create_dir_all(format!("{dir}/a")).unwrap();
         let code = format!("{code}\nexport const state = () => ({{ column: \"mine\" }});");
         std::fs::write(format!("{dir}/a/index.ts"), code).unwrap();
-        Rc::new(crate::code::read(Path::new(&dir), "a").unwrap_or_else(|p| panic!("{}", p.error)))
+        Rc::new(crate::daemon::code::read(Path::new(&dir), "a").unwrap_or_else(|p| panic!("{}", p.error)))
     }
 
     fn fetched(host: &FakeHost, plugin: &Rc<PluginCode>) -> Fetched {

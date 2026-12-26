@@ -34,7 +34,7 @@ ael.Decision("github_implement_web_reads_daemon_types") {
     assumes = [ref.assumption("ael_counts_type_imports")]
     rejected_alternatives = {
         waive_with_change = "画面の部分全体で daemon_side を禁じ、.ael/changes/ の Change の Waiver で許す。Change は移行のあいだだけ置くもので、移す予定が無いので合わない。"
-        allow_types_everywhere = "画面の部分全体で daemon_side を禁じない。破っていないほかの 11 のプラグインの守りまで外れる。"
+        allow_types_everywhere = "画面の部分全体で daemon_side を禁じない。破っていないほかの 10 のプラグインの守りまで外れる。"
     }
 }
 

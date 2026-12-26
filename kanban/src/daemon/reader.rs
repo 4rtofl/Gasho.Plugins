@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The kanban of one working server: which repositories it watches and the board plugin chosen for each (kept in the
-//! data-dir), and what it last read of them. It reads while someone looks: the web part asks for the board every minute
+//! data-dir), and what it last read of them. It reads while someone looks: the hub part asks for the board every minute
 //! while it shows, and a request that finds the last reading older than a minute starts the next one. However many
 //! browsers look, it reads at most once a minute. A repository that fails keeps what it read before, with the error. The
 //! board plugin's `fetch` runs in every other reading, and not while few of GitHub's GraphQL points are left for the
@@ -25,17 +25,17 @@ use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError, js};
 use serde_json::{Map, Value, json};
 
-use crate::board::{
-    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, RepoOption, blocked_of, is_plugin_name, note_of,
-    target_of,
+use crate::card::{Cards, RepoChange, RepoError, RepoOption, Watched};
+use crate::daemon::board::{
+    BLOCKED_NOTE_MAX, BlockedRecord, MAX_REPOS, Material, RepoList, blocked_of, is_plugin_name, note_of, target_of,
 };
-use crate::code::{PluginCode, hash_of};
-use crate::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
-use crate::lock::Lock;
-use crate::read::{folder_name, gh_error, name_args, parse_name, read_repo, repo_options};
-use crate::{dates, folder};
+use crate::daemon::code::{PluginCode, hash_of};
+use crate::daemon::engine::{self, FETCH_MAX_BYTES, Failed, Keep};
+use crate::daemon::lock::Lock;
+use crate::daemon::read::{folder_name, gh_error, name_args, parse_name, read_repo, repo_options};
+use crate::daemon::{dates, folder};
 
-/// A request finds a reading due when the last one started this long ago (the web part asks every 60 seconds).
+/// A request finds a reading due when the last one started this long ago (the hub part asks every 60 seconds).
 const READ_EVERY_MS: u64 = 50_000;
 /// "今すぐ見直す" does not read again when the last reading started less than this ago.
 const REFRESH_MIN_MS: u64 = 10_000;
@@ -222,7 +222,19 @@ impl Reader {
         read.or_else(listed).unwrap_or_else(|| folder_name(path))
     }
 
-    /// The board (Board of src/types.ts).
+    /// The repositories that could not be read, and those whose `fetch` failed.
+    fn shown_errors(&self) -> impl Iterator<Item = RepoError> {
+        self.watched.iter().filter_map(|p| {
+            let error = self.errors.get(p).or_else(|| self.fetched.get(p)?.error.as_ref())?;
+            (!error.is_empty()).then(|| RepoError {
+                path: p.clone(),
+                repo: self.label(p),
+                error: error.clone(),
+            })
+        })
+    }
+
+    /// The board, with all that was read of its repositories.
     fn snapshot(&self) -> Value {
         let repos = self.watched.iter().filter_map(|p| {
             let mut m = json!(**self.material.get(p)?);
@@ -234,15 +246,11 @@ impl Reader {
             }
             Some(m)
         });
-        let errors = self.watched.iter().filter_map(|p| {
-            let error = self.errors.get(p).or_else(|| self.fetched.get(p)?.error.as_ref())?;
-            (!error.is_empty()).then(|| json!({ "path": p, "repo": self.label(p), "error": error }))
-        });
         let mut board = json!({
             "watched": self.watched,
             "plugins": self.plugins,
             "repos": repos.collect::<Vec<_>>(),
-            "errors": errors.collect::<Vec<_>>(),
+            "errors": self.shown_errors().collect::<Vec<_>>(),
         });
         if let Some(at) = self.updated_at {
             board["updatedAt"] = at.into();
@@ -270,12 +278,69 @@ fn snapshot() -> Value {
     with(|r| r.snapshot())
 }
 
-/// The board as last read; starts the next reading when one is due.
-pub fn board() -> Value {
+/// Starts the next reading when one is due.
+pub fn start_due() {
     if !with(|r| r.started_within(READ_EVERY_MS)) {
         read(false);
     }
+}
+
+/// The board as last read; starts the next reading when one is due.
+#[cfg(not(target_family = "wasm"))]
+pub fn board() -> Value {
+    start_due();
     snapshot()
+}
+
+/// The watched repositories that were read, by the path they were chosen by.
+pub fn repos() -> Vec<(String, Rc<Material>)> {
+    with(|r| {
+        let read = r
+            .watched
+            .iter()
+            .filter_map(|p| Some((p.clone(), r.material.get(p)?.clone())));
+        read.collect()
+    })
+}
+
+/// The watched repositories, as chosen.
+pub fn watched() -> Vec<Watched> {
+    with(|r| {
+        let one = |path: &String| Watched {
+            path: path.clone(),
+            repo: r.material.get(path).map(|m| m.repo.clone()),
+            plugin: r.plugin(path).map(Into::into),
+        };
+        r.watched.iter().map(one).collect()
+    })
+}
+
+/// The board plugin chosen for the repository `path`.
+pub fn plugin_of(path: &str) -> Option<String> {
+    with(|r| r.plugin(path).map(Into::into))
+}
+
+pub fn updated_at() -> Option<u64> {
+    with(|r| r.updated_at)
+}
+
+/// The cards put in "Blocked", of every repository.
+pub fn blocked() -> Vec<BlockedRecord> {
+    with(|r| r.blocked.clone())
+}
+
+/// How the reading of the repositories stands, without their cards.
+pub fn told() -> Cards {
+    let read = repos().into_iter().map(|(_, m)| m.primary.path.clone()).collect();
+    with(|r| Cards {
+        watched: r.watched.clone(),
+        read,
+        errors: r.shown_errors().collect(),
+        updated_at: r.updated_at,
+        checking: r.checking,
+        fetch_paused_until: Some(r.fetch_paused_until).filter(|until| now() < *until),
+        ..Cards::default()
+    })
 }
 
 /// Reads now ("今すぐ見直す") without what gasho-daemon kept of gh, unless a reading is going on or started just before.
@@ -333,9 +398,29 @@ fn choosable(offered: &RepoList, paths: &[String]) -> Result<(), String> {
     Err(format!("選べない repo です：{}", bad.join("、")))
 }
 
+/// Changes which repositories are watched from now on, and with which board plugins, and keeps them in the file. One
+/// added must be a repository on GitHub that can be watched now.
+pub async fn choose(change: RepoChange) -> Result<(), PluginError> {
+    let _watching = WATCHING.with(Lock::clone).lock().await;
+    if !change.plugins.values().flatten().all(|name| is_plugin_name(name)) {
+        return Err(PluginError::user("カンバン用のプラグインの指定が正しくありません。"));
+    }
+    load();
+    let (paths, mut plugins) = with(|r| (r.watched.clone(), r.plugins.clone()));
+    let paths = paths.into_iter().filter(|p| !change.drop.contains(p));
+    let next = once(paths.chain(change.add));
+    for (path, name) in change.plugins {
+        match name {
+            Some(name) => drop(plugins.insert(path, name.into())),
+            None => drop(plugins.shift_remove(&path)),
+        }
+    }
+    set(next, plugins.into()).await
+}
+
 /// Watches { paths } from now on, with the board plugins { plugins } ({ path: name }; the ones chosen before when it is
-/// not given), and keeps them in the file. Each path must be a repository on GitHub that can be watched now, or one
-/// watched already (whose folder may be gone: it can stay until it is taken off).
+/// not given): what the kanban's screen asked before 1.5.
+#[cfg(not(target_family = "wasm"))]
 pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     let _watching = WATCHING.with(Lock::clone).lock().await;
     let paths: Option<Vec<String>> = params["paths"]
@@ -355,13 +440,21 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     if !right {
         return Err(PluginError::user("カンバン用のプラグインの指定が正しくありません。"));
     }
-    let next = once(paths.into_iter());
+    load();
+    let given = plugins.cloned().unwrap_or_else(|| with(|r| r.plugins.clone().into()));
+    set(once(paths.into_iter()), given).await?;
+    Ok(snapshot())
+}
+
+/// Watches `next` from now on, with the board plugins `given`, by path, and keeps them in the file. Each must be a
+/// repository on GitHub that can be watched now, or one watched already (whose folder may be gone: it can stay until it
+/// is taken off).
+async fn set(next: Vec<String>, given: Value) -> Result<(), PluginError> {
     if next.len() > MAX_REPOS {
         return Err(PluginError::user(format!(
             "表示するリポジトリは、1 台の working server に {MAX_REPOS} 個までです。"
         )));
     }
-    load();
     let added: Vec<String> = with(|r| next.iter().filter(|p| !r.watched.contains(p)).cloned().collect());
     if !added.is_empty() {
         // Those the dialog was offered are in the list it got, kept a while; it is made again only for others.
@@ -376,7 +469,6 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
         }
     }
     let (chosen, moved, to_fetch, differs) = with(|r| {
-        let given = plugins.cloned().unwrap_or_else(|| r.plugins.clone().into());
         let chosen = plugins_of(&given, &next);
         // A repository given a board plugin with a `fetch` is read again, for what its `state` gets.
         let to_fetch = next.iter().any(|p| {
@@ -411,7 +503,7 @@ pub async fn watch(params: &Value) -> Result<Value, PluginError> {
     if moved || to_fetch {
         read(false);
     }
-    Ok(snapshot())
+    Ok(())
 }
 
 /// Puts the card { primary, path } (a worktree) or { primary, pr } (an open pull request without a worktree) of a watched

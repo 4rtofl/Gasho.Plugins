@@ -7,9 +7,10 @@
           "signature_hash": "4ea3716fab9a0afa9ea4c8136fea241b8f1c9f6b4d340e9a6cfc7dce76e09a34",
           "body_hash": "63113a0adb4fab83316c5148de8d5a5af0192f4acb0145f1aa59646cda6a28ea"
         },
-        "kanban::test::kanban.test::a_card_goes_in_the_column_its_repository_s_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_the_plugin_fails": {
-          "file": "kanban/test/kanban.test.ts",
-          "body_hash": "fd219647a425a56520675bde49098ae0b6d1416d0fdc1a4bb47250213449c326"
+        "kanban::test::cards::a_card_goes_in_the_column_its_board_plugin_gives_with_its_instructions_and_in_the_first_one_when_it_fails": {
+          "file": "kanban/test/cards.rs",
+          "signature_hash": "d7b62feab95f75e1c65856c56451193422d782ea09ee84fdbe0fd58c808db75b",
+          "body_hash": "8fbf608035d4ad75c377fc7281695cbf7ae99c9209d8ed7c3c2ba6168b690065"
         }
       }
     },

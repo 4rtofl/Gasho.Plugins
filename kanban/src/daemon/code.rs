@@ -13,9 +13,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::engine::Problem;
-use crate::engine::source::{self, Parsed};
-use crate::engine::text::locale_compare;
+use crate::daemon::engine::Problem;
+use crate::daemon::engine::source::{self, Parsed};
+use crate::daemon::engine::text::locale_compare;
 
 /// Why a board plugin cannot be used, or the folder cannot be read.
 #[derive(Clone, Debug, PartialEq, Serialize)]
