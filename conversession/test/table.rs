@@ -326,6 +326,32 @@ fn numbers_in_versions_decimals_or_ids_are_not_taken_for_401_or_429() {
 }
 
 #[test]
+fn codex_may_search_from_within_exec_and_do_nothing_else_there() {
+    let within_exec = |kind: &str| {
+        let lines = [
+            json!({ "type": "item.started", "item": { "id": "item_1", "type": "tool_call", "tool": "exec" } }),
+            json!({ "type": "item.completed", "item": { "id": "item_2", "type": kind } }),
+            json!({ "type": "item.completed", "item": { "id": "item_1", "type": "tool_call", "tool": "exec" } }),
+            json!({ "type": "item.completed", "item": { "id": "item_3", "type": "agent_message", "text": "ok" } }),
+            json!({ "type": "turn.completed" }),
+        ];
+        lines.map(|l| l.to_string()).join("\n")
+    };
+    let left = |kind, web_search| match cli::parse_codex(&within_exec(kind), web_search) {
+        Ok(text) => {
+            assert_eq!(text, "ok");
+            false
+        }
+        Err(f) => f.kind == FailureKind::CommandViolation,
+    };
+    assert!(!left("web_search", true));
+    assert!(left("web_search", false));
+    for kind in ["command_execution", "file_change", "mcp_tool_call"] {
+        assert!(left(kind, true), "{kind}");
+    }
+}
+
+#[test]
 fn claude_structured_error_json_is_read() {
     let auth = r#"{"type":"error","error":{"type":"authentication_error","message":"Invalid API key"}}"#;
     assert_eq!(

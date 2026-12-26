@@ -353,7 +353,11 @@ fn read_codex(stdout: &str, web_search: bool) -> CodexEvents {
         let kind = event["type"].as_str().unwrap_or_default();
         let item = &event["item"];
         let item_kind = item["type"].as_str().unwrap_or_default();
-        if is_disallowed_event(kind) || (!item_kind.is_empty() && is_disallowed_item(item_kind, web_search)) {
+        // Codex 0.180 uses its tools, the search too, from within a call of "exec", which runs no command itself: each
+        // tool it uses is told as an item of its own.
+        let holds_others = item_kind == "tool_call" && item["tool"] == "exec";
+        let is_allowed = item_kind.is_empty() || holds_others || !is_disallowed_item(item_kind, web_search);
+        if is_disallowed_event(kind) || !is_allowed {
             events.violated = true;
             return events;
         }
