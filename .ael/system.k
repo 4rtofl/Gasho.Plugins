@@ -50,6 +50,7 @@ ael.Component("hub_side") {
 impl.Bind(ref.component("hub_side")) {
     # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
     owns = [
+        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
         impl.glob("session-list-rewind/src/*.rs", purpose = "session-list-rewind の hub.wasm になる Rust のファイル。")
     ]
 }
@@ -86,7 +87,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 11）"
+    title = "画面の部分（github-implement のほかの 6）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -103,14 +104,9 @@ impl.Bind(ref.component("web_side")) {
     # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
     owns = [
         impl.glob("conversession/src/web/**")
-        impl.glob("git/src/web/**")
-        impl.glob("github/src/web/**")
         impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
-        impl.glob("kaimami/src/web/**")
         impl.glob("kanban/src/web/**")
-        impl.glob("ok/src/web/**")
-        impl.glob("remote-control-shell/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
     ]
@@ -153,7 +149,6 @@ impl.Bind(ref.component("shared_model")) {
     owns = [impl.glob("*/src/*.ts", purpose = "daemon の部分と画面の部分の両方が import するファイル。")]
 }
 
-# No file yet: the first plugin with a hub part and a daemon part of its own binds it (README.md, 画面を Rust に移す).
 ael.Component("shared_rust") {
     title = "両方の部分が使う Rust"
     statement = "daemon の部分と hub の部分を持つプラグインの src 直下の Rust で、crate の根（lib.rs）と、両方の部分が使う問い合わせ・判断・文を置く。"
@@ -161,6 +156,13 @@ ael.Component("shared_rust") {
     satisfies = [ref.requirement("plugin_parts")]
     uses = [
         ael.Use(ref.component("plugin_sdk_crate")) {purpose = "Rust の SDK（gasho_plugin）の型と、GitHub・git の読み方を使う。"}
+    ]
+}
+
+impl.Bind(ref.component("shared_rust")) {
+    # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
+    owns = [
+        impl.glob("git/src/*.rs", purpose = "git の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
     ]
 }
 

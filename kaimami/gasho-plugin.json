@@ -1,37 +1,31 @@
 {
   "id": "kaimami",
   "name": "KAIMAMI",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "作業中のセッションをフォークして、いまの様子を、会話に何も残さずに右のパネルに出す",
   "genre": "monitoring",
-  "api": "1.16",
-  "web": {
-    "js": "web.js",
-    "css": "web.css"
-  },
-  "daemon": {
-    "js": "daemon.js"
-  },
+  "api": "2.2",
   "wasm": {
     "api": "2.2",
     "daemon": "daemon.wasm",
     "permissions": [
       "session.ask"
-    ]
-  },
-  "methods": {
-    "peek": {
-      "kind": "read",
-      "timeoutSeconds": 120
-    },
-    "cancel": {
-      "kind": "read"
-    },
-    "history": {
-      "kind": "read"
-    },
-    "waiting": {
-      "kind": "read"
+    ],
+    "contributes": {
+      "sessionPanel": [
+        {
+          "id": "peek",
+          "label": "覗く",
+          "icon": "eye",
+          "title": "このセッションのいまの様子を、会話に何も残さずに聞く",
+          "order": 460,
+          "agents": [
+            "claude",
+            "codex",
+            "antigravity"
+          ]
+        }
+      ]
     }
   },
   "settings": {

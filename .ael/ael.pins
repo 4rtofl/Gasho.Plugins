@@ -30,22 +30,22 @@
         "kaimami::test::peek::a_copy_that_fails_or_takes_too_long_gives_its_turn_back": {
           "file": "kaimami/test/peek.rs",
           "signature_hash": "b43d1898683b2af375870947747862411743ca7d13795cf8229cfba7550514f8",
-          "body_hash": "854f739592569a75bbf4433f66f34dc13441a3ef360d5060f473df29816138ab"
+          "body_hash": "f8900ed1bf90227bae9365920c444514011fd069bc48cde17aef89d04e296c63"
         },
         "kaimami::test::peek::a_peek_asks_a_copy_once_and_runs_nothing_else": {
           "file": "kaimami/test/peek.rs",
           "signature_hash": "0366dc692b9a1f95a61993ccb4a2aad2fc76b3329694007537f3f228e4b595c0",
-          "body_hash": "ff66045d392552396bb955838ca6a27422222eefb1f81719dc103acb93134ed3"
+          "body_hash": "ab719b747a11d7f43930f7b27447867ff5d6bb39beeda3ce0463ac366ad7ddbe"
         },
         "kaimami::test::peek::a_shared_copy_is_let_go_of_only_once_nobody_waits_for_it": {
           "file": "kaimami/test/peek.rs",
           "signature_hash": "bc37f1c8ef4fa3a86e1db829ab2430a886377f6cd4caceb1653e49f257be8d41",
-          "body_hash": "7214477c49c2194cf08f3f2a019e8ee49a46fe7475f48222711178886ab0333f"
+          "body_hash": "cc28cab51fd460bdb2c31907635b6e2294a57ff2fb3df6dea9002f8814a851b8"
         },
         "kaimami::test::peek::what_the_daemon_js_before_left_of_its_peeks_is_removed": {
           "file": "kaimami/test/peek.rs",
           "signature_hash": "ea8e3cc1e92f8f82ee1c45c6cf001c4a8615bcddb63ce3b0195cc1bac66e7a45",
-          "body_hash": "d66f3b007a6d5a16cfa532ed6b47dfc2d568b5a2a116a8210d04015fd7c7f6d9"
+          "body_hash": "da414d375586755f4ea9f0b94d2c8f34399eb699c9f1945ec3a52c8d3f3ffcee"
         }
       }
     },

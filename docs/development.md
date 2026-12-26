@@ -16,15 +16,15 @@ SPDX-License-Identifier: MPL-2.0
 |---|---|
 | `ayu-dark/` | Gasho の画面全体を、ayu Dark（ayu-theme/vscode-ayu の `ayu-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
 | `conversession/` | 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように議論し、議事録まで作る。会議の進行とログの保存は working server の daemon の部分が担い、ブラウザーを閉じても進む。プラグインの API 1.16 に対応した Gasho が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [conversession/README.md](../conversession/README.md) |
-| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。working server の GitHub CLI（gh）を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る |
-| `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。仕様は [github/README.md](../github/README.md) |
+| `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。ホームのタイルに、リポジトリごとの数を出す。working server の GitHub CLI（gh）を使う。Rust で書いた daemon の部分（`daemon.wasm`、パネル）と hub の部分（`hub.wasm`、タイル）だけを持つ。プラグインの API 2.2 に対応した Gasho と gasho-daemon が要る |
+| `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。Rust で書いた daemon の部分（`daemon.wasm`）だけを持つ。プラグインの API 2.2 に対応した Gasho と gasho-daemon が要る。仕様は [github/README.md](../github/README.md) |
 | `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。仕様と足し方は [github-implement/README.md](../github-implement/README.md) |
 | `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。daemon の部分は wasm で、プラグインの API 2.2 に対応したものが要る。仕様は [github-review/README.md](../github-review/README.md) |
 | `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [just-chat/README.md](../just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、gasho-daemon に頼んで、セッションを**フォーク**した写しに 1 回だけ聞き（Claude Code・Codex・Antigravity）、いまの様子を時刻つきのカードで出す。質問を書くこともできる。写しは、セッションと同じアカウント・同じ接続先で、ツールを使えない状態で動き、答えのあとも、失敗のあとも、止めたあとも、gasho-daemon が片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは、セッションごとに新しいものから 50 件を working server に残し、最後に覗いてから 30 日で消す。覗くには、`wasm.api` のプラグインの API に対応した Gasho サーバーと gasho-daemon が要る。仕様は [kaimami/README.md](../kaimami/README.md) |
 | `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](../kanban/README.md) |
-| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端（プラグインの API 1.29 の Gasho で `ai-response-cards` が On のとき）か、入力欄のすぐ上（会話の末尾）にボタンで出す。押すと、その指示をセッションに送る。予測は、working server の daemon の部分（Rust の component、`daemon.wasm`）が、会話の終わりを gasho-daemon から受け取り、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 2.2 に対応した gasho-daemon と Gasho サーバーが要る。仕様は [ok/README.md](../ok/README.md) |
-| `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。プラグインの API 1.22 に対応した Gasho と、ターミナルの経路を持つ gasho-daemon が要る。仕様は [remote-control-shell/README.md](../remote-control-shell/README.md) |
+| `ok/` | Claude が返答したあと、利用者が次に送りそうな指示を予測して（既定は 3 つ。数と長さは設定で決める）、最新の返答のカードの下端にボタンで出す。押すと、その指示をセッションに送る。押すか閉じるかすると、次の返答まで、どの画面にも出さない。予測は、working server の daemon の部分が、会話の終わりを gasho-daemon から受け取り、プラグインの設定のモデル（既定は Haiku）の Claude Code に、ツールなしで頼む。返答に答えて送った指示を working server のプラグインのフォルダーに記録し、次の予測で手本にする（同じフォルダーの記録を先に使う。設定で切れる）。Gasho から起動した Claude Code のセッションだけに出す。プラグインの API 2.2 に対応した gasho-daemon と Gasho が要る。仕様は [ok/README.md](../ok/README.md) |
+| `remote-control-shell/` | セッションのヘッダーの「シェル」から右にパネルを開き、セッションのフォルダーのターミナル（ログインシェル）を出す。vim や top、パスワードの入力、Tab の補完、Ctrl+C がふつうのターミナルと同じに動き、出力は Claude の会話には入らない。パネルを閉じてもシェルは動き続け、パネルの「終了」で終える。権限 `terminal` を使う。Rust で書いた daemon の部分（`daemon.wasm`）だけを持つ。プラグインの API 2.2 に対応した Gasho と gasho-daemon が要る。仕様は [remote-control-shell/README.md](../remote-control-shell/README.md) |
 | `session-list-rewind/` | サイドバーに、worktree の行の代わりに、リポジトリごとのカテゴリに分けたセッションを並べる。カテゴリは畳め、カテゴリもセッションもドラッグで並べ替えられる。セッション画面の上の行からは、セッションのタブと「＋」を外す。プラグインの API 1.7 に対応した Gasho が要る。プラグインの API 2 の hub の部分（Rust で書いた `hub.wasm`）も持つ。hub の部分の view を描ける画面では、一覧を `web.js` の代わりに hub の部分の木で出す。仕様は [session-list-rewind/README.md](../session-list-rewind/README.md) |
 | `vscode-dark-2026/` | Gasho の画面全体を、VS Code の既定の暗いテーマ Dark 2026（microsoft/vscode の `2026-dark.json`、MIT）の色にするテーマ。プラグインの API 1.6 に対応した Gasho が要る |
 | `word-meaning/` | 会話の Claude の回答で語を選ぶと、選んだ範囲の下に「意味を調べる」を出し、押すと、その語の意味を前後の文に合わせて一言で出す。意味は、working server の Claude Code に、プラグインの設定のモデル（既定は Haiku）で、語と前後を合わせた 600 字（設定で変えられる）を渡して聞く。プラグインの API 1.21 に対応した Gasho と gasho-daemon が要る。プラグインの API 2 の wasm（Rust で書いた `daemon.wasm`・`app.wasm`）も持ち、gasho-daemon は `daemon.wasm` を動かす。wasm を動かせるアプリ（今は Gasho.GPUI の Gasho Canary）は `app.wasm` で、daemon の部分の view を描けるほかの画面は daemon の部分で、吹き出しを画面の木で出す。仕様は [word-meaning/README.md](../word-meaning/README.md) |
@@ -56,15 +56,15 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 
 ```bash
 npm install
-npm run build -w git          # git/dist/ に gasho-plugin.json、web.js、web.css、daemon.js を書く
-npm run dev -w git            # 保存するたびにビルドし直す
+npm run build -w git          # git/dist/ に gasho-plugin.json、daemon.wasm、hub.wasm を書く
+npm run dev -w kanban         # 保存するたびにビルドし直す
 npm run samples -- <名前>     # TypeScript の daemon の部分の答えを、見本（<名前>/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
 npm run test:node             # .ts の処理のテスト（node --test）
 npm run test:web              # 画面の部品のテスト（Vitest）
-npx vitest run github         # 画面の部品のテストを、パスで絞って流す
+npx vitest run kanban         # 画面の部品のテストを、パスで絞って流す
 npm run test:coverage         # npm run test:node と同じテストを流し、テストが通ったコードの割合をプラグインごとに出す
 ```
 
@@ -395,19 +395,13 @@ fn it_answers_as_the_typescript_did() {
 | `src/daemon/**` | daemon の部分。view もここに置く |
 | `src/hub/**` | hub の部分 |
 
-`.ael/system.k` には、どのファイルにも持ち主を 1 つだけ書く。`src/daemon/**` は、もう `daemon_side` が持つ。ほかの 2 つは、ファイルを初めて置く PR で足す（当たるファイルの無い glob は `bind/broken-anchor` で落ちるので、先には書けない）。
+`.ael/system.k` には、どのファイルにも持ち主を 1 つだけ書く。`src/daemon/**` は `daemon_side` が、`src/hub/**` は `hub_side` が、もう持つ。`src/*.rs` を置くプラグインは、`shared_rust` の `owns` に 1 行足す（`*/src/*.rs` は `sdk/src/*.rs` にも当たるので使わない。当たるファイルの無い glob は `bind/broken-anchor` で落ちるので、ファイルを置く PR で足す）。
 
 ```python
-# hub_side の owns に 1 行。最初の 1 つのプラグインだけが足せば、あとのプラグインにも当たる
-        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
-
-# shared_rust の下に。2 つめのプラグインからは、owns に 1 行ずつ足す（*/src/*.rs は sdk/src/*.rs にも当たるので使わない）
-impl.Bind(ref.component("shared_rust")) {
-    owns = [
-        impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
-    ]
-}
+        impl.glob("kanban/src/*.rs", purpose = "kanban の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
 ```
+
+消した `src/web/` の glob は外す。`ael diff` は、これを breaking と数えて `ael` の job を赤にする（消えたファイルの glob は、残しても落ちる）。`ael check` の step が通っていれば、そのわけを PR に書いて、赤のままでよい。
 
 部分が 1 つだけのプラグインは、いまの `src/daemon/lib.rs` のままでよい。hub の部分を足すときに、`Cargo.toml` の `[lib]` を `path = "src/lib.rs"` にし、feature `hub` を足す。
 
