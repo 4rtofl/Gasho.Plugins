@@ -16,8 +16,8 @@ use gasho_plugin::js::trim;
 use gasho_plugin::reads::{Latest, WatchAll};
 use gasho_plugin::time::now;
 use gasho_plugin::tree::{
-    BoardColumn, ButtonStyle, EventValue, FieldValue, Icon, NodeRef, Submit, Tab, Target, TimeFormat, Tone, Tree,
-    UiEvent,
+    BoardColumn, ButtonStyle, EventValue, FieldValue, Icon, NodeRef, Submit, SubmitOn, Tab, Target, TimeFormat, Tone,
+    Tree, UiEvent,
 };
 use gasho_plugin::view::{Context, Screen, View, ViewContext};
 use serde::{Deserialize, Serialize};
@@ -571,6 +571,7 @@ impl Page {
         let form = t
             .form([note], [submit])
             .trailing([t.button("やめる", cancel.clone())])
+            .submit_on(SubmitOn::Enter)
             .key("block");
         let dialog = t.dialog("Blocked にする", [t.text(text), form]);
         Some(dialog.on_close(cancel).key(format!("block/{}", b.card.key())))
