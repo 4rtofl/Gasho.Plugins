@@ -664,6 +664,11 @@ fn a_card_goes_in_blocked_with_the_note_written_for_it_and_out_again() {
         _ => None,
     });
     assert_eq!(field.unwrap().max_length, Some(200));
+    let form = tree.nodes.iter().find_map(|n| match &n.part {
+        Part::Form(f) => Some(f.submit_on),
+        _ => None,
+    });
+    assert_eq!(form, Some(SubmitOn::Enter));
     // Refused, the dialog stays, and the app says why.
     daemons.give("m1", "block", Err("保存できませんでした。".into()));
     assert_eq!(write_note(&view, "x"), Err(PluginError::user("保存できませんでした。")));
