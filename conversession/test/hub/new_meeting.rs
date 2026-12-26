@@ -5,8 +5,9 @@
 //! The form of a new meeting.
 
 use gasho_plugin::PluginError;
-use gasho_plugin::tree::{Direction, Part, Press, Target, WitTree};
+use gasho_plugin::tree::{Direction, Part, Press, Select, Target, WitTree};
 use gasho_plugin::view::ScreenAction;
+use gasho_plugin_conversession::ConversessionHub;
 use serde_json::{Value, json};
 
 use crate::common::*;
@@ -389,4 +390,112 @@ fn on_a_narrow_screen_the_selects_of_an_ai_are_below_its_name() {
     ];
     assert_eq!(rows(&page), narrow);
     assert!(texts(&page.render()).contains(&"ルーター"));
+}
+
+// ---- the repository they talk about ----
+
+fn repositories(paths: &[&str]) -> Answer {
+    let all = paths.iter().map(|p| json!({ "path": p, "name": p.rsplit('/').next() }));
+    Ok(json!({ "repositories": all.collect::<Vec<_>>() }))
+}
+
+fn repository(tree: &WitTree) -> Option<&Select> {
+    parts(tree).into_iter().find_map(|p| match p {
+        Part::Select(s) if s.name == "repository" => Some(s),
+        _ => None,
+    })
+}
+
+const REPOSITORY: &str = "リポジトリ（任意）";
+
+#[test]
+fn the_repositories_are_those_of_the_working_server_it_is_held_on() {
+    let (host, answers) = new_host(&[studio(), laptop()]);
+    answers.set("m1", "repositories", repositories(&["/work/shop", "/old/shop"]));
+    answers.set("m2", "repositories", repositories(&["/home/me/blog"]));
+    let page = page(&host, &[("new", "1")]);
+    let tree = page.render();
+    assert_eq!(picked(&tree, REPOSITORY), ("", vec!["選ばない", "shop", "shop"]));
+    // Two of the same name are told apart by where they are.
+    let hints: Vec<_> = repository(&tree)
+        .unwrap()
+        .options
+        .iter()
+        .map(|o| o.hint.as_deref())
+        .collect();
+    assert_eq!(hints, [None, Some("/work/shop"), Some("/old/shop")]);
+    pick(&page, REPOSITORY, "shop");
+    assert_eq!(picked(&page.render(), REPOSITORY).0, "/work/shop");
+
+    host.change_shared::<ConversessionHub>("workingServer", json!("m2"));
+    host.run_tasks();
+    page.render();
+    host.run_tasks();
+    assert_eq!(picked(&page.render(), REPOSITORY), ("", vec!["選ばない", "blog"]));
+}
+
+#[test]
+fn the_repository_that_was_picked_is_told_to_start_and_none_when_none_was() {
+    let (host, answers) = new_host(&[studio()]);
+    answers.set("m1", "repositories", repositories(&["/work/shop"]));
+    answers.set("m1", "start", Err(PluginError::user("始められません。")));
+    let page = page(&host, &[("new", "1")]);
+    let started = |host: &_| -> Value { serde_json::from_str(&calls(host, "start").pop().unwrap().params).unwrap() };
+    page.handle(sent(&page, "何を先に作るか", "15", "80")).unwrap_err();
+    assert!(started(&host).get("repository").is_none());
+
+    pick(&page, REPOSITORY, "shop");
+    page.handle(sent(&page, "何を先に作るか", "15", "80")).unwrap_err();
+    assert_eq!(started(&host)["repository"], "/work/shop");
+    // It is still picked for the next try, and can be left out again.
+    pick(&page, REPOSITORY, "選ばない");
+    page.handle(sent(&page, "何を先に作るか", "15", "80")).unwrap_err();
+    assert!(started(&host).get("repository").is_none());
+}
+
+#[test]
+fn it_says_to_which_companies_the_code_goes() {
+    let (host, answers) = new_host(&[studio()]);
+    answers.set("m1", "repositories", repositories(&["/work/shop"]));
+    let page = page(&host, &[("new", "1")]);
+    let goes_to = |companies: &str| {
+        let hint = repository(&page.render()).unwrap().hint.clone().unwrap();
+        assert!(
+            hint.contains(&format!("コードの抜粋は、AI の会社（{companies}）に送られます。")),
+            "{hint}"
+        );
+    };
+    goes_to("Anthropic・OpenAI");
+    pick(&page, "参加 AI 2（GPT-5.4）のモデル", "Sonnet 5.5");
+    goes_to("Anthropic");
+    // Claude Code reads the code, whoever talks about it.
+    for ai in ["参加 AI 1（Opus）のモデル", "参加 AI 2（Sonnet）のモデル"] {
+        pick(&page, ai, "GPT-5.4");
+    }
+    goes_to("Anthropic・OpenAI");
+    pick(&page, "議事録担当のモデル", "Gemini 3");
+    goes_to("Anthropic・OpenAI・Google");
+}
+
+#[test]
+fn a_daemon_part_that_knows_of_no_repositories_starts_meetings_as_before() {
+    for answer in [
+        Err(PluginError::user("このメソッドはありません：repositories")),
+        repositories(&[]),
+    ] {
+        let (host, answers) = new_host(&[studio()]);
+        answers.set("m1", "repositories", answer);
+        answers.set("m1", "start", Ok(json!({ "id": "new-one" })));
+        let page = page(&host, &[("new", "1")]);
+        let tree = page.render();
+        assert!(repository(&tree).is_none());
+        assert!(
+            !texts(&tree)
+                .iter()
+                .any(|t| t.contains("リポジトリ") || t.contains("repositories"))
+        );
+        page.handle(sent(&page, "何を先に作るか", "15", "80")).unwrap();
+        let params: Value = serde_json::from_str(&calls(&host, "start")[0].params).unwrap();
+        assert!(params.get("repository").is_none());
+    }
 }

@@ -72,6 +72,21 @@ fn the_meetings_of_all_working_servers_are_in_one_list_by_day_the_newest_first()
 }
 
 #[test]
+fn the_list_says_of_which_repository_a_meeting_is() {
+    let (host, answers) = new_host(&[studio()]);
+    let mut of_one = meeting("a", "決済の直し方", HOUR);
+    of_one["repository"] = "/work/shop".into();
+    answers.meetings("m1", &[of_one, meeting("b", "名前の相談", 2 * HOUR)]);
+    let tree = page(&host, &[("new", "1")]).render();
+    let rows = parts(&tree).into_iter().filter_map(|p| match p {
+        Part::Row(r) => Some((&*r.title, r.subtitle.as_deref())),
+        _ => None,
+    });
+    let rows: Vec<_> = rows.collect();
+    assert_eq!(rows, [("決済の直し方", Some("shop")), ("名前の相談", None)]);
+}
+
+#[test]
 fn the_list_is_drawn_again_when_another_day_begins() {
     let (host, answers) = new_host(&[studio()]);
     answers.meetings("m1", &[meeting("a", "今朝の相談", 3 * HOUR)]);

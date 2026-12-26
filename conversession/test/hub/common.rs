@@ -158,6 +158,7 @@ pub fn new_host(servers: &[WorkingServer]) -> (FakeHost, Answers) {
         let answer = answer.unwrap_or_else(|| match &*call.method {
             "list" => Ok(json!({ "meetings": [], "activeMeetingId": null })),
             "models" => Ok(json!({ "codex": [] })),
+            "repositories" => Ok(json!({ "repositories": [] })),
             "get" => Ok(told(json!({}))),
             other => panic!("{other} is not answered"),
         });

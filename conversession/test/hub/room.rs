@@ -268,6 +268,23 @@ fn who_searches_the_web_and_what_for_is_said() {
 }
 
 #[test]
+fn it_says_of_which_repository_the_meeting_is_and_who_looks_into_the_code() {
+    let mut looks = participant("p1", "Opus", 0, 2);
+    looks["researching"] = json!({ "query": "決済の再試行", "inCode": true, "startedAt": NOW });
+    let of_one = shown(json!({ "repository": "/work/shop", "participants": [looks] }));
+    let of_none = shown(json!({}));
+    let repository = |tree: &WitTree| {
+        parts(tree).into_iter().find_map(|p| match p {
+            Part::Badge(b) if b.icon.as_deref() == Some("folder-git-2") => Some((b.label.clone(), b.tooltip.clone())),
+            _ => None,
+        })
+    };
+    assert_eq!(repository(&of_one), Some(("shop".into(), Some("/work/shop".into()))));
+    assert!(texts(&of_one).contains(&"Opus がコードを調べています：決済の再試行"));
+    assert_eq!(repository(&of_none), None);
+}
+
+#[test]
 fn a_meeting_stays_while_its_working_server_is_offline_and_nothing_can_be_done() {
     let (host, _, page) = room(told(json!({})));
     let mut off = studio();
