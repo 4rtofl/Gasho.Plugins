@@ -5,6 +5,7 @@
 //! The form of a new meeting.
 
 use gasho_plugin::PluginError;
+use gasho_plugin::hub::HubPlugin;
 use gasho_plugin::tree::{Direction, Part, Press, Select, Target, WitTree};
 use gasho_plugin::view::ScreenAction;
 use gasho_plugin_conversession::ConversessionHub;
@@ -345,6 +346,47 @@ fn it_says_why_no_meeting_can_be_started() {
     server.online = false;
     let offline = "studio はオフラインです。接続を待つか、設定で別の working server を選んでください。";
     assert_eq!(says(&[server]), (offline.into(), true));
+}
+
+#[test]
+fn a_working_server_whose_daemon_part_does_not_run_says_why_as_the_gasho_server_tells() {
+    let mut server = studio();
+    server.plugin_version = None;
+    let (host, answers) = new_host(&[server.clone()]);
+    let not_running = |why: &str| answers.set("m1", "list", Err(PluginError::user(why)));
+    let old = "この working server の gasho-daemon は古いため、wasm のプラグインを動かせません。gasho-daemon を更新してください。";
+    not_running(old);
+    let page = page(&host, &[("new", "1")]);
+    type_in(&page, "topic", "何を先に作るか");
+    let shown = |why: &str| {
+        let tree = page.render();
+        let text = format!("studio：{why}\n設定で別の working server を選ぶこともできます。");
+        assert_eq!(texts(&tree)[0], text);
+        assert!(
+            parts(&tree)
+                .into_iter()
+                .any(|p| matches!(p, Part::Link(l) if l.label == "設定を開く"))
+        );
+        assert!(!can_start(&page));
+    };
+    shown(old);
+
+    // It was updated since, and fails.
+    let failed = "Conversession は、この working server で動かせませんでした：メモリが足りません";
+    not_running(failed);
+    host.advance(std::time::Duration::from_secs(8));
+    shown(failed);
+
+    // It runs.
+    answers.meetings("m1", &[]);
+    answers.set("m1", "repositories", repositories(&["/work/shop"]));
+    server.plugin_version = Some("1.3.0".into());
+    host.working_servers(&[server]);
+    ConversessionHub::changed("machines".into(), None);
+    page.render();
+    host.run_tasks();
+    assert!(can_start(&page));
+    assert!(repository(&page.render()).is_some());
 }
 
 #[test]
