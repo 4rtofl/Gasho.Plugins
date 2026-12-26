@@ -549,6 +549,23 @@ pub struct Models {
     pub antigravity: Option<Vec<ModelInfo>>,
 }
 
+/// What `repositories` gives: those a meeting on the working server can be about.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Repositories {
+    pub repositories: Vec<Repository>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Repository {
+    pub path: String,
+    pub name: String,
+}
+
+/// The name of the folder of a repository.
+pub fn repository_name(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
+}
+
 /// A model `models` offers (AgentModel of @gasho/protocol).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

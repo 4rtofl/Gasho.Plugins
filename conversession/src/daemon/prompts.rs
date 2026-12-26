@@ -9,7 +9,7 @@ use gasho_plugin::text::js_head;
 
 use crate::types::{
     Entry, MAX_CODE_LOOKUPS_PER_MEETING, MAX_RESEARCH_PER_MEETING, Meeting, Participant, PendingResearch, Phase,
-    Presence, Said, Status,
+    Presence, Said, Status, repository_name,
 };
 
 /// Beyond this many characters of log, older middle AI turns are omitted so long meetings do not time out.
@@ -57,11 +57,6 @@ const LOOKING_INTO_CODE: &str = "メモに無い作り・条件・数は、推�
 const ABOUT_CODE: &str = "今の作りや動きに触れるなら、コードのメモにあることを根拠にし、読み上げずに自分の言葉で話す。話の決め手になる所にだけ、場所を `cart.rs:42` のように短く添える（README のように同じ名前がほかにもあるときは `shop/README.md:9`）。もう出た場所は付け直さない。自分でファイルを開いたり、コマンドを動かしたりはできない";
 /// What a search of the Web is not told.
 const NO_CODE_IN_SEARCH: &str = "Web で検索する言葉には、リポジトリの中の名前やコードを入れない";
-
-/// The name of the folder of the repository.
-pub fn repository_name(path: &str) -> &str {
-    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
-}
 
 /// What was read of the code so far, for all who speak; nothing for a meeting with no repository.
 fn code_notes(m: &Meeting) -> String {

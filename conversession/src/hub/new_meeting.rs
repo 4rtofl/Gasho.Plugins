@@ -21,6 +21,7 @@ use serde_json::json;
 use super::PAGE;
 use super::meetings::{LISTS, MeetingRef};
 use super::models::{self, Asked, Offer, Offers};
+use super::repositories;
 use super::servers::is_ready;
 use crate::types::*;
 
@@ -105,6 +106,10 @@ struct Draft {
     minutes_writer: Option<ModelConfig>,
     /// What the models were picked from.
     offers: Offers,
+    /// The path of the one they are to talk about.
+    repository: Option<String>,
+    /// What it was picked from.
+    repositories: Vec<Repository>,
     is_starting: bool,
 }
 
@@ -136,6 +141,8 @@ impl Draft {
             router: None,
             minutes_writer: None,
             offers: Offers::default(),
+            repository: None,
+            repositories: Vec::new(),
             is_starting: false,
         };
         out.offer(Offers::default());
@@ -172,6 +179,32 @@ impl Draft {
             }
         }
         self.offers = offers;
+    }
+
+    /// The repositories that can be picked now: the one that was picked stays while it can.
+    fn offer_repositories(&mut self, repositories: &[Repository]) {
+        self.repository
+            .take_if(|picked| !repositories.iter().any(|r| r.path == *picked));
+        self.repositories = repositories.to_vec();
+    }
+
+    fn pick_repository(&mut self, path: String) {
+        self.repository = Some(path).filter(|p| !p.is_empty());
+    }
+
+    /// Those that get to see code of the repository: Claude Code reads it, and tells all that have a part of it.
+    fn companies(&self) -> Vec<&'static str> {
+        let others = [&self.router, &self.minutes_writer].into_iter().flatten();
+        let agents: Vec<_> = self
+            .participants
+            .iter()
+            .map(|(_, c)| c)
+            .chain(others)
+            .map(|c| c.agent)
+            .collect();
+        let all = [(Agent::Codex, "OpenAI"), (Agent::Antigravity, "Google")];
+        let there = all.into_iter().filter(|(agent, _)| agents.contains(agent));
+        ["Anthropic"].into_iter().chain(there.map(|(_, name)| name)).collect()
     }
 
     fn roles(&self) -> Vec<Role> {
@@ -220,6 +253,9 @@ impl Draft {
             self.is_written = !topic.is_empty();
             self.topic = topic;
         }
+        if let Some(path) = text("repository") {
+            self.pick_repository(path);
+        }
         for number in [&mut self.minutes, &mut self.turns] {
             number.typed = text(number.name).unwrap_or(std::mem::take(&mut number.typed));
         }
@@ -245,14 +281,18 @@ impl Draft {
         }
         let (minutes, turns) = (self.minutes.value()?, self.turns.value()?);
         let participants: Vec<_> = self.participants.iter().map(|(_, c)| c).collect();
-        Ok(json!({
+        let mut params = json!({
             "topic": topic,
             "durationMinutes": minutes,
             "maxTurns": turns,
             "participants": participants,
             "router": self.router,
             "minutesWriter": self.minutes_writer,
-        }))
+        });
+        if let Some(path) = &self.repository {
+            params["repository"] = json!(path);
+        }
+        Ok(params)
     }
 }
 
@@ -303,6 +343,7 @@ struct Started {
 pub struct NewMeeting {
     instance: String,
     models: Watch<Asked, Models>,
+    repositories: Watch<String, Repositories>,
     draft: RefCell<Draft>,
 }
 
@@ -311,18 +352,26 @@ impl NewMeeting {
         Self {
             instance: instance.into(),
             models: models::READ.with(|r| r.watch(instance, context, None)),
+            repositories: repositories::READ.with(|r| r.watch(instance, context, None)),
             draft: RefCell::new(Draft::new()),
         }
     }
 
-    /// Looks at the models of the working server it is to be held on.
+    /// Looks at the models and the repositories of the working server it is to be held on.
     pub fn look(&self, context: &Context, server: Option<&WorkingServer>) {
         self.models.update(context, server.and_then(models::to_ask));
         let read = self.models.latest().value;
         let offers = server.map(|s| models::offers(s, read.as_deref())).unwrap_or_default();
+        let ready = server.filter(|s| is_ready(s)).map(|s| s.machine.id.clone());
+        self.repositories.update(context, ready);
+        let read = self.repositories.latest().value;
+        let repositories = read.as_ref().map_or(&[][..], |r| &r.repositories);
         let mut draft = self.draft.borrow_mut();
         if draft.offers != offers {
             draft.offer(offers);
+        }
+        if draft.repositories != repositories {
+            draft.offer_repositories(repositories);
         }
     }
 
@@ -383,16 +432,13 @@ impl NewMeeting {
             draft.minutes.draw(t, DEFAULT_DURATION_MINUTES),
             draft.turns.draw(t, DEFAULT_MAX_TURNS),
         ]);
+        let ais = [
+            participants(t, draft, place.is_narrow),
+            others(t, draft, place.is_narrow),
+        ];
+        let fields = [topic].into_iter().chain(repository(t, draft)).chain([numbers]);
         let form = t
-            .form(
-                [
-                    topic,
-                    numbers,
-                    participants(t, draft, place.is_narrow),
-                    others(t, draft, place.is_narrow),
-                ],
-                [submit],
-            )
+            .form(fields.chain(ais), [submit])
             .key("form")
             .when(draft.is_starting, |f| f.busy().disabled());
         shown.push(form);
@@ -417,6 +463,7 @@ impl NewMeeting {
                 }
                 ("minutes", EventValue::Text(text)) => draft.minutes.typed = text,
                 ("turns", EventValue::Text(text)) => draft.turns.typed = text,
+                ("repository", EventValue::Text(path)) => draft.pick_repository(path),
                 (what @ ("model" | "effort"), EventValue::Text(value)) => {
                     if let Some(role) = role(draft) {
                         draft.pick(what, role, &value);
@@ -471,6 +518,23 @@ async fn start(machine: String, params: &str) -> Result<MeetingRef, PluginError>
         machine,
         id: started.id,
     })
+}
+
+/// The select of the repository they are to talk about, when there is any.
+fn repository<'t>(t: &'t Tree, draft: &Draft) -> Option<NodeRef<'t>> {
+    if draft.repositories.is_empty() {
+        return None;
+    }
+    let all = draft.repositories.iter();
+    let all = all.map(|r| SelectOption::new(&*r.path, &*r.name).hint(&*r.path));
+    let options = [SelectOption::new("", "選ばない")].into_iter().chain(all);
+    let picked = draft.repository.as_deref().unwrap_or_default();
+    let hint = format!(
+        "選ぶと、AI がそのコードを読んで話します。コードの抜粋は、AI の会社（{}）に送られます。",
+        draft.companies().join("・")
+    );
+    let select = t.select("repository", "リポジトリ（任意）", picked, options);
+    Some(select.hint(hint).on_change("repository").key("repository"))
 }
 
 fn participants<'t>(t: &'t Tree, draft: &Draft, is_narrow: bool) -> NodeRef<'t> {

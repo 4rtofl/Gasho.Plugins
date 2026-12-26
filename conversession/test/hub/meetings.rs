@@ -127,8 +127,9 @@ fn a_working_server_that_is_offline_or_has_not_the_plugin_is_not_asked() {
     without.plugin_version = None;
     let (host, _) = new_host(&[studio(), off, without]);
     let page = page(&host, &[]);
-    let asked: Vec<_> = host.daemon_calls().into_iter().map(|c| c.machine).collect();
-    assert_eq!(asked, ["m1"]);
+    let asked: Vec<_> = host.daemon_calls().into_iter().map(|c| (c.machine, c.method)).collect();
+    // The list, and what the form of a new meeting offers.
+    assert_eq!(asked, ["list", "repositories"].map(|m| ("m1".to_owned(), m.to_owned())));
     assert!(texts(&page.render()).contains(&"会議はまだありません。"));
 
     // It is connected again.

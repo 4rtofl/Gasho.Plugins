@@ -565,9 +565,14 @@ fn recover(m: &mut Meeting, t: i64) {
 async fn repositories() -> Answer {
     let folders = host::folders();
     let are = join_all(folders.iter().map(|f| is_repository(f))).await;
-    let repositories = folders.iter().zip(are).filter(|(_, is)| *is);
-    let repositories = repositories.map(|(path, _)| json!({ "path": path, "name": prompts::repository_name(path) }));
-    text_of(&json!({ "repositories": repositories.collect::<Vec<_>>() }))
+    let repositories = folders.into_iter().zip(are).filter(|(_, is)| *is);
+    let repositories = repositories.map(|(path, _)| Repository {
+        name: repository_name(&path).to_owned(),
+        path,
+    });
+    text_of(&Repositories {
+        repositories: repositories.collect(),
+    })
 }
 
 impl Engine {
@@ -1293,7 +1298,7 @@ impl Engine {
     async fn read_notes(self: &Rc<Self>, id: &str) -> Option<()> {
         let asked = self.change(id, |m| {
             let repository = m.repository.clone().filter(|_| m.code_notes.is_none())?;
-            let name = prompts::repository_name(&repository);
+            let name = repository_name(&repository);
             let text = format!("リポジトリ「{name}」のコードを読んでいます。1 分ほどかかります。");
             m.push_system(now(), text, None);
             Some((code_reader(m, None), prompts::read_notes(&m.topic, &repository)))

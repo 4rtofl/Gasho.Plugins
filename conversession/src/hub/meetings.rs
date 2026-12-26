@@ -15,7 +15,7 @@ use gasho_plugin::tree::{Icon, NodeRef, Target, Tone, Tree};
 
 use super::PAGE;
 use super::servers::name_of;
-use crate::types::{Listed, Status, Summary};
+use crate::types::{Listed, Status, Summary, repository_name};
 
 /// How often a list is read again while it is seen: the daemon part tells of no changes.
 const EVERY: Duration = Duration::from_secs(8);
@@ -125,11 +125,16 @@ fn row<'t>(t: &'t Tree, item: &Item, open: Option<&MeetingRef>) -> NodeRef<'t> {
         m if m.paused => ("一時停止中", Tone::Warning),
         _ => ("進行中", Tone::Success),
     };
-    t.item(&*item.meeting.topic)
+    let row = t
+        .item(&*item.meeting.topic)
         .icon(Icon::new("dot").tone(tone).label(state))
         .press(item.at.target())
         .key(format!("{}/{}", item.at.machine, item.at.id))
-        .when(open == Some(&item.at), NodeRef::selected)
+        .when(open == Some(&item.at), NodeRef::selected);
+    match &item.meeting.repository {
+        Some(path) => row.subtitle(repository_name(path)),
+        None => row,
+    }
 }
 
 #[cfg(test)]

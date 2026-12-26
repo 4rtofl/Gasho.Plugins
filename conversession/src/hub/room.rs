@@ -49,6 +49,7 @@ gasho_plugin::part_static! {
 #[serde(rename_all = "camelCase")]
 pub struct Told {
     topic: String,
+    repository: Option<String>,
     participants: Vec<Participant>,
     status: Status,
     phase: Phase,
@@ -348,7 +349,8 @@ impl Room {
         }
         for p in &m.participants {
             if let Some(research) = &p.researching {
-                let text = format!("{} が調べています：{}", p.name, research.query);
+                let what = if research.in_code { "コードを" } else { "" };
+                let text = format!("{} が{what}調べています：{}", p.name, research.query);
                 let row = t.row([t.icon("search"), t.text(text).small().muted()]);
                 shown.push(row.key(format!("research-{}", p.id)));
             }
@@ -663,7 +665,13 @@ fn state<'t>(t: &'t Tree, m: &Told, server: &str) -> NodeRef<'t> {
     };
     let turns = format!("発言 {} / {}", m.ai_turn_count, m.max_turns);
     let others = [turns, server.to_owned()].map(|text| t.text(text).small().muted());
-    t.row([stands].into_iter().chain(others)).gap(Gap::Large).key("state")
+    let repository = m.repository.as_ref().map(|path| {
+        let badge = t.badge(repository_name(path)).icon("folder-git-2");
+        badge.tooltip(path)
+    });
+    t.row([stands].into_iter().chain(others).chain(repository))
+        .gap(Gap::Large)
+        .key("state")
 }
 
 /// "04:05".

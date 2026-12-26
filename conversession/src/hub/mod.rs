@@ -17,6 +17,7 @@ mod meetings;
 mod models;
 mod new_meeting;
 mod page;
+mod repositories;
 mod room;
 mod servers;
 mod settings;
