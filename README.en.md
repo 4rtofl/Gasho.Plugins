@@ -37,7 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <p align="center">
   <a href="https://gasho.app/en/plugins/">
-    <img src="./assets/readme/hero-en.webp" width="100%" alt="Illustration of the Gasho Plugins screen showing cards for official plugins" />
+    <img src="./assets/readme/hero.webp" width="100%" alt="Illustration of the Gasho Plugins screen showing cards for official plugins" />
   </a>
   <br />
   <sub>Illustration only. The actual screen and descriptions differ.</sub>
