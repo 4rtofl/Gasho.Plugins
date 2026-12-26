@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // Records what a daemon part in TypeScript (src/daemon/index.ts) answers, as samples that the same part in Rust is
-// checked against (gasho_plugin::samples, sdk/src/samples.rs), when a plugin's daemon part moves to Rust (README.md,
-// "daemon の部分を Rust に移す").
+// checked against (gasho_plugin::samples, sdk/src/samples.rs), when a plugin's daemon part moves to Rust
+// (docs/development.md, "daemon の部分を Rust に移す").
 //
 //   npm run samples -- git              records the scenes of git/test/scenes.ts into git/test/samples/<name>.json
 //   npm run samples -- --check git      only says which files are not as they are recorded now
