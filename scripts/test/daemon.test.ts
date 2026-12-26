@@ -20,9 +20,7 @@ test("every plugin's daemon part loads, with its import.meta.glob, and defines t
   assert.ok(ids.includes("github-implement"));
   for (const id of ids) await loadDaemon(id);
 
-  // The operations of github-implement, and the text of a file (read with ?raw), are what their import.meta.glob found.
-  const implement = await loadDaemon("github-implement");
-  await assert.rejects(implement.call("read", { op: "comment" }, fakeContext().ctx), { message: "操作「comment」は write で呼んでください。" });
+  // The text of a file (read with ?raw) is what its import.meta.glob found.
   const { TEXTS } = (await import(pathToFileURL(path.join(ROOT, FIXTURE, "src/daemon/texts.ts")).href)) as { TEXTS: Record<string, string> };
   assert.deepEqual(TEXTS, { "./index.ts": fs.readFileSync(path.join(ROOT, FIXTURE, "src/daemon/index.ts"), "utf8") });
 });

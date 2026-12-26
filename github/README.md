@@ -63,6 +63,6 @@ owner は、どれも `repository(owner:, name:)` の答えの owner から読�
 
 ## テスト
 
-画面の部品は `test/*.test.tsx`、daemon の部分は `test/samples.rs` で確かめる。`samples.rs` は、TypeScript だった daemon の部分（2.1.4）の答え・誤りの文・gh に渡した引数を録った見本（`test/samples/*.json`）と、Rust の答えを突き合わせる（リポジトリの [README.md](../README.md) の「daemon の部分を Rust に移す」）。
+画面の部品は `test/*.test.tsx`、daemon の部分は `test/samples.rs` で確かめる。`samples.rs` は、TypeScript だった daemon の部分（2.1.4）の答え・誤りの文・gh に渡した引数を録った見本（`test/samples/*.json`）と、Rust の答えを突き合わせる（リポジトリの [docs/development.md](../docs/development.md#daemon-の部分を-rust-に移す) の「daemon の部分を Rust に移す」）。
 
 見本の gh の出力のうち「real output」「real logs」と書いたものは、実際の gh の出力をもとにしている。2026-11-15 に 4rtofl/GashoPlugins、旧モノレポ（今の 4rtofl/Gasho.Legacy）、github/roadmap、4rna-y のパッケージで取った。Org 名が 4rtofl に変わったため、見本の中の Org 名は 4rtofl に置き換えてある。リポジトリ名は、取ったときの名前のままにしてある。Projects とボードの答え（`projects.json`・`project.json`）と、改名した owner の答え（`packages.json`）は、2026-11-18 に取り直した（一部は、前の Org 名 4rtoflow で問い合わせたもの）。署名のあるコンテナーの版（`package.json`）は、sigstore/cosign のコンテナー `cosign/cosign` の版（2026-11-18）を、新しい 4 版と、署名でないタグのあるいちばん新しい版に短くしたもの。`logs.json` のログのうち 2 つは、microsoft/playwright の公開の実行（ジョブ 134085053730）のログを、composite action のステップの前後だけに短くしたものと、grafana/grafana の公開の実行（ジョブ 134597618775）のログを、失敗したステップ 8 とその次のステップの前後だけに短くし、ステップの env の行を除いたもの。

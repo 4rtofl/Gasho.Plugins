@@ -1,0 +1,556 @@
+{
+  "plugin": "github-implement",
+  "scene": "lists",
+  "about": "branches, people, labels and milestones to pick from",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "refs": {"nodes":[{"name":"a"},{"name":""},{"name":3},null,{"name":"b/日本"}],"pageInfo":{"hasNextPage":true}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"names":["a","","b/日本"],"more":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r","query":"  feat/　"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter=feat/"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"refs":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}}}
+        }
+      ],
+      "result": {"answer":{"names":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "branches",
+        "repo": "o/r",
+        "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"refs":null}}}}}
+        }
+      ],
+      "result": {"answer":{"names":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {"answer":{"names":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"r","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"--repo","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"a/b/c","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r","query":null},
+      "commands": [],
+      "result": {"error":"ブランチの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r","query":3},
+      "commands": [],
+      "result": {"error":"ブランチの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "branches",
+        "repo": "o/r",
+        "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"ブランチの名前が長すぎます（250 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":" a "},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {"assignableUsers":{"totalCount":4,"nodes":[{"login":"a"},{"login":""},null,{},{"login":"b"}]}}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"logins":["a","","b"],"more":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter="],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {"json":{"data":{"repository":{"assignableUsers":{"totalCount":2,"nodes":[{"login":"a"},{"login":"b"}]}}}}}
+          }
+        }
+      ],
+      "result": {"answer":{"logins":["a","b"],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"assignableUsers":{"totalCount":null,"nodes":null}}}}}}
+        }
+      ],
+      "result": {"answer":{"logins":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{}}}}}
+        }
+      ],
+      "result": {"answer":{"logins":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"r","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":null},
+      "commands": [],
+      "result": {"error":"名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "assignable",
+        "repo": "o/r",
+        "query": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+      },
+      "commands": [],
+      "result": {"error":"名前が長すぎます（100 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=b"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "labels": {
+                      "totalCount": 4,
+                      "nodes": [
+                        {"name":"bug","color":"d73a4a"},
+                        {"name":"色","color":"red"},
+                        {"name":""},
+                        {"color":"ffffff"},
+                        null,
+                        {"name":"z"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"labels":[{"name":"bug","color":"d73a4a"},{"name":"色"},{"name":"z"}],"more":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=b"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "labels": {
+                      "totalCount": 3,
+                      "nodes": [
+                        {"name":"bug","color":"d73a4a"},
+                        {"name":"色","color":"red"},
+                        {"name":""},
+                        {"color":"ffffff"},
+                        null,
+                        {"name":"z"}
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"labels":[{"name":"bug","color":"d73a4a"},{"name":"色"},{"name":"z"}],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter="],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"labels":null}}}}}
+        }
+      ],
+      "result": {"answer":{"labels":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"r","query":""},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"ラベルの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":3},
+      "commands": [],
+      "result": {"error":"ラベルの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "labels",
+        "repo": "o/r",
+        "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"ラベルの名前が長すぎます（100 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": [
+                {"number":1,"title":"none","due_on":null},
+                {"number":2,"title":"near","due_on":"2026-12-25T08:00:00Z"},
+                {"number":3,"title":"empty","due_on":""},
+                {"number":4,"title":"far","due_on":"2027-12-25T08:00:00Z"},
+                {"number":5,"title":""},
+                {"number":null,"title":"x"},
+                null
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {"number":2,"title":"near","dueOn":"2026-12-25T08:00:00Z"},
+          {"number":4,"title":"far","dueOn":"2027-12-25T08:00:00Z"},
+          {"number":1,"title":"none"},
+          {"number":3,"title":"empty"}
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"answer":[]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r"},
+      "settings": {"refreshSeconds":120},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 115,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":[]}}
+        }
+      ],
+      "result": {"answer":[]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"b"},
+      "settings": {"refreshSeconds":0},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=b"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{}}}}}
+        }
+      ],
+      "result": {"answer":{"labels":[],"more":false}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"r"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"--repo"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"a/b/c"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

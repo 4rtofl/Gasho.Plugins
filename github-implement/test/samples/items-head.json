@@ -1,0 +1,2460 @@
+{
+  "plugin": "github-implement",
+  "scene": "items-head",
+  "about": "a merged pull request is the worktree's only at its HEAD, which git tells in a folder of Gasho's; a fork's never is",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/r/","/w-own","/elsewhere","/broken","/odd"],
+    "files": {}
+  },
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-feat","branch":"feat/5-x","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":5,"title":"pull 5","state":"merged","url":"https://github.com/o/r/pull/5"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {"json":{"worktrees":{"/r-feat":{"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"}}}}
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-feat//","branch":"feat/5-x","repoDir":"/r//"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":5,"title":"pull 5","state":"merged","url":"https://github.com/o/r/pull/5"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-x","branch":"feat/5-x","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":6,"title":"pull 6","state":"merged","url":"https://github.com/o/r/pull/6"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-odd","branch":"feat/5-x","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-gone","branch":"feat/5-x","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w-own","branch":"feat/5-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w-own","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w-own","HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","branch refs/heads/feat/5-x",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":6,"title":"pull 6","state":"merged","url":"https://github.com/o/r/pull/6"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w-own","branch":"feat/5-x","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r",
+                "HEAD eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "branch refs/heads/main",
+                "",
+                "worktree /r-feat/",
+                "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch refs/heads/feat/5-x",
+                "",
+                "worktree /r-x",
+                "HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "detached",
+                "",
+                "worktree /r-odd",
+                "HEAD abc",
+                "branch refs/heads/feat/5-x",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w-own","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w-own","HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","branch refs/heads/feat/5-x",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":6,"title":"pull 6","state":"merged","url":"https://github.com/o/r/pull/6"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w-own","branch":"feat/5-x","repoDir":"/broken"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w-own","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w-own","HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","branch refs/heads/feat/5-x",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":6,"title":"pull 6","state":"merged","url":"https://github.com/o/r/pull/6"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w2","branch":"feat/5-x","repoDir":"/broken"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/broken","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {"exitCode":128,"stderr":"fatal: not a git repository (or any of the parent directories): .git\n"}
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"},
+              "/w2": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w2","branch":"feat/5-x","repoDir":"/odd"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/odd","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0"},
+          "timeoutMs": 10000,
+          "answer": {}
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"},
+              "/w2": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/odd"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w2","branch":"feat/5-x","repoDir":"/not-of-gasho"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"},
+              "/w2": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/not-of-gasho"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w3","branch":"feat/5-x","repoDir":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"},
+              "/w2": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/not-of-gasho"},
+              "/w3": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w3","branch":"feat/5-x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n5: issueOrPullRequest(number: 5) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/5-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 9,
+                          "title": "pull 9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": true
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 7,
+                          "title": "pull 7",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 6,
+                          "title": "pull 6",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 5,
+                          "title": "pull 5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 4,
+                          "title": "pull 4",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "dddddddddddddddddddddddddddddddddddddddd",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        },
+                        {
+                          "__typename": "PullRequest",
+                          "number": 3,
+                          "title": "pull 3",
+                          "state": "merged",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/3",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": null,
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n5": {
+                      "__typename": "Issue",
+                      "number": 5,
+                      "title": "issue 5",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/5",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":5,"title":"issue 5","state":"open","url":"https://github.com/o/r/issues/5"},
+          "pulls": [
+            {"kind":"pulls","number":7,"title":"pull 7","state":"open","url":"https://github.com/o/r/pull/7"},
+            {"kind":"pulls","number":4,"title":"pull 4","state":"closed","url":"https://github.com/o/r/pull/4"}
+          ],
+          "at": 1798081200000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/r-feat","repoDir":"/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { __typename } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"__typename":"Repository"}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081200000}},
+      "files": {
+        "worktrees.json": {
+          "json": {
+            "worktrees": {
+              "/r-feat": {"repo":"o/r","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-feat//": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r//"},
+              "/r-x": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-odd": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/r-gone": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/r"},
+              "/w-own": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/broken"},
+              "/w2": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000,"repoDir":"/not-of-gasho"},
+              "/w3": {"repo":"o/r","branch":"feat/5-x","seenAt":1798081200000}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

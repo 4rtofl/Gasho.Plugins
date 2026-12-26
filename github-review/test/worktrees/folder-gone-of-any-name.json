@@ -1,0 +1,261 @@
+{
+  "scene": "folder-gone-of-any-name",
+  "steps": [
+    {"folder":"github.com/o/r.git"},
+    {"git":["github.com/o/r.git","init","-q","--bare"]},
+    {"git":["github.com/o/r.git","config","uploadpack.allowAnySHA1InWant","true"]},
+    {"git":[".","clone","-q","https://github.com/o/r.git","seed"]},
+    {"write":["seed/.gitignore",".env.local\nnode_modules/\n"]},
+    {"write":["seed/f.txt","f.txt\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:main"]},
+    {"git":["seed","checkout","-q","-b","feat/5-a","main"]},
+    {"write":["seed/f.txt","feat/5-a\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/5-a"]},
+    {"git":["seed","checkout","-q","-b","feat/6-b","main"]},
+    {"write":["seed/f.txt","feat/6-b\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/6-b"]},
+    {"git":["seed","checkout","-q","-b","fork-7","main"]},
+    {"write":["seed/f.txt","from fork 7\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/7/head"]},
+    {"git":["seed","checkout","-q","-b","fork-8","main"]},
+    {"write":["seed/f.txt","from fork 8\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/8/head"]},
+    {"folder":"r"},
+    {"git":[".","clone","-q","https://github.com/o/r.git","r/main"]},
+    {"git":["r/main","worktree","add","-q","<root>/r/issue-6","-b","feat/6-b","origin/feat/6-b"]},
+    {"remove":"r/issue-6"},
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":6},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 6) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":6,\"title\":\"t6\",\"url\":\"https://github.com/o/r/pull/6\",\"state\":\"OPEN\",\"headRefName\":\"feat/6-b\",\"headRefOid\":\"09d66ef18544fe088dff0b565d1aad4ea3ee00fe\",\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        },
+        {
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"r0\":{\"nameWithOwner\":\"o/r\"}}}"
+        }
+      ],
+      "runs": [
+        "read 15000 -C <root>/r/main cat-file -e 09d66ef18544fe088dff0b565d1aad4ea3ee00fe^{commit}",
+        "read 15000 -C <root>/r/main cat-file -e 09d66ef18544fe088dff0b565d1aad4ea3ee00fe^{commit}",
+        "read 15000 -C <root>/r/main rev-list --count 09d66ef18544fe088dff0b565d1aad4ea3ee00fe --not --remotes 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "read 15000 -C <root>/r/main rev-parse --git-path worktrees",
+        "read 15000 -C <root>/r/main show-ref --verify --quiet refs/heads/feat/6-b",
+        "read 15000 -C <root>/r/main worktree list --porcelain",
+        "write 15000 -C <root>/r/main branch -D feat/6-b",
+        "write 15000 -C <root>/r/main config branch.feat/6-b.merge refs/heads/feat/6-b",
+        "write 15000 -C <root>/r/main config branch.feat/6-b.remote origin",
+        "write 60000 -C <root>/r/main fetch origin +refs/heads/feat/6-b:refs/remotes/origin/feat/6-b",
+        "write 60000 -C <root>/r/main worktree add --no-track -b feat/6-b <root>/r/review-r-6 refs/remotes/origin/feat/6-b",
+        "write 90000 -C <root>/r/main worktree remove <root>/r/issue-6"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-6",
+        "HEAD 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "branch refs/heads/feat/6-b",
+        "refs/heads/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "branch.feat/6-b.remote=origin",
+        "branch.feat/6-b.merge=refs/heads/feat/6-b",
+        "folder r/main",
+        "folder r/review-r-6"
+      ],
+      "answer": {"path":"<root>/r/review-r-6","created":true,"branch":"feat/6-b"}
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":6},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 6) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":6,\"title\":\"t6\",\"url\":\"https://github.com/o/r/pull/6\",\"state\":\"OPEN\",\"headRefName\":\"feat/6-b\",\"headRefOid\":\"09d66ef18544fe088dff0b565d1aad4ea3ee00fe\",\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [
+        "read 15000 -C <root>/r/main worktree list --porcelain",
+        "read 15000 -C <root>/r/review-r-6 cat-file -e 09d66ef18544fe088dff0b565d1aad4ea3ee00fe^{commit}",
+        "read 15000 -C <root>/r/review-r-6 cat-file -e 09d66ef18544fe088dff0b565d1aad4ea3ee00fe^{commit}",
+        "read 15000 -C <root>/r/review-r-6 ls-files --stage -z",
+        "read 15000 -C <root>/r/review-r-6 rev-list --count HEAD --not --remotes 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "read 15000 -C <root>/r/review-r-6 rev-parse --absolute-git-dir",
+        "read 15000 -C <root>/r/review-r-6 status --porcelain --untracked-files=no --ignore-submodules=all",
+        "read 15000 -C <root>/r/review-r-6 status --porcelain -z --no-renames --ignore-submodules=dirty --untracked-files=normal --ignored=traditional",
+        "write 15000 -C <root>/r/main branch -D feat/6-b",
+        "write 90000 -C <root>/r/main worktree remove <root>/r/review-r-6"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "answer": {"path":"<root>/r/review-r-6","branch":"feat/6-b","files":[],"fileCount":0,"removed":true}
+    },
+    {"git":["r/main","worktree","add","-q","<root>/r/issue-5","-b","feat/5-a","origin/feat/5-a"]},
+    {"write":["r/issue-5/mine.txt","mine.txt\n"]},
+    {"git":["r/issue-5","add","."]},
+    {"git":["r/issue-5","commit","-q","-m","mine.txt"]},
+    {"remove":"r/issue-5"},
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":5,\"title\":\"t5\",\"url\":\"https://github.com/o/r/pull/5\",\"state\":\"OPEN\",\"headRefName\":\"feat/5-a\",\"headRefOid\":\"a89a6d907d2a30088fc04fd103635fa068a36e47\",\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        },
+        {
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $oid: GitObjectID!) { repository(owner: $owner, name: $name) { object(oid: $oid) { ... on Commit { oid } } } }","-f","owner=o","-f","name=r","-f","oid=a89a6d907d2a30088fc04fd103635fa068a36e47"],
+          "repo": "o/r",
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"object\":{\"oid\":\"a89a6d907d2a30088fc04fd103635fa068a36e47\"}}}}"
+        }
+      ],
+      "runs": [
+        "read 15000 -C <root>/r/main cat-file -e a89a6d907d2a30088fc04fd103635fa068a36e47^{commit}",
+        "read 15000 -C <root>/r/main cat-file -e a89a6d907d2a30088fc04fd103635fa068a36e47^{commit}",
+        "read 15000 -C <root>/r/main log --walk-reflogs --format=%H %gs worktrees/issue-5/HEAD --",
+        "read 15000 -C <root>/r/main rev-list --count d251e3293087cd55ab597271c137b8134501fb33 --not --remotes a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "read 15000 -C <root>/r/main rev-list --count d251e3293087cd55ab597271c137b8134501fb33 --not --remotes a89a6d907d2a30088fc04fd103635fa068a36e47 a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "read 15000 -C <root>/r/main rev-parse --git-path worktrees",
+        "read 15000 -C <root>/r/main worktree list --porcelain",
+        "write 60000 -C <root>/r/main fetch origin +refs/heads/feat/5-a:refs/remotes/origin/feat/5-a"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/issue-5",
+        "HEAD d251e3293087cd55ab597271c137b8134501fb33",
+        "branch refs/heads/feat/5-a",
+        "prunable gitdir file points to non-existent location",
+        "refs/heads/feat/5-a d251e3293087cd55ab597271c137b8134501fb33",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "branch.feat/5-a.remote=origin",
+        "branch.feat/5-a.merge=refs/heads/feat/5-a",
+        "folder r/main"
+      ],
+      "error": "<root>/r/issue-5 のフォルダーは消えていますが、git に残っているものを片付けられないので、作り直しません。<root>/r/issue-5 に、push していない commit が 1 個あるので、片付けません。"
+    },
+    {"git":["r/main","push","-q","origin","feat/5-a"]},
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":5,\"title\":\"t5\",\"url\":\"https://github.com/o/r/pull/5\",\"state\":\"OPEN\",\"headRefName\":\"feat/5-a\",\"headRefOid\":\"d251e3293087cd55ab597271c137b8134501fb33\",\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [
+        "read 15000 -C <root>/r/main cat-file -e d251e3293087cd55ab597271c137b8134501fb33^{commit}",
+        "read 15000 -C <root>/r/main cat-file -e d251e3293087cd55ab597271c137b8134501fb33^{commit}",
+        "read 15000 -C <root>/r/main rev-list --count d251e3293087cd55ab597271c137b8134501fb33 --not --remotes d251e3293087cd55ab597271c137b8134501fb33",
+        "read 15000 -C <root>/r/main rev-parse --git-path worktrees",
+        "write 15000 -C <root>/r/main branch -D feat/5-a",
+        "write 90000 -C <root>/r/main worktree remove <root>/r/issue-5"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a d251e3293087cd55ab597271c137b8134501fb33",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "answer": {"path":"<root>/r/issue-5","branch":"feat/5-a","files":[],"fileCount":0,"removed":true}
+    }
+  ]
+}

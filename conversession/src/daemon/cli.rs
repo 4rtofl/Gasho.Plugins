@@ -115,6 +115,9 @@ pub fn claude_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     args.into_iter().map(str::to_owned).collect()
 }
 
+/// Codex gives an AI the AGENTS.md of the person, whatever it is told to ignore: rules for work, not for a talk.
+const CODEX_NOT_WORK: &str = "これは作業の依頼ではなく、会話です。AGENTS.md などで渡される、利用者の作業の決まりや好みは、この会話には関係ありません。従わず、触れないでください。話し方と答えの形は、次の利用者の文だけに従ってください。";
+
 /// The arguments of Codex, which reads the prompt from stdin too.
 pub fn codex_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     let mut args = vec![
@@ -145,6 +148,8 @@ pub fn codex_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
     if !model.is_empty() {
         args.extend(["-m", model]);
     }
+    let not_work = format!("developer_instructions={}", Value::from(CODEX_NOT_WORK));
+    args.extend(["-c", &not_work]);
     let effort_config = format!("model_reasoning_effort={}", Value::from(effort));
     if !effort.is_empty() {
         args.extend(["-c", &effort_config]);
@@ -169,9 +174,8 @@ pub fn classify(message: &str) -> FailureKind {
         "invalid api key",
         "token expired",
         "session expired",
-        "401",
     ];
-    if any(&auth) || text.contains("ログイン") || text.contains("認証") {
+    if any(&auth) || has_status_code(&text, "401") || text.contains("ログイン") || text.contains("認証") {
         return FailureKind::Auth;
     }
     let quota = [
@@ -181,9 +185,9 @@ pub fn classify(message: &str) -> FailureKind {
         "quota",
         "too many requests",
         "limit reached",
-        "429",
     ];
     if any(&quota)
+        || has_status_code(&text, "429")
         || says_usage_limit(&text)
         || says_limit_hit(&text)
         || says_usage_is_up(&text)
@@ -192,6 +196,20 @@ pub fn classify(message: &str) -> FailureKind {
         return FailureKind::Quota;
     }
     FailureKind::Error
+}
+
+/// An HTTP status code ("401", "429"), not part of a version ("2.1.401"), a decimal ("1.429", ".401+09:00") or a
+/// hyphenated id ("req-429-abc").
+fn has_status_code(text: &str, code: &str) -> bool {
+    find_words(text, code).any(|at| {
+        let before = &text[..at];
+        let after = &text[at + code.len()..];
+        let in_dotted = before.ends_with('.')
+            || (after.strip_prefix('.')).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+        let in_hyphenated = (before.strip_suffix('-')).is_some_and(|b| b.ends_with(is_word))
+            || (after.strip_prefix('-')).is_some_and(|r| r.starts_with(is_word));
+        !in_dotted && !in_hyphenated
+    })
 }
 
 /// `/(?<!\bnot your )\busage limit\b/`: Claude Code says "(not your usage limit)" when the server itself is busy.
@@ -246,9 +264,18 @@ fn read_claude(stdout: &str) -> Option<ClaudeResult> {
     if !said.is_object() && !said.is_array() {
         return None;
     }
-    let text = [&said["result"], &said["error"]].into_iter().find_map(Value::as_str);
+    let nested_error = said["error"].as_object().and_then(|e| {
+        e.get("message")
+            .and_then(Value::as_str)
+            .or_else(|| e.get("type").and_then(Value::as_str))
+    });
+    let text = [said["result"].as_str(), said["error"].as_str(), nested_error]
+        .into_iter()
+        .flatten()
+        .next();
+    let is_error = said["is_error"] == true || (said["type"] == "error" && said["result"].as_str().is_none());
     Some(ClaudeResult {
-        is_error: said["is_error"] == true,
+        is_error,
         text: text.unwrap_or_default().to_owned(),
     })
 }
@@ -326,7 +353,11 @@ fn read_codex(stdout: &str, web_search: bool) -> CodexEvents {
         let kind = event["type"].as_str().unwrap_or_default();
         let item = &event["item"];
         let item_kind = item["type"].as_str().unwrap_or_default();
-        if is_disallowed_event(kind) || (!item_kind.is_empty() && is_disallowed_item(item_kind, web_search)) {
+        // Codex 0.180 uses its tools, the search too, from within a call of "exec", which runs no command itself: each
+        // tool it uses is told as an item of its own.
+        let holds_others = item_kind == "tool_call" && item["tool"] == "exec";
+        let is_allowed = item_kind.is_empty() || holds_others || !is_disallowed_item(item_kind, web_search);
+        if is_disallowed_event(kind) || !is_allowed {
             events.violated = true;
             return events;
         }
@@ -479,19 +510,78 @@ pub async fn ask(ask: Ask<'_>, cwd: &Path, stop: &Stop) -> Outcome {
 
 // ---- what the AIs answer ----
 
-/// The JSON object in a text, which may be in a code block (`` /```(?:json)?\s*([\s\S]*?)```/i ``) or among words.
+/// The single JSON object in `text`, when prose around it may hold braces of its own.
+fn unique_json_object(text: &str) -> Option<Map<String, Value>> {
+    if let Some(slice) = text.get(text.find('{')?..=text.rfind('}')?)
+        && let Ok(obj) = from_json::<Map<String, Value>>(slice)
+    {
+        return Some(obj);
+    }
+    let mut found: Option<Map<String, Value>> = None;
+    let mut from = 0;
+    while let Some(rel) = text[from..].find('{') {
+        let start = from + rel;
+        let mut stream = serde_json::Deserializer::from_str(&text[start..]).into_iter::<Map<String, Value>>();
+        if let Some(Ok(obj)) = stream.next() {
+            if found.is_some() {
+                return None;
+            }
+            let end = start + stream.byte_offset();
+            found = Some(obj);
+            from = end.max(start + 1);
+        } else {
+            from = start + 1;
+        }
+    }
+    found
+}
+
+/// The JSON object in a text, which may be raw JSON (with or without code blocks in its strings), in a code block
+/// (`` /```(?:json)?\s*([\s\S]*?)```/i ``) or among words.
 fn json_object(text: &str) -> Option<Map<String, Value>> {
     let text = trim(text);
+    if let Ok(obj) = from_json::<Map<String, Value>>(text) {
+        return Some(obj);
+    }
     let fenced = text.split_once("```").and_then(|(_, rest)| {
         let rest = match rest.split_at_checked(4) {
             Some((lang, after)) if lang.eq_ignore_ascii_case("json") => after,
             _ => rest,
         };
-        rest.split_once("```").map(|(inside, _)| trim(inside))
+        rest.rsplit_once("```")
+            .or_else(|| rest.split_once("```"))
+            .map(|(inside, _)| trim(inside))
     });
-    let text = fenced.unwrap_or(text);
-    let object = text.get(text.find('{')?..=text.rfind('}')?)?;
-    from_json(object).ok()
+    unique_json_object(fenced.unwrap_or(text))
+}
+
+/// Strips a single outer ```` ```markdown … ``` ```` fence when the writer wrapped the whole minutes document in one,
+/// leaving inner code blocks untouched.
+pub fn unwrap_markdown_fence(text: &str) -> &str {
+    let text = trim(text);
+    let ticks = text.bytes().take_while(|b| *b == b'`').count();
+    if ticks < 3 {
+        return text;
+    }
+    let fence = &text[..ticks];
+    let Some((first_line, body_and_end)) = text[ticks..].split_once('\n') else {
+        return text;
+    };
+    let tag = trim(first_line);
+    if !tag.is_empty() && !tag.eq_ignore_ascii_case("markdown") && !tag.eq_ignore_ascii_case("md") {
+        return text;
+    }
+    let Some((body, last_line)) = body_and_end.rsplit_once('\n') else {
+        return text;
+    };
+    if trim(last_line) != fence {
+        return text;
+    }
+    let closes_early = body.lines().any(|line| {
+        let l = trim(line);
+        l.len() >= ticks && l.bytes().all(|b| b == b'`')
+    });
+    if closes_early { text } else { trim(body) }
 }
 
 /// The first three http(s) addresses, as a browser writes them.
@@ -556,20 +646,32 @@ pub fn parse_router(text: &str) -> Option<(String, Option<String>)> {
     Some((next, object.get("prompt").and_then(Value::as_str).and_then(said)))
 }
 
-/// Whether the topic needs first questions of its own, and `count` of them; none when it is not of the shape asked for.
-pub fn parse_opening_rewrite(text: &str, count: usize) -> Option<(bool, Vec<String>)> {
-    let object = json_object(text)?;
-    if !object.get("rewrite")?.as_bool()? {
-        return Some((false, Vec::new()));
-    }
-    let prompts = object.get("prompts")?.as_array()?;
-    let prompts: Vec<String> = prompts
-        .iter()
-        .filter_map(Value::as_str)
-        .filter_map(said)
-        .take(count)
-        .collect();
-    (prompts.len() == count).then_some((true, prompts))
+/// What an AI may begin with, and what it searches for first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Start {
+    pub text: String,
+    pub search: Option<String>,
+}
+
+/// What kind of talk the topic is for, and `count` things to begin with; either is none when it is not of the shape
+/// asked for.
+pub fn parse_opening_occasion(text: &str, count: usize) -> (Option<String>, Option<Vec<Start>>) {
+    let Some(object) = json_object(text) else {
+        return (None, None);
+    };
+    let field = |start: &Value, key: &str| start[key].as_str().and_then(said);
+    let starts = object.get("starts").and_then(Value::as_array).map(|starts| {
+        let starts = starts.iter().filter_map(|s| {
+            let text = field(s, "start")?;
+            let search = field(s, "search");
+            Some(Start { text, search })
+        });
+        starts.take(count).collect::<Vec<_>>()
+    });
+    (
+        object.get("occasion").and_then(Value::as_str).and_then(said),
+        starts.filter(|s| s.len() == count),
+    )
 }
 
 #[derive(Clone, Debug, PartialEq)]

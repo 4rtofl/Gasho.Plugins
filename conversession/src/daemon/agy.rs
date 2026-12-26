@@ -152,13 +152,18 @@ pub fn parse_models(stdout: &str) -> Vec<ModelInfo> {
 
 /// Runs `agy models`, which asks no AI. None on a failure.
 pub async fn read_models(cwd: &Path) -> Vec<ModelInfo> {
+    read_models_until(cwd, &Stop::new()).await
+}
+
+/// Runs `agy models`, ending it when `stop` is told to.
+pub async fn read_models_until(cwd: &Path, stop: &Stop) -> Vec<ModelInfo> {
     let options = RunOptions {
         cwd: Some(cwd.to_string_lossy().into_owned()),
         env: env(),
         timeout_ms: Some(MODELS_TIMEOUT_MS),
         ..RunOptions::default()
     };
-    match process::collect("agy", ["models"], options, &Stop::new()).await {
+    match work::track(process::collect("agy", ["models"], options, stop)).await {
         Ok(out) => parse_models(&out.stdout),
         Err(_) => Vec::new(),
     }

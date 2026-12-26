@@ -5,7 +5,6 @@
 // What github-implement reads with gh and shows beside a worktree's sessions: the issue its branch is named after, the
 // pull requests of its branch, and one of them with its conversation. The daemon part (src/daemon) makes them, the web
 // part (src/web) shows them and asks the daemon part to change them on GitHub.
-// The parts of one item's read (src/daemon/detail) declare the fields they add to GitHubItemDetail where they are.
 import type { GitHubRepo } from "@gasho/plugin-sdk";
 
 export type { GitHubRepo };
@@ -107,6 +106,19 @@ export interface GitHubCheck {
   name: string;
   state: "success" | "failure" | "pending" | "skipped" | "neutral" | "cancelled";
   url?: string;
+  /** A job of GitHub Actions: its workflow run and the job, whose log the screen reads and whose run it runs again. */
+  run?: number;
+  job?: number;
+}
+
+/** A commit of a pull request. */
+export interface GitHubCommit {
+  oid: string;
+  /** The first line of its message. */
+  headline: string;
+  author?: string;
+  /** ISO 8601 */
+  committedAt: string;
 }
 
 /** A file a pull request changes (the operation "files"). */
@@ -134,6 +146,23 @@ export interface GitHubEvent {
   assignee?: string;
   /** closed (issues): how. */
   stateReason?: CloseReason;
+}
+
+/** A milestone. */
+export interface GitHubMilestone {
+  number: number;
+  title: string;
+  /** ISO 8601 */
+  dueOn?: string;
+}
+
+/** A reviewer of a pull request and where they stand. */
+export interface GitHubReviewer {
+  /** A login, or a team as org/slug (what gh's --add-reviewer and --remove-reviewer take). */
+  name: string;
+  team?: true;
+  /** requested: asked and not reviewed since. */
+  state: "requested" | "approved" | "changes_requested" | "commented" | "dismissed";
 }
 
 /** One issue or pull request with its text and conversation, as gasho-daemon read it with `gh`. */
@@ -169,4 +198,15 @@ export interface GitHubItemDetail {
   deletions?: number;
   changedFiles?: number;
   checks?: GitHubCheck[];
+  /** ISO 8601, one per check or status that has finished. */
+  checksFinishedAt?: string[];
+  commits?: GitHubCommit[];
+  /** How many commits it has, read only when gh gave as many as it reads (100). */
+  commitsTotal?: number;
+  /** The SHA of the head commit as GitHub has it. */
+  headOid?: string;
+  reviewers?: GitHubReviewer[];
+  /** Issues only. */
+  pinned?: boolean;
+  milestone?: GitHubMilestone;
 }

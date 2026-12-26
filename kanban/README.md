@@ -95,7 +95,7 @@ working server ごとに、カンバンのフォルダーの下の `~/.local/sha
 
 ## テスト
 
-- daemon の部分（Rust）は、`test/samples.rs` が、TypeScript だった 1.3.8 の答え・誤りの文・動かしたコマンド・保存したファイルを録った見本（`test/samples/*.json`）と突き合わせる（リポジトリの [README.md](../README.md) の「daemon の部分を Rust に移す」）。見本の `<plugins/…>` は、[plugins/](plugins/) の今のファイルの中身に置き換えて比べる。`plugins/example/` を変えると、見本のプラグインの版（`hash`・`version`）も変わる
+- daemon の部分（Rust）は、`test/samples.rs` が、TypeScript だった 1.3.8 の答え・誤りの文・動かしたコマンド・保存したファイルを録った見本（`test/samples/*.json`）と突き合わせる（リポジトリの [docs/development.md](../docs/development.md#daemon-の部分を-rust-に移す) の「daemon の部分を Rust に移す」）。見本の `<plugins/…>` は、[plugins/](plugins/) の今のファイルの中身に置き換えて比べる。`plugins/example/` を変えると、見本のプラグインの版（`hash`・`version`）も変わる
 - `test/board_plugins.rs` は、終わらないプラグイン・動かせないコマンド・保存したファイルの読み込み直し・夏時間、`test/git.rs` は、本物の git の rebase・submodule を確かめる
 - `test/locale.test.ts` は、エンジンに足した日時と数の書式（`src/daemon/engine/locale.js`）を、Node.js の書式と比べる
 - `test/cards.rs`・`test/send.rs`・`test/chats.rs` は、カードの列と Blocked、カードの操作、「プラグインを作る」の会話と、作業のあいだボードを止めることを確かめる

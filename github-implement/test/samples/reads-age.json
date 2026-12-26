@@ -1,0 +1,1641 @@
+{
+  "plugin": "github-implement",
+  "scene": "reads-age",
+  "about": "the parts of an item read again only when the item changed, and what each says when gh fails",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"locked","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/issues/7","--jq","{locked, reason: .active_lock_reason}"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"meta","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/assignees?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["label","list","--repo","o/r","--limit","200","--json","name,color"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"transfer-targets","repo":"o/r"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["repo","list","o","--limit","200","--json","nameWithOwner,hasIssuesEnabled,isArchived,viewerPermission,visibility"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7,"kind":"pulls","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":"main","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"locked","repo":"o/r","number":7,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/issues/7","--jq","{locked, reason: .active_lock_reason}"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"a","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"meta","repo":"o/r","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/assignees?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["label","list","--repo","o/r","--limit","200","--json","name,color"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"transfer-targets","repo":"o/r","fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["repo","list","o","--limit","200","--json","nameWithOwner,hasIssuesEnabled,isArchived,viewerPermission,visibility"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"feat/7-x"},
+      "now": 1798081201000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } n7: issueOrPullRequest(number: 7) { __typename ... on Issue { number title state stateReason url updatedAt } ... on PullRequest { number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=feat/7-x"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    },
+                    "n7": {
+                      "__typename": "Issue",
+                      "number": 7,
+                      "title": "issue 7",
+                      "state": "OPEN",
+                      "stateReason": null,
+                      "url": "https://github.com/o/r/issues/7",
+                      "updatedAt": "2026-12-20T00:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "named": {"kind":"issues","number":7,"title":"issue 7","state":"open","url":"https://github.com/o/r/issues/7"},
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081201000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"feat/7-x","seenAt":1798081201000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "now": 1798081221000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "now": 1798081222000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 21,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7,"kind":"pulls"},
+      "now": 1798081223000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 22,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "now": 1798081224000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 23,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":"main"},
+      "now": 1798081225000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 24,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "now": 1798081226000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 25,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "now": 1798081227000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 26,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "now": 1798081228000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 27,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"locked","repo":"o/r","number":7},
+      "now": 1798081229000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/issues/7","--jq","{locked, reason: .active_lock_reason}"],
+          "via": "github.read",
+          "maxAgeSeconds": 28,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "now": 1798081230000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r"},
+      "now": 1798081231000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a"},
+      "now": 1798081232000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"a"},
+      "now": 1798081233000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r"},
+      "now": 1798081234000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"meta","repo":"o/r"},
+      "now": 1798081235000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/assignees?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["label","list","--repo","o/r","--limit","200","--json","name,color"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"transfer-targets","repo":"o/r"},
+      "now": 1798081236000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["repo","list","o","--limit","200","--json","nameWithOwner,hasIssuesEnabled,isArchived,viewerPermission,visibility"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"fresh","repo":"o/r"},
+      "now": 1798081240000,
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7,"kind":"pulls"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":"main"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"files","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/pulls/7/files?per_page=100&page=1","--jq","[.[] | {filename, status, previous_filename, additions, deletions}]"],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"locked","repo":"o/r","number":7},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/issues/7","--jq","{locked, reason: .active_lock_reason}"],
+          "via": "github.read",
+          "maxAgeSeconds": 3,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"branches","repo":"o/r"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { refs(refPrefix: \"refs/heads/\", query: $filter, first: 30, orderBy: {field: ALPHABETICAL, direction: ASC}) { nodes { name } pageInfo { hasNextPage } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "filter="
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"assignable","repo":"o/r","query":"a"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { assignableUsers(query: $filter, first: 50) { totalCount nodes { login } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"labels","repo":"o/r","query":"a"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!, $filter: String!) { repository(owner: $owner, name: $name) { labels(query: $filter, first: 50, orderBy: {field: NAME, direction: ASC}) { totalCount nodes { name color } } } }","-f","owner=o","-f","name=r","-f","filter=a"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"milestones","repo":"o/r"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"meta","repo":"o/r"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","repos/o/r/assignees?per_page=100"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["api","user"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["label","list","--repo","o/r","--limit","200","--json","name,color"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"transfer-targets","repo":"o/r"},
+      "now": 1798081243000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["repo","list","o","--limit","200","--json","nameWithOwner,hasIssuesEnabled,isArchived,viewerPermission,visibility"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    }
+  ]
+}
