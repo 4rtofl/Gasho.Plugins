@@ -32,7 +32,7 @@ SPDX-License-Identifier: MPL-2.0
 
 - 参加 AI・ルーター・議事録担当は、すべてファイルの読み取りとコマンド実行、MCP を禁止して呼び出す
   - Claude Code（`dataDir/work`）：`--tools ""`、`--strict-mcp-config`、`--setting-sources ""`、hooks 無効（検索時のみ `--tools`/`--allowedTools` に `WebSearch,WebFetch`）
-  - Codex（`dataDir/work`）：`--ephemeral`、`--ignore-user-config`、`--ignore-rules`、`-s read-only`、`-c approval_policy="never"`、`--disable` でシェル・アプリ・プラグイン・画像表示等を無効化、`web_search="disabled"`（検索時のみ `"live"`）。万一出力にコマンド実行が現れた場合は発言を捨てて即座に退席にする。利用者の `~/.codex/AGENTS.md` は、Codex に読ませない設定が無いので、`developer_instructions` で、会話には従わせないようにする
+  - Codex（`dataDir/work`）：`--ephemeral`、`--ignore-user-config`、`--ignore-rules`、`-s read-only`、`-c approval_policy="never"`、`--disable` でシェル・アプリ・プラグイン・画像表示等を無効化、`web_search="disabled"`（検索時のみ `"live"`）。万一出力にコマンド実行が現れた場合は発言を捨てて即座に退席にする（Codex 0.180 が道具を呼ぶときの入れ物 `exec` は、それだけなら数えない。中で使った道具は、1 つずつ別に出力に現れる）。利用者の `~/.codex/AGENTS.md` は、Codex に読ませない設定が無いので、`developer_instructions` で、会話には従わせないようにする
   - Antigravity（議事録担当のみ、`dataDir/agy-minutes`）：改変しない公式の `agy acp --agent conversession-minutes` で呼び出し、OAuth トークン等の認証情報は読まない。隔離ディレクトリのカスタムエージェント（`tools: []`・`inheritMcp: false`）、`PreToolUse` フック（`matcher: "*"` で全ツール拒否。`/bin/sh` の 2 行で、Node.js は要らない）、および ACP の `mcpServers: []`・権限要求／ツール呼び出し検出時の即時中断の三重で道具を止める。呼び出しは 1 会議につき 1 回だけで、自動再試行や他モデルへの自動切り替えは行わない（失敗時は人が「もう一度作る」を押す）
 - 会議のログを含む文は、どの CLI にも標準入力で渡す（Linux は、1 つの引数を 128 KB までに限る）
 - 会議を削除すると、その会議で動いている発言・調べもの・進行役・議事録の CLI を、その子のプロセスごと止める。プラグインが終わるときは、全部の会議のものと、モデルの一覧を読んでいるものを止める。SIGTERM を送り、5 秒たっても残っていれば SIGKILL を送る
