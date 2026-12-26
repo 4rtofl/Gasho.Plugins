@@ -56,3 +56,23 @@ path = "wit/deps/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2019-2024 the Contributors to the WASI Specification"
 SPDX-License-Identifier = "LicenseRef-WASI"
+
+# The folded hands of Twemoji, Gasho's logo.
+[[annotations]]
+path = "assets/readme/logo.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "2019 Twitter, Inc and other contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# README's hero images, which have the logo in them.
+[[annotations]]
+path = [
+  "assets/readme/hero-ja.webp",
+  "assets/readme/hero-en.webp",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 4rtofl",
+  "2019 Twitter, Inc and other contributors",
+]
+SPDX-License-Identifier = "MPL-2.0 AND CC-BY-4.0"

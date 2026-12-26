@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MPL-2.0
 
 # The gallery of the parts of a view (WIT parts-2), a plugin that is never released: its hub part (hub.wasm) draws the
-# pages and the home tiles, and its daemon part (daemon.wasm) what belongs to a session or a worktree. See README.md of the repository.
+# pages and the home tiles, and its daemon part (daemon.wasm) what belongs to a session or a worktree. See docs/development.md of the repository.
 [package]
 name = "gasho-plugin-gallery"
 version = "1.0.0"

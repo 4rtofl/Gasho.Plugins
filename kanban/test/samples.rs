@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! The daemon part answers as the one in TypeScript did (1.3.8), which ran the board plugins in Node.js: the samples of
-//! test/samples/ (README.md, "daemon の部分を Rust に移す"). What git tells here in place of the files of `.git`, and of the
+//! test/samples/ (docs/development.md, "daemon の部分を Rust に移す"). What git tells here in place of the files of `.git`, and of the
 //! working server's time zone, which a component cannot read, is allowed beside them.
 //!
 //! A file of plugins/ that the kanban puts in the board plugins' folder is "<plugins/its path>" in a sample, and is here
