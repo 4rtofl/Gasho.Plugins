@@ -22,6 +22,9 @@ pub enum Kind {
     Router,
     Minutes,
     Research,
+    /// What is read of the code before the talk.
+    CodeNotes,
+    Code,
     Opening,
     Closing,
     Discussing,
@@ -33,6 +36,8 @@ pub fn kind_of(prompt: &str) -> Kind {
         ("次に話す人を選ぶ進行係です", Kind::Router),
         ("あなたは会議の議事録担当です", Kind::Minutes),
         ("公開 Web を調べています", Kind::Research),
+        ("コードのメモを作ってください", Kind::CodeNotes),
+        ("のコードを調べています", Kind::Code),
         ("今は「最初の一巡」です", Kind::Opening),
         ("現在の段階：ラスト1周", Kind::Closing),
     ];
@@ -64,6 +69,8 @@ fn usual(kind: Kind) -> String {
         Kind::Occasion => "{}".into(),
         Kind::Router => json!({ "next": "p1", "prompt": null }).to_string(),
         Kind::Minutes => "## 合意点\n- 議事録まで進んだ".into(),
+        Kind::CodeNotes => "読み終えました。\n\n- リポジトリ：お店".into(),
+        Kind::Code => json!({ "found": true, "summary": "上限は 5（cart.rs:42）" }).to_string(),
         Kind::Research => json!({ "found": true, "summary": "3 社", "sources": [] }).to_string(),
         _ => turn("発言"),
     }

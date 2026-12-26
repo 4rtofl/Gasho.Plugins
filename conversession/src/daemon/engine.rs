@@ -20,6 +20,7 @@ use std::io;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gasho_plugin::daemon::files;
 use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::futures::future::{join, join_all};
 use gasho_plugin::js::trim;
@@ -50,6 +51,8 @@ const NO_REPLY: &str = "返事が無かったので、続けます。";
 const RESTARTED: &str = "サーバーが再起動したため、一時停止しました。";
 const ANOTHER_ACTIVE: &str =
     "この working server ではすでに別の会議が進行中です。終了または削除してから新しい会議を始めてください。";
+const NO_SUCH_REPOSITORY: &str =
+    "このリポジトリは選べません。この working server の Gasho に登録された、git のリポジトリを選んでください。";
 
 type Answer = Result<String, PluginError>;
 
@@ -300,6 +303,25 @@ fn new_meeting(params: &Value, t: i64) -> Result<Meeting, PluginError> {
     })
 }
 
+/// Whether `folder` is that of a git repository.
+async fn is_repository(folder: &str) -> bool {
+    let git = format!("{}/.git", folder.trim_end_matches('/'));
+    matches!(files::stat(&git).await, Ok(Some(_)))
+}
+
+/// The repository that `start` is given, if any: one of those `repositories` gives.
+async fn repository_of(params: &Value) -> Result<Option<String>, PluginError> {
+    let raw = &params["repository"];
+    if raw.is_null() {
+        return Ok(None);
+    }
+    let known = raw.as_str().filter(|path| host::folders().iter().any(|f| f == path));
+    match known {
+        Some(path) if is_repository(path).await => Ok(Some(path.to_owned())),
+        _ => refuse(NO_SUCH_REPOSITORY),
+    }
+}
+
 // ---- who speaks ----
 
 fn shuffle<T>(items: &mut [T], random: fn() -> f64) {
@@ -426,6 +448,49 @@ fn may_research(m: &Meeting, id: &str, t: i64) -> bool {
         && m.participant(id).is_some_and(|p| p.researching.is_none())
 }
 
+/// Whether an AI that wants to know something of the code now may have it looked into.
+fn may_look_into_code(m: &Meeting, id: &str, t: i64) -> bool {
+    m.repository.is_some()
+        && m.phase(t) != Phase::Late
+        && m.code_lookup_count < MAX_CODE_LOOKUPS_PER_MEETING
+        && m.participant(id).is_some_and(|p| p.researching.is_none())
+}
+
+/// Who reads the code for the AI `who`: itself, or a Claude of the meeting when it is a Codex.
+fn code_reader(m: &Meeting, who: Option<&str>) -> ModelConfig {
+    let itself = who.and_then(|id| m.participant(id)).map(|p| &p.config);
+    let all = itself
+        .into_iter()
+        .chain(m.participants.iter().map(|p| &p.config))
+        .chain([&m.minutes_writer, &m.router]);
+    let mut claudes = all.filter(|c| c.agent == Agent::Claude);
+    claudes.next().cloned().unwrap_or_default()
+}
+
+/// Tells that the code could not be read. But for one that took too long, it would fail again: it is not tried again.
+fn code_failed(m: &mut Meeting, failure: &Failure, t: i64) {
+    let mut text = format!("コードを読めませんでした（{}）。", failure.reason);
+    if failure.kind != FailureKind::Timeout {
+        m.code_lookup_count = MAX_CODE_LOOKUPS_PER_MEETING;
+        text += "このあとは、コードを調べずに話します。";
+    }
+    m.push_system(t, text, None);
+}
+
+/// What an AI wants to know, and whether of the code: one thing at a time, the code first.
+fn wanted(code: Option<String>, research: Option<String>) -> Option<(String, bool)> {
+    code.map(|q| (q, true)).or(research.map(|q| (q, false)))
+}
+
+/// Gives all what was found in the code, once the one who asked for it told of it.
+fn add_to_notes(m: &mut Meeting, found: &PendingResearch) {
+    let notes = m.code_notes.get_or_insert_default();
+    if !notes.is_empty() {
+        notes.push_str("\n\n");
+    }
+    notes.push_str(&format!("話の途中で調べたこと：{}\n{}", found.query, found.summary));
+}
+
 /// Whether the meeting may wait for the person: once an AI asked something, and once only until the person speaks. What
 /// a search finds comes first.
 fn may_wait_for_reply(m: &Meeting) -> bool {
@@ -493,6 +558,15 @@ fn recover(m: &mut Meeting, t: i64) {
         }
     }
     m.updated_at = t;
+}
+
+/// The git repositories among the folders Gasho has on this working server, which `start` takes.
+async fn repositories() -> Answer {
+    let folders = host::folders();
+    let are = join_all(folders.iter().map(|f| is_repository(f))).await;
+    let repositories = folders.iter().zip(are).filter(|(_, is)| *is);
+    let repositories = repositories.map(|(path, _)| json!({ "path": path, "name": prompts::repository_name(path) }));
+    text_of(&json!({ "repositories": repositories.collect::<Vec<_>>() }))
 }
 
 impl Engine {
@@ -699,7 +773,8 @@ impl Engine {
             "list" => self.list(),
             "models" => self.models(&params).await,
             "get" => self.get(&params),
-            "start" => self.start(&params),
+            "start" => self.start(&params).await,
+            "repositories" => repositories().await,
             "send" => self.send(&params),
             "handRaise" => self.hand_raise(&params),
             "pause" => self.pause(&params),
@@ -787,7 +862,8 @@ impl Engine {
         self.read(id, |m| text_of(&Snapshot::new(m, after, now())))?
     }
 
-    fn start(self: &Rc<Self>, params: &Value) -> Answer {
+    async fn start(self: &Rc<Self>, params: &Value) -> Answer {
+        let repository = repository_of(params).await?;
         self.look_at_all().map_err(failed)?;
         {
             let mut s = self.state.borrow_mut();
@@ -797,7 +873,10 @@ impl Engine {
             }
         }
         let t = now();
-        let meeting = new_meeting(params, t)?;
+        let meeting = Meeting {
+            repository,
+            ..new_meeting(params, t)?
+        };
         self.store.ensure_dirs().map_err(failed)?;
         let id = meeting.id.clone();
         {
@@ -1148,6 +1227,14 @@ impl Engine {
         cli::parse_turn(&self.ask(id, retry).await?).ok_or_else(|| Failure::error("応答の形式が崩れていました"))
     }
 
+    async fn read_code(&self, id: &str, reader: &ModelConfig, prompt: String, timeout_ms: u32) -> Outcome {
+        let repository = self.with(id, |m| m.repository.clone()).flatten();
+        let (Some(repository), Some(stop)) = (repository, self.live(id, |l| l.abort.clone())) else {
+            return Err(Failure::stopped());
+        };
+        cli::read_code(reader, prompt, timeout_ms, &repository, &stop).await
+    }
+
     // ---- the opening round ----
 
     async fn run_opening(self: &Rc<Self>, id: &str) -> Option<()> {
@@ -1156,6 +1243,11 @@ impl Engine {
             return self.enter_closing(id, None);
         }
         if self.with(id, |m| m.opening_prompts.is_empty())? {
+            self.read_notes(id).await?;
+            self.wait_while_paused(id, true).await?;
+            if self.with(id, |m| m.wrap_up_requested)? {
+                return self.enter_closing(id, None);
+            }
             self.read_occasion(id).await?;
         }
         self.wait_while_paused(id, true).await?;
@@ -1197,10 +1289,34 @@ impl Engine {
         })
     }
 
+    /// Has the code read that the topic is about, if the meeting has a repository.
+    async fn read_notes(self: &Rc<Self>, id: &str) -> Option<()> {
+        let asked = self.change(id, |m| {
+            let repository = m.repository.clone().filter(|_| m.code_notes.is_none())?;
+            let name = prompts::repository_name(&repository);
+            let text = format!("リポジトリ「{name}」のコードを読んでいます。1 分ほどかかります。");
+            m.push_system(now(), text, None);
+            Some((code_reader(m, None), prompts::read_notes(&m.topic, &repository)))
+        })?;
+        let Some((reader, prompt)) = asked else { return Some(()) };
+        let notes = self.read_code(id, &reader, prompt, CODE_NOTES_TIMEOUT_MS).await;
+        self.change(id, |m| match notes {
+            Ok(notes) => {
+                // Asked for the notes alone, Claude may still tell first that it is done with them.
+                let from = notes.find(prompts::NOTES_BEGIN).unwrap_or_default();
+                m.code_notes = Some(js_head(&notes[from..], MAX_CODE_NOTES_CHARS));
+            }
+            Err(failure) => code_failed(m, &failure, now()),
+        })
+    }
+
     /// Has the router read what kind of talk the topic is for, and give each participant something to begin with.
     async fn read_occasion(self: &Rc<Self>, id: &str) -> Option<()> {
-        let (topic, count) = self.with(id, |m| (m.topic.clone(), m.participants.len()))?;
-        let answer = self.ask_router(id, prompts::opening_occasion(&topic, count)).await;
+        let (prompt, count) = self.with(id, |m| {
+            let count = m.participants.len();
+            (prompts::opening_occasion(m, count), count)
+        })?;
+        let answer = self.ask_router(id, prompt).await;
         let (occasion, starts) = cli::parse_opening_occasion(&answer.unwrap_or_default(), count);
         let usual = || {
             let starts = DEFAULT_STARTS.iter().take(count).map(|s| Start {
@@ -1223,7 +1339,7 @@ impl Engine {
             if m.wrap_up_requested { Vec::new() } else { searches }
         })?;
         for (who, query) in searches {
-            self.start_research(id, &who, query)?;
+            self.start_research(id, &who, query, false)?;
         }
         Some(())
     }
@@ -1245,7 +1361,8 @@ impl Engine {
             m.opening_done_ids.push(who.to_owned());
             m.last_speaker_id = Some(who.to_owned());
             m.consecutive_speak_count = 1;
-            let research = turn.research.filter(|_| may_research(m, who, t));
+            let code = turn.code.filter(|_| may_look_into_code(m, who, t));
+            let research = (turn.research).filter(|_| code.is_none() && may_research(m, who, t));
             let said = Said::Ai {
                 participant_id: who.to_owned(),
                 stage: Status::Opening,
@@ -1253,14 +1370,15 @@ impl Engine {
                 speech: turn.speech,
                 monologue: turn.monologue,
                 research_query: research.clone(),
+                code_query: code.clone(),
                 sources: turn.sources,
             };
             m.push(t, said);
             pause_if_waiting(m, t);
-            research
+            wanted(code, research)
         })?;
-        if let Some(query) = research {
-            self.start_research(id, who, query)?;
+        if let Some((query, in_code)) = research {
+            self.start_research(id, who, query, in_code)?;
         }
         Some(())
     }
@@ -1306,21 +1424,24 @@ impl Engine {
     async fn discussion_turn(self: &Rc<Self>, id: &str, picked: Picked) -> Option<()> {
         let who = picked.id.as_str();
         let t = now();
-        let (config, prompt, can_research) = self.change(id, |m| {
+        let (config, prompt, can_research, can_look_into_code) = self.change(id, |m| {
             m.speaking_participant_ids = vec![who.to_owned()];
             m.updated_at = t;
             let can_research = picked.research.is_none() && may_research(m, who, t);
+            let can_look_into_code = picked.research.is_none() && may_look_into_code(m, who, t);
             let options = TurnOptions {
                 router_prompt: picked.router_prompt.as_deref(),
                 pending_research: picked.research.as_ref(),
                 is_closing: false,
                 can_research,
+                can_look_into_code,
             };
             let p = m.participant(who)?;
             Some((
                 p.config.clone(),
                 prompts::discussion_turn(m, p, t, &options),
                 can_research,
+                can_look_into_code,
             ))
         })??;
         let turn = self.ask_participant(id, &config, prompt).await;
@@ -1337,8 +1458,11 @@ impl Engine {
                     return None;
                 }
             };
-            if picked.research.is_some() {
+            if let Some(told) = &picked.research {
                 m.pending_research.remove(who);
+                if told.in_code && told.failure.is_none() {
+                    add_to_notes(m, told);
+                }
             }
             count_turn(m, who);
             m.ai_turn_count += 1;
@@ -1348,7 +1472,8 @@ impl Engine {
                 m.last_speaker_id = Some(who.to_owned());
                 m.consecutive_speak_count = 1;
             }
-            let research = turn.research.filter(|_| can_research);
+            let code = turn.code.filter(|_| can_look_into_code);
+            let research = turn.research.filter(|_| can_research && code.is_none());
             let found = picked.research.map(|r| r.sources).filter(|s| !s.is_empty());
             let said = Said::Ai {
                 participant_id: who.to_owned(),
@@ -1357,14 +1482,15 @@ impl Engine {
                 speech: turn.speech,
                 monologue: turn.monologue,
                 research_query: research.clone(),
+                code_query: code.clone(),
                 sources: turn.sources.or(found),
             };
             m.push(t, said);
             pause_if_waiting(m, t);
-            research
+            wanted(code, research)
         })?;
-        if let Some(query) = research {
-            self.start_research(id, who, query)?;
+        if let Some((query, in_code)) = research {
+            self.start_research(id, who, query, in_code)?;
         }
         Some(())
     }
@@ -1483,35 +1609,51 @@ impl Engine {
         })
     }
 
-    /// Searches beside the discussion for the one who asked for it, who speaks next once it is done.
-    fn start_research(self: &Rc<Self>, id: &str, who: &str, query: String) -> Option<()> {
+    /// Searches the Web, or looks into the code, beside the discussion for the one who asked for it, who speaks next
+    /// once it is done.
+    fn start_research(self: &Rc<Self>, id: &str, who: &str, query: String, in_code: bool) -> Option<()> {
         let (config, prompt) = self.change(id, |m| {
             let t = now();
-            m.research_count += 1;
+            if in_code {
+                m.code_lookup_count += 1;
+            } else {
+                m.research_count += 1;
+            }
             m.updated_at = t;
-            let topic = m.topic.clone();
             let p = m.participant_mut(who)?;
             p.researching = Some(Researching {
                 query: query.clone(),
+                in_code,
                 started_at: t,
             });
-            Some((p.config.clone(), prompts::research(&topic, &p.name, &query)))
+            let p = m.participant(who)?;
+            Some(match &m.repository {
+                Some(repository) if in_code => (
+                    code_reader(m, Some(who)),
+                    prompts::look_into_code(m, repository, &p.name, &query),
+                ),
+                _ => (p.config.clone(), prompts::research(&m.topic, &p.name, &query)),
+            })
         })??;
         let (engine, id, who) = (self.clone(), id.to_owned(), who.to_owned());
         work::start(async move {
-            let ask = Ask {
-                config: &config,
-                prompt,
-                timeout_ms: RESEARCH_TIMEOUT_MS,
-                web_search: true,
+            let outcome = if in_code {
+                engine.read_code(&id, &config, prompt, RESEARCH_TIMEOUT_MS).await
+            } else {
+                let ask = Ask {
+                    config: &config,
+                    prompt,
+                    timeout_ms: RESEARCH_TIMEOUT_MS,
+                    web_search: true,
+                };
+                engine.ask(&id, ask).await
             };
-            let outcome = engine.ask(&id, ask).await;
-            engine.end_research(&id, &who, query, outcome);
+            engine.end_research(&id, &who, query, in_code, outcome);
         });
         Some(())
     }
 
-    fn end_research(self: &Rc<Self>, id: &str, who: &str, query: String, outcome: Outcome) {
+    fn end_research(self: &Rc<Self>, id: &str, who: &str, query: String, in_code: bool, outcome: Outcome) {
         let t = now();
         let is_back = self.change(id, |m| {
             if let Some(p) = m.participant_mut(who) {
@@ -1525,10 +1667,16 @@ impl Engine {
                 // Too late: the last round has begun.
                 _ if m.status == Status::Closing || m.is_past_discussion() => return false,
                 Ok(text) => (Some(cli::parse_research(&text)), None),
-                Err(f) => (None, Some(f.reason)),
+                Err(f) => {
+                    if in_code {
+                        code_failed(m, &f, t);
+                    }
+                    (None, Some(f.reason))
+                }
             };
             let research = PendingResearch {
                 query,
+                in_code,
                 found: found.as_ref().is_some_and(|f| f.found),
                 summary: found.as_ref().map(|f| f.summary.clone()).unwrap_or_default(),
                 sources: found.map(|f| f.sources).unwrap_or_default(),
@@ -1630,6 +1778,7 @@ impl Engine {
                 speech: turn.speech,
                 monologue: turn.monologue,
                 research_query: None,
+                code_query: None,
                 sources: None,
             };
             m.push(t, said);

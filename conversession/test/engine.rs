@@ -11,6 +11,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gasho_plugin::daemon::process::SpawnCall;
 use gasho_plugin::daemon::{Call, DaemonPlugin};
 use gasho_plugin::testing::FakeHost;
 use gasho_plugin_conversession::Conversession;
@@ -919,4 +920,209 @@ fn it_ends_before_its_time_when_all_was_said_but_not_before_each_spoke_a_few_tim
     let done = part.until(&id, is_finished);
     assert_eq!(told(&done, "話が出尽くしたため、ラスト1周に入ります。").len(), 1);
     assert_eq!(done["aiTurnCount"], 6);
+}
+
+// ---- the code of a repository ----
+
+const SHOP: &str = "/home/u/shop";
+
+/// A host with a repository that Gasho has, whose commands do what `over` says.
+fn with_shop(over: impl Fn(Kind, &SpawnCall) -> Option<Does> + 'static) -> (FakeHost, Part) {
+    let host = FakeHost::new();
+    host.folders(&[SHOP, "/home/u/notes"])
+        .repository(SHOP)
+        .repository("/home/u/other")
+        .repository_folder("/home/u/notes");
+    clis(&host, over);
+    let part = Part::new(&host);
+    (host, part)
+}
+
+/// What an AI says that wants to know something of the code.
+fn looking() -> Does {
+    let turn = json!({ "speech": "見てみます", "monologue": null, "research": "決済の事例", "code": "カゴの上限" });
+    Does::Says(turn.to_string())
+}
+
+/// The commands of a kind, as they were started.
+fn started(host: &FakeHost, kind: Kind) -> Vec<SpawnCall> {
+    let all = host.children().into_iter().zip(host.spawns());
+    let those = all.filter(|(child, _)| fake::kind_of(&child.stdin()) == kind);
+    those.map(|(_, call)| call).collect()
+}
+
+#[test]
+fn only_a_git_repository_that_gasho_has_can_be_talked_about() {
+    let (host, part) = with_shop(|_, _| None);
+    let given = part.call("repositories", &json!({}));
+    assert_eq!(given, json!({ "repositories": [{ "path": SHOP, "name": "shop" }] }));
+    for not_one in [
+        json!("/home/u/other"),
+        json!("/home/u/notes"),
+        json!("/home/u/shop/src"),
+        json!(""),
+        json!(5),
+    ] {
+        let refused = part.try_call("start", &params(&json!({ "repository": not_one })));
+        assert!(
+            refused.unwrap_err().starts_with("このリポジトリは選べません。"),
+            "{not_one}"
+        );
+    }
+    assert_eq!(part.call("list", &json!({}))["meetings"], json!([]));
+    assert!(host.spawns().is_empty());
+
+    let id = part.start(&json!({ "repository": SHOP }));
+    assert_eq!(part.get(&id)["repository"], SHOP);
+    assert_eq!(part.call("list", &json!({}))["meetings"][0]["repository"], SHOP);
+}
+
+#[test]
+fn a_meeting_with_no_repository_reads_no_code_and_keeps_nothing_of_it() {
+    let (host, part) = with_shop(|kind, _| matches!(kind, Kind::Opening | Kind::Discussing).then(looking));
+    let id = part.start(&json!({}));
+    let done = part.until(&id, is_finished);
+    assert!(started(&host, Kind::CodeNotes).is_empty() && started(&host, Kind::Code).is_empty());
+    assert!(!asked(&host, Kind::Research).is_empty());
+    for (told, meeting) in [("get", done), ("the file", part.saved(&id))] {
+        for key in ["repository", "codeNotes", "codeLookupCount"] {
+            assert!(meeting.get(key).is_none(), "{key} in {told}");
+        }
+    }
+}
+
+#[test]
+fn what_was_read_of_the_code_before_the_talk_is_given_to_all_who_speak() {
+    let (host, part) = with_shop(|_, _| None);
+    let id = part.start(&json!({ "repository": SHOP }));
+    part.until(&id, is_finished);
+    assert_eq!(started(&host, Kind::CodeNotes).len(), 1);
+    for kind in [
+        Kind::Occasion,
+        Kind::Opening,
+        Kind::Discussing,
+        Kind::Closing,
+        Kind::Minutes,
+    ] {
+        let prompts = asked(&host, kind);
+        assert!(!prompts.is_empty(), "{kind:?}");
+        assert!(
+            prompts.iter().all(|p| p.contains(">\n- リポジトリ：お店\n")),
+            "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn an_ai_has_the_code_looked_into_while_the_others_talk_and_tells_of_it_next() {
+    let has_asked = Rc::new(Cell::new(false));
+    let asks = has_asked.clone();
+    // The one of Codex asks, once.
+    let (host, part) = with_shop(move |kind, call| {
+        let is_first = kind == Kind::Opening && call.command == "codex" && !asks.replace(true);
+        is_first.then(looking)
+    });
+    let id = part.start(&json!({ "repository": SHOP, "maxTurns": 8 }));
+    let m = part.until(&id, |m| m["participants"][1]["researching"] != Value::Null);
+    let looking = &m["participants"][1]["researching"];
+    assert_eq!(
+        (&looking["query"], &looking["inCode"]),
+        (&json!("カゴの上限"), &json!(true))
+    );
+    part.until(&id, is_finished);
+
+    let readers = started(&host, Kind::Code);
+    assert_eq!(readers.len(), 1);
+    assert_eq!(
+        readers[0].command, "claude",
+        "Codex reads outside of the repository too"
+    );
+    assert!(asked(&host, Kind::Research).is_empty(), "one thing at a time");
+    let told = asked(&host, Kind::Discussing);
+    let telling = "結果：上限は 5（cart.rs:42）";
+    let first = told.iter().position(|p| p.contains(telling)).unwrap();
+    assert!(told[first].contains("「GPT-5.4」です"));
+    assert_eq!(told.iter().filter(|p| p.contains(telling)).count(), 1);
+    // The others know it once it was told of.
+    let noted = |p: &String| p.contains("話の途中で調べたこと：カゴの上限\n上限は 5（cart.rs:42）");
+    assert!(!told[..=first].iter().any(noted) && told[first + 1..].iter().all(noted));
+}
+
+#[test]
+fn the_code_is_read_in_the_repository_only_and_the_web_search_is_told_nothing_of_it() {
+    let (host, part) = with_shop(|kind, call| match (kind, call.command.as_str()) {
+        (Kind::Opening, "claude") => Some(looking()),
+        (Kind::Opening, _) => Some(Does::Says(searching())),
+        _ => None,
+    });
+    let id = part.start(&json!({ "repository": SHOP, "maxTurns": 8 }));
+    part.until(&id, is_finished);
+    for call in [Kind::CodeNotes, Kind::Code]
+        .into_iter()
+        .flat_map(|k| started(&host, k))
+    {
+        assert_eq!(call.options.cwd.as_deref(), Some(SHOP));
+        let after = |name: &str| call.args.iter().skip_while(|a| *a != name).nth(1).cloned();
+        assert_eq!(after("--tools").as_deref(), Some("Read,Grep,Glob"));
+        assert_eq!(after("--allowedTools"), None, "with it they read anywhere");
+        assert_eq!(after("--setting-sources").as_deref(), Some(""));
+        let settings: Value = serde_json::from_str(&after("--settings").unwrap()).unwrap();
+        let denied = settings["permissions"]["deny"].as_array().unwrap();
+        for secret in ["Read(**/.env)", "Read(**/.env.*)", "Read(**/*.pem)", "Read(**/.git/**)"] {
+            assert!(denied.contains(&json!(secret)), "{secret}");
+        }
+    }
+    let searches = started(&host, Kind::Research);
+    assert_eq!(searches.len(), 1);
+    assert_ne!(searches[0].options.cwd.as_deref(), Some(SHOP));
+    assert!(!asked(&host, Kind::Research)[0].contains("お店"));
+}
+
+#[test]
+fn a_meeting_goes_on_to_the_minutes_when_the_code_cannot_be_read() {
+    // Not there: it is not tried again. Every other AI goes on.
+    let (host, part) = with_shop(|kind, _| match kind {
+        Kind::CodeNotes => Some(Does::Fails("Something broke")),
+        Kind::Opening | Kind::Discussing => Some(looking()),
+        _ => None,
+    });
+    let id = part.start(&json!({ "repository": SHOP }));
+    let done = part.until(&id, is_finished);
+    let why = "コードを読めませんでした（Something broke）。このあとは、コードを調べずに話します。";
+    assert_eq!(told(&done, "読めませんでした"), [why]);
+    assert!(started(&host, Kind::Code).is_empty());
+    assert_eq!(done["minutes"], "## 合意点\n- 議事録まで進んだ");
+
+    // Too slow: one that asks for less may go well.
+    let (host, part) = with_shop(|kind, _| match kind {
+        Kind::CodeNotes | Kind::Code => Some(Does::Hangs),
+        Kind::Opening => Some(looking()),
+        _ => None,
+    });
+    let id = part.start(&json!({ "repository": SHOP, "maxTurns": 60 }));
+    part.advance(300);
+    let done = part.until(&id, is_finished);
+    let slow = [
+        "コードを読めませんでした（時間切れ（240秒））。",
+        "コードを読めませんでした（時間切れ（120秒））。",
+    ];
+    assert_eq!(told(&done, "読めませんでした"), [slow[0], slow[1], slow[1]]);
+    let turns = asked(&host, Kind::Discussing);
+    assert!(
+        turns
+            .iter()
+            .any(|p| p.contains("調べられませんでした（時間切れ（120秒））"))
+    );
+}
+
+#[test]
+fn a_meeting_looks_into_the_code_15_times_beside_its_searches() {
+    let (host, part) = with_shop(|kind, _| matches!(kind, Kind::Opening | Kind::Discussing).then(looking));
+    let id = part.start(&json!({ "repository": SHOP, "maxTurns": 150, "durationMinutes": 180 }));
+    part.until(&id, is_finished);
+    assert_eq!(asked(&host, Kind::Code).len(), 15);
+    // The search it asked for each time has its turn once the code has none left.
+    assert_eq!(asked(&host, Kind::Research).len(), 15);
+    let last = asked(&host, Kind::Discussing);
+    assert!(last.last().unwrap().contains("今は新しくコードを調べられません"));
 }

@@ -147,10 +147,17 @@ fn answer(function: &str, args: &[Value], meeting: Option<&Meeting>) -> Value {
                 pending_research: research.as_ref(),
                 is_closing: given["isClosing"] == true,
                 can_research: given["canResearch"] == true,
+                ..prompts::TurnOptions::default()
             };
             json!(prompts::discussion_turn(m(), participant(1), int(2), &options))
         }
-        "buildOpeningOccasionPrompt" => json!(prompts::opening_occasion(text(0), count(1))),
+        "buildOpeningOccasionPrompt" => {
+            let m = Meeting {
+                topic: text(0).into(),
+                ..Meeting::default()
+            };
+            json!(prompts::opening_occasion(&m, count(1)))
+        }
         "buildResearchPrompt" => json!(prompts::research(text(0), text(1), text(2))),
         "detectMentionedParticipant" => json!(engine::mentioned(m(), &those(1)).map(|p| &p.id)),
         "parseAgyModelsOutput" => json!(agy::parse_models(text(0))),
