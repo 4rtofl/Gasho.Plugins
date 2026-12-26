@@ -20,6 +20,16 @@ gasho_plugin::part_static! {
     pub static CHOSEN: Reads<(), Option<String>> = Reads::new(read).stale_after(Duration::from_secs(60));
 }
 
+gasho_plugin::part_static! {
+    /// Why the plugin's daemon part does not run on a working server, as the error of the read: the Gasho server tells it
+    /// to who calls a method there, and nowhere else.
+    pub static NOT_RUNNING: Reads<String, ()> = Reads::new(call).every(|_, _| Some(Duration::from_secs(8)));
+}
+
+async fn call(machine: String, _fresh: bool) -> Result<(), PluginError> {
+    daemons::call(&machine, "list", "{}").await.map(drop)
+}
+
 async fn read((): (), _fresh: bool) -> Result<Option<String>, PluginError> {
     let value = shared::get(WORKING_SERVER).await?;
     Ok(value.as_ref().and_then(Value::as_str).map(str::to_owned))

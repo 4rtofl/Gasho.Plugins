@@ -22,7 +22,7 @@ use super::PAGE;
 use super::meetings::{LISTS, MeetingRef};
 use super::models::{self, Asked, Offer, Offers};
 use super::repositories;
-use super::servers::is_ready;
+use super::servers::{NOT_RUNNING, is_ready};
 use crate::types::*;
 
 /// What a participant is told apart by, besides its name: a sign and its colour.
@@ -309,7 +309,8 @@ pub struct Place<'a> {
 
 impl Place<'_> {
     /// Why no meeting can be started there.
-    fn problem(&self, offers: &Offers) -> Option<String> {
+    /// `not_running`: what the Gasho server says of a daemon part that does not run there.
+    fn problem(&self, offers: &Offers, not_running: Option<String>) -> Option<String> {
         let Some(server) = self.server else {
             return Some(
                 "working server が見つかりません。Gasho に working server を接続してからやり直してください。".into(),
@@ -322,6 +323,11 @@ impl Place<'_> {
             ));
         }
         if !is_ready(server) {
+            if let Some(why) = not_running {
+                return Some(format!(
+                    "{name}：{why}\n設定で別の working server を選ぶこともできます。"
+                ));
+            }
             return Some(format!(
                 "{name} で会議を始める準備ができていません。このサーバーでプラグインを有効にするか、設定で別の working server を選んでください。"
             ));
@@ -344,6 +350,7 @@ pub struct NewMeeting {
     instance: String,
     models: Watch<Asked, Models>,
     repositories: Watch<String, Repositories>,
+    not_running: Watch<String, ()>,
     draft: RefCell<Draft>,
 }
 
@@ -353,6 +360,7 @@ impl NewMeeting {
             instance: instance.into(),
             models: models::READ.with(|r| r.watch(instance, context, None)),
             repositories: repositories::READ.with(|r| r.watch(instance, context, None)),
+            not_running: NOT_RUNNING.with(|r| r.watch(instance, context, None)),
             draft: RefCell::new(Draft::new()),
         }
     }
@@ -362,8 +370,12 @@ impl NewMeeting {
         self.models.update(context, server.and_then(models::to_ask));
         let read = self.models.latest().value;
         let offers = server.map(|s| models::offers(s, read.as_deref())).unwrap_or_default();
-        let ready = server.filter(|s| is_ready(s)).map(|s| s.machine.id.clone());
-        self.repositories.update(context, ready);
+        let online = |ready: bool| {
+            let it = server.filter(|s| s.online && is_ready(s) == ready);
+            it.map(|s| s.machine.id.clone())
+        };
+        self.repositories.update(context, online(true));
+        self.not_running.update(context, online(false));
         let read = self.repositories.latest().value;
         let repositories = read.as_ref().map_or(&[][..], |r| &r.repositories);
         let mut draft = self.draft.borrow_mut();
@@ -388,7 +400,9 @@ impl NewMeeting {
 
     pub fn render<'t>(&self, t: &'t Tree, place: &Place<'_>) -> NodeRef<'t> {
         let draft = &*self.draft.borrow();
-        let problem = place.problem(&draft.offers).filter(|_| !place.is_reading);
+        let problem = place
+            .problem(&draft.offers, self.not_running.latest().error)
+            .filter(|_| !place.is_reading);
         let mut shown = Vec::new();
         if let Some(problem) = &problem {
             let settings = place.server.map(|_| t.link_to("設定を開く", Target::gasho("settings")));
