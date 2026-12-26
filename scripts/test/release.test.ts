@@ -20,13 +20,11 @@ import {
   checkPlugins,
   entryOf,
   fileOf,
-  pack,
   readGenres,
   readGitlink,
   readPlugins,
   release,
   releaseOf,
-  REPO,
   sameCatalog,
   unreleasedWarning,
   type Catalog,
@@ -613,89 +611,22 @@ test("a catalog-next.json left by a run that stopped is the catalog until it tak
   assert.ok(!same.commands().some((c) => c[1] === "upload"));
 });
 
-/** The files in a tgz, by name, with what they hold. */
-function tgzContents(data: Buffer): Record<string, string> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-"));
-  fs.writeFileSync(path.join(dir, "file.tgz"), data);
-  fs.mkdirSync(path.join(dir, "files"));
-  run("tar", ["-xzf", path.join(dir, "file.tgz"), "-C", path.join(dir, "files")]);
-  return Object.fromEntries(tgzFiles(data).map((f) => [f, fs.readFileSync(path.join(dir, "files", f), "utf8")]));
-}
-
-test("pack writes every plugin's file, as a release makes it, and catalog.json of them, by the names gh release download takes", () => {
-  const theme: CheckedManifest = { id: "dark", name: "Dark", version: "1.0.0", genre: "devtools", api: "1.6", theme: { background: "#000" } } as CheckedManifest;
-  const root = repo({ hello: manifest, dark: theme });
-  write(root, { "dark/LICENSE": "MIT\n" });
-  build(root, "hello");
-  build(root, "dark");
-  commit(root);
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-"));
-  const log: string[] = [];
-  const catalog = pack({ root, out, log: (line) => log.push(line) });
-
-  const written = JSON.parse(fs.readFileSync(path.join(out, "catalog", "catalog.json"), "utf8")) as Catalog;
-  assert.deepEqual(written, catalog);
-  assert.equal(written.repo, REPO);
-  assert.deepEqual(written.genres, catalogOf([]).genres);
-  assert.deepEqual(written.plugins.map((p) => [p.id, p.release, p.file]), [
-    ["dark", "dark-v1.0.0", "dark-1.0.0.tgz"],
-    ["hello", "hello-v1.2.0", "hello-1.2.0.tgz"],
-  ]);
-  // Each entry is the one a release makes of the file written.
-  for (const [m, p] of [[theme, written.plugins[0]], [manifest, written.plugins[1]]] as const) {
-    const data = fs.readFileSync(path.join(out, p!.release, p!.file));
-    assert.deepEqual(p, entryOf(m, { sha256: sha(data), size: data.length }));
-  }
-  assert.deepEqual(fs.readdirSync(out).sort(), ["catalog", "dark-v1.0.0", "hello-v1.2.0"]);
-  assert.match(log.at(-1) ?? "", /^catalog\/catalog\.json: dark 1\.0\.0, hello 1\.2\.0$/);
-
-  // The files hold what the releases of the same commit hold.
-  const gh = github([]);
-  release(options(root, gh));
-  for (const p of written.plugins) {
-    const released = gh.file(p.release, p.file) ?? Buffer.alloc(0);
-    assert.deepEqual(tgzContents(fs.readFileSync(path.join(out, p.release, p.file))), tgzContents(released));
-  }
-  assert.deepEqual(Object.keys(tgzContents(fs.readFileSync(path.join(out, "dark-v1.0.0", "dark-1.0.0.tgz")))), ["LICENSE", "gasho-plugin.json"]);
-});
-
-test("pack stops, writing nothing, when a plugin is not right or not built", () => {
-  const root = repo({ hello: manifest });
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-")), "out");
-  assert.throws(() => pack({ root, out, log: () => {} }), /hello\/dist is not the build of hello\/gasho-plugin\.json: run npm run build first/);
-  build(root, "hello");
-  fs.rmSync(path.join(root, "hello", "dist", "daemon.js"));
-  assert.throws(() => pack({ root, out, log: () => {} }), /hello\/dist\/gasho-plugin\.json: daemon\.js names daemon\.js, which is not there/);
-  fs.writeFileSync(path.join(root, "hello", "gasho-plugin.json"), JSON.stringify({ ...manifest, genre: "tools" }));
-  assert.throws(() => pack({ root, out, log: () => {} }), /genre "tools" is not in genres\.json/);
-  assert.equal(fs.existsSync(out), false);
-});
-
-test("node scripts/release.ts pack <out> uses neither gh nor git, nor a token, and fails when it cannot write the plugins", () => {
+test("node scripts/release.ts refuses a command it does not have, such as pack, before it asks gh or git anything or writes a file", () => {
   const script = path.resolve(import.meta.dirname, "..", "release.ts");
   const root = repo({ hello: manifest });
   build(root, "hello");
-  // A gh and a git that leave a mark and fail, first on PATH.
+  // A gh and a git that leave a mark and fail, first on PATH, and a gitlink that cannot be read.
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-bin-"));
   const mark = path.join(bin, "called");
-  for (const name of ["gh", "git"]) {
-    fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${mark}"\nexit 1\n`, { mode: 0o755 });
-  }
-  const { GH_TOKEN: _a, GITHUB_TOKEN: _b, ...env } = process.env;
-  const cli = (out: string) =>
-    execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack", out, "--root", root], {
-      encoding: "utf8",
-      env: { ...env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` },
-      stdio: "pipe",
-    });
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-")), "out");
-  assert.match(cli(out), /catalog\/catalog\.json: hello 1\.2\.0/);
-  assert.ok(fs.existsSync(path.join(out, "hello-v1.2.0", "hello-1.2.0.tgz")));
-  assert.ok(fs.existsSync(path.join(out, "catalog", "catalog.json")));
+  for (const name of ["gh", "git"]) fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${mark}"\nexit 1\n`, { mode: 0o755 });
+  const env = { ...process.env, GASHO_GITLINK_URL: url.pathToFileURL(path.join(bin, "missing")).href, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` };
+  const out = path.join(bin, "out");
+  assert.throws(
+    () => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack", out, "--root", root], { encoding: "utf8", env, stdio: "pipe" }),
+    /release\.ts has no command "pack"/,
+  );
+  assert.equal(fs.existsSync(out), false);
   assert.equal(fs.existsSync(mark), false);
-  fs.rmSync(path.join(root, "hello", "dist"), { recursive: true });
-  assert.throws(() => cli(path.join(out, "again")), /run npm run build first/);
-  assert.throws(() => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack"], { encoding: "utf8", stdio: "pipe" }), /usage: node scripts\/release\.ts pack <out>/);
 });
 
 // Plugin API 2 (4rtofl/Gasho.Epic#1174): the parts of a plugin that are WebAssembly components, in gasho-plugin.json
