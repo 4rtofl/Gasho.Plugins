@@ -5,6 +5,7 @@
 //! Runs the board plugins' `state` and `headings`, for the cards of the repositories that chose one, as cards.rs makes
 //! them from what was read and the sessions of the moment: where each goes.
 
+#[cfg(not(target_family = "wasm"))]
 use gasho_plugin::PluginError;
 use serde_json::{Value, json};
 
