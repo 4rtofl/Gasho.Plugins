@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 
 複数の AI（Claude Code・Codex）と人間が、制限時間つきで会議のように話し、議事録まで作るプラグイン（4rtofl/Gasho.Epic#723）。決める会議だけでなく、意見交換・案出し・相談にも使える。
 
-会議の進行は working server 上の daemon の部分が担う。ブラウザーを閉じても会議は進み、どの端末から開いても同じログと状態が見える。プラグインの API 1.16 に対応した Gasho で動く。daemon の部分は wasm の component（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。それより古いものでは、どのメソッドも更新を促す誤りになる。Gasho のセッションは使わず、`claude`・`codex`・`agy` を動かす権限（`wasm` の `process` と `commands`）と、選べるリポジトリかを見る権限（`files.read`）だけを使う。
+会議の進行は working server 上の daemon の部分が担う。ブラウザーを閉じても会議は進み、どの端末から開いても同じログと状態が見える。全部の部分が wasm の component（`daemon.wasm` と `hub.wasm`）で、`wasm.api` のプラグインの API（2.2）に対応した Gasho サーバーと gasho-daemon で動く。対応していない Gasho サーバーには入らず、前のバージョンが動き続ける。Gasho のセッションは使わず、`claude`・`codex`・`agy` を動かす権限（`wasm` の `process` と `commands`）と、選べるリポジトリかを見る権限（`files.read`）だけを使う。
 
 ## 会議の流れ
 
@@ -46,16 +46,24 @@ SPDX-License-Identifier: MPL-2.0
 - 会議のログを含む文は、どの CLI にも標準入力で渡す（Linux は、1 つの引数を 128 KB までに限る）
 - 会議を削除すると、その会議で動いている発言・調べもの・進行役・議事録の CLI を、その子のプロセスごと止める。プラグインが終わるときは、全部の会議のものと、モデルの一覧を読んでいるものを止める。SIGTERM を送り、5 秒たっても残っていれば SIGKILL を送る
 - 会議は `dataDir/meetings/<会議 ID>.json` に 1 発言ごとに保存する。保存に失敗しても会議は続け、会議のログに 1 行残し、保存できるまで 10 秒ごとに試す。gasho-daemon やプラグインが再起動すると、進行中だった会議は一時停止の状態で戻る（使った時間は、最後に保存したときまでを数える）。戻しただけではファイルを書き換えず、最初の操作で書く。会議として読めないファイルは、一覧に出さず、書き換えも削除もしない
-- 画面は、見ているあいだだけ読み直す。開いている会議は 1.5 秒ごとに、`get` メソッドの `afterSeq` で増えた分のログを読む。会議の一覧と、終わった会議は 8 秒ごとに読む。隠れたタブでは聞かず、見えるようになったときにすぐ読む
+- 画面は、見ているあいだだけ読み直す。開いている会議は 1.5 秒ごとに、`get` メソッドの `afterSeq` で増えた分のログを読む。会議の一覧と、終わった会議は 8 秒ごとに読む。隠れた画面では聞かず、見えるようになったときにすぐ読む
 
 ## daemon の部分
 
-Rust で書いてある（`src/daemon/lib.rs`）。答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.0.4 までと同じにしている。
+Rust で書いてある（`src/daemon/`）。crate は 1 つ（`src/lib.rs`）で、feature `daemon`・`hub` で部分を選ぶ。会議の型（`src/types.rs`）は、両方の部分が使う。答え・誤りの文・ファイルの形は、TypeScript で書いていた 1.0.4 までと同じにしている。
 
 - `engine.rs`：会議を進める部分と 13 のメソッド。`prompts.rs`：AI に渡す文。`cli.rs`：Claude Code と Codex の引数と、出力の読み取り。`agy.rs`：Antigravity。`codex_models.rs`：Codex のモデルの一覧（`codex app-server` に聞く）。`store.rs`：会議のファイル
-- `src/daemon/index.ts`（`daemon.js`）は、古い gasho-daemon に更新を促すだけのもの
 - 試験は、偽の CLI の台本で動き、AI は呼ばない。`test/samples/`・`test/fixtures/` は 1.0.4 の答えを録ったもので、AI に渡す文と会議の進み方は 1.1.2 で録り直した。リポジトリのある会議は、`engine.rs` で確かめる。`fixtures/table.json` は引数・出力の読み取り・AI に渡す文の表（`table.rs`）、`fixtures/meetings/` は会議の始めから終わりまでのコマンド・答え・ファイル（`meetings.rs`）
+
+## hub の部分
+
+画面は全部、Rust で書いている（`src/hub/`）。JavaScript は無い。ページの引数は、`machine` と `meeting`（会議を開く）・`new`（新しい会議）・`list`（狭い画面で一覧を出す）。
+
+- `page.rs`：ページ。引数と、読んだ一覧から、出すものを決める。`meetings.rs`：すべての working server の会議の一覧。`room.rs`：会議の画面（見出し・知らせ・ログ・議事録・入力欄）。`new_meeting.rs`：新しい会議のフォーム。`models.rs`：選べるモデルと、最初に選んでおくもの。`servers.rs`：新しい会議を進める working server。`settings.rs`：設定の欄
+- 一覧も会議も、見ている画面が何枚あっても 1 回だけ読む。見える画面が無くなると読まない
+- 挙手は、画面が開いているあいだ、hub の部分が 10 秒ごとに daemon の部分に知らせる。画面を閉じるか端末が切れると知らせが止まり、30 秒で下りる
+- ログは、新しい 100 件から出し、「前を表示」で 100 件ずつ足す。木の上限（10,000 個・4 MiB）に近いときは、古いものを出さず、そのことを書く
 
 ## 設定
 
-Gasho の設定の Conversession の欄（`#/settings/p/conversession`）で、新しい会議を進める working server を選ぶ（`useSharedState` の `workingServer` に保存）。
+Gasho の設定の Conversession の欄（`#/settings/p/conversession`）で、新しい会議を進める working server を選ぶ（共有の値 `workingServer` に保存）。

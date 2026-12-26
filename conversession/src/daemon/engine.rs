@@ -30,11 +30,12 @@ use gasho_plugin::time::sleep;
 use gasho_plugin::{PluginError, random_uuid, time};
 use serde_json::{Value, json};
 
+use super::work;
 use crate::cli::{self, Ask, Failure, FailureKind, Outcome, Start, Turn};
 use crate::prompts::{self, DEFAULT_STARTS, TurnOptions};
 use crate::store::{Stamp, Store, code_of, is_id};
 use crate::types::*;
-use crate::{agy, codex_models, work};
+use crate::{agy, codex_models};
 
 /// How long after a save that failed it is tried again.
 const SAVE_RETRY: Duration = Duration::from_secs(10);
@@ -152,7 +153,7 @@ struct ModelCache {
 }
 
 /// The models an agent gave, and when; or those being read now.
-type Models = RefCell<ModelCache>;
+type KeptModels = RefCell<ModelCache>;
 
 pub struct Engine {
     store: Store,
@@ -161,8 +162,8 @@ pub struct Engine {
     state: RefCell<State>,
     abort: Stop,
     is_stopped: Cell<bool>,
-    codex_models: Models,
-    agy_models: Models,
+    codex_models: KeptModels,
+    agy_models: KeptModels,
 }
 
 /// Who speaks next.
@@ -828,9 +829,12 @@ impl Engine {
         self.look_at_all().map_err(failed)?;
         let mut s = self.state.borrow_mut();
         s.sync_active();
-        let mut meetings: Vec<Summary<'_>> = s.lives.iter().map(|l| Summary::from(&l.meeting)).collect();
+        let mut meetings: Vec<Summary> = s.lives.iter().map(|l| Summary::from(&l.meeting)).collect();
         meetings.sort_by_key(|m| Reverse((m.updated_at, m.created_at)));
-        text_of(&json!({ "meetings": meetings, "activeMeetingId": s.active }))
+        text_of(&Listed {
+            meetings,
+            active_meeting_id: s.active.clone(),
+        })
     }
 
     async fn models(&self, params: &Value) -> Answer {
@@ -848,12 +852,8 @@ impl Engine {
                 _ => None,
             }
         };
-        let (codex, agy) = join(codex, agy).await;
-        let mut models = json!({ "codex": codex });
-        if let Some(agy) = agy {
-            models["antigravity"] = json!(agy);
-        }
-        text_of(&models)
+        let (codex, antigravity) = join(codex, agy).await;
+        text_of(&Models { codex, antigravity })
     }
 
     fn get(&self, params: &Value) -> Answer {
@@ -1874,7 +1874,7 @@ fn pause_if_waiting(m: &mut Meeting, t: i64) {
 }
 
 /// The models `read` gives, kept for a while and shared across concurrent callers. None are not kept.
-async fn kept(models: &Models, stop: &Stop, read: impl Future<Output = Vec<ModelInfo>>) -> Vec<ModelInfo> {
+async fn kept(models: &KeptModels, stop: &Stop, read: impl Future<Output = Vec<ModelInfo>>) -> Vec<ModelInfo> {
     let existing = {
         let cache = models.borrow();
         if let Some((at, known)) = &cache.known

@@ -15,9 +15,9 @@ use gasho_plugin::text::from_json;
 use gasho_plugin::time::with_timeout;
 use serde_json::{Value, json};
 
+use super::work;
 use crate::cli::env;
 use crate::types::ModelInfo;
-use crate::work;
 
 const TIMEOUT: Duration = Duration::from_secs(8);
 const MODEL_PAGES_MAX: u32 = 5;
