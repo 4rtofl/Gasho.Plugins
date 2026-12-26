@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 //! Checks a daemon part in Rust against samples: what the same part in TypeScript answered, recorded by test/samples.ts
-//! (README.md, "daemon の部分を Rust に移す"). Each sample is a row of calls with all they were given; the part is called the same
+//! (docs/development.md, "daemon の部分を Rust に移す"). Each sample is a row of calls with all they were given; the part is called the same
 //! way on the fake host, the commands it runs are answered as the sample says, and what it gives is compared: its answer
 //! or error, the commands it ran, and what it changed in its data-dir.
 //!
