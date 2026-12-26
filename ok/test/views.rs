@@ -82,22 +82,20 @@ fn now(host: &FakeHost, sessions: &[Session]) {
     host.run_tasks();
 }
 
-fn open_with(host: &FakeHost, session: Session, settings: Value) -> Shown {
-    let mut context = ViewContext {
+fn open_with(host: &FakeHost, session: Session) -> Shown {
+    let view = host.view(ViewContext {
         slot: "reply-card-end".into(),
         id: "suggestions".into(),
         session: Some(session),
         ..Default::default()
-    };
-    context.app.settings = settings;
-    let view = host.view(context);
+    });
     host.run_tasks();
     view
 }
 
 /// The place below the latest reply of s1, as one more screen shows it.
 fn open(host: &FakeHost) -> Shown {
-    open_with(host, session("s1", "idle", 1000), json!({}))
+    open_with(host, session("s1", "idle", 1000))
 }
 
 fn is_empty(view: &Shown) -> bool {
@@ -189,7 +187,7 @@ fn it_shows_only_below_a_reply_of_a_claude_code_session_started_from_gasho_that_
         let mut s = session("s1", "idle", 1000);
         change(&mut s);
         host.sessions(&[s.clone()]);
-        open_with(&host, s, json!({}))
+        open_with(&host, s)
     };
     assert!(is_empty(&of(&|s| s.status = "busy".into())));
     assert!(is_empty(&of(&|s| s.status = "waiting".into())));
@@ -332,11 +330,11 @@ fn a_prompt_of_the_reply_before_is_not_sent() {
 
 // 完了の条件 4
 #[test]
-fn each_prompt_has_the_key_of_its_number_held_for_the_time_the_app_is_set_to() {
+fn each_prompt_has_the_key_of_its_number_held_for_the_time_of_the_setting() {
     let host = host();
     let held = |settings: Value| {
-        let view = open_with(&host, session("s1", "idle", 1000), settings);
-        let all = buttons(&view).into_iter().filter(|b| b.key.is_some());
+        host.settings(settings);
+        let all = buttons(&open(&host)).into_iter().filter(|b| b.key.is_some());
         all.map(|b| (b.key.unwrap(), b.tooltip)).collect::<Vec<_>>()
     };
     assert_eq!(
@@ -368,8 +366,14 @@ fn each_prompt_has_the_key_of_its_number_held_for_the_time_the_app_is_set_to() {
 fn the_time_to_hold_changes_with_the_setting_while_it_shows() {
     let host = host();
     let view = open(&host);
-    view.change(|c| c.app.settings = json!({ "holdSeconds": 4 }));
+    assert_eq!(buttons(&view)[0].key, Some(("1".into(), 2500)));
+    let drawn = host.invalidated().len();
+    host.settings(json!({ "holdSeconds": 4 }));
+    Plugin::changed("settings".into(), None);
+    host.run_tasks();
+    assert!(host.invalidated()[drawn..].contains(&view.instance().to_owned()));
     assert_eq!(buttons(&view)[0].key, Some(("1".into(), 4000)));
+    assert_eq!(host.runs().len(), 1, "nothing is predicted anew");
 }
 
 #[test]

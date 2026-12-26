@@ -1010,6 +1010,12 @@ test("checkManifest checks the hub part's lists, one item each of the place's id
   assert.deepEqual(checkManifest({ ...sessionListRewind, settings: { flat: setting("hub") } }), ["settings.flat.scope must be browser or server"]);
 });
 
+test("checkManifest takes a setting of scope browser beside web.js only, which alone reads it", () => {
+  const settings = { hold: { type: "number", scope: "browser", label: "Hold" } };
+  assert.deepEqual(checkManifest({ ...sessionListRewind, settings }), []);
+  assert.deepEqual(checkManifest({ ...sessionListRewind, web: undefined, settings }), ["settings.hold.scope must be server"]);
+});
+
 test("--dry-run says it would put session-list-rewind's hub.wasm of the world hub-plugin@2.2 in its file, with its web.js", () => {
   const root = wasmRepo({ "session-list-rewind": { ...sessionListRewind, genre: "devtools" } });
   commit(root);
