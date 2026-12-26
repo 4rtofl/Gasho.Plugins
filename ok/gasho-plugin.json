@@ -75,13 +75,13 @@
     },
     "holdSeconds": {
       "type": "number",
-      "scope": "browser",
+      "scope": "server",
       "default": 2.5,
       "min": 0.5,
       "max": 10,
       "step": 0.5,
       "label": "数字キーの長押しで送るまでの秒数",
-      "description": "候補の番号の数字キーを、この秒数押し続けると、その候補を送る。このブラウザーだけの設定"
+      "description": "候補の番号の数字キーを、この秒数押し続けると、その候補を送る"
     },
     "learn": {
       "type": "boolean",

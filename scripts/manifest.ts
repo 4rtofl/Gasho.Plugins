@@ -399,7 +399,8 @@ export function checkManifest(raw: unknown, o: ManifestOptions = {}): string[] {
     if (!isRecord(settings)) problems.push("settings must be an object");
     else {
       for (const [key, spec] of Object.entries(settings)) {
-        const wrong = KEY_RE.test(key) ? settingProblem(key, spec) : `settings has a name that is not right (${key.slice(0, 40)})`;
+        // web.js alone reads a setting of scope browser: no app keeps one, nor has a place to change it.
+        const wrong = KEY_RE.test(key) ? settingProblem(key, spec, web === undefined ? ["server"] : undefined) : `settings has a name that is not right (${key.slice(0, 40)})`;
         if (wrong) problems.push(wrong);
       }
     }

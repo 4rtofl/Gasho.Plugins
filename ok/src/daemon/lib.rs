@@ -27,8 +27,10 @@ impl DaemonPlugin for Ok {
     type View = Views;
 
     fn changed(what: String, _key: Option<String>) {
-        if what == "sessions" {
-            suggestions::follow();
+        match what.as_str() {
+            "sessions" => suggestions::follow(),
+            "settings" => suggestions::draw_all(),
+            _ => {}
         }
     }
 }

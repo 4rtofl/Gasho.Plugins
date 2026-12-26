@@ -124,6 +124,12 @@ fn draw(session: &str) {
     views.iter().for_each(|v| invalidate(v));
 }
 
+/// Every view is drawn again: a setting changed, and the buttons say how long to hold their keys ([`hold_ms`]).
+pub fn draw_all() {
+    let views: Vec<String> = with(|s| s.views.keys().cloned().collect());
+    views.iter().for_each(|v| invalidate(v));
+}
+
 /// The session, while it waits for the person: only then are there prompts.
 fn waiting(id: &str) -> Option<Session> {
     sessions::get(id).filter(|s| s.managed && s.agent == "claude" && s.status == "idle")
@@ -243,7 +249,8 @@ fn why(e: PluginError) -> String {
     clippy::cast_sign_loss,
     reason = "from 500 to 10,000"
 )]
-fn hold_ms(settings: &Value) -> u32 {
+fn hold_ms() -> u32 {
+    let settings = host::settings();
     let seconds = settings.get("holdSeconds").and_then(Value::as_f64).unwrap_or(2.5);
     (seconds * 1000.0).round().clamp(500.0, 10_000.0) as u32
 }
@@ -275,7 +282,7 @@ impl View for Suggestions {
         with(|s| {
             let shown = s.sessions.get(id).unwrap_or(&nothing);
             let left = |p: &&Rc<Prediction>| !p.prompts.is_empty() && shown.done.as_ref() != Some(&p.reply);
-            let hold = hold_ms(&context.app.settings);
+            let hold = hold_ms();
             match &shown.said {
                 Said::Nothing => t.nothing(),
                 Said::Reading(before) => match before.as_ref().filter(left) {
