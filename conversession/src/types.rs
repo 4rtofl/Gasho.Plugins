@@ -51,7 +51,7 @@ fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) ->
     Ok(Option::deserialize(d)?.unwrap_or_default())
 }
 
-/// What only a meeting with a repository has is not written for the others.
+/// What only a meeting with a repository, or one for ideas, has is not written for the others.
 fn is_usual<T: Default + PartialEq>(value: &T) -> bool {
     *value == T::default()
 }
@@ -307,6 +307,12 @@ pub struct Meeting {
     /// What kind of talk it is, and how it is well at its end, as the router read the topic.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub occasion: Option<String>,
+    /// It is for ideas, as the router read the topic: they are to lie far apart.
+    #[serde(default, deserialize_with = "or_default", skip_serializing_if = "is_usual")]
+    pub for_ideas: bool,
+    /// One of them looked for ideas once more before the last round.
+    #[serde(default, deserialize_with = "or_default", skip_serializing_if = "is_usual")]
+    pub sought_more_ideas: bool,
     /// What each participant may begin with, by its id.
     #[serde(default, deserialize_with = "or_default")]
     pub opening_prompts: BTreeMap<String, String>,

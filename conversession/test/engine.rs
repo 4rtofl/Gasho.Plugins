@@ -909,6 +909,124 @@ fn it_does_not_wait_when_nobody_asked_or_while_it_is_paused_or_wrapped_up() {
     assert_eq!(part.get(&id)["status"], "closing");
 }
 
+// ---- a talk for ideas ----
+
+/// Commands of a talk that the router reads to be for ideas, or not; the others do what `over` says.
+fn for_ideas(host: &FakeHost, is_for_ideas: bool, over: impl Fn(Kind) -> Option<Does> + 'static) {
+    clis(host, move |kind, _| match kind {
+        Kind::Occasion => {
+            let starts = [json!({ "start": "A" }), json!({ "start": "B" })];
+            Some(Does::Says(
+                json!({ "occasion": "話す場。", "ideas": is_for_ideas, "starts": starts }).to_string(),
+            ))
+        }
+        Kind::MoreIdeas => Some(over(kind).unwrap_or_else(|| Does::Says(turn("まるで別の案")))),
+        _ => over(kind),
+    });
+}
+
+/// What was said, and by whom, from the end of the discussion on.
+fn said_at_the_end(m: &Value) -> Vec<(&str, &str)> {
+    let entries = m["entries"].as_array().unwrap();
+    let end = entries
+        .iter()
+        .position(|e| e["text"].as_str().is_some_and(|t| t.contains("ラスト1周に入ります")));
+    let said = entries[end.unwrap()..].iter().filter(|e| e["kind"] == "ai");
+    said.map(|e| (e["participantId"].as_str().unwrap(), e["speech"].as_str().unwrap()))
+        .collect()
+}
+
+const APART: &str = "狙い・相手・やり方のどれかが大きく違うものを選ぶ";
+const TAKES_UP: &str = "まず直前までの話を受ける";
+const NOT_NARROWED: &str = "案を絞らせたり、1 つに決めさせたり、手順や試し方を詰めさせたりはしない";
+
+#[test]
+fn in_a_talk_for_ideas_they_are_told_to_keep_them_apart_and_one_looks_for_more_before_the_last_round() {
+    let host = FakeHost::new();
+    for_ideas(&host, true, |_| None);
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    let done = part.until(&id, is_finished);
+    let told = asked(&host, Kind::Discussing);
+    assert!(!told.is_empty());
+    assert!(told.iter().all(|p| p.contains(APART) && !p.contains(TAKES_UP)));
+    let chosen = asked(&host, Kind::Router);
+    assert!(!chosen.is_empty());
+    assert!(
+        chosen
+            .iter()
+            .all(|p| p.contains(NOT_NARROWED) && !p.contains("そろそろ決めるなら？"))
+    );
+    // The Claude of the two, whoever spoke least.
+    assert_eq!(asked(&host, Kind::MoreIdeas).len(), 1);
+    let said = said_at_the_end(&done);
+    assert_eq!((said.len(), said[0]), (3, ("p1", "まるで別の案")));
+    assert_eq!(asked(&host, Kind::Closing).len(), 2);
+}
+
+#[test]
+fn in_another_talk_they_are_told_as_ever_and_nobody_looks_for_more_ideas() {
+    let host = FakeHost::new();
+    for_ideas(&host, false, |_| None);
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    let done = part.until(&id, is_finished);
+    let told = asked(&host, Kind::Discussing);
+    assert!(!told.is_empty());
+    assert!(told.iter().all(|p| !p.contains(APART) && p.contains(TAKES_UP)));
+    assert!(asked(&host, Kind::Router).iter().all(|p| !p.contains(NOT_NARROWED)));
+    assert!(asked(&host, Kind::MoreIdeas).is_empty());
+    assert_eq!(said_at_the_end(&done).len(), 2);
+    let kept = fs::read_to_string(part.file(&id)).unwrap();
+    assert!(!kept.contains("Ideas"), "its file is as before");
+}
+
+#[test]
+fn with_no_claude_another_looks_for_more_ideas() {
+    let host = FakeHost::new();
+    for_ideas(&host, true, |_| None);
+    let part = Part::new(&host);
+    let gpt = json!({ "agent": "codex", "model": "gpt-5.4", "modelLabel": "GPT-5.4", "effort": "low" });
+    let id = part.start(&json!({ "participants": [gpt, gpt] }));
+    let done = part.until(&id, is_finished);
+    assert_eq!(asked(&host, Kind::MoreIdeas).len(), 1);
+    assert_eq!(said_at_the_end(&done).len(), 3);
+}
+
+#[test]
+fn a_talk_for_ideas_comes_to_its_minutes_when_looking_for_more_fails() {
+    let host = FakeHost::new();
+    for_ideas(&host, true, |kind| {
+        (kind == Kind::MoreIdeas).then_some(Does::Fails("500 Internal Server Error"))
+    });
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    let done = part.until(&id, is_finished);
+    assert_eq!(asked(&host, Kind::MoreIdeas).len(), 1);
+    assert_eq!(said_at_the_end(&done), [("p2", "発言"), ("p1", "発言")]);
+}
+
+#[test]
+fn one_looks_for_more_ideas_once_though_the_part_was_restarted_meanwhile() {
+    let host = FakeHost::new();
+    for_ideas(&host, true, |kind| (kind == Kind::MoreIdeas).then_some(Does::Hangs));
+    let part = Part::new(&host);
+    let id = part.start(&json!({}));
+    part.until(&id, |m| {
+        m["status"] == "closing" && m["speakingParticipantIds"] != json!([])
+    });
+    part.host.start({
+        let engine = part.engine.clone();
+        async move { engine.stop().await }
+    });
+    for_ideas(&host, true, |_| None);
+    let part = Part::new(&host);
+    part.call("resume", &json!({ "id": id }));
+    let done = part.until(&id, is_finished);
+    let said = said_at_the_end(&done);
+    assert_eq!((said.len(), said[0]), (3, ("p1", "まるで別の案")));
+}
+
 // ---- its end ----
 
 #[test]

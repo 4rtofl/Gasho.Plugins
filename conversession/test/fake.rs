@@ -26,6 +26,8 @@ pub enum Kind {
     CodeNotes,
     Code,
     Opening,
+    /// The turn of a talk for ideas before its last round.
+    MoreIdeas,
     Closing,
     Discussing,
 }
@@ -39,6 +41,7 @@ pub fn kind_of(prompt: &str) -> Kind {
         ("コードのメモを作ってください", Kind::CodeNotes),
         ("のコードを調べています", Kind::Code),
         ("今は「最初の一巡」です", Kind::Opening),
+        ("今は、もう一度案を出す番です", Kind::MoreIdeas),
         ("現在の段階：ラスト1周", Kind::Closing),
     ];
     let mark = marks.iter().find(|(mark, _)| prompt.contains(mark));

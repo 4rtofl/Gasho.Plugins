@@ -1322,7 +1322,7 @@ impl Engine {
             (prompts::opening_occasion(m, count), count)
         })?;
         let answer = self.ask_router(id, prompt).await;
-        let (occasion, starts) = cli::parse_opening_occasion(&answer.unwrap_or_default(), count);
+        let read = cli::parse_opening_occasion(&answer.unwrap_or_default(), count);
         let usual = || {
             let starts = DEFAULT_STARTS.iter().take(count).map(|s| Start {
                 text: (*s).to_owned(),
@@ -1330,7 +1330,7 @@ impl Engine {
             });
             starts.collect()
         };
-        let mut starts = starts.unwrap_or_else(usual);
+        let mut starts = read.starts.unwrap_or_else(usual);
         shuffle(&mut starts, self.random);
         let searches: Vec<(String, String)> = self.change(id, |m| {
             let ids = m.participants.iter().map(|p| p.id.clone());
@@ -1340,7 +1340,8 @@ impl Engine {
                 .filter_map(|(who, s)| Some((who, s.search.clone()?)));
             let searches = searches.take(prompts::first_searches(count)).collect();
             m.opening_prompts = ids.zip(starts.iter().map(|s| s.text.clone())).collect();
-            m.occasion = occasion;
+            m.occasion = read.text;
+            m.for_ideas = read.for_ideas;
             if m.wrap_up_requested { Vec::new() } else { searches }
         })?;
         for (who, query) in searches {
@@ -1438,6 +1439,7 @@ impl Engine {
                 router_prompt: picked.router_prompt.as_deref(),
                 pending_research: picked.research.as_ref(),
                 is_closing: false,
+                seeks_more_ideas: false,
                 can_research,
                 can_look_into_code,
             };
@@ -1725,18 +1727,27 @@ impl Engine {
         })
     }
 
-    /// Each speaks once more, those who spoke least first. People can still pause it, speak and bring back departed AIs.
+    /// Each speaks once more, those who spoke least first; in a talk for ideas, once one has looked for more of them.
+    /// People can still pause it, speak and bring back departed AIs.
     async fn run_closing(self: &Rc<Self>, id: &str) -> Option<()> {
         loop {
             self.wait_while_paused(id, false).await?;
             let next = self.with(id, |m| {
+                if m.for_ideas && !m.sought_more_ideas {
+                    // Claude, if it is there: of the models tried, not all went further apart when told to
+                    // (arXiv:2612.11008).
+                    let who = m
+                        .active()
+                        .min_by_key(|p| (p.config.agent != Agent::Claude, p.turn_count));
+                    return who.map(|p| (p.id.clone(), true));
+                }
                 m.active()
                     .filter(|p| !m.closing_done_ids.contains(&p.id))
                     .min_by_key(|p| p.turn_count)
-                    .map(|p| p.id.clone())
+                    .map(|p| (p.id.clone(), false))
             })?;
-            let Some(who) = next else { break };
-            self.closing_turn(id, &who).await?;
+            let Some((who, seeks_more_ideas)) = next else { break };
+            self.closing_turn(id, &who, seeks_more_ideas).await?;
         }
         self.wait_while_paused(id, false).await?;
         self.stop_hand_timer(id);
@@ -1750,13 +1761,14 @@ impl Engine {
         })
     }
 
-    async fn closing_turn(self: &Rc<Self>, id: &str, who: &str) -> Option<()> {
+    async fn closing_turn(self: &Rc<Self>, id: &str, who: &str, seeks_more_ideas: bool) -> Option<()> {
         let t = now();
         let (config, prompt) = self.change(id, |m| {
             m.speaking_participant_ids = vec![who.to_owned()];
             m.updated_at = t;
             let options = TurnOptions {
-                is_closing: true,
+                is_closing: !seeks_more_ideas,
+                seeks_more_ideas,
                 ..TurnOptions::default()
             };
             let p = m.participant(who)?;
@@ -1766,7 +1778,11 @@ impl Engine {
         let t = now();
         self.change(id, |m| {
             m.speaking_participant_ids.clear();
-            m.closing_done_ids.push(who.to_owned());
+            if seeks_more_ideas {
+                m.sought_more_ideas = true;
+            } else {
+                m.closing_done_ids.push(who.to_owned());
+            }
             let turn = match turn {
                 Ok(turn) => turn,
                 Err(failure) => {
@@ -1778,8 +1794,12 @@ impl Engine {
             count_turn(m, who);
             let said = Said::Ai {
                 participant_id: who.to_owned(),
-                stage: Status::Closing,
-                phase: None,
+                stage: if seeks_more_ideas {
+                    Status::Discussing
+                } else {
+                    Status::Closing
+                },
+                phase: seeks_more_ideas.then_some(Phase::Late),
                 speech: turn.speech,
                 monologue: turn.monologue,
                 research_query: None,

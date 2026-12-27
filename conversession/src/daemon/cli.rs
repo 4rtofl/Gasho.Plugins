@@ -707,11 +707,19 @@ pub struct Start {
     pub search: Option<String>,
 }
 
+/// What the router read of the topic.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Occasion {
+    pub text: Option<String>,
+    pub for_ideas: bool,
+    pub starts: Option<Vec<Start>>,
+}
+
 /// What kind of talk the topic is for, and `count` things to begin with; either is none when it is not of the shape
 /// asked for.
-pub fn parse_opening_occasion(text: &str, count: usize) -> (Option<String>, Option<Vec<Start>>) {
+pub fn parse_opening_occasion(text: &str, count: usize) -> Occasion {
     let Some(object) = json_object(text) else {
-        return (None, None);
+        return Occasion::default();
     };
     let field = |start: &Value, key: &str| start[key].as_str().and_then(said);
     let starts = object.get("starts").and_then(Value::as_array).map(|starts| {
@@ -722,10 +730,11 @@ pub fn parse_opening_occasion(text: &str, count: usize) -> (Option<String>, Opti
         });
         starts.take(count).collect::<Vec<_>>()
     });
-    (
-        object.get("occasion").and_then(Value::as_str).and_then(said),
-        starts.filter(|s| s.len() == count),
-    )
+    Occasion {
+        text: object.get("occasion").and_then(Value::as_str).and_then(said),
+        for_ideas: object.get("ideas") == Some(&Value::Bool(true)),
+        starts: starts.filter(|s| s.len() == count),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

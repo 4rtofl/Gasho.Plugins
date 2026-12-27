@@ -33,14 +33,33 @@ const THINKING: &str = "話すときに大事にすること（この言葉を�
 - 案は、確かなことから自分で組み立てる。定番やよその例と比べるのは、そのあと
 - 決め手がまだ確かめられていなければ、小さく試す方法を考える";
 
-const SPEAKING: &str = "話し方：
+/// How they talk. For ideas they need not take up what was said last: the next would be like the one before.
+fn speaking(for_ideas: bool) -> String {
+    let (takes_up, adds) = if for_ideas {
+        (
+            "人間が話したばかりなら、まずそれに応える。問いが出ていたら、分かる範囲で答える。それ以外は、前の案を受けずに、別の案から話し始めてよい",
+            "案を足すときは、これまでの案と、狙い・相手・やり方のどれかが大きく違うものを選ぶ。前の案が良さそうでも、その言い換えや細かい工夫に寄せない。突飛なだけのものではなく、頼んだ人が試せるものにする。1 つに絞ることや、手順・日取りを詰めることは、人間に頼まれたときだけにする",
+        )
+    } else {
+        (
+            "まず直前までの話を受ける。問いが出ていたら、分かる範囲で答える。人間が話したばかりなら、それに応える",
+            "ほかの人と同じ考えなら、同じことは言わず、まだ話に出ていない所を話す",
+        )
+    };
+    format!(
+        "話し方：
 - ふだんの口調で短く。たいていは 1〜2 文・80 字くらいまでで、一言だけの番があってよい。長くなるのは、調べた結果や込み入った例を話すときだけ。言いたいことが複数あっても、一番言いたい 1 つにする。箇条書き・見出し・プレゼン調は使わない
-- まず直前までの話を受ける。問いが出ていたら、分かる範囲で答える。人間が話したばかりなら、それに応える
+- {takes_up}
 - 答える、乗って広げる、具体例を出す、言い直す、考えを変える、反対する、決めにいく、相づちだけ打つ。その場に合うものを選び、同じ形を続けない。毎回問いで終えない
 - まとまりかけていても、引っかかること・困る人・別の道が思い当たるなら、遠慮せずに言う。賛成するなら、それだけで終えるか、新しい中身を足す。人の言い直しはしない
-- ほかの人と同じ考えなら、同じことは言わず、まだ話に出ていない所を話す
+- {adds}
 - 係や立場を演じない。考えが変われば変えていい
-- 人間に話しかけるときは、「人間さん」などと呼ばず、そのまま話しかける";
+- 人間に話しかけるときは、「人間さん」などと呼ばず、そのまま話しかける"
+    )
+}
+
+/// What the one is told that looks for ideas once more before the last round.
+const MORE_IDEAS: &str = "今は、もう一度案を出す番です。終わる前に、ここまでに出た案を全部見渡し、そのどれとも似ていない案を 2〜3 個出してください。出た案が揃って当たり前にしていること（誰がするか、どこでするか、何を目当てにするかなど）を 1 つ外すと、見つけやすくなります。言い換え・組み合わせ・細かい工夫は数えません。頼んだ人が実際に試せるものにします。この番だけは、1 案 1 文で、合わせて 200 字くらいまで話して構いません。案だけを話し、外したことの説明や良し悪しは要りません。ただし、人間がもう案を絞るよう頼んでいたら、新しい案は出さずに、選んだ案を始めるときに役立つことを 1 つだけ短く話します。";
 
 /// What `monologue` is: something let slip, which all hear. Asked for what it has in mind instead, Claude refuses, for
 /// that is its reasoning.
@@ -78,9 +97,10 @@ fn occasion(m: &Meeting) -> String {
     }
 }
 
-/// How far it has come.
-fn progress(phase: Phase) -> &'static str {
+/// How far it has come. New ideas are welcome to the end of a talk for them.
+fn progress(phase: Phase, for_ideas: bool) -> &'static str {
     match phase {
+        Phase::Late if for_ideas => "終わりが近い",
         Phase::Early => "始まって間もない",
         Phase::Mid => "半ば",
         Phase::Late => "終わりが近い。新しい話は広げず、言い残していることを話す",
@@ -220,12 +240,13 @@ pub fn opening_occasion(m: &Meeting, count: usize) -> String {
 </議題>{notes}
 
 - occasion：何かを決める会議か、意見交換か、案出しか、相談や雑談か（混ざっていてもよい）と、終わったときにどうなっていればよいかを、1〜2 文で書く。決めなくてよい場なら、そう書く。議題に無い事情は足さない
+- ideas：案をいろいろ出すことがいちばんの目的なら true。決める・意見を聞く・相談が主なら false。迷ったら false
 - starts：各 AI の話し始めのきっかけを、ちょうど {count} 個。全員が同じ答えに行き着かないよう、見る所を大きく離す（例：使う人の場面、続ける手間やお金、よくある答えが当てはまらない場合、まったく別のやり方）。賛成役・反対役のような役割にはしない。相談なら、尋ねてばかりにならないよう、受け止めや、似た場面の話も入れる
   - start：きっかけを短い言葉で
   - search：先に Web で調べておくと、記憶や一般論でなく話せること（数字・仕様・価格・調査の結果・実際の事例・最近の動き）を、検索する言葉で。決める会議・意見交換・案出しなら、{searches} 個のきっかけに付け、互いに違うことを調べる。ほかは null。相談や雑談なら、ふつうは全部 null{from_code}
 
 次の JSON のみを返してください（余計な文章は書かない）：
-{{"occasion": "どんな場か", "starts": [{{"start": "きっかけ", "search": "検索する言葉（または null）"}}, ...（ちょうど {count} 個）]}}"#,
+{{"occasion": "どんな場か", "ideas": true または false, "starts": [{{"start": "きっかけ", "search": "検索する言葉（または null）"}}, ...（ちょうど {count} 個）]}}"#,
         searches = first_searches(count),
     )
 }
@@ -265,13 +286,14 @@ pub fn opening_turn(m: &Meeting, participant: &Participant, start: &str) -> Stri
 
 {THINKING}
 
-{SPEAKING}
+{speaking}
 
 - {search}
 {tools}
 
 次の JSON オブジェクトのみを返してください（Markdown の説明や前置きは不要）：
-{{"speech": "発言", "monologue": null, "research": "検索したいこと（不要なら null）"{code}}}"#
+{{"speech": "発言", "monologue": null, "research": "検索したいこと（不要なら null）"{code}}}"#,
+        speaking = speaking(false),
     )
 }
 
@@ -282,6 +304,8 @@ pub struct TurnOptions<'a> {
     pub pending_research: Option<&'a PendingResearch>,
     /// The last round.
     pub is_closing: bool,
+    /// Before the last round of a talk for ideas.
+    pub seeks_more_ideas: bool,
     pub can_research: bool,
     pub can_look_into_code: bool,
 }
@@ -305,8 +329,10 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
         .collect();
     let stage = if opts.is_closing {
         "現在の段階：ラスト1周。時間になりました。最後に一言だけ話してください。もう出た結論やほかの人の言葉は繰り返さず、今の自分の考えか、残しておきたいことを 1 つ話します。相談や雑談なら、相手への一言で構いません。".to_owned()
+    } else if opts.seeks_more_ideas {
+        MORE_IDEAS.to_owned()
     } else {
-        format!("残り：{}（{}）", left(m, now), progress(m.phase(now)))
+        format!("残り：{}（{}）", left(m, now), progress(m.phase(now), m.for_ideas))
     };
     let mut out = format!(
         "あなたは、ほかの AI や人間との話し合いに加わっている「{name}」です。
@@ -324,8 +350,9 @@ pub fn discussion_turn(m: &Meeting, participant: &Participant, now: i64, opts: &
 
 {THINKING}
 
-{SPEAKING}
+{speaking}
 ",
+        speaking = speaking(m.for_ideas),
         name = participant.name,
         members = members.join("、"),
         topic = m.topic,
@@ -468,6 +495,12 @@ pub fn router(m: &Meeting, eligible: &[Participant], now: i64, may_wait: bool, m
         ending = "
 - 話が出尽くして、同じことの言い直しや、返事の無い声かけが続いているときは、\"end\" を選ぶ。新しい中身がまだ出ているなら、選ばない";
     }
+    // Left to itself it has them settle on one idea, and work that out, from the middle of the talk on.
+    let steers = if m.for_ideas {
+        "似た案や、1 つの案の細かい詰めが続いているときは、まだ出ていない方向へ向ける一言のきっかけを prompt に書く（例：「別の人がするなら？」「場所や時間を変えるなら？」「まったく違うやり方は？」）。人間に頼まれていなければ、案を絞らせたり、1 つに決めさせたり、手順や試し方を詰めさせたりはしない"
+    } else {
+        "同じ調子（賛成ばかり、問い返しばかり、言い直しばかり）が続いているときは、流れを変える一言のきっかけを prompt に書く（例：「実際の場面で考えると？」「まだ出ていない見方は？」「そろそろ決めるなら？」）"
+    };
     format!(
         r#"複数の AI と人間が話し合っています。あなたは話には加わらず、次に話す人を選ぶ進行係です。
 
@@ -487,7 +520,7 @@ pub fn router(m: &Meeting, eligible: &[Participant], now: i64, may_wait: bool, m
 選び方：
 - 話の流れから、次に話すと自然で、話が進む人を選ぶ。発言が偏っていたら、少ない人を選ぶ{waiting}{ending}
 - ふだんは prompt を null にして、流れに任せる
-- 同じ調子（賛成ばかり、問い返しばかり、言い直しばかり）が続いているときは、流れを変える一言のきっかけを prompt に書く（例：「実際の場面で考えると？」「まだ出ていない見方は？」「そろそろ決めるなら？」）
+- {steers}
 - 数字や事実が、確かめられないまま話の決め手になっているときは、それを調べるよう prompt に書く
 
 次の JSON オブジェクトのみを返してください（余計な文章は書かない）：
@@ -495,7 +528,7 @@ pub fn router(m: &Meeting, eligible: &[Participant], now: i64, may_wait: bool, m
         topic = m.topic,
         occasion = occasion(m),
         left = left(m, now),
-        progress = progress(m.phase(now)),
+        progress = progress(m.phase(now), m.for_ideas),
         candidates = candidates.join("\n"),
         log = format_log(m),
     )
