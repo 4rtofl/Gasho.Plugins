@@ -4,7 +4,6 @@
 
 //! The daemon part of Conversession (daemon.wasm): it keeps the meetings in its data-dir, and makes them go on with
 //! claude, codex and agy of the working server.
-#![cfg(feature = "daemon")]
 
 use std::rc::Rc;
 
@@ -18,8 +17,6 @@ pub mod codex_models;
 pub mod engine;
 pub mod prompts;
 pub mod store;
-pub mod types;
-mod words;
 mod work;
 
 use engine::Engine;
