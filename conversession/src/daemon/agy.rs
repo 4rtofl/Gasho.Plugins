@@ -23,11 +23,11 @@ use gasho_plugin::text::{from_json, js_head};
 use gasho_plugin::time::with_timeout;
 use serde_json::{Value, json};
 
+use super::work;
 use crate::cli::{Failure, FailureKind, Outcome, classify, env};
 use crate::store::code_of;
 use crate::types::{ModelConfig, ModelInfo};
 use crate::words::is_word;
-use crate::work;
 
 const AGENT: &str = "conversession-minutes";
 const LEVELS: [&str; 4] = ["low", "medium", "high", "xhigh"];

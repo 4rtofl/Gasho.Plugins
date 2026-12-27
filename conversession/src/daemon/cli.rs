@@ -13,7 +13,7 @@ use gasho_plugin::daemon::process::{self, RunOptions};
 use gasho_plugin::js::{self, trim};
 use gasho_plugin::tasks::Stop;
 use gasho_plugin::text::{from_json, js_head};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use url::Url;
 
 use crate::types::{Agent, MAX_SOURCES, ModelConfig};
@@ -87,8 +87,43 @@ impl Failure {
 /// What it answered.
 pub type Outcome = Result<String, Failure>;
 
+/// What Claude Code does not read of a repository: keys, passwords, and the git folder, whose config may hold a token. It
+/// holds for Grep and Glob too.
+const SECRETS: [&str; 13] = [
+    "**/.env",
+    "**/.env.*",
+    "**/*.pem",
+    "**/*.key",
+    "**/*.p12",
+    "**/*.pfx",
+    "**/id_rsa*",
+    "**/id_ed25519*",
+    "**/.npmrc",
+    "**/.netrc",
+    "**/credentials",
+    "**/credentials.json",
+    "**/.git/**",
+];
+
 /// The arguments of Claude Code. The prompt goes on stdin: Linux takes no argument over 128 KB.
 pub fn claude_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
+    let tools: &[&str] = if web_search {
+        &["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]
+    } else {
+        &["--tools", ""]
+    };
+    claude_args_with(model, effort, r#"{"disableAllHooks":true}"#, tools)
+}
+
+/// The arguments of Claude Code that reads the code of the folder it runs in, and nothing outside of it: the tools are
+/// not in `--allowedTools`, with which they would read anywhere.
+fn code_reader_args(model: &str, effort: &str) -> Vec<String> {
+    let deny = SECRETS.map(|path| format!("Read({path})"));
+    let settings = json!({ "disableAllHooks": true, "permissions": { "deny": deny } }).to_string();
+    claude_args_with(model, effort, &settings, &["--tools", "Read,Grep,Glob"])
+}
+
+fn claude_args_with(model: &str, effort: &str, settings: &str, tools: &[&str]) -> Vec<String> {
     let mut args = vec![
         "-p",
         "--output-format",
@@ -99,13 +134,9 @@ pub fn claude_args(model: &str, effort: &str, web_search: bool) -> Vec<String> {
         "--disable-slash-commands",
         "--no-session-persistence",
         "--settings",
-        r#"{"disableAllHooks":true}"#,
+        settings,
     ];
-    if web_search {
-        args.extend(["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]);
-    } else {
-        args.extend(["--tools", ""]);
-    }
+    args.extend(tools);
     if !model.is_empty() {
         args.extend(["--model", model]);
     }
@@ -493,18 +524,38 @@ pub async fn ask(ask: Ask<'_>, cwd: &Path, stop: &Stop) -> Outcome {
         Agent::Claude => ("claude", claude_args(model, effort, ask.web_search)),
         _ => ("codex", codex_args(model, effort, ask.web_search)),
     };
-    let options = RunOptions {
-        cwd: Some(cwd.to_string_lossy().into_owned()),
-        env: env(),
-        stdin: Some(ask.prompt.into_bytes()),
-        timeout_ms: Some(ask.timeout_ms),
-        max_output: Some(MAX_OUTPUT),
-    };
+    let options = options(&cwd.to_string_lossy(), ask.prompt, ask.timeout_ms);
     match process::collect(command, args, options, stop).await {
         Ok(out) if *agent == Agent::Claude => parse_claude(&out.stdout),
         Ok(out) => parse_codex(&out.stdout, ask.web_search),
         Err(_) if stop.is_stopped() => Err(Failure::stopped()),
         Err(e) => Err(failed_run(*agent, ask.web_search, ask.timeout_ms, &e)),
+    }
+}
+
+/// Has Claude Code read the code of `repository`, whichever AI wants to know: Codex reads files outside of it too.
+pub async fn read_code(
+    reader: &ModelConfig,
+    prompt: String,
+    timeout_ms: u32,
+    repository: &str,
+    stop: &Stop,
+) -> Outcome {
+    let args = code_reader_args(&reader.model, &reader.effort);
+    match process::collect("claude", args, options(repository, prompt, timeout_ms), stop).await {
+        Ok(out) => parse_claude(&out.stdout),
+        Err(_) if stop.is_stopped() => Err(Failure::stopped()),
+        Err(e) => Err(failed_run(Agent::Claude, false, timeout_ms, &e)),
+    }
+}
+
+fn options(cwd: &str, prompt: String, timeout_ms: u32) -> RunOptions {
+    RunOptions {
+        cwd: Some(cwd.to_owned()),
+        env: env(),
+        stdin: Some(prompt.into_bytes()),
+        timeout_ms: Some(timeout_ms),
+        max_output: Some(MAX_OUTPUT),
     }
 }
 
@@ -615,6 +666,8 @@ pub struct Turn {
     pub monologue: Option<String>,
     /// What it wants to search for.
     pub research: Option<String>,
+    /// What it wants to know of the code.
+    pub code: Option<String>,
     pub sources: Option<Vec<String>>,
 }
 
@@ -635,6 +688,7 @@ pub fn parse_turn(text: &str) -> Option<Turn> {
         speech,
         monologue,
         research,
+        code: object.get("code").and_then(Value::as_str).and_then(said),
         sources: (!sources.is_empty()).then_some(sources),
     })
 }
