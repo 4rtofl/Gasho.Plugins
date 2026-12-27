@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! What the daemon part reads of a repository and sends to the web part (src/types.ts, plugins/types.ts), and which of
-//! its cards can be in "Blocked" (src/cards.ts makes the cards themselves, in the web part).
+//! What the daemon part reads of a repository, as its board plugin gets it (plugins/types.ts), and which of its cards
+//! (cards.rs) can be in "Blocked".
 
 use std::collections::HashMap;
 
@@ -13,19 +13,12 @@ use gasho_plugin::text::{js_head, js_len};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::card::RepoOption;
+
 /// The longest note a Blocked card takes.
 pub const BLOCKED_NOTE_MAX: usize = 200;
 /// Repositories one working server can watch.
 pub const MAX_REPOS: usize = 30;
-
-/// A repository that can be watched, by its primary checkout.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct RepoOption {
-    pub path: String,
-    /// OWNER/REPO; none when its origin is not on GitHub (it cannot be watched).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub github: Option<String>,
-}
 
 /// The repositories that can be watched, as git told them.
 #[derive(Clone, Debug, Default)]
@@ -289,24 +282,6 @@ pub fn blocked_of(v: &Value) -> Vec<BlockedRecord> {
 /// A board plugin's name: a folder of the board plugins' folder.
 pub fn is_plugin_name(name: &str) -> bool {
     (1..=100).contains(&js_len(name)) && !name.contains('/')
-}
-
-/// Why `name` cannot be a new board plugin's, for people (src/chat.ts says it before it is sent).
-pub fn new_plugin_problem(name: &str, names: &[String]) -> Option<String> {
-    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
-    if name.is_empty() {
-        return Some("名前を入れてください。".into());
-    }
-    if name.len() > 64 || !name.starts_with(|c: char| c.is_ascii_alphanumeric()) || !name.chars().all(letters) {
-        return Some("名前に使えるのは、英数字と - と _ です（64 文字まで。先頭は英数字）。".into());
-    }
-    if name == "node_modules" {
-        return Some(format!("{name} は、カンバンが使う名前です。"));
-    }
-    names
-        .iter()
-        .any(|n| n == name)
-        .then(|| format!("{name} は、もう置き場にあります。"))
 }
 
 /// `note` as it is kept: none when it is too long.

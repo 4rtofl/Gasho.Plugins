@@ -6,7 +6,7 @@
 //! Whenever the kanban starts, it writes there again its types, its helpers and the guide for writing a plugin, and the
 //! sample when its folder is not there. It reads every <name>/index.ts there with the files it imports (code.rs), when
 //! it starts and whenever it is asked for them and a file there was saved since: a component cannot watch a folder, and
-//! the web part asks every few seconds while it shows.
+//! the hub part asks every few seconds while the board shows.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,17 +20,17 @@ use gasho_plugin::daemon::host::{self, LogLevel};
 use gasho_plugin::time::sleep;
 use serde_json::{Value, json};
 
-use crate::code::{self, PluginCode, PluginProblem, hash_of};
-use crate::dates;
-use crate::engine::text::locale_compare;
-use crate::engine::{self, Problem};
-use crate::lock::Lock;
+use crate::daemon::code::{self, PluginCode, PluginProblem, hash_of};
+use crate::daemon::dates;
+use crate::daemon::engine::text::locale_compare;
+use crate::daemon::engine::{self, Problem};
+use crate::daemon::lock::Lock;
 
 /// Files saved one after another (an editor, git checkout) are read once they stay as they are for this long.
 const SETTLE: Duration = Duration::from_millis(300);
 /// The answer waits for that this many times: the rest is read at the next asking.
 const SETTLE_TIMES: usize = 5;
-/// The versions of the plugins kept to be run: a board keeps an earlier one while Claude works on them (src/chat.ts).
+/// The versions of the plugins kept to be run: a board keeps an earlier one while Claude works on them (hold.rs).
 const KEEP_VERSIONS: usize = 20;
 /// What npm installs: no plugin, and its changes are not read.
 const SKIP: &str = "node_modules";
@@ -94,7 +94,8 @@ gasho_plugin::part_static! {
     static READING: Lock = Lock::default();
 }
 
-fn dir() -> PathBuf {
+/// The board plugins' folder.
+pub fn dir() -> PathBuf {
     Path::new(&host::data_dir()).join("plugins")
 }
 
@@ -104,7 +105,8 @@ fn warn(what: &str, e: &impl std::fmt::Display) {
 
 // ---- what is there ----
 
-/// The plugins as the web part gets them, without their code (PluginSet of src/board-code.ts).
+/// The plugins as the kanban's screen got them before 1.5, without their code.
+#[cfg(not(target_family = "wasm"))]
 pub fn current() -> Value {
     FOLDER.with(|f| {
         let set = &f.borrow().set;
@@ -127,12 +129,27 @@ pub fn version() -> String {
     FOLDER.with(|f| f.borrow().set.version.clone())
 }
 
+/// The version, the plugins, those that cannot be used too (with why), and why they cannot.
+pub fn now() -> (String, Plugins, Vec<crate::card::Problem>) {
+    FOLDER.with(|f| {
+        let set = &f.borrow().set;
+        let problems = set.problems.iter().map(|p| crate::card::Problem {
+            plugin: p.plugin.clone(),
+            file: p.file.clone(),
+            line: p.line.and_then(|l| u32::try_from(l).ok()),
+            error: p.error.clone(),
+        });
+        (set.version.clone(), set.plugins.clone(), problems.collect())
+    })
+}
+
 pub fn names() -> Vec<String> {
     FOLDER.with(|f| f.borrow().set.names.clone())
 }
 
 /// The plugins of `version`, those that cannot be used too (with why); as last read when it does not have that version
 /// (any more).
+#[cfg(not(target_family = "wasm"))]
 pub fn at(version: &str) -> Plugins {
     FOLDER.with(|f| {
         let mut f = f.borrow_mut();
