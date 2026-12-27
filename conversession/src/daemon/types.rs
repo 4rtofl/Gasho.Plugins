@@ -26,6 +26,8 @@ pub const MAX_TOPIC_CHARS: usize = 4000;
 pub const MAX_MESSAGE_CHARS: usize = 4000;
 
 pub const MAX_RESEARCH_PER_MEETING: i64 = 15;
+/// How often the code of the repository is looked into, beside the searches of the Web.
+pub const MAX_CODE_LOOKUPS_PER_MEETING: i64 = 15;
 pub const MAX_CONSECUTIVE_SPEAKS: i64 = 2;
 pub const MAX_MENTION_CHAIN: i64 = 4;
 pub const MAX_CONSECUTIVE_FAILURES: i64 = 3;
@@ -38,12 +40,20 @@ pub const REPLY_MINUTES: i64 = 2;
 pub const REPLY_MINUTES_OF_ONE_WHO_SPOKE: i64 = 10;
 pub const TURN_TIMEOUT_MS: u32 = 60_000;
 pub const RESEARCH_TIMEOUT_MS: u32 = 120_000;
+/// For what is read of the code before the talk, and how much of it is kept.
+pub const MAX_CODE_NOTES_CHARS: usize = 6000;
+pub const CODE_NOTES_TIMEOUT_MS: u32 = 240_000;
 pub const MINUTES_TIMEOUT_MS: u32 = 120_000;
 
 /// A field that is not there, or null, is as a new meeting has it. One of another type makes the file none that can be
 /// read, so that what it holds is not lost by writing the meeting again.
 fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
     Ok(Option::deserialize(d)?.unwrap_or_default())
+}
+
+/// What only a meeting with a repository has is not written for the others.
+fn is_usual<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,6 +130,9 @@ pub struct ModelConfig {
 pub struct Researching {
     #[serde(default, deserialize_with = "or_default")]
     pub query: String,
+    /// It looks into the code of the repository, not the Web.
+    #[serde(default, deserialize_with = "or_default", skip_serializing_if = "is_usual")]
+    pub in_code: bool,
     #[serde(default, deserialize_with = "or_default")]
     pub started_at: i64,
 }
@@ -129,6 +142,9 @@ pub struct Researching {
 pub struct PendingResearch {
     #[serde(default, deserialize_with = "or_default")]
     pub query: String,
+    /// It looked into the code of the repository, not the Web.
+    #[serde(default, deserialize_with = "or_default", skip_serializing_if = "is_usual")]
+    pub in_code: bool,
     #[serde(default, deserialize_with = "or_default")]
     pub found: bool,
     #[serde(default, deserialize_with = "or_default")]
@@ -206,6 +222,9 @@ pub enum Said {
         monologue: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         research_query: Option<String>,
+        /// What it wanted to know of the code.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        code_query: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         sources: Option<Vec<String>>,
     },
@@ -253,6 +272,14 @@ pub struct Meeting {
     pub ai_turn_count: i64,
     #[serde(default, deserialize_with = "or_default")]
     pub research_count: i64,
+    /// The folder of the repository whose code they talk about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
+    /// What was read of its code so far, for all who speak.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_notes: Option<String>,
+    #[serde(default, deserialize_with = "or_default", skip_serializing_if = "is_usual")]
+    pub code_lookup_count: i64,
     /// Paused with the pause button.
     #[serde(default, deserialize_with = "or_default")]
     pub manual_paused: bool,
@@ -395,6 +422,8 @@ pub struct Summary<'a> {
     pub running_since: Option<i64>,
     pub ai_turn_count: i64,
     pub max_turns: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository: Option<&'a str>,
     pub participant_count: usize,
     pub entry_count: usize,
 }
@@ -414,6 +443,7 @@ impl<'a> From<&'a Meeting> for Summary<'a> {
             running_since: m.running_since,
             ai_turn_count: m.ai_turn_count,
             max_turns: m.max_turns,
+            repository: m.repository.as_deref(),
             participant_count: m.participants.len(),
             entry_count: m.entries.len(),
         }
@@ -432,6 +462,8 @@ pub struct Snapshot<'a> {
     finished_at: Option<i64>,
     duration_minutes: i64,
     max_turns: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repository: Option<&'a str>,
     participants: &'a [Participant],
     router: &'a ModelConfig,
     minutes_writer: &'a ModelConfig,
@@ -469,6 +501,7 @@ impl<'a> Snapshot<'a> {
             finished_at: m.finished_at,
             duration_minutes: m.duration_minutes,
             max_turns: m.max_turns,
+            repository: m.repository.as_deref(),
             participants: &m.participants,
             router: &m.router,
             minutes_writer: &m.minutes_writer,
