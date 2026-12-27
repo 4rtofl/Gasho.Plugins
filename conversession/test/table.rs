@@ -110,12 +110,12 @@ fn answer(function: &str, args: &[Value], meeting: Option<&Meeting>) -> Value {
             json!(cli::parse_router(text(0)).map(|(next, prompt)| json!({ "next": next, "prompt": prompt })))
         }
         "parseOpeningOccasionJson" => {
-            let (occasion, starts) = cli::parse_opening_occasion(text(0), count(1));
-            let starts = starts.map(|starts| {
+            let read = cli::parse_opening_occasion(text(0), count(1));
+            let starts = read.starts.map(|starts| {
                 let starts = starts.iter().map(|s| json!({ "start": s.text, "search": s.search }));
                 starts.collect::<Vec<_>>()
             });
-            json!({ "occasion": occasion, "starts": starts })
+            json!({ "occasion": read.text, "starts": starts })
         }
         "parseResearchJson" => {
             let r = cli::parse_research(text(0));
