@@ -17,6 +17,7 @@ members = [
     "kaimami",
     "kanban",
     "ok",
+    "remote-control-shell",
     "sdk",
     "sdk/gallery",
     "session-list-rewind",

@@ -95,9 +95,12 @@ const BOARD_QUERY: &str = "query($owner: String!, $name: String!, $number: Int!,
   }
 }";
 
-/// The repository of a GraphQL answer.
+/// The repository of a GraphQL answer; null when the answer has none, whatever it is: writing to a field of a list or a
+/// text would stop the part.
 fn repository(json: &str) -> Value {
-    read_json(json)["data"]["repository"].take()
+    let mut answer = read_json(json);
+    let repository = answer.get_mut("data").and_then(|data| data.get_mut("repository"));
+    repository.map(Value::take).unwrap_or_default()
 }
 
 fn parse_ref(p: &Value) -> Option<Value> {
