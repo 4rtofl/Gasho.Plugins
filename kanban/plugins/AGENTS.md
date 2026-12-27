@@ -46,7 +46,7 @@ export const state: State = (card) => {
 - import できるのは、この置き場の `.ts` のファイルだけ。`node:` のモジュールや npm のパッケージ、`import()` は使えない。ファイルどうしが互いに import する（輪になる）書き方もできない
 - `enum`、`namespace`、コンストラクターの引数に付けた `private` などの、型を取り除くだけでは動かない書き方は使えない（`tsconfig.json` の `erasableSyntaxOnly` で、`tsc` が見つける）
 - 使えるのは、JavaScript の言語そのもの（`Map`、`JSON`、`Date`、正規表現、`Promise` など）と、`console`、`setTimeout`・`clearTimeout`、`queueMicrotask`、`structuredClone`。ブラウザーにしか無いもの（`document`、`window`、`localStorage` など）、Node.js にしか無いもの（`process`、`Buffer` など）、`URL`、`URLSearchParams`、`Intl`、`eval`、`setInterval`、`TextEncoder`・`TextDecoder`、`AbortController`、通信（グローバルの `fetch`）は使えない
-- ファイルの読み込みと、`state`・`headings`・`fetch` の途中の、待たずに続ける処理は、1 回に 3 秒まで。終わらない繰り返しなどで超えたとき、メモリーを 128MB より多く使ったときは、カンバンがそのプラグインを止め、理由を出す。止めたプラグインは、ファイルを保存するか 1 分たつと、また動かす
+- ファイルの読み込みと、`state`・`headings`・`fetch` の途中の、待たずに続ける処理は、1 回に 3 秒まで。終わらない繰り返しなどで超えたとき、メモリーを 128MB より多く使ったときは、カンバンがそのプラグインを止め、理由を出す。止めたプラグインは、ファイルを保存するか 1 分たつと、また動かす。ファイルの読み込みの途中で止めたものは、保存するまで動かさない
 - 関数の再帰は 400 段まで（超えると例外になる）。`JSON.parse` で読めるのは、入れ子が 127 段までの JSON。`JSON.stringify` には、入れ子が数百段を超える値を渡さない（カンバンの daemon の部分ごと止まることがある）
 - 書いたファイルの、かっこ・配列・オブジェクト・関数の入れ子は、50 段ほどまで。深すぎるファイルは読み込まず、行を出す。一部を、変数や別の関数に分ける
 

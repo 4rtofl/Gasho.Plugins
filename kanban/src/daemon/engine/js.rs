@@ -33,9 +33,9 @@ use serde::Deserialize;
 use super::memory;
 use super::source::{self, TICK};
 use super::text::compare;
-use crate::code::PluginCode;
-use crate::dates;
-use crate::read::json_error;
+use crate::daemon::code::PluginCode;
+use crate::daemon::dates;
+use crate::daemon::read::json_error;
 
 /// How long one turn may take: `state` for all the cards of a repository, `headings`, or `fetch` until it waits. The
 /// host stops the whole part after 5 seconds.

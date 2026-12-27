@@ -87,7 +87,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 10）"
+    title = "画面の部分（github-implement のほかの 9）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -108,7 +108,6 @@ impl.Bind(ref.component("web_side")) {
         impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
         impl.glob("kaimami/src/web/**")
-        impl.glob("kanban/src/web/**")
         impl.glob("ok/src/web/**")
         impl.glob("remote-control-shell/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
@@ -134,12 +133,8 @@ impl.Bind(ref.component("github_implement_web")) {
 ael.Component("shared_model") {
     title = "両方の部分が使う型と処理"
     statement = "各プラグインの src 直下のファイルで、daemon の部分と画面の部分が分け合う型と、どちらでも動く純粋な処理を置く。"
-    description = "kanban の src/cards.ts は、カンバン用のプラグインの state を呼んでカードの列を決める（kanban/plugins/place.ts）。"
     satisfies = [ref.requirement("plugin_parts")]
     preserves = [ref.invariant("board_plugin_failure_contained")]
-    uses = [
-        ael.Use(ref.component("board_plugins")) {purpose = "kanban が、カンバン用のプラグインの型と、カードを置く処理（place.ts）を使う。"}
-    ]
     forbids = [
         ael.Forbid(ref.component("daemon_side")) {per = [ref.decision("shared_model_runs_on_both")]}
         ael.Forbid(ref.component("screen")) {per = [ref.decision("shared_model_runs_on_both")]}
@@ -167,6 +162,7 @@ impl.Bind(ref.component("shared_rust")) {
     # Named one by one: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk_crate owns.
     owns = [
         impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
+        impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }
 

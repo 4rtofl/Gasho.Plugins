@@ -348,7 +348,7 @@ fn exec_tells_why_it_cannot_run_a_command() {
     );
 }
 
-// 完了の条件 6: what the web part asks for every few seconds while it shows (board.test.tsx) has the file just saved.
+// 完了の条件 6: what the screens ask for every few seconds has the file just saved.
 #[test]
 fn a_file_saved_is_read_at_the_next_asking() {
     let host = server(&[("a/index.ts", STATE), ("a/lib.ts", "export const n = 1;")]);
