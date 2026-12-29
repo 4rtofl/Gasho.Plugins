@@ -1811,6 +1811,48 @@ fn the_tabs_of_the_worktree_are_read_again_after_a_change() {
 }
 
 #[test]
+fn tabs_that_were_being_read_as_a_change_ended_are_read_once_more() {
+    let github = busy_pull();
+    let list = |state: &str| {
+        let own = tab_item("PullRequest", 12, "直す", state, json!({}));
+        json!({ "data": { "repository": { "pulls": { "nodes": [own] } } } })
+    };
+    github.answers("items", list("OPEN"));
+    let host = host(&github);
+    // Nothing is read again by itself.
+    host.settings(json!({ "refreshSeconds": 0 }));
+    let icon = |tree: &WitTree| format!("{:?}", worktree_tabs(tree)[0].icon);
+    let open = icon(&tabs(&host, &worktree()));
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+    let ask = || GitHubImplement::contributions("worktree-tabs".into(), None, Some(worktree()));
+
+    // The first change has them read, which takes longer than the second change.
+    done(&host, &view, &Does::Press("自分を担当にする"));
+    host.answers_after(Duration::from_secs(5));
+    ask();
+    host.run_tasks();
+    host.answers_after(Duration::from_secs(1));
+    let mut told = host.refreshes();
+    let closed = view.start(event(&host, &view, &Does::Press("Pull request を閉じる")));
+    host.advance(Duration::from_secs(2));
+    assert_eq!(closed.take(), Some(Ok(())));
+    // As the app does: it asks for the tabs each time it is told that they changed, and shows what it got last.
+    let mut shown = ask();
+    for second in 2..20 {
+        if second == 5 {
+            github.answers("items", list("CLOSED"));
+        }
+        host.advance(Duration::from_secs(1));
+        if host.refreshes() != told {
+            told = host.refreshes();
+            shown = ask();
+        }
+    }
+    assert_ne!(icon(&shown), open);
+}
+
+#[test]
 fn the_files_are_read_again_after_a_change() {
     let github = busy_pull();
     let (host, view) = opened(&github, &[("kind", "pulls"), ("number", "12"), ("tab", "files")]);
