@@ -1,0 +1,636 @@
+{
+  "plugin": "kanban",
+  "scene": "reviews",
+  "about": "The review worktrees beside the primary checkout get the pull request each is for, also when GitHub has not got one of them.",
+  "given": {"now":1798081445000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/r/main"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/": "folder",
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/r/main"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o: String!, $n: String!) { repository(owner: $o, name: $n) { nameWithOwner } }","-f","o=o","-f","n=r"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"data":{"repository":{"nameWithOwner":"o/r"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pr8: pullRequest(number: 8) { number title url state isDraft updatedAt } pr9: pullRequest(number: 9) { number title url state isDraft updatedAt } pr10: pullRequest(number: 10) { number title url state isDraft updatedAt } pr13: pullRequest(number: 13) { number title url state isDraft updatedAt } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pr8": {
+                      "number": 8,
+                      "title": "Someone's",
+                      "url": "https://github.com/o/r/pull/8",
+                      "state": "MERGED",
+                      "isDraft": false
+                    },
+                    "pr9": null,
+                    "pr10": {
+                      "number": 10,
+                      "title": "Draft",
+                      "url": "https://github.com/o/r/pull/10",
+                      "state": "OPEN",
+                      "isDraft": true,
+                      "updatedAt": "2026-11-02T00:00:00Z"
+                    },
+                    "pr13": {"number":13,"title":"odd","url":"javascript:x","state":"OPEN"}
+                  }
+                }
+              }
+            },
+            "stderr": "gh: Could not resolve to a PullRequest with the number of 9.\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a",
+                "branch refs/heads/b/main",
+                "",
+                "worktree /r/review-R-8",
+                "HEAD a",
+                "branch refs/heads/b/review-R-8",
+                "",
+                "worktree /r/review-9",
+                "HEAD a",
+                "branch refs/heads/b/review-9",
+                "",
+                "worktree /r/review-o-r-10",
+                "HEAD a",
+                "branch refs/heads/b/review-o-r-10",
+                "",
+                "worktree /r/review-other-11",
+                "HEAD a",
+                "branch refs/heads/b/review-other-11",
+                "",
+                "worktree /r/other/review-12",
+                "HEAD a",
+                "branch refs/heads/b/other/review-12",
+                "",
+                "worktree /r/review-13",
+                "HEAD a",
+                "branch refs/heads/b/review-13",
+                "",
+                "worktree /r/review-0",
+                "HEAD a",
+                "branch refs/heads/b/review-0",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a",
+                "branch refs/heads/b/main",
+                "",
+                "worktree /r/review-R-8",
+                "HEAD a",
+                "branch refs/heads/b/review-R-8",
+                "",
+                "worktree /r/review-9",
+                "HEAD a",
+                "branch refs/heads/b/review-9",
+                "",
+                "worktree /r/review-o-r-10",
+                "HEAD a",
+                "branch refs/heads/b/review-o-r-10",
+                "",
+                "worktree /r/review-other-11",
+                "HEAD a",
+                "branch refs/heads/b/review-other-11",
+                "",
+                "worktree /r/other/review-12",
+                "HEAD a",
+                "branch refs/heads/b/other/review-12",
+                "",
+                "worktree /r/review-13",
+                "HEAD a",
+                "branch refs/heads/b/review-13",
+                "",
+                "worktree /r/review-0",
+                "HEAD a",
+                "branch refs/heads/b/review-0",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {"watched":["/r/main"],"plugins":{},"repos":[],"errors":[],"checking":true,"pluginsVersion":"177a2e94d7a010f9"}
+      },
+      "files": {"watched.json":{"json":{"paths":["/r/main"],"plugins":{}}}}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"b/main","head":"a"},
+              "worktrees": [
+                {"path":"/r/review-R-8","branch":"b/review-R-8","head":"a"},
+                {"path":"/r/review-9","branch":"b/review-9","head":"a"},
+                {"path":"/r/review-o-r-10","branch":"b/review-o-r-10","head":"a"},
+                {"path":"/r/review-other-11","branch":"b/review-other-11","head":"a"},
+                {"path":"/r/other/review-12","branch":"b/other/review-12","head":"a"},
+                {"path":"/r/review-13","branch":"b/review-13","head":"a"},
+                {"path":"/r/review-0","branch":"b/review-0","head":"a"}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "reviews": [
+                {
+                  "path": "/r/review-R-8",
+                  "number": 8,
+                  "title": "Someone's",
+                  "url": "https://github.com/o/r/pull/8",
+                  "state": "merged"
+                },
+                {
+                  "path": "/r/review-o-r-10",
+                  "number": 10,
+                  "title": "Draft",
+                  "url": "https://github.com/o/r/pull/10",
+                  "state": "open",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                }
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "now": 1798081505000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pr9: pullRequest(number: 9) { number title url state isDraft updatedAt } } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "repo": "o/r",
+          "timeoutMs": 30000,
+          "answer": {"exitCode":1,"stderr":"HTTP 404: Not Found\n"}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /r/main","HEAD a","branch refs/heads/main","","worktree /r/review-9","HEAD b","detached",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"b/main","head":"a"},
+              "worktrees": [
+                {"path":"/r/review-R-8","branch":"b/review-R-8","head":"a"},
+                {"path":"/r/review-9","branch":"b/review-9","head":"a"},
+                {"path":"/r/review-o-r-10","branch":"b/review-o-r-10","head":"a"},
+                {"path":"/r/review-other-11","branch":"b/review-other-11","head":"a"},
+                {"path":"/r/other/review-12","branch":"b/other/review-12","head":"a"},
+                {"path":"/r/review-13","branch":"b/review-13","head":"a"},
+                {"path":"/r/review-0","branch":"b/review-0","head":"a"}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "reviews": [
+                {
+                  "path": "/r/review-R-8",
+                  "number": 8,
+                  "title": "Someone's",
+                  "url": "https://github.com/o/r/pull/8",
+                  "state": "merged"
+                },
+                {
+                  "path": "/r/review-o-r-10",
+                  "number": 10,
+                  "title": "Draft",
+                  "url": "https://github.com/o/r/pull/10",
+                  "state": "open",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                }
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "checking": true,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"b/main","head":"a"},
+              "worktrees": [
+                {"path":"/r/review-R-8","branch":"b/review-R-8","head":"a"},
+                {"path":"/r/review-9","branch":"b/review-9","head":"a"},
+                {"path":"/r/review-o-r-10","branch":"b/review-o-r-10","head":"a"},
+                {"path":"/r/review-other-11","branch":"b/review-other-11","head":"a"},
+                {"path":"/r/other/review-12","branch":"b/other/review-12","head":"a"},
+                {"path":"/r/review-13","branch":"b/review-13","head":"a"},
+                {"path":"/r/review-0","branch":"b/review-0","head":"a"}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "reviews": [
+                {
+                  "path": "/r/review-R-8",
+                  "number": 8,
+                  "title": "Someone's",
+                  "url": "https://github.com/o/r/pull/8",
+                  "state": "merged"
+                },
+                {
+                  "path": "/r/review-o-r-10",
+                  "number": 10,
+                  "title": "Draft",
+                  "url": "https://github.com/o/r/pull/10",
+                  "state": "open",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                }
+              ]
+            }
+          ],
+          "errors": [{"path":"/r/main","repo":"o/r","error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"}],
+          "updatedAt": 1798081445000,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    }
+  ]
+}

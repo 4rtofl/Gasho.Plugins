@@ -26,18 +26,13 @@
 // not point at yet) is not released from it, and the catalog keeps that release. On pull requests and pushes to main it
 // runs with --dry-run: it then changes nothing, and only says what it would release. Run it by hand with --dry-run to
 // see what it would do.
-//
-// `node scripts/release.ts pack <out>` writes, from a built tree (npm ci and npm run build), what the releases would hold
-// if every plugin were released at its version now, for Gasho.Epic's staging (its scripts/staging/build.sh), whose
-// stand-in for gh answers `gh release download <release> --pattern <file>` with <out>/<release>/<file> (pack). It uses
-// neither gh, the network nor git.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { crateFeatures, crateVersion, hasWasmTools, inspectComponent, PARTS, workspaceMembers, type Inspected } from "./component.ts";
+import { crateFeatures, crateVersion, inspectComponent, PARTS, workspaceMembers, type Inspected } from "./component.ts";
 import { checkManifest, compareVersions, ID_RE, VERSION_RE } from "./manifest.ts";
 
 export interface Manifest {
@@ -94,6 +89,7 @@ export interface CatalogEntry {
   genre: string;
   api: string;
   permissions: string[];
+  /** Whether it has a part that runs on the working servers: a daemon.js or a daemon.wasm. */
   daemon: boolean;
   release: string;
   file: string;
@@ -182,7 +178,7 @@ export function entryOf(m: CheckedManifest, file: { sha256: string; size: number
     genre: m.genre,
     api: m.api,
     permissions: m.permissions ?? [],
-    daemon: Boolean(m.daemon),
+    daemon: Boolean(m.daemon || m.wasm?.daemon),
     release: releaseOf(m),
     file: fileOf(m),
     sha256: file.sha256,
@@ -388,13 +384,7 @@ type Components = (Inspected & { file: string })[];
  * names are there, and each component is of its part's world, and of no newer plugin API than wasm.api. Gives the
  * components, or the problems.
  */
-export function checkBuilt(
-  root: string,
-  folder: string,
-  m: CheckedManifest,
-  /** Without wasm-tools, the components are not checked (pack, for Gasho.Epic's staging); a release needs it. */
-  check: "always" | "with-wasm-tools" = "always",
-): { components: Components } | { problems: string[] } {
+export function checkBuilt(root: string, folder: string, m: CheckedManifest): { components: Components } | { problems: string[] } {
   const dist = path.join(root, folder, "dist");
   let built: unknown;
   try {
@@ -407,10 +397,9 @@ export function checkBuilt(
   if (wrong.length > 0) return { problems: wrong.map((w) => `${folder}/dist/gasho-plugin.json: ${w}`) };
   const components: Components = [];
   const problems: string[] = [];
-  const inspect = check === "always" || hasWasmTools();
   for (const part of PARTS) {
     const file = m.wasm?.[part];
-    if (!m.wasm || !file || !inspect) continue;
+    if (!m.wasm || !file) continue;
     const inspected = inspectComponent(path.join(dist, file), part, m.wasm.api, path.join(root, "wit"), m.wasm.permissions);
     if ("problem" in inspected) problems.push(`${folder}/dist/${file}: ${inspected.problem}`);
     else components.push({ ...inspected, file });
@@ -430,9 +419,8 @@ function makeFile(
   work: string,
   out: string,
   tar: Tar,
-  check: "always" | "with-wasm-tools" = "always",
 ): { sha256: string; size: number; components: Components } | { problems: string[] } {
-  const checked = checkBuilt(root, folder, m, check);
+  const checked = checkBuilt(root, folder, m);
   if ("problems" in checked) return checked;
   const files = path.join(work, "files", m.id);
   fs.cpSync(path.join(root, folder, "dist"), files, { recursive: true });
@@ -706,54 +694,6 @@ export function release(o: ReleaseOptions): { unreleased: Unreleased[]; warnings
   }
 }
 
-/** This repository, as release.yml releases it: the repo of the catalog that pack writes. */
-export const REPO = "4rtofl/Gasho.Plugins";
-
-export interface PackOptions {
-  /** The root of the repository of plugins, built. */
-  root: string;
-  /** The folder to write into. */
-  out: string;
-  log: (line: string) => void;
-}
-
-/**
- * Writes what the releases would hold if every plugin were released at the version of its gasho-plugin.json now:
- * `out`/<id>-v<version>/<id>-<version>.tgz, made as release() makes it, and `out`/catalog/catalog.json, listing every
- * plugin with the SHA-256 and size of that file. Whether a version was released already is not asked: it uses neither gh,
- * the network nor git. Throws, before writing anything, when a plugin is not right (checkPlugins) or not built. Gives the
- * catalog.
- */
-export function pack(o: PackOptions): Catalog {
-  const { root, log } = o;
-  const plugins = readPlugins(root);
-  const genres = readGenres(root).map(({ id, name }) => ({ id, name }));
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-pack-"));
-  const tar: Tar = {};
-  try {
-    const problems: string[] = [];
-    const entries: CatalogEntry[] = [];
-    for (const { folder, manifest: m } of plugins) {
-      const packed = makeFile(root, folder, m, tmp, path.join(tmp, fileOf(m)), tar, "with-wasm-tools");
-      if ("problems" in packed) problems.push(...packed.problems);
-      else entries.push(entryOf(m, packed));
-    }
-    if (problems.length > 0) throw new Error(problems.join("\n"));
-    const catalog: Catalog = { repo: REPO, updatedAt: new Date().toISOString(), genres, plugins: entries.sort((a, b) => (a.id < b.id ? -1 : 1)) };
-    for (const e of catalog.plugins) {
-      fs.mkdirSync(path.join(o.out, e.release), { recursive: true });
-      fs.copyFileSync(path.join(tmp, e.file), path.join(o.out, e.release, e.file));
-      log(`${e.release}/${e.file} (${e.size} bytes)`);
-    }
-    fs.mkdirSync(path.join(o.out, CATALOG_RELEASE), { recursive: true });
-    fs.writeFileSync(path.join(o.out, CATALOG_RELEASE, CATALOG_FILE), `${JSON.stringify(catalog, null, 2)}\n`);
-    log(`${CATALOG_RELEASE}/${CATALOG_FILE}: ${catalog.plugins.map((p) => `${p.id} ${p.version}`).join(", ")}`);
-    return catalog;
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
 if (import.meta.main) {
   const actions = process.env.GITHUB_ACTIONS === "true";
   const argv = process.argv.slice(2);
@@ -764,14 +704,12 @@ if (import.meta.main) {
   const gitlink = () => readGitlink(process.env.GASHO_GITLINK_URL || GITLINK_URL, process.env.GH_TOKEN || process.env.GITHUB_TOKEN || undefined);
   try {
     if (argv[0] === "gitlink") console.log(await gitlink());
-    else if (argv[0] === "pack") {
-      const out = argv[1];
-      if (!out || out.startsWith("--")) throw new Error("usage: node scripts/release.ts pack <out> [--root <root>]");
-      pack({ root, out: path.resolve(out), log: (line) => console.log(line) });
-    } else {
+    // A word taken for no command would release: `pack` is one that Gasho's other release.ts have.
+    else if (argv[0] !== undefined && !argv[0].startsWith("-")) throw new Error(`release.ts has no command "${argv[0]}"`);
+    else {
       const { unreleased, warnings } = release({
         root,
-        repo: process.env.GITHUB_REPOSITORY ?? REPO,
+        repo: process.env.GITHUB_REPOSITORY ?? "4rtofl/Gasho.Plugins",
         // Read again just before releasing: a run that waited for another may be of a commit it has moved on from.
         gitlink: dry ? undefined : await gitlink(),
         dry,

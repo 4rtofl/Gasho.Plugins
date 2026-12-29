@@ -1,0 +1,1519 @@
+{
+  "scene": "create-refused",
+  "steps": [
+    {"folder":"github.com/o/r.git"},
+    {"git":["github.com/o/r.git","init","-q","--bare"]},
+    {"git":["github.com/o/r.git","config","uploadpack.allowAnySHA1InWant","true"]},
+    {"git":[".","clone","-q","https://github.com/o/r.git","seed"]},
+    {"write":["seed/.gitignore",".env.local\nnode_modules/\n"]},
+    {"write":["seed/f.txt","f.txt\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:main"]},
+    {"git":["seed","checkout","-q","-b","feat/5-a","main"]},
+    {"write":["seed/f.txt","feat/5-a\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/5-a"]},
+    {"git":["seed","checkout","-q","-b","feat/6-b","main"]},
+    {"write":["seed/f.txt","feat/6-b\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/6-b"]},
+    {"git":["seed","checkout","-q","-b","fork-7","main"]},
+    {"write":["seed/f.txt","from fork 7\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/7/head"]},
+    {"git":["seed","checkout","-q","-b","fork-8","main"]},
+    {"write":["seed/f.txt","from fork 8\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/8/head"]},
+    {"folder":"r"},
+    {"git":[".","clone","-q","https://github.com/o/r.git","r/main"]},
+    {"git":["r/main","remote","set-url","origin","<root>/nowhere/github.com/o/r.git"]},
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":5,\"title\":\"t5\",\"url\":\"https://github.com/o/r/pull/5\",\"state\":\"OPEN\",\"headRefName\":\"feat/5-a\",\"headRefOid\":\"a89a6d907d2a30088fc04fd103635fa068a36e47\",\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        },
+        {
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"r0\":{\"nameWithOwner\":\"o/r\"}}}"
+        }
+      ],
+      "runs": ["read 15000 -C <root>/r/main worktree list --porcelain","write 60000 -C <root>/r/main fetch origin +refs/heads/feat/5-a:refs/remotes/origin/feat/5-a","write 60000 -C <root>/r/main fetch origin refs/pull/5/head"],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "origin の feat/5-a を取ってくることができませんでした：fatal: '<root>/nowhere/github.com/o/r.git' does not appear to be a git repository（Pull request の head を取ってくることができませんでした：fatal: '<root>/nowhere/github.com/o/r.git' does not appear to be a git repository）"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":7},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 7) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":7,\"title\":\"t7\",\"url\":\"https://github.com/o/r/pull/7\",\"state\":\"OPEN\",\"headRefName\":\"main\",\"headRefOid\":\"ce6dea91df612a4ab35ae1fbb526d4245269b064\",\"isCrossRepository\":true,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": ["write 60000 -C <root>/r/main fetch origin refs/pull/7/head"],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "Pull request の head を取ってくることができませんでした：fatal: '<root>/nowhere/github.com/o/r.git' does not appear to be a git repository"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"-x\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「-x」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a..b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a..b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a@{b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a@{b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a//b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a//b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a.lock\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a.lock」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"/a\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「/a」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a/\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a/」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a~1\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a~1」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a^\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a^」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a:b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a:b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a?\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a?」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a*\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a*」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a[b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a[b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"a\\\\b\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「a\\b」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ..\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "ブランチ名「ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ」を git で扱えません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":9},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":9,\"title\":\"t9\",\"url\":\"https://github.com/o/r/pull/9\",\"state\":\"OPEN\",\"headRefName\":\"長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [
+        "write 60000 -C <root>/r/main fetch origin +refs/heads/長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長:refs/remotes/origin/長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "origin の 長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長 を取ってくることができませんでした：fatal: '<root>/nowhere/github.com/o/r.git' does not appear to be a git repository（Pull request #9 の head の commit が分からないので、worktree を作りません。）"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":10},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 10) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":null}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "o/r に Pull request #10 はありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":10},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 10) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":null}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "o/r に Pull request #10 はありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/other","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=other"
+          ],
+          "repo": "o/other",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":5,\"title\":\"t5\",\"url\":\"https://github.com/o/r/pull/5\",\"state\":\"OPEN\",\"headRefName\":\"feat/5-a\",\"headRefOid\":null,\"isCrossRepository\":false,\"repository\":{\"nameWithOwner\":\"o/other\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "この working server の、Claude Code が信頼しているフォルダーに、o/other の clone がありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/other","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "この working server の、Claude Code が信頼しているフォルダーに、o/other の clone がありません。"
+    },
+    {
+      "call": "create",
+      "params": null,
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": null,
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": null,
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":0},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":0},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":0},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":1.5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":1.5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":1.5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":"5"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":"5"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":"5"},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "番号が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"-o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"-o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"-o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "リポジトリの指定が正しくありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "error": {"code":1,"stderr":"gh: Bad credentials (HTTP 401)\n"}
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"
+    },
+    {
+      "call": "remove",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "error": {"code":1,"stderr":"gh: Bad credentials (HTTP 401)\n"}
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main"
+      ],
+      "error": "この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"
+    }
+  ]
+}

@@ -1,0 +1,1726 @@
+{
+  "plugin": "github-review",
+  "scene": "detail",
+  "about": "the side panel: the body, the latest comments with the verdict among them, the checks of the head, and where it is here",
+  "given": {"now":1794909600000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/w/app"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [
+        {
+          "command": "git",
+          "args": ["-C","/w/app","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"stdout":{"json":{"data":{"r0":{"nameWithOwner":"o/r"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 5,
+                      "title": "t5",
+                      "url": "https://github.com/o/r/pull/5",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-06T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/5",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[{"viewerDidAuthor":false,"body":"見ました","url":"c3","createdAt":"2026-11-17T09:00:00Z"}]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {
+                        "totalCount": 45,
+                        "nodes": [
+                          {
+                            "author": {"login":"me"},
+                            "viewerDidAuthor": true,
+                            "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+                            "url": "c1",
+                            "createdAt": "2026-11-16T00:00:00Z"
+                          },
+                          {"author":{"login":"you"},"viewerDidAuthor":false,"body":"見ました","url":"c3"},
+                          {"author":null,"body":"","url":"c4","createdAt":null},
+                          {"author":null,"body":3,"url":"bad"},
+                          null
+                        ]
+                      },
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "detailsUrl": "https://github.com/o/r/actions/runs/1"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "build",
+                                      "status": "IN_PROGRESS",
+                                      "conclusion": null,
+                                      "detailsUrl": "javascript:alert(1)"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run TIMED_OUT",
+                                      "status": "COMPLETED",
+                                      "conclusion": "TIMED_OUT"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run CANCELLED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run ACTION_REQUIRED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "ACTION_REQUIRED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STARTUP_FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STARTUP_FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run NEUTRAL",
+                                      "status": "COMPLETED",
+                                      "conclusion": "NEUTRAL"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run SKIPPED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SKIPPED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STALE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STALE"
+                                    },
+                                    {"__typename":"CheckRun","name":"run NEW","status":"COMPLETED","conclusion":"NEW"},
+                                    {"__typename":"CheckRun","name":"run null","status":"COMPLETED","conclusion":null},
+                                    {"__typename":"CheckRun","name":"","status":"COMPLETED","conclusion":"SUCCESS"},
+                                    {"__typename":"CheckRun","name":null,"status":"QUEUED","conclusion":null},
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/legacy",
+                                      "state": "ERROR",
+                                      "targetUrl": "https://ci.example.com/1",
+                                      "description": "壊れた"
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status SUCCESS",
+                                      "state": "SUCCESS",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status FAILURE",
+                                      "state": "FAILURE",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status PENDING",
+                                      "state": "PENDING",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status EXPECTED",
+                                      "state": "EXPECTED",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status NEW",
+                                      "state": "NEW",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status null",
+                                      "state": null,
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {"__typename":"StatusContext","context":"","state":"SUCCESS"},
+                                    {"__typename":"Other","name":"x"},
+                                    null
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 5,
+            "title": "t5",
+            "url": "https://github.com/o/r/pull/5",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-06T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/5",
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "mark": {
+              "verdict": "mergeable",
+              "sha": "0123456789abcdef0123456789abcdef01234567",
+              "url": "c1",
+              "at": "2026-11-16T00:00:00Z"
+            },
+            "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-5","branch":"feat/5","review":true}}
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [
+            {
+              "author": "me",
+              "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+              "at": "2026-11-16T00:00:00Z",
+              "url": "c1",
+              "mine": true
+            },
+            {"author":"you","body":"見ました","url":"c3","mine":false},
+            {"body":"","url":"c4","mine":false}
+          ],
+          "commentsMore": 42,
+          "checks": [
+            {"name":"test","state":"success","url":"https://github.com/o/r/actions/runs/1"},
+            {"name":"build","state":"pending"},
+            {"name":"run FAILURE","state":"failure"},
+            {"name":"run TIMED_OUT","state":"failure"},
+            {"name":"run CANCELLED","state":"failure"},
+            {"name":"run ACTION_REQUIRED","state":"failure"},
+            {"name":"run STARTUP_FAILURE","state":"failure"},
+            {"name":"run NEUTRAL","state":"neutral"},
+            {"name":"run SKIPPED","state":"skipped"},
+            {"name":"run STALE","state":"neutral"},
+            {"name":"run NEW","state":"neutral"},
+            {"name":"run null","state":"neutral"},
+            {"name":"ci/legacy","state":"failure","url":"https://ci.example.com/1","description":"壊れた"},
+            {"name":"status SUCCESS","state":"success"},
+            {"name":"status FAILURE","state":"failure"},
+            {"name":"status PENDING","state":"pending"},
+            {"name":"status EXPECTED","state":"pending"},
+            {"name":"status NEW","state":"neutral"},
+            {"name":"status null","state":"neutral"}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":6},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 6) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 6,
+                      "title": "t6",
+                      "url": "https://github.com/o/r/pull/6",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-07T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/6",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": true,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {
+                        "nodes": [
+                          {
+                            "viewerDidAuthor": true,
+                            "body": "<!-- gasho-review verdict=changes sha=0123456789abcdef0123456789abcdef01234567 -->",
+                            "url": "https://github.com/o/r/pull/1#c",
+                            "createdAt": "2026-11-17T09:00:00Z"
+                          }
+                        ]
+                      },
+                      "changes": {"nodes":[]},
+                      "body": null,
+                      "comments": null,
+                      "commits": null,
+                      "headRepositoryOwner": {"login":"you"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 6,
+            "title": "t6",
+            "url": "https://github.com/o/r/pull/6",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-07T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/6",
+            "fork": true,
+            "headOwner": "you",
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "mark": {
+              "verdict": "changes",
+              "sha": "0123456789abcdef0123456789abcdef01234567",
+              "url": "https://github.com/o/r/pull/1#c",
+              "at": "2026-11-17T09:00:00Z"
+            },
+            "place": {"primary":"/w/app"}
+          },
+          "body": "",
+          "comments": [],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 7) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 7,
+                      "title": "t7",
+                      "url": "https://github.com/o/r/pull/7",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-08T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/7",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": true,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {
+                        "nodes": [
+                          {
+                            "viewerDidAuthor": true,
+                            "body": "a",
+                            "url": "https://github.com/o/r/pull/1#c",
+                            "createdAt": "2026-11-17T09:00:00Z"
+                          },
+                          {
+                            "viewerDidAuthor": true,
+                            "body": "b",
+                            "url": "https://github.com/o/r/pull/1#c",
+                            "createdAt": "2026-11-17T09:00:00Z"
+                          }
+                        ]
+                      },
+                      "commits": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 7,
+            "title": "t7",
+            "url": "https://github.com/o/r/pull/7",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-08T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/7",
+            "fork": true,
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-7","review":true}}
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [
+            {"body":"a","at":"2026-11-17T09:00:00Z","url":"https://github.com/o/r/pull/1#c","mine":true},
+            {"body":"b","at":"2026-11-17T09:00:00Z","url":"https://github.com/o/r/pull/1#c","mine":true}
+          ],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":8},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 8) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 8,
+                      "title": "t8",
+                      "url": "https://github.com/o/r/pull/8",
+                      "state": "ODD",
+                      "isDraft": false,
+                      "createdAt": "2026-11-09T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/8",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {"totalCount":0,"nodes":[]},
+                      "commits": {"nodes":[{"commit":{"statusCheckRollup":null}}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"o/r に Pull request #8 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":99},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 99) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":null}}}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #99 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"x/no-clone","number":9},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 9) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=x",
+            "-f",
+            "name=no-clone"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 9,
+                      "title": "t9",
+                      "url": "https://github.com/x/no-clone/pull/9",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-10T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/9",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"x/no-clone"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "x/no-clone",
+            "number": 9,
+            "title": "t9",
+            "url": "https://github.com/x/no-clone/pull/9",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-10T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/9",
+            "head": "0123456789abcdef0123456789abcdef01234567"
+          },
+          "body": "",
+          "comments": [],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":5,"fresh":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 5,
+                      "title": "t5",
+                      "url": "https://github.com/o/r/pull/5",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-06T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/5",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[{"viewerDidAuthor":false,"body":"見ました","url":"c3","createdAt":"2026-11-17T09:00:00Z"}]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {
+                        "totalCount": 45,
+                        "nodes": [
+                          {
+                            "author": {"login":"me"},
+                            "viewerDidAuthor": true,
+                            "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+                            "url": "c1",
+                            "createdAt": "2026-11-16T00:00:00Z"
+                          },
+                          {"author":{"login":"you"},"viewerDidAuthor":false,"body":"見ました","url":"c3"},
+                          {"author":null,"body":"","url":"c4","createdAt":null},
+                          {"author":null,"body":3,"url":"bad"},
+                          null
+                        ]
+                      },
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "detailsUrl": "https://github.com/o/r/actions/runs/1"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "build",
+                                      "status": "IN_PROGRESS",
+                                      "conclusion": null,
+                                      "detailsUrl": "javascript:alert(1)"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run TIMED_OUT",
+                                      "status": "COMPLETED",
+                                      "conclusion": "TIMED_OUT"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run CANCELLED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run ACTION_REQUIRED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "ACTION_REQUIRED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STARTUP_FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STARTUP_FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run NEUTRAL",
+                                      "status": "COMPLETED",
+                                      "conclusion": "NEUTRAL"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run SKIPPED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SKIPPED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STALE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STALE"
+                                    },
+                                    {"__typename":"CheckRun","name":"run NEW","status":"COMPLETED","conclusion":"NEW"},
+                                    {"__typename":"CheckRun","name":"run null","status":"COMPLETED","conclusion":null},
+                                    {"__typename":"CheckRun","name":"","status":"COMPLETED","conclusion":"SUCCESS"},
+                                    {"__typename":"CheckRun","name":null,"status":"QUEUED","conclusion":null},
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/legacy",
+                                      "state": "ERROR",
+                                      "targetUrl": "https://ci.example.com/1",
+                                      "description": "壊れた"
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status SUCCESS",
+                                      "state": "SUCCESS",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status FAILURE",
+                                      "state": "FAILURE",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status PENDING",
+                                      "state": "PENDING",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status EXPECTED",
+                                      "state": "EXPECTED",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status NEW",
+                                      "state": "NEW",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status null",
+                                      "state": null,
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {"__typename":"StatusContext","context":"","state":"SUCCESS"},
+                                    {"__typename":"Other","name":"x"},
+                                    null
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 5,
+            "title": "t5",
+            "url": "https://github.com/o/r/pull/5",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-06T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/5",
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "mark": {
+              "verdict": "mergeable",
+              "sha": "0123456789abcdef0123456789abcdef01234567",
+              "url": "c1",
+              "at": "2026-11-16T00:00:00Z"
+            },
+            "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-5","branch":"feat/5","review":true}}
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [
+            {
+              "author": "me",
+              "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+              "at": "2026-11-16T00:00:00Z",
+              "url": "c1",
+              "mine": true
+            },
+            {"author":"you","body":"見ました","url":"c3","mine":false},
+            {"body":"","url":"c4","mine":false}
+          ],
+          "commentsMore": 42,
+          "checks": [
+            {"name":"test","state":"success","url":"https://github.com/o/r/actions/runs/1"},
+            {"name":"build","state":"pending"},
+            {"name":"run FAILURE","state":"failure"},
+            {"name":"run TIMED_OUT","state":"failure"},
+            {"name":"run CANCELLED","state":"failure"},
+            {"name":"run ACTION_REQUIRED","state":"failure"},
+            {"name":"run STARTUP_FAILURE","state":"failure"},
+            {"name":"run NEUTRAL","state":"neutral"},
+            {"name":"run SKIPPED","state":"skipped"},
+            {"name":"run STALE","state":"neutral"},
+            {"name":"run NEW","state":"neutral"},
+            {"name":"run null","state":"neutral"},
+            {"name":"ci/legacy","state":"failure","url":"https://ci.example.com/1","description":"壊れた"},
+            {"name":"status SUCCESS","state":"success"},
+            {"name":"status FAILURE","state":"failure"},
+            {"name":"status PENDING","state":"pending"},
+            {"name":"status EXPECTED","state":"pending"},
+            {"name":"status NEW","state":"neutral"},
+            {"name":"status null","state":"neutral"}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":5,"fresh":"true"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 5,
+                      "title": "t5",
+                      "url": "https://github.com/o/r/pull/5",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-06T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/5",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[{"viewerDidAuthor":false,"body":"見ました","url":"c3","createdAt":"2026-11-17T09:00:00Z"}]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {
+                        "totalCount": 45,
+                        "nodes": [
+                          {
+                            "author": {"login":"me"},
+                            "viewerDidAuthor": true,
+                            "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+                            "url": "c1",
+                            "createdAt": "2026-11-16T00:00:00Z"
+                          },
+                          {"author":{"login":"you"},"viewerDidAuthor":false,"body":"見ました","url":"c3"},
+                          {"author":null,"body":"","url":"c4","createdAt":null},
+                          {"author":null,"body":3,"url":"bad"},
+                          null
+                        ]
+                      },
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "detailsUrl": "https://github.com/o/r/actions/runs/1"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "build",
+                                      "status": "IN_PROGRESS",
+                                      "conclusion": null,
+                                      "detailsUrl": "javascript:alert(1)"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run TIMED_OUT",
+                                      "status": "COMPLETED",
+                                      "conclusion": "TIMED_OUT"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run CANCELLED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run ACTION_REQUIRED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "ACTION_REQUIRED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STARTUP_FAILURE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STARTUP_FAILURE"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run NEUTRAL",
+                                      "status": "COMPLETED",
+                                      "conclusion": "NEUTRAL"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run SKIPPED",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SKIPPED"
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "run STALE",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STALE"
+                                    },
+                                    {"__typename":"CheckRun","name":"run NEW","status":"COMPLETED","conclusion":"NEW"},
+                                    {"__typename":"CheckRun","name":"run null","status":"COMPLETED","conclusion":null},
+                                    {"__typename":"CheckRun","name":"","status":"COMPLETED","conclusion":"SUCCESS"},
+                                    {"__typename":"CheckRun","name":null,"status":"QUEUED","conclusion":null},
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/legacy",
+                                      "state": "ERROR",
+                                      "targetUrl": "https://ci.example.com/1",
+                                      "description": "壊れた"
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status SUCCESS",
+                                      "state": "SUCCESS",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status FAILURE",
+                                      "state": "FAILURE",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status PENDING",
+                                      "state": "PENDING",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status EXPECTED",
+                                      "state": "EXPECTED",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status NEW",
+                                      "state": "NEW",
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "status null",
+                                      "state": null,
+                                      "targetUrl": "http://ci.example.com",
+                                      "description": ""
+                                    },
+                                    {"__typename":"StatusContext","context":"","state":"SUCCESS"},
+                                    {"__typename":"Other","name":"x"},
+                                    null
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /w/app",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/main",
+                "",
+                "worktree /w/review-r-5",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "branch refs/heads/feat/5",
+                "",
+                "worktree /w/review-r-7",
+                "HEAD 0123456789abcdef0123456789abcdef01234567",
+                "detached",
+                "",
+                ""
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 5,
+            "title": "t5",
+            "url": "https://github.com/o/r/pull/5",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-06T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/5",
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "mark": {
+              "verdict": "mergeable",
+              "sha": "0123456789abcdef0123456789abcdef01234567",
+              "url": "c1",
+              "at": "2026-11-16T00:00:00Z"
+            },
+            "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-5","branch":"feat/5","review":true}}
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [
+            {
+              "author": "me",
+              "body": "## 🤖 Agent によるレビュー\n<!-- gasho-review verdict=mergeable sha=0123456789abcdef0123456789abcdef01234567 -->",
+              "at": "2026-11-16T00:00:00Z",
+              "url": "c1",
+              "mine": true
+            },
+            {"author":"you","body":"見ました","url":"c3","mine":false},
+            {"body":"","url":"c4","mine":false}
+          ],
+          "commentsMore": 42,
+          "checks": [
+            {"name":"test","state":"success","url":"https://github.com/o/r/actions/runs/1"},
+            {"name":"build","state":"pending"},
+            {"name":"run FAILURE","state":"failure"},
+            {"name":"run TIMED_OUT","state":"failure"},
+            {"name":"run CANCELLED","state":"failure"},
+            {"name":"run ACTION_REQUIRED","state":"failure"},
+            {"name":"run STARTUP_FAILURE","state":"failure"},
+            {"name":"run NEUTRAL","state":"neutral"},
+            {"name":"run SKIPPED","state":"skipped"},
+            {"name":"run STALE","state":"neutral"},
+            {"name":"run NEW","state":"neutral"},
+            {"name":"run null","state":"neutral"},
+            {"name":"ci/legacy","state":"failure","url":"https://ci.example.com/1","description":"壊れた"},
+            {"name":"status SUCCESS","state":"success"},
+            {"name":"status FAILURE","state":"failure"},
+            {"name":"status PENDING","state":"pending"},
+            {"name":"status EXPECTED","state":"pending"},
+            {"name":"status NEW","state":"neutral"},
+            {"name":"status null","state":"neutral"}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 5,
+                      "title": "t5",
+                      "url": "https://github.com/o/r/pull/5",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-06T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/5",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {"totalCount":0,"nodes":[]},
+                      "commits": {"nodes":[{"commit":{"statusCheckRollup":null}}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 5,
+            "title": "t5",
+            "url": "https://github.com/o/r/pull/5",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-06T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/5",
+            "head": "0123456789abcdef0123456789abcdef01234567"
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":5},
+      "folders": ["/w/other"],
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 5,
+                      "title": "t5",
+                      "url": "https://github.com/o/r/pull/5",
+                      "state": "OPEN",
+                      "isDraft": false,
+                      "createdAt": "2026-11-06T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/5",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"o/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]},
+                      "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+                      "comments": {"totalCount":0,"nodes":[]},
+                      "commits": {"nodes":[{"commit":{"statusCheckRollup":null}}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/other","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "o/r",
+            "number": 5,
+            "title": "t5",
+            "url": "https://github.com/o/r/pull/5",
+            "state": "open",
+            "author": "octocat",
+            "createdAt": "2026-11-06T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/5",
+            "head": "0123456789abcdef0123456789abcdef01234567"
+          },
+          "body": "本文\n\n![x](https://github.com/user-attachments/assets/00000000-0000-4000-8000-000000000001)",
+          "comments": [],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":-1},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":1000000000},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 1000000000) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":null}}}}}
+        }
+      ],
+      "result": {"error":"o/r に Pull request #1000000000 はありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":"5"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o","number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/r/x","number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"-o/r","number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"o/ r","number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"","number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":5,"number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":null,"number":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {
+        "repo": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo/r",
+        "number": 5
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"../..","number":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 5) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=..",
+            "-f",
+            "name=.."
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":null}}}}}
+        }
+      ],
+      "result": {"error":"../.. に Pull request #5 はありません。"},
+      "files": {}
+    },
+    {"method":"detail","kind":"read","params":null,"commands":[],"result":{"error":"リポジトリの指定が正しくありません。"},"files":{}}
+  ]
+}

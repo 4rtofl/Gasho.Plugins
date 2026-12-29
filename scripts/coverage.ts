@@ -10,7 +10,7 @@
 // Node counts only the files the tests load, and every line of them, blank lines and comments too. Here, a .ts file no
 // test loads counts too, all its lines as not run, unless it holds only types; its branches and functions are left out,
 // as Node counts them only by running the file. Not counted: the .tsx of the screens (Node cannot load JSX), .d.ts, and
-// the tests themselves: what is under test/, *.test.ts and vitest.config.ts (README.md, "ビルドする").
+// the tests themselves: what is under test/, *.test.ts and vitest.config.ts (docs/development.md, "ビルドする").
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { stripTypeScriptTypes } from "node:module";

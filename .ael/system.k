@@ -39,7 +39,7 @@ impl.Bind(ref.component("daemon_side")) {
 ael.Component("hub_side") {
     title = "プラグインの hub の部分"
     statement = "プラグインの API 2.0 の hub の部分で、gasho-hub の gasho-plugin-host の中で動き、全部の working server のセッションと worktree から、画面に出す木を返す。"
-    description = "src 直下の Rust（session-list-rewind/src/*.rs）を plugin_sdk で hub.wasm（world gasho:plugin/hub-plugin@2.0）の WebAssembly の component にしたもので、gasho-plugin.json の wasm.hub で gasho-hub に読み込まれる。"
+    description = "src 直下の Rust（session-list-rewind/src/*.rs）か、daemon の部分もあるプラグインの src/hub の Rust を plugin_sdk で hub.wasm（world gasho:plugin/hub-plugin@2.0）の WebAssembly の component にしたもので、gasho-plugin.json の wasm.hub で gasho-hub に読み込まれる。"
     runtime = "gasho-hub の gasho-plugin-host の中"
     satisfies = [ref.requirement("plugin_parts")]
     uses = [
@@ -51,6 +51,7 @@ impl.Bind(ref.component("hub_side")) {
     # Named one by one, as daemon_side's Rust is: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk owns.
     owns = [
         impl.glob("session-list-rewind/src/*.rs", purpose = "session-list-rewind の hub.wasm になる Rust のファイル。")
+        impl.glob("*/src/hub/**", purpose = "各プラグインの hub.wasm になる Rust のファイル。")
     ]
 }
 
@@ -86,7 +87,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 11）"
+    title = "画面の部分（github-implement のほかの 4）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -102,15 +103,8 @@ impl.Bind(ref.component("web_side")) {
     # One glob per plugin: AEL applies the forbids of every component whose glob matches a file, so a */src/web/**
     # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
     owns = [
-        impl.glob("conversession/src/web/**")
-        impl.glob("git/src/web/**")
-        impl.glob("github/src/web/**")
         impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
-        impl.glob("kaimami/src/web/**")
-        impl.glob("kanban/src/web/**")
-        impl.glob("ok/src/web/**")
-        impl.glob("remote-control-shell/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
     ]
@@ -134,12 +128,8 @@ impl.Bind(ref.component("github_implement_web")) {
 ael.Component("shared_model") {
     title = "両方の部分が使う型と処理"
     statement = "各プラグインの src 直下のファイルで、daemon の部分と画面の部分が分け合う型と、どちらでも動く純粋な処理を置く。"
-    description = "kanban の src/cards.ts は、カンバン用のプラグインの state を呼んでカードの列を決める（kanban/plugins/place.ts）。"
     satisfies = [ref.requirement("plugin_parts")]
     preserves = [ref.invariant("board_plugin_failure_contained")]
-    uses = [
-        ael.Use(ref.component("board_plugins")) {purpose = "kanban が、カンバン用のプラグインの型と、カードを置く処理（place.ts）を使う。"}
-    ]
     forbids = [
         ael.Forbid(ref.component("daemon_side")) {per = [ref.decision("shared_model_runs_on_both")]}
         ael.Forbid(ref.component("screen")) {per = [ref.decision("shared_model_runs_on_both")]}
@@ -153,7 +143,6 @@ impl.Bind(ref.component("shared_model")) {
     owns = [impl.glob("*/src/*.ts", purpose = "daemon の部分と画面の部分の両方が import するファイル。")]
 }
 
-# No file yet: the first plugin with a hub part and a daemon part of its own binds it (README.md, 画面を Rust に移す).
 ael.Component("shared_rust") {
     title = "両方の部分が使う Rust"
     statement = "daemon の部分と hub の部分を持つプラグインの src 直下の Rust で、crate の根（lib.rs）と、両方の部分が使う問い合わせ・判断・文を置く。"
@@ -161,6 +150,15 @@ ael.Component("shared_rust") {
     satisfies = [ref.requirement("plugin_parts")]
     uses = [
         ael.Use(ref.component("plugin_sdk_crate")) {purpose = "Rust の SDK（gasho_plugin）の型と、GitHub・git の読み方を使う。"}
+    ]
+}
+
+impl.Bind(ref.component("shared_rust")) {
+    # Named one by one: a */src/*.rs would match sdk/src/*.rs, which plugin_sdk_crate owns.
+    owns = [
+        impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
+        impl.glob("git/src/*.rs", purpose = "git の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
+        impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }
 

@@ -1,13 +1,25 @@
 {
   "id": "github",
   "name": "GitHub",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "リポジトリの Actions・Projects・Packages を読む",
   "genre": "integration",
-  "api": "1.3",
-  "web": { "js": "web.js", "css": "web.css" },
-  "daemon": { "js": "daemon.js" },
-  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "permissions": ["github.read"] },
+  "api": "2.2",
+  "wasm": {
+    "api": "2.2",
+    "daemon": "daemon.wasm",
+    "permissions": ["github.read"],
+    "contributes": {
+      "sessionPanel": [
+        { "id": "actions", "label": "Actions", "icon": "circle-play", "title": "このリポジトリの GitHub Actions の実行を開く", "when": "github", "order": 310, "opens": "run" },
+        { "id": "projects", "label": "Projects", "icon": "square-kanban", "title": "このリポジトリの Project を開く", "when": "github", "order": 320, "opens": "project" },
+        { "id": "packages", "label": "Packages", "icon": "box", "title": "このリポジトリのパッケージを開く", "when": "github", "order": 330, "opens": "package" },
+        { "id": "run" },
+        { "id": "project" },
+        { "id": "package" }
+      ]
+    }
+  },
   "methods": {
     "runs": { "kind": "read", "timeoutSeconds": 30 },
     "run": { "kind": "read", "timeoutSeconds": 60 },

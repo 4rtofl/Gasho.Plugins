@@ -1,0 +1,319 @@
+{
+  "scene": "create-fork",
+  "steps": [
+    {"folder":"github.com/o/r.git"},
+    {"git":["github.com/o/r.git","init","-q","--bare"]},
+    {"git":["github.com/o/r.git","config","uploadpack.allowAnySHA1InWant","true"]},
+    {"git":[".","clone","-q","https://github.com/o/r.git","seed"]},
+    {"write":["seed/.gitignore",".env.local\nnode_modules/\n"]},
+    {"write":["seed/f.txt","f.txt\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:main"]},
+    {"git":["seed","checkout","-q","-b","feat/5-a","main"]},
+    {"write":["seed/f.txt","feat/5-a\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/5-a"]},
+    {"git":["seed","checkout","-q","-b","feat/6-b","main"]},
+    {"write":["seed/f.txt","feat/6-b\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","feat/6-b"]},
+    {"git":["seed","checkout","-q","-b","fork-7","main"]},
+    {"write":["seed/f.txt","from fork 7\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/7/head"]},
+    {"git":["seed","checkout","-q","-b","fork-8","main"]},
+    {"write":["seed/f.txt","from fork 8\n"]},
+    {"git":["seed","add","."]},
+    {"git":["seed","commit","-q","-m","f.txt"]},
+    {"git":["seed","push","-q","origin","HEAD:refs/pull/8/head"]},
+    {"folder":"r"},
+    {"git":[".","clone","-q","https://github.com/o/r.git","r/main"]},
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":7},
+      "folders": ["r/main"],
+      "meanwhile": {"after":"refs/pull/7/head","git":["r/main","fetch","-q","origin","refs/pull/8/head"]},
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 7) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":7,\"title\":\"t7\",\"url\":\"https://github.com/o/r/pull/7\",\"state\":\"OPEN\",\"headRefName\":\"main\",\"headRefOid\":\"ce6dea91df612a4ab35ae1fbb526d4245269b064\",\"isCrossRepository\":true,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        },
+        {
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } }","-f","o0=o","-f","n0=r"],
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"r0\":{\"nameWithOwner\":\"o/r\"}}}"
+        }
+      ],
+      "runs": [
+        "read 15000 -C <root>/r/main cat-file -e ce6dea91df612a4ab35ae1fbb526d4245269b064^{commit}",
+        "read 15000 -C <root>/r/main worktree list --porcelain",
+        "write 60000 -C <root>/r/main fetch origin refs/pull/7/head",
+        "write 60000 -C <root>/r/main worktree add --detach <root>/r/review-r-7 ce6dea91df612a4ab35ae1fbb526d4245269b064"
+      ],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "answer": {"path":"<root>/r/review-r-7","created":true}
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":7},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": ["read 15000 -C <root>/r/main worktree list --porcelain"],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "answer": {"path":"<root>/r/review-r-7","files":[]}
+    },
+    {"folder":"r/review-r-7/.claude"},
+    {"write":["r/review-r-7/.mcp.json","{}"]},
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":7},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "answer": {"path":"<root>/r/review-r-7","files":[".claude/",".mcp.json"]}
+    },
+    {"write":["r/review-r-7/CLAUDE.md","x\n"]},
+    {"write":["r/review-r-7/CLAUDE.local.md","x\n"]},
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":7},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "answer": {"path":"<root>/r/review-r-7","files":[".claude/","CLAUDE.md","CLAUDE.local.md",".mcp.json"]}
+    },
+    {
+      "call": "projectFiles",
+      "params": {"repo":"o/r","number":8},
+      "folders": ["r/main"],
+      "gh": [],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "error": "Pull request #8 のレビュー用の worktree（review-r-8）はありません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":8},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 8) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":8,\"title\":\"t8\",\"url\":\"https://github.com/o/r/pull/8\",\"state\":\"OPEN\",\"headRefName\":\"main\",\"headRefOid\":\"1111111111111111111111111111111111111111\",\"isCrossRepository\":true,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": ["read 15000 -C <root>/r/main cat-file -e 1111111111111111111111111111111111111111^{commit}","write 60000 -C <root>/r/main fetch origin refs/pull/8/head"],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "error": "Pull request #8 の head が、GitHub から読んだあとに変わりました。もう一度作ってください。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":8},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 8) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":8,\"title\":\"t8\",\"url\":\"https://github.com/o/r/pull/8\",\"state\":\"OPEN\",\"headRefName\":\"main\",\"headRefOid\":null,\"isCrossRepository\":true,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "error": "Pull request #8 の head の commit が分からないので、worktree を作りません。"
+    },
+    {
+      "call": "create",
+      "params": {"repo":"o/r","number":8},
+      "folders": ["r/main"],
+      "gh": [
+        {
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 8) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "repo": "o/r",
+          "maxAgeSeconds": 0,
+          "timeoutMs": 20000,
+          "stdout": "{\"data\":{\"repository\":{\"pullRequest\":{\"number\":8,\"title\":\"t8\",\"url\":\"https://github.com/o/r/pull/8\",\"state\":\"OPEN\",\"headRefName\":\"main\",\"headRefOid\":\"--help\",\"isCrossRepository\":true,\"repository\":{\"nameWithOwner\":\"o/r\"}}}}}"
+        }
+      ],
+      "runs": [],
+      "left": [
+        "worktree <root>/r/main",
+        "HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch refs/heads/main",
+        "worktree <root>/r/review-r-7",
+        "HEAD ce6dea91df612a4ab35ae1fbb526d4245269b064",
+        "detached",
+        "refs/heads/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/HEAD ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "refs/remotes/origin/feat/5-a a89a6d907d2a30088fc04fd103635fa068a36e47",
+        "refs/remotes/origin/feat/6-b 09d66ef18544fe088dff0b565d1aad4ea3ee00fe",
+        "refs/remotes/origin/main ed703f83b2c1b379c42a76ba5c60612d5a489f57",
+        "branch.main.remote=origin",
+        "branch.main.merge=refs/heads/main",
+        "folder r/main",
+        "folder r/review-r-7"
+      ],
+      "error": "Pull request #8 の head の commit が分からないので、worktree を作りません。"
+    }
+  ]
+}

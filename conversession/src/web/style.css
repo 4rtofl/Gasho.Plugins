@@ -1,9 +1,0 @@
-/*
- * SPDX-FileCopyrightText: 2026 4rtofl
- *
- * SPDX-License-Identifier: MPL-2.0
- */
-
-/* Conversession's styles: Tailwind classes in Gasho's theme. */
-@import "@gasho/plugin-sdk/plugin.css";
-@source "../";

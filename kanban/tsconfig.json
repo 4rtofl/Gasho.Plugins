@@ -2,20 +2,9 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+// The TypeScript of the kanban: what is put in the board plugins' folder (plugins/), checked as it is there, and the
+// tests in Node.js.
 {
-  "compilerOptions": {
-    "target": "es2022",
-    "lib": ["es2023", "dom", "dom.iterable"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
-    "strict": true,
-    "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "noUncheckedIndexedAccess": true,
-    "skipLibCheck": true,
-    "types": ["node"]
-  },
-  "include": ["src", "plugins", "test"]
+  "extends": "./plugins/tsconfig.json",
+  "include": ["plugins", "test"]
 }
