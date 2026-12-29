@@ -356,6 +356,10 @@ pub fn versions(answer: &Value) -> Vec<(u64, String)> {
 
 // ---- errors ----
 
+/// The message for a change whose gh was stopped before it ended: GitHub may have made it. The screen tells such a
+/// change from a failed one by this very text, which src/unknown.ts has too.
+pub const WRITE_UNKNOWN: &str = "GitHub からの応答が遅く、途中で止めました。GitHub で行われたか分かりません。";
+
 /// Why a gh call failed, for the person looking at the screen.
 pub fn words(e: &ExecError) -> String {
     let tell = Tell {

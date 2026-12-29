@@ -62,7 +62,8 @@ pub struct RemoveCall {
 /// [`remove`], only when the worktree is not used, which gasho-daemon looks at right before it removes it: no session in it
 /// works, waits for an answer, has a message waiting or a task in the background, waits for something to go on, or did
 /// anything in the last `unused_for` ([`RemoveUnusedError::InUse`] says by what). Whether someone looks at it does not
-/// count. Since plugin API 2.2.
+/// count. It is `InUse` too while gasho-daemon is not connected to the Gasho server (and right after it connects), and
+/// when gasho-daemon could not read the list of sessions. Since plugin API 2.2.
 pub async fn remove_unused(
     path: &str,
     options: RemoveOptions,

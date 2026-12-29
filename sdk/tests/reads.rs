@@ -476,6 +476,34 @@ fn the_plugin_tells_that_it_no_longer_holds_and_that_the_time_between_reads_chan
     drop(view);
 }
 
+#[test]
+fn told_that_it_no_longer_holds_and_asked_for_at_once_it_is_read_one_time() {
+    let host = FakeHost::new();
+    let view = open(&host, "1");
+    host.advance(SECOND);
+    begun();
+    let outdate = || ITEMS.with(|r| r.outdate(|_| true));
+    let reload = || ITEMS.with(|r| r.reload(&1));
+
+    outdate();
+    reload();
+    host.advance(5 * SECOND);
+    assert_eq!(begun(), [(1, true)]);
+
+    reload();
+    outdate();
+    host.advance(5 * SECOND);
+    assert_eq!(begun(), [(1, true)]);
+
+    let waits = host.start(async move {
+        outdate();
+        ITEMS.with(Reads::clone).read_again(&1).await.map(drop)
+    });
+    host.advance(5 * SECOND);
+    assert_eq!((begun(), waits.take()), (vec![(1, true)], Some(Ok(()))));
+    drop(view);
+}
+
 /// A tile with a line for each key of its param "keys".
 struct Tile {
     context: Context,
@@ -576,6 +604,58 @@ fn what_no_view_looks_at_is_kept_for_the_next_one_but_not_without_end() {
     let there = (1..=100).filter(|k| ITEMS.with(|r| r.latest(k)).value.is_some());
     let there: Vec<u32> = there.collect();
     assert_eq!(there, (69..=100).collect::<Vec<_>>());
+}
+
+#[test]
+fn what_a_list_of_gashos_own_showed_is_not_kept_without_end_when_nothing_is_read_by_itself() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    let glance = |key: u32| ITEMS.with(|r| r.glance(&key)).value.is_some();
+    let there = |keys: std::ops::RangeInclusive<u32>| {
+        let there = keys.filter(|k| ITEMS.with(|r| r.latest(k)).value.is_some());
+        there.collect::<Vec<u32>>()
+    };
+    // From the last to the first: it is not the order of the keys that counts.
+    for key in (1..=100).rev() {
+        glance(key);
+        host.advance(MINUTE);
+    }
+    // Asked for less than an hour ago: more than those asked for last are kept.
+    assert!(there(1..=100).len() > 32);
+    // Not asked for in a while: those are, and no others.
+    host.advance(61 * MINUTE);
+    glance(1);
+    host.advance(SECOND);
+    assert_eq!(there(1..=100), (1..=32).collect::<Vec<_>>());
+
+    // What is kept goes by the interval again once there is one.
+    let before = host.refreshes();
+    begun();
+    EVERY.with(|e| e.set(Some(MINUTE)));
+    ITEMS.with(Reads::retime);
+    host.advance(2 * MINUTE);
+    assert!(host.refreshes() > before);
+    assert_eq!(begun(), []);
+    assert!(glance(2));
+    host.advance(SECOND);
+    assert_eq!(begun(), [(2, false)]);
+}
+
+#[test]
+fn a_list_of_gashos_own_that_shows_more_than_are_kept_reads_each_of_them_once() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    let mut seen = None;
+    for _ in 0..60 {
+        // As an app does: it asks for the whole list again each time the plugin says so.
+        if seen != Some(host.refreshes()) {
+            seen = Some(host.refreshes());
+            (1..=40).for_each(|key| drop(ITEMS.with(|r| r.glance(&key))));
+        }
+        host.advance(SECOND);
+    }
+    assert_eq!(begun().len(), 40);
+    assert!((1..=40).all(|k| ITEMS.with(|r| r.latest(&k)).value.is_some()));
 }
 
 /// Reads the key its param names, and then the one that the first names: "7" of "to 7".

@@ -1,0 +1,1498 @@
+{
+  "plugin": "github-review",
+  "scene": "list-renamed",
+  "about": "a clone whose origin says an old name lists by the name GitHub has now, read again once it is an hour old",
+  "given": {
+    "now": 1794909600000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/w/app","/w/gone"],
+    "files": {"watched.json":{"json":{"paths":["/w/app"]}}}
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [
+        {
+          "command": "git",
+          "args": ["-C","/w/app","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/old/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/O/gone.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!, $o1: String!, $n1: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } r1: repository(owner: $o1, name: $n1) { nameWithOwner } }","-f","o0=O","-f","n0=gone","-f","o1=old","-f","n1=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"r0":null,"r1":{"nameWithOwner":"new/r"}},
+                "errors": [{"type":"NOT_FOUND","message":"Could not resolve to a Repository with the name 'O/gone'."}]
+              }
+            },
+            "stderr": "gh: Could not resolve to a Repository\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $own0: String!, $both0: String!, $w0: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } own0: search(query: $own0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } both0: search(query: $both0, type: ISSUE, first: 0) { issueCount } w0: search(query: $w0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc",
+            "-f",
+            "own0=is:pr is:open author:@me archived:false repo:new/r sort:created-desc",
+            "-f",
+            "both0=is:pr is:open author:@me review-requested:@me archived:false repo:new/r",
+            "-f",
+            "w0=is:pr repo:new/r sort:created-desc",
+            "-f",
+            "o0=new",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "own0": {"issueCount":0,"nodes":[]},
+                  "both0": {"issueCount":0,"nodes":[]},
+                  "w0": {
+                    "issueCount": 2,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      },
+                      {
+                        "number": 6,
+                        "title": "t6",
+                        "url": "https://github.com/new/r/pull/6",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-07T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/6",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "l0": {
+                    "p12": {
+                      "number": 12,
+                      "title": "t12",
+                      "url": "https://github.com/new/r/pull/12",
+                      "state": "MERGED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-13T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/12",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    },
+                    "p13": {
+                      "number": 13,
+                      "title": "t13",
+                      "url": "https://github.com/new/r/pull/13",
+                      "state": "CLOSED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-14T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/13",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000,
+              "place": {"primary":"/w/app"}
+            }
+          ],
+          "repos": [
+            {
+              "repo": "new/r",
+              "watched": true,
+              "prs": [
+                {
+                  "repo": "new/r",
+                  "number": 6,
+                  "title": "t6",
+                  "url": "https://github.com/new/r/pull/6",
+                  "state": "open",
+                  "author": "octocat",
+                  "createdAt": "2026-11-07T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/6",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app"}
+                },
+                {
+                  "repo": "new/r",
+                  "number": 5,
+                  "title": "t5",
+                  "url": "https://github.com/new/r/pull/5",
+                  "state": "open",
+                  "author": "octocat",
+                  "createdAt": "2026-11-06T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/5",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app"}
+                }
+              ],
+              "total": 2,
+              "kept": [
+                {
+                  "repo": "new/r",
+                  "number": 12,
+                  "title": "t12",
+                  "url": "https://github.com/new/r/pull/12",
+                  "state": "merged",
+                  "author": "octocat",
+                  "createdAt": "2026-11-13T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/12",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-12","review":true}}
+                },
+                {
+                  "repo": "new/r",
+                  "number": 13,
+                  "title": "t13",
+                  "url": "https://github.com/new/r/pull/13",
+                  "state": "closed",
+                  "author": "octocat",
+                  "createdAt": "2026-11-14T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/13",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-13","review":true}}
+                }
+              ]
+            }
+          ],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":"org:someone is:open"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false org:someone sort:created-desc",
+            "-f",
+            "o0=new",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "l0": {
+                    "p12": {
+                      "number": 12,
+                      "title": "t12",
+                      "url": "https://github.com/new/r/pull/12",
+                      "state": "MERGED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-13T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/12",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    },
+                    "p13": {
+                      "number": 13,
+                      "title": "t13",
+                      "url": "https://github.com/new/r/pull/13",
+                      "state": "CLOSED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-14T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/13",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000,
+              "place": {"primary":"/w/app"}
+            }
+          ],
+          "repos": [
+            {
+              "repo": "new/r",
+              "watched": true,
+              "prs": [],
+              "total": 0,
+              "kept": [
+                {
+                  "repo": "new/r",
+                  "number": 12,
+                  "title": "t12",
+                  "url": "https://github.com/new/r/pull/12",
+                  "state": "merged",
+                  "author": "octocat",
+                  "createdAt": "2026-11-13T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/12",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-12","review":true}}
+                },
+                {
+                  "repo": "new/r",
+                  "number": 13,
+                  "title": "t13",
+                  "url": "https://github.com/new/r/pull/13",
+                  "state": "closed",
+                  "author": "octocat",
+                  "createdAt": "2026-11-14T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/13",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-13","review":true}}
+                }
+              ]
+            }
+          ],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "detail",
+      "kind": "read",
+      "params": {"repo":"new/r","number":12},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "-f",
+            "owner=new",
+            "-f",
+            "name=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pullRequest": {
+                      "number": 12,
+                      "title": "t12",
+                      "url": "https://github.com/new/r/pull/12",
+                      "state": "MERGED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-13T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/12",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pr": {
+            "repo": "new/r",
+            "number": 12,
+            "title": "t12",
+            "url": "https://github.com/new/r/pull/12",
+            "state": "merged",
+            "author": "octocat",
+            "createdAt": "2026-11-13T00:00:00Z",
+            "updatedAt": "2026-11-16T00:00:00Z",
+            "labels": [],
+            "comments": 0,
+            "branch": "feat/12",
+            "head": "0123456789abcdef0123456789abcdef01234567",
+            "place": {"primary":"/w/app","worktree":{"path":"/w/review-12","review":true}}
+          },
+          "body": "",
+          "comments": [],
+          "commentsMore": 0,
+          "checks": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "now": 1794913199999,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $own0: String!, $both0: String!, $w0: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } own0: search(query: $own0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } both0: search(query: $both0, type: ISSUE, first: 0) { issueCount } w0: search(query: $w0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc",
+            "-f",
+            "own0=is:pr is:open author:@me archived:false repo:new/r sort:created-desc",
+            "-f",
+            "both0=is:pr is:open author:@me review-requested:@me archived:false repo:new/r",
+            "-f",
+            "w0=is:pr repo:new/r sort:created-desc",
+            "-f",
+            "o0=new",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "own0": {"issueCount":0,"nodes":[]},
+                  "both0": {"issueCount":0,"nodes":[]},
+                  "w0": {
+                    "issueCount": 2,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      },
+                      {
+                        "number": 6,
+                        "title": "t6",
+                        "url": "https://github.com/new/r/pull/6",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-07T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/6",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "l0": {
+                    "p12": {
+                      "number": 12,
+                      "title": "t12",
+                      "url": "https://github.com/new/r/pull/12",
+                      "state": "MERGED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-13T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/12",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    },
+                    "p13": {
+                      "number": 13,
+                      "title": "t13",
+                      "url": "https://github.com/new/r/pull/13",
+                      "state": "CLOSED",
+                      "isDraft": false,
+                      "createdAt": "2026-11-14T00:00:00Z",
+                      "updatedAt": "2026-11-16T00:00:00Z",
+                      "headRefName": "feat/13",
+                      "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                      "isCrossRepository": false,
+                      "repository": {"nameWithOwner":"new/r"},
+                      "author": {"login":"octocat"},
+                      "labels": {"nodes":[]},
+                      "reviewDecision": null,
+                      "totalCommentsCount": 0,
+                      "statusCheckRollup": null,
+                      "viewerDidAuthor": false,
+                      "mergeable": "MERGEABLE",
+                      "maintainerCanModify": false,
+                      "recent": {"nodes":[]},
+                      "changes": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/old/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/O/gone.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000,
+              "place": {"primary":"/w/app"}
+            }
+          ],
+          "repos": [
+            {
+              "repo": "new/r",
+              "watched": true,
+              "prs": [
+                {
+                  "repo": "new/r",
+                  "number": 6,
+                  "title": "t6",
+                  "url": "https://github.com/new/r/pull/6",
+                  "state": "open",
+                  "author": "octocat",
+                  "createdAt": "2026-11-07T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/6",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app"}
+                },
+                {
+                  "repo": "new/r",
+                  "number": 5,
+                  "title": "t5",
+                  "url": "https://github.com/new/r/pull/5",
+                  "state": "open",
+                  "author": "octocat",
+                  "createdAt": "2026-11-06T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/5",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app"}
+                }
+              ],
+              "total": 2,
+              "kept": [
+                {
+                  "repo": "new/r",
+                  "number": 12,
+                  "title": "t12",
+                  "url": "https://github.com/new/r/pull/12",
+                  "state": "merged",
+                  "author": "octocat",
+                  "createdAt": "2026-11-13T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/12",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-12","review":true}}
+                },
+                {
+                  "repo": "new/r",
+                  "number": 13,
+                  "title": "t13",
+                  "url": "https://github.com/new/r/pull/13",
+                  "state": "closed",
+                  "author": "octocat",
+                  "createdAt": "2026-11-14T00:00:00Z",
+                  "updatedAt": "2026-11-16T00:00:00Z",
+                  "labels": [],
+                  "comments": 0,
+                  "branch": "feat/13",
+                  "head": "0123456789abcdef0123456789abcdef01234567",
+                  "place": {"primary":"/w/app","worktree":{"path":"/w/review-r-13","review":true}}
+                }
+              ]
+            }
+          ],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "now": 1794913200000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!, $o1: String!, $n1: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } r1: repository(owner: $o1, name: $n1) { nameWithOwner } }","-f","o0=O","-f","n0=gone","-f","o1=old","-f","n1=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"stdout":{"json":{"data":{"r0":{"nameWithOwner":"O/there"},"r1":{"nameWithOwner":"not a name"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $own0: String!, $both0: String!, $w0: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } own0: search(query: $own0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } both0: search(query: $both0, type: ISSUE, first: 0) { issueCount } w0: search(query: $w0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc",
+            "-f",
+            "own0=is:pr is:open author:@me archived:false repo:old/r sort:created-desc",
+            "-f",
+            "both0=is:pr is:open author:@me review-requested:@me archived:false repo:old/r",
+            "-f",
+            "w0=is:pr repo:old/r sort:created-desc",
+            "-f",
+            "o0=old",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "own0": {"issueCount":0,"nodes":[]},
+                  "both0": {"issueCount":0,"nodes":[]},
+                  "w0": {"issueCount":0,"nodes":[]},
+                  "l0": {"p12":null,"p13":null}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000
+            }
+          ],
+          "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "now": 1794916800000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!, $o1: String!, $n1: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } r1: repository(owner: $o1, name: $n1) { nameWithOwner } }","-f","o0=O","-f","n0=gone","-f","o1=old","-f","n1=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stderr":"HTTP 502"}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $own0: String!, $both0: String!, $w0: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } own0: search(query: $own0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } both0: search(query: $both0, type: ISSUE, first: 0) { issueCount } w0: search(query: $w0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc",
+            "-f",
+            "own0=is:pr is:open author:@me archived:false repo:old/r sort:created-desc",
+            "-f",
+            "both0=is:pr is:open author:@me review-requested:@me archived:false repo:old/r",
+            "-f",
+            "w0=is:pr repo:old/r sort:created-desc",
+            "-f",
+            "o0=old",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "own0": {"issueCount":0,"nodes":[]},
+                  "both0": {"issueCount":0,"nodes":[]},
+                  "w0": {"issueCount":0,"nodes":[]},
+                  "l0": {"p12":null,"p13":null}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/old/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"https://github.com/O/gone.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":".git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000
+            }
+          ],
+          "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "list",
+      "kind": "read",
+      "params": {"query":""},
+      "now": 1794916800001,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o0: String!, $n0: String!, $o1: String!, $n1: String!) { r0: repository(owner: $o0, name: $n0) { nameWithOwner } r1: repository(owner: $o1, name: $n1) { nameWithOwner } }","-f","o0=O","-f","n0=gone","-f","o1=old","-f","n1=r"],
+          "via": "github.read",
+          "timeoutMs": 20000,
+          "answer": {"exitCode":1,"stdout":"no answer","stderr":"HTTP 502"}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($req: String!, $own0: String!, $both0: String!, $w0: String!, $o0: String!, $n0: String!) { viewer { login } req: search(query: $req, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } own0: search(query: $own0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } reactions { totalCount } reactionGroups { content reactors { totalCount } } } } } both0: search(query: $both0, type: ISSUE, first: 0) { issueCount } w0: search(query: $w0, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } } l0: repository(owner: $o0, name: $n0) { p12: pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } p13: pullRequest(number: 13) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } } } }",
+            "-f",
+            "req=is:pr is:open review-requested:@me archived:false sort:created-desc",
+            "-f",
+            "own0=is:pr is:open author:@me archived:false repo:old/r sort:created-desc",
+            "-f",
+            "both0=is:pr is:open author:@me review-requested:@me archived:false repo:old/r",
+            "-f",
+            "w0=is:pr repo:old/r sort:created-desc",
+            "-f",
+            "o0=old",
+            "-f",
+            "n0=r"
+          ],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 16777216,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "viewer": {"login":"Me"},
+                  "req": {
+                    "issueCount": 1,
+                    "nodes": [
+                      {
+                        "number": 5,
+                        "title": "t5",
+                        "url": "https://github.com/new/r/pull/5",
+                        "state": "OPEN",
+                        "isDraft": false,
+                        "createdAt": "2026-11-06T00:00:00Z",
+                        "updatedAt": "2026-11-16T00:00:00Z",
+                        "headRefName": "feat/5",
+                        "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+                        "isCrossRepository": false,
+                        "repository": {"nameWithOwner":"new/r"},
+                        "author": {"login":"octocat"},
+                        "labels": {"nodes":[]},
+                        "reviewDecision": null,
+                        "totalCommentsCount": 0,
+                        "statusCheckRollup": null,
+                        "viewerDidAuthor": false,
+                        "mergeable": "MERGEABLE",
+                        "maintainerCanModify": false,
+                        "recent": {"nodes":[]},
+                        "changes": {"nodes":[]}
+                      }
+                    ]
+                  },
+                  "own0": {"issueCount":0,"nodes":[]},
+                  "both0": {"issueCount":0,"nodes":[]},
+                  "w0": {"issueCount":0,"nodes":[]},
+                  "l0": {"p12":null,"p13":null}
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/app","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/app","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","","worktree /w/review-12","HEAD 0123456789abcdef0123456789abcdef01234567","detached","","worktree /w/review-r-13","HEAD 0123456789abcdef0123456789abcdef01234567","detached","",""]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/w/gone","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": ["worktree /w/gone","HEAD 0123456789abcdef0123456789abcdef01234567","branch refs/heads/main","",""]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/w/app"],
+          "requested": [
+            {
+              "repo": "new/r",
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/new/r/pull/5",
+              "state": "open",
+              "author": "octocat",
+              "createdAt": "2026-11-06T00:00:00Z",
+              "updatedAt": "2026-11-16T00:00:00Z",
+              "labels": [],
+              "comments": 0,
+              "branch": "feat/5",
+              "head": "0123456789abcdef0123456789abcdef01234567",
+              "order": -1793923200000
+            }
+          ],
+          "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
+          "hidden": [],
+          "errors": []
+        }
+      },
+      "files": {}
+    }
+  ]
+}

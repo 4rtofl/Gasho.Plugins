@@ -16,6 +16,10 @@ on:
   # pull requests based on main.
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, edited]
+  # The label chusai:run has Chusai look at this pull request now; no other label starts a job. `pull_request_target`,
+  # since GitHub runs no `pull_request` workflow while the pull request conflicts.
+  pull_request_target:
+    types: [labeled]
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
     with:
       # Half the per-token price of the default, claude-opus-5-5. When the result fails the commands in
       # .github/chusai.json, Chusai pushes nothing and asks in a comment on the pull request instead.
-      model: claude-sonnet-5-5
+      model: claude-sonnet-5-6
       registry-url: https://npm.pkg.github.com
       registry-scope: "@4rtofl"
       # Through sigw instead of Workload Identity Federation: the secret CHUSAI_ANTHROPIC_API_KEY holds `sgk_….sgu_…`.

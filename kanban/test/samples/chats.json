@@ -1,0 +1,66 @@
+{
+  "plugin": "kanban",
+  "scene": "chats",
+  "about": "The conversation last used for each board plugin: kept, and forgotten on asking.",
+  "given": {"now":1798081445000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/r/main"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/": "folder",
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"flow","sessionId":"s1"},
+      "commands": [],
+      "result": {"answer":{"flow":"s1"}},
+      "files": {"chats.json":{"json":{"flow":"s1"}}}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"ci","sessionId":"s2"},
+      "commands": [],
+      "result": {"answer":{"flow":"s1","ci":"s2"}},
+      "files": {"chats.json":{"json":{"flow":"s1","ci":"s2"}}}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"flow","sessionId":"s3"},
+      "commands": [],
+      "result": {"answer":{"flow":"s3","ci":"s2"}},
+      "files": {"chats.json":{"json":{"flow":"s3","ci":"s2"}}}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"flow"},
+      "commands": [],
+      "result": {"answer":{"ci":"s2"}},
+      "files": {"chats.json":{"json":{"ci":"s2"}}}
+    },
+    {
+      "method": "rememberChat",
+      "kind": "write",
+      "params": {"plugin":"gone"},
+      "commands": [],
+      "result": {"answer":{"ci":"s2"}},
+      "files": {}
+    },
+    {"method":"chats","kind":"read","params":null,"commands":[],"result":{"answer":{"ci":"s2"}},"files":{}}
+  ]
+}

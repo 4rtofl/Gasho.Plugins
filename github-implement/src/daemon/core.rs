@@ -13,14 +13,14 @@ use std::pin::pin;
 
 use gasho_plugin::daemon::github::{self, ReadOptions, WriteOptions};
 use gasho_plugin::daemon::host::{self, LogLevel};
-use gasho_plugin::gh::{list, not_a_pull, num, number_or_text_arg, repo_arg, unknown_json_field};
+use gasho_plugin::gh::{list, not_a_pull, num, number_or_text_arg, repo_arg, too_large, unknown_json_field};
 use gasho_plugin::time::now;
 use gasho_plugin::{ExecError, PluginError};
 use serde_json::{Map, Value};
 
 use crate::args;
 use crate::detail::{self, GH_COMMITS};
-use crate::gh::{self, Items, Kind};
+use crate::gh::{self, Items, Kind, WRITE_UNKNOWN, own_words};
 
 /// The worktrees read in the background: those Gasho showed in the last day.
 pub const SHOWN_WITHIN_MS: u64 = 24 * 60 * 60_000;
@@ -143,14 +143,21 @@ pub async fn noted<T>(summary: &str, change: impl Future<Output = T>) -> T {
     .await
 }
 
-/// What gh prints when it changes something of `repo`. gasho-daemon keeps no answer of the repository from before.
+/// What gh prints when it changes something of `repo`. gasho-daemon keeps no answer of the repository from before. A gh
+/// stopped for its time may have made the change: the error says so ([`WRITE_UNKNOWN`]), and the log has gh's own.
 pub async fn write(repo: &str, args: Vec<String>) -> Result<String, ExecError> {
     let options = WriteOptions::repo(repo);
     let done = match NOTE.with(|n| n.borrow().clone()) {
-        Some(summary) => github::write_noted(&summary, args, options).await?,
-        None => github::write(args, options).await?,
+        Some(summary) => github::write_noted(&summary, args, options).await,
+        None => github::write(args, options).await,
     };
-    Ok(done.stdout)
+    match done {
+        Err(e) if e.killed && !too_large(&e) => {
+            log("gh was stopped before it ended a change", &e);
+            Err(own_words(WRITE_UNKNOWN))
+        }
+        done => Ok(done?.stdout),
+    }
 }
 
 /// From now on, the reads of the repository's worktree items and of their parts use only what gh reads from now.

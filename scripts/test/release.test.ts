@@ -20,13 +20,11 @@ import {
   checkPlugins,
   entryOf,
   fileOf,
-  pack,
   readGenres,
   readGitlink,
   readPlugins,
   release,
   releaseOf,
-  REPO,
   sameCatalog,
   unreleasedWarning,
   type Catalog,
@@ -613,89 +611,22 @@ test("a catalog-next.json left by a run that stopped is the catalog until it tak
   assert.ok(!same.commands().some((c) => c[1] === "upload"));
 });
 
-/** The files in a tgz, by name, with what they hold. */
-function tgzContents(data: Buffer): Record<string, string> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-"));
-  fs.writeFileSync(path.join(dir, "file.tgz"), data);
-  fs.mkdirSync(path.join(dir, "files"));
-  run("tar", ["-xzf", path.join(dir, "file.tgz"), "-C", path.join(dir, "files")]);
-  return Object.fromEntries(tgzFiles(data).map((f) => [f, fs.readFileSync(path.join(dir, "files", f), "utf8")]));
-}
-
-test("pack writes every plugin's file, as a release makes it, and catalog.json of them, by the names gh release download takes", () => {
-  const theme: CheckedManifest = { id: "dark", name: "Dark", version: "1.0.0", genre: "devtools", api: "1.6", theme: { background: "#000" } } as CheckedManifest;
-  const root = repo({ hello: manifest, dark: theme });
-  write(root, { "dark/LICENSE": "MIT\n" });
-  build(root, "hello");
-  build(root, "dark");
-  commit(root);
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-"));
-  const log: string[] = [];
-  const catalog = pack({ root, out, log: (line) => log.push(line) });
-
-  const written = JSON.parse(fs.readFileSync(path.join(out, "catalog", "catalog.json"), "utf8")) as Catalog;
-  assert.deepEqual(written, catalog);
-  assert.equal(written.repo, REPO);
-  assert.deepEqual(written.genres, catalogOf([]).genres);
-  assert.deepEqual(written.plugins.map((p) => [p.id, p.release, p.file]), [
-    ["dark", "dark-v1.0.0", "dark-1.0.0.tgz"],
-    ["hello", "hello-v1.2.0", "hello-1.2.0.tgz"],
-  ]);
-  // Each entry is the one a release makes of the file written.
-  for (const [m, p] of [[theme, written.plugins[0]], [manifest, written.plugins[1]]] as const) {
-    const data = fs.readFileSync(path.join(out, p!.release, p!.file));
-    assert.deepEqual(p, entryOf(m, { sha256: sha(data), size: data.length }));
-  }
-  assert.deepEqual(fs.readdirSync(out).sort(), ["catalog", "dark-v1.0.0", "hello-v1.2.0"]);
-  assert.match(log.at(-1) ?? "", /^catalog\/catalog\.json: dark 1\.0\.0, hello 1\.2\.0$/);
-
-  // The files hold what the releases of the same commit hold.
-  const gh = github([]);
-  release(options(root, gh));
-  for (const p of written.plugins) {
-    const released = gh.file(p.release, p.file) ?? Buffer.alloc(0);
-    assert.deepEqual(tgzContents(fs.readFileSync(path.join(out, p.release, p.file))), tgzContents(released));
-  }
-  assert.deepEqual(Object.keys(tgzContents(fs.readFileSync(path.join(out, "dark-v1.0.0", "dark-1.0.0.tgz")))), ["LICENSE", "gasho-plugin.json"]);
-});
-
-test("pack stops, writing nothing, when a plugin is not right or not built", () => {
-  const root = repo({ hello: manifest });
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-")), "out");
-  assert.throws(() => pack({ root, out, log: () => {} }), /hello\/dist is not the build of hello\/gasho-plugin\.json: run npm run build first/);
-  build(root, "hello");
-  fs.rmSync(path.join(root, "hello", "dist", "daemon.js"));
-  assert.throws(() => pack({ root, out, log: () => {} }), /hello\/dist\/gasho-plugin\.json: daemon\.js names daemon\.js, which is not there/);
-  fs.writeFileSync(path.join(root, "hello", "gasho-plugin.json"), JSON.stringify({ ...manifest, genre: "tools" }));
-  assert.throws(() => pack({ root, out, log: () => {} }), /genre "tools" is not in genres\.json/);
-  assert.equal(fs.existsSync(out), false);
-});
-
-test("node scripts/release.ts pack <out> uses neither gh nor git, nor a token, and fails when it cannot write the plugins", () => {
+test("node scripts/release.ts refuses a command it does not have, such as pack, before it asks gh or git anything or writes a file", () => {
   const script = path.resolve(import.meta.dirname, "..", "release.ts");
   const root = repo({ hello: manifest });
   build(root, "hello");
-  // A gh and a git that leave a mark and fail, first on PATH.
+  // A gh and a git that leave a mark and fail, first on PATH, and a gitlink that cannot be read.
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-bin-"));
   const mark = path.join(bin, "called");
-  for (const name of ["gh", "git"]) {
-    fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${mark}"\nexit 1\n`, { mode: 0o755 });
-  }
-  const { GH_TOKEN: _a, GITHUB_TOKEN: _b, ...env } = process.env;
-  const cli = (out: string) =>
-    execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack", out, "--root", root], {
-      encoding: "utf8",
-      env: { ...env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` },
-      stdio: "pipe",
-    });
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "gasho-plugins-out-")), "out");
-  assert.match(cli(out), /catalog\/catalog\.json: hello 1\.2\.0/);
-  assert.ok(fs.existsSync(path.join(out, "hello-v1.2.0", "hello-1.2.0.tgz")));
-  assert.ok(fs.existsSync(path.join(out, "catalog", "catalog.json")));
+  for (const name of ["gh", "git"]) fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> "${mark}"\nexit 1\n`, { mode: 0o755 });
+  const env = { ...process.env, GASHO_GITLINK_URL: url.pathToFileURL(path.join(bin, "missing")).href, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}` };
+  const out = path.join(bin, "out");
+  assert.throws(
+    () => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack", out, "--root", root], { encoding: "utf8", env, stdio: "pipe" }),
+    /release\.ts has no command "pack"/,
+  );
+  assert.equal(fs.existsSync(out), false);
   assert.equal(fs.existsSync(mark), false);
-  fs.rmSync(path.join(root, "hello", "dist"), { recursive: true });
-  assert.throws(() => cli(path.join(out, "again")), /run npm run build first/);
-  assert.throws(() => execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, "pack"], { encoding: "utf8", stdio: "pipe" }), /usage: node scripts\/release\.ts pack <out>/);
 });
 
 // Plugin API 2 (4rtofl/Gasho.Epic#1174): the parts of a plugin that are WebAssembly components, in gasho-plugin.json
@@ -846,6 +777,55 @@ test("checkManifest refuses the values the items of plugin API 2.2 do not have, 
   assert.deepEqual(wm({ worktreeTabs: [] }), [`${at}.worktreeTabs must have one item, of the id worktree-tabs`]);
   // An item Gasho does not know yet stays as it is: the Gasho server gives it to the apps as it was written.
   assert.deepEqual(wm({ page: [{ id: "a", later: true }] }), []);
+});
+
+/** The problems of a plugin of wasm.api `api`, with a daemon part alone, that contributes `contributes`. */
+const groupsOf = (api: string, contributes: object) => checkManifest({ ...wordMeaning, wasm: { api, daemon: "daemon.wasm", contributes } });
+
+test("checkManifest takes sessionPanelGroups, and a sessionPanel's group, from wasm.api 2.3 on", () => {
+  const added = {
+    sessionPanelGroups: [{ id: "github", label: "GitHub", icon: "github", title: "GitHub のパネルを開く", order: 300 }, { id: "a".repeat(64), label: "名".repeat(80), order: -1.5 }],
+    sessionPanel: [
+      { id: "issues", label: "Issues", icon: "circle-dot", order: 300, when: "github", group: "github" },
+      // Another plugin may declare the group: whether it is there is not checked.
+      { id: "other", label: "Other", group: "of-another-plugin" },
+      { id: "alone", label: "Alone" },
+    ],
+  };
+  for (const api of ["2.3", "2.10"]) assert.deepEqual(groupsOf(api, added), []);
+  // A group is drawn by no part: a plugin without a daemon part declares one too.
+  assert.deepEqual(checkManifest({ ...wordMeaning, wasm: { api: "2.3", hub: "hub.wasm", contributes: { sessionPanelGroups: [{ id: "github", label: "GitHub" }] } } }), []);
+});
+
+test("checkManifest refuses sessionPanelGroups, and a sessionPanel's group, of a wasm.api older than 2.3, and says to raise it", () => {
+  for (const api of ["2.0", "2.1", "2.2"]) {
+    assert.deepEqual(groupsOf(api, { sessionPanelGroups: [{ id: "github", label: "GitHub", order: 300 }], sessionPanel: [{ id: "issues", group: "github" }] }), [
+      "wasm.contributes.sessionPanelGroups は、プラグインの API 2.3 からの場所です。wasm.api を 2.3 以上にしてください。",
+      "wasm.contributes.sessionPanel.issues.group は、プラグインの API 2.3 からの項目です。wasm.api を 2.3 以上にしてください。",
+    ]);
+  }
+});
+
+test("checkManifest refuses a group without a label, of an id or an order that is not right, and a sessionPanel's group that is not an id", () => {
+  const at = "wasm.contributes";
+  const groups = (...list: unknown[]) => groupsOf("2.3", { sessionPanelGroups: list });
+  assert.deepEqual(groups({ id: "github" }), [`${at}.sessionPanelGroups.github.label must be 1-80 characters`]);
+  for (const label of ["", " ", "x".repeat(81), 1]) assert.deepEqual(groups({ id: "github", label }), [`${at}.sessionPanelGroups.github.label must be 1-80 characters`]);
+  for (const id of ["GitHub", "", "a_b", "x".repeat(65), 1, undefined]) {
+    assert.deepEqual(groups({ id, label: "GitHub" }), [`${at}.sessionPanelGroups has an id that is not 1-64 of a-z, 0-9 and - (${String(id).slice(0, 40)})`]);
+  }
+  assert.deepEqual(groups({ id: "github", label: "GitHub" }, { id: "github", label: "GitHub" }), [`${at}.sessionPanelGroups has the id github twice`]);
+  for (const order of ["300", null, true]) assert.deepEqual(groups({ id: "github", label: "GitHub", order }), [`${at}.sessionPanelGroups.github.order must be a number`]);
+  assert.deepEqual(groups({ id: "github", label: "GitHub", icon: "x".repeat(65), title: "x".repeat(81) }), [
+    `${at}.sessionPanelGroups.github.icon must be the name of an icon`,
+    `${at}.sessionPanelGroups.github.title must be 1-80 characters`,
+  ]);
+  for (const group of ["GitHub", "", "x".repeat(65), 1, null, ["github"]]) {
+    assert.deepEqual(groupsOf("2.3", { sessionPanel: [{ id: "issues", group }] }), [`${at}.sessionPanel.issues.group must be the id of a group (1-64 of a-z, 0-9 and -)`]);
+  }
+  // when, agents and opens stay with each panel, and only a panel is in a group.
+  assert.deepEqual(groups({ id: "github", label: "GitHub", when: "github" }), [`${at}.sessionPanelGroups.github.when is only for sessionPanel`]);
+  assert.deepEqual(groupsOf("2.3", { worktreeView: [{ id: "a", group: "github" }] }), [`${at}.worktreeView.a.group is only for sessionPanel`]);
 });
 
 test("check.ts fails a plugin whose wasm names a permission of plugin API 2.1 with wasm.api 2.0, or the command gh", () => {
@@ -1010,6 +990,12 @@ test("checkManifest checks the hub part's lists, one item each of the place's id
   assert.deepEqual(checkManifest({ ...sessionListRewind, settings: { flat: setting("hub") } }), ["settings.flat.scope must be browser or server"]);
 });
 
+test("checkManifest takes a setting of scope browser beside web.js only, which alone reads it", () => {
+  const settings = { hold: { type: "number", scope: "browser", label: "Hold" } };
+  assert.deepEqual(checkManifest({ ...sessionListRewind, settings }), []);
+  assert.deepEqual(checkManifest({ ...sessionListRewind, web: undefined, settings }), ["settings.hold.scope must be server"]);
+});
+
 test("--dry-run says it would put session-list-rewind's hub.wasm of the world hub-plugin@2.2 in its file, with its web.js", () => {
   const root = wasmRepo({ "session-list-rewind": { ...sessionListRewind, genre: "devtools" } });
   commit(root);
@@ -1031,6 +1017,15 @@ test("entryOf lists the api, permissions and commands of wasm, and nothing of it
   const e = entryOf({ ...manifest, wasm: { ...wasmSpec, permissions: undefined, commands: undefined } } as CheckedManifest, { sha256: "", size: 1 });
   assert.deepEqual(e.wasm, { api: "2.0" });
   assert.equal("wasm" in entryOf(manifest, { sha256: "", size: 1 }), false);
+});
+
+test("the catalog says a plugin has a daemon part when it has a daemon.js or a wasm.daemon, not when it has a hub part or a theme alone", () => {
+  const daemon = (m: CheckedManifest) => entryOf(m, { sha256: "", size: 1 }).daemon;
+  assert.equal(daemon(manifest), true);
+  assert.equal(daemon(rustOnly({ hub: undefined })), true);
+  assert.equal(daemon(rustOnly()), true);
+  assert.equal(daemon(rustOnly({ daemon: undefined })), false);
+  assert.equal(daemon({ id: "dark", name: "Dark", version: "1.0.0", genre: "devtools", api: "1.6", theme: { background: "#000" } } as CheckedManifest), false);
 });
 
 test("a plugin may have components alone, and methods for its daemon part or its hub part", () => {

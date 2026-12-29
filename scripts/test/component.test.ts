@@ -78,6 +78,9 @@ test("a component the SDK makes exports ui-2, and is right for wasm.api 2.2 with
     assert.deepEqual(inspect(api, PERMISSIONS_2_1), { problem: `2.2 の component です（wasm.api は ${api}）。wasm.api を 2.2 以上にしてください。` });
   }
 
+  // Plugin API 2.3 added to gasho-plugin.json alone: its components are still of the WIT 2.2.
+  assert.deepEqual(inspect("2.3", PERMISSIONS_2_1), right);
+
   const without = (...left: string[]) => inspect("2.2", PERMISSIONS_2_1.filter((p) => !left.includes(p)));
   const problem = (what: string, needs: string) => ({ problem: `it uses ${what}, which needs ${needs} in wasm.permissions` });
   assert.deepEqual(without("github.read", "github.write"), problem("gasho:plugin/github", "github.read or github.write"));
