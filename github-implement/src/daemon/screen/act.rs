@@ -23,6 +23,7 @@ use super::search::{List, Search, Which};
 use super::{
     ItemView, branches, checks, conversation, edit, labels, links, people, projects, reads, rows, search, state,
 };
+use crate::gh::WRITE_UNKNOWN;
 
 /// The number of what it puts back follows.
 const UNDO: &str = "undo";
@@ -474,9 +475,16 @@ impl ItemView {
     }
 }
 
-/// Why `op` was not done. What is not for the person stays an error for the log.
+/// Why `op` was not done. What is not for the person stays an error for the log. Of a change that GitHub may have made,
+/// to look there first: a comment sent again would be there twice.
 fn not_done(op: &Op, e: PluginError) -> PluginError {
-    because(&format!("「{}」ができませんでした", op.summary), e)
+    let summary = &op.summary;
+    if e == PluginError::user(WRITE_UNKNOWN) {
+        return PluginError::user(format!(
+            "「{summary}」ができたか分かりません：{WRITE_UNKNOWN}もう一度行う前に、GitHub の今の内容を確かめてください。"
+        ));
+    }
+    because(&format!("「{summary}」ができませんでした"), e)
 }
 
 fn because(what: &str, e: PluginError) -> PluginError {
