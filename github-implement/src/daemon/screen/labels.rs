@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use gasho_plugin::gh::Label;
 use gasho_plugin::random_uuid;
-use gasho_plugin::tree::{ButtonStyle, NodeRef, PickerOption, Submit, Tree};
+use gasho_plugin::tree::{ButtonStyle, NodeRef, PickerOption, Submit, SubmitOn, Tree};
 use serde_json::json;
 
 use super::change::{Change, Op};
@@ -218,7 +218,9 @@ impl NewLabel {
             Submit::new("作って付ける", s.to(MAKE)),
             Submit::new("戻る", s.to(NOT_NEW)).style(ButtonStyle::Ghost),
         ];
-        let form = t.form([name, description, t.row([choose, looks]), color], submits);
+        let form = t
+            .form([name, description, t.row([choose, looks]), color], submits)
+            .submit_on(SubmitOn::Enter);
         t.dialog("新しいラベル", [form.when(s.waits(), NodeRef::busy).key("new-label")])
             .on_close(s.to(NOT_NEW))
     }

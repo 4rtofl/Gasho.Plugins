@@ -6,7 +6,7 @@
 //! then asked for (4rtofl/Gasho.Plugins#495).
 
 use gasho_plugin::gh::CUT_NOTE;
-use gasho_plugin::tree::{FieldValue, MenuEntry, TaskChange};
+use gasho_plugin::tree::{FieldValue, MenuEntry, SubmitOn, TaskChange};
 use gasho_plugin::view::NoticeTone;
 
 use super::*;
@@ -784,6 +784,88 @@ fn the_values_of_a_project_are_changed_and_put_back() {
     // The same as before.
     assert_eq!(view.handle(send("F_2", "2026-11-20")), Ok(()));
     assert_eq!(all(&github).len(), 3);
+}
+
+/// The forms in the boxes that buttons open: the action of each, whether its box can be opened, and the form.
+fn boxes(tree: &WitTree) -> Vec<(String, bool, gasho_plugin::bindings::parts::Form)> {
+    let mut all = Vec::new();
+    for at in 0..tree.nodes.len() as u32 {
+        let Part::Popover(popover) = &tree.nodes[at as usize].part else {
+            continue;
+        };
+        all.extend(parts(tree, at).into_iter().filter_map(|p| match p {
+            Part::Form(f) => Some((f.submits[0].action.clone(), !popover.disabled, f.clone())),
+            _ => None,
+        }));
+    }
+    all
+}
+
+#[test]
+fn a_box_stays_open_while_it_is_sent_and_can_say_why_that_failed() {
+    let merged = busy_pull();
+    merged.item(pull(json!({ "state": "MERGED" })));
+    let alone = busy_issue();
+    alone.of_item("sub-issues", json!({ "parent": null, "subIssues": { "nodes": [] } }));
+    let text = |name: &str, typed: &str| (name.to_owned(), FieldValue::Text(typed.into()));
+    for (github, params, action, typed) in [
+        (busy_issue(), ISSUE, "sub-issue", text("number", "8")),
+        (alone, ISSUE, "parent", text("number", "8")),
+        (busy_issue(), ISSUE, "set-field:PVTI_1:F_3", text("value", "1.5")),
+        (merged, PULL, "revert", ("draft".into(), FieldValue::Flag(false))),
+    ] {
+        let (host, view) = opened(&github, params);
+        github.fails("change", "通信できません");
+        host.answers_after(Duration::from_secs(2));
+        let action = of_item(&view, action);
+        let sent = view.start(UiEvent {
+            value: EventValue::Form(vec![typed]),
+            ..tree::action(&action)
+        });
+        // An app closes a box that is disabled, and what failed shows in the box.
+        for (of, opens, form) in boxes(&view.render()) {
+            let is_sent = of == action;
+            assert_eq!((opens, form.busy), (is_sent, is_sent), "{of} while {action} is sent");
+        }
+        host.advance(Duration::from_secs(9));
+        let why = words(sent.take().unwrap().unwrap_err());
+        assert!(why.ends_with("通信できません"), "{why}");
+        let every = boxes(&settled(&host, &view));
+        assert!(every.iter().any(|(of, ..)| *of == action), "{action}");
+        assert!(every.iter().all(|(_, opens, form)| *opens && !form.busy), "{action}");
+    }
+}
+
+#[test]
+fn enter_sends_a_box_of_one_line() {
+    let github = busy_issue();
+    github.of_item("sub-issues", json!({ "parent": null, "subIssues": { "nodes": [] } }));
+    let (host, view) = opened(&github, ISSUE);
+    let create = picker(&view.render(), "ラベルを付け外しする")
+        .on_create
+        .clone()
+        .unwrap();
+    let tree = does(&host, &view, &create, None, EventValue::Text("late".into()));
+    let of = |action: &str| of_item(&view, action);
+    let mut by_enter: Vec<String> = all(&tree)
+        .into_iter()
+        .filter_map(|p| match p {
+            Part::Form(f) if f.submit_on == SubmitOn::Enter => Some(f.submits[0].action.clone()),
+            _ => None,
+        })
+        .collect();
+    by_enter.sort();
+    let mut expected = [
+        "make-label",
+        "parent",
+        "set-field:PVTI_1:F_2",
+        "set-field:PVTI_1:F_3",
+        "set-field:PVTI_1:F_4",
+        "sub-issue",
+    ]
+    .map(of);
+    expected.sort();
+    assert_eq!(by_enter, expected);
 }
 
 /// The first action of each form.

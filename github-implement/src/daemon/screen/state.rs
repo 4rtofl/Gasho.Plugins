@@ -212,10 +212,8 @@ fn revert<'t>(t: &'t Tree, s: &Scope<'_>) -> NodeRef<'t> {
         [t.checkbox("draft", "Draft で作る", false).key("revert-draft")],
         submits,
     );
-    t.popover(label, [t.text(words), form])
-        .icon("rotate-ccw")
-        .ghost()
-        .when(s.waits(), NodeRef::disabled)
+    let opens = |form| t.popover(label, [t.text(words), form]).icon("rotate-ccw").ghost();
+    s.sends_from(opens, form, REVERT)
 }
 
 /// Where what was made of it is, under the buttons.
