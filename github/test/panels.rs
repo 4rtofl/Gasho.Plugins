@@ -176,20 +176,37 @@ fn a_session_with_a_repository_on_github_has_the_three_buttons_which_stay_presse
             {
                 "id": "actions", "label": "Actions", "icon": "circle-play",
                 "title": "このリポジトリの GitHub Actions の実行を開く", "when": "github", "order": 310, "opens": "run",
+                "group": "github",
             },
             {
                 "id": "projects", "label": "Projects", "icon": "square-kanban", "title": "このリポジトリの Project を開く",
                 "when": "github", "order": 320, "opens": "project",
+                "group": "github",
             },
             {
                 "id": "packages", "label": "Packages", "icon": "box", "title": "このリポジトリのパッケージを開く",
                 "when": "github", "order": 330, "opens": "package",
+                "group": "github",
             },
             { "id": "run" },
             { "id": "project" },
             { "id": "package" },
         ])
     );
+}
+
+/// A group is shared by the plugins that name it, and either of the two may be there alone.
+#[test]
+fn the_three_buttons_are_in_the_group_github_declared_as_git_declares_it() {
+    let github: Value = serde_json::from_str(include_str!("../gasho-plugin.json")).unwrap();
+    let git: Value = serde_json::from_str(include_str!("../../git/gasho-plugin.json")).unwrap();
+    assert_eq!((&github["api"], &github["wasm"]["api"]), (&json!("2.3"), &json!("2.3")));
+    let groups = &github["wasm"]["contributes"]["sessionPanelGroups"];
+    assert_eq!(
+        *groups,
+        json!([{ "id": "github", "label": "GitHub", "icon": "github", "title": "GitHub のパネルを開く", "order": 300 }])
+    );
+    assert_eq!(*groups, git["wasm"]["contributes"]["sessionPanelGroups"]);
 }
 
 /// Answers of gh for every panel, each with one thing.
