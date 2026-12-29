@@ -11,9 +11,9 @@ use gasho_plugin::{js, part_static};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::gh::Pr;
-use crate::git::{PrWorktree, same_repo};
-use crate::kept::{self, Claims, Entry, given};
+use crate::daemon::gh::Pr;
+use crate::daemon::git::{PrWorktree, same_repo};
+use crate::daemon::kept::{self, Claims, Entry, given};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -14,10 +14,10 @@ use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::gh;
-use crate::git::{PARALLEL_GIT, PrWorktree, RepoClone, failed, git, is_there, real_path, step, write};
-use crate::submodules::{ModuleDir, Submodules, module_dirs, submodules_in};
-use crate::worktrees::{Target, commit_id, has_here};
+use crate::daemon::gh;
+use crate::daemon::git::{PARALLEL_GIT, PrWorktree, RepoClone, failed, git, is_there, real_path, step, write};
+use crate::daemon::submodules::{ModuleDir, Submodules, module_dirs, submodules_in};
+use crate::daemon::worktrees::{Target, commit_id, has_here};
 
 /// Files shown with "片付ける", at most: the rest are counted.
 const SHOWN_FILES: usize = 50;

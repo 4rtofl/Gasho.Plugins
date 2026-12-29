@@ -11,17 +11,17 @@
 use std::collections::HashSet;
 
 use gasho_plugin::gh::{
-    CheckState, Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list,
-    login, num, rollup_state, text,
+    Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list, login, num,
+    rollup_state, text,
 };
 use gasho_plugin::text::{from_json, js_head, js_len};
 use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::git::{PrRef, PrWorktree};
-use crate::search::{direction, open_words, split_words, time_of};
-use crate::verdict::{Mark, latest_mark};
+use crate::daemon::git::{PrRef, PrWorktree};
+use crate::daemon::verdict::{Mark, latest_mark};
+use crate::search::{Dated, direction, open_words, split_words, time_of};
 
 /// How many pull requests one search reads, at most: each part of the page shows no more.
 pub const SEARCH_LIMIT: usize = 50;
@@ -364,7 +364,7 @@ pub struct Place {
 
 #[derive(Clone, Serialize)]
 pub struct PlaceCleanup {
-    pub kind: crate::cleanups::Kind,
+    pub kind: crate::daemon::cleanups::Kind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sha: Option<String>,
     pub at: u64,
@@ -438,6 +438,16 @@ impl Pr {
     /// The same, with where it is here.
     pub fn at(&self, place: Option<Place>) -> Self {
         Self { place, ..self.clone() }
+    }
+}
+
+impl Dated for Pr {
+    fn created_at(&self) -> Option<&str> {
+        self.created_at.as_deref()
+    }
+
+    fn updated_at(&self) -> Option<&str> {
+        self.updated_at.as_deref()
     }
 }
 
@@ -844,11 +854,7 @@ pub fn parse_detail(json: &str) -> Result<Option<Detail>, PluginError> {
     let contexts = &raw["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"];
     let checks = context_checks(contexts).into_iter().map(|c| Check {
         name: c.name,
-        // The side panel has no look of its own for a cancelled check: it shows it as failed.
-        state: match c.state {
-            CheckState::Cancelled => CheckState::Failure.as_str(),
-            state => state.as_str(),
-        },
+        state: c.state.as_str(),
         url: c.url,
         description: c.description,
     });

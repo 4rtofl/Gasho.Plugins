@@ -2,12 +2,27 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The search words of the review page, as GitHub's search reads them, and what the page does with them (as ../search.ts,
-//! of the web part, does). The upper part of the page lists only open pull requests.
+//! The search words of the review page, as GitHub's search reads them, and what the page does with them. The daemon part
+//! puts what several searches of a working server found in their order, and the hub part the lists of several working
+//! servers. The upper part of the page lists only open pull requests.
 
 use gasho_plugin::js;
 
-use crate::gh::Pr;
+/// What the words can sort by, of a pull request (ISO 8601).
+pub trait Dated {
+    fn created_at(&self) -> Option<&str>;
+    fn updated_at(&self) -> Option<&str>;
+}
+
+impl<T: Dated> Dated for &T {
+    fn created_at(&self) -> Option<&str> {
+        (*self).created_at()
+    }
+
+    fn updated_at(&self) -> Option<&str> {
+        (*self).updated_at()
+    }
+}
 
 /// The words split as GitHub's search splits them: on spaces, but not inside double quotes (label:"good first issue").
 pub fn split_words(words: &str) -> Vec<&str> {
@@ -82,15 +97,15 @@ pub fn time_of(at: Option<&str>) -> i64 {
 
 /// Pull requests of several searches in the order of `words` (the newest first without a sort:); those from the same
 /// search keep their order, as do all of them in an order the page cannot follow (reactions…).
-pub fn in_order<'a>(mut prs: Vec<&'a Pr>, words: &str) -> Vec<&'a Pr> {
+pub fn in_order<T: Dated>(mut prs: Vec<T>, words: &str) -> Vec<T> {
     let sort = split_words(words)
         .into_iter()
         .filter_map(qualifier)
         .find(|q| !q.not && q.key == "sort");
     let (by, desc) = sort.as_ref().map_or(("created", true), |q| direction(&q.value));
-    let at = |p: &Pr| match by {
-        "created" => time_of(p.created_at.as_deref()),
-        "updated" => time_of(p.updated_at.as_deref()),
+    let at = |p: &T| match by {
+        "created" => time_of(p.created_at()),
+        "updated" => time_of(p.updated_at()),
         _ => 0,
     };
     prs.sort_by_key(|p| if desc { -at(p) } else { at(p) });

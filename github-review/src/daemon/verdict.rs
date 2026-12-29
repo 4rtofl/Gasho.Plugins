@@ -4,12 +4,12 @@
 
 //! The verdict of a review, as the Agent writes it in the comment it posts on the pull request: a mark the page of GitHub
 //! does not show, `<!-- gasho-review verdict=mergeable sha=<the head reviewed> -->` (`verdict` is "mergeable" or
-//! "changes"). Comments on GitHub have it since the first versions: it is read as ../verdict.ts, of the web part, reads it.
+//! "changes"). Comments on GitHub have it since the first versions: what the page makes of it is in ../verdict.rs.
 
 use gasho_plugin::js;
 use serde::Serialize;
 
-use crate::gh::Comment;
+use crate::daemon::gh::Comment;
 
 /// The latest mark I wrote on a pull request.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -67,9 +67,4 @@ pub fn latest_mark(comments: &[Comment]) -> Option<Mark> {
             at: c.at.clone(),
         })
     })
-}
-
-/// A mark's sha names the head: the whole of it, or (a hand-written one) its start.
-pub fn same_head(sha: &str, head: Option<&str>) -> bool {
-    head.is_some_and(|h| h.to_ascii_lowercase().starts_with(sha))
 }

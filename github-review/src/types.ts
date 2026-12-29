@@ -198,7 +198,7 @@ export interface PrComment {
   mine: boolean;
 }
 
-export type CheckRunState = "success" | "failure" | "pending" | "neutral" | "skipped";
+export type CheckRunState = "success" | "failure" | "pending" | "neutral" | "skipped" | "cancelled";
 
 /** A check of its head commit: a check run (GitHub Actions…) or a commit status. */
 export interface PrCheck {

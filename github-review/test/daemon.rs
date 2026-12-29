@@ -21,7 +21,7 @@ use gasho_plugin::samples::Samples;
 use gasho_plugin::testing::{FakeHost, GithubCall, block_on};
 use gasho_plugin::view::{NoViews, Session};
 use gasho_plugin::{ExecError, PluginError};
-use gasho_plugin_github_review::GithubReview;
+use gasho_plugin_github_review::daemon::GithubReview;
 use real_git::Temp;
 use serde_json::{Value, json};
 
@@ -223,13 +223,8 @@ fn session(id: &str) -> Session {
         id: id.into(),
         machine: "machine-1".into(),
         agent: "claude".into(),
-        name: None,
         managed: true,
-        profile: None,
         status: "idle".into(),
-        github: None,
-        branch: None,
-        repos: Vec::new(),
         cwd: "/w/review-r-5".into(),
         ..Session::default()
     }

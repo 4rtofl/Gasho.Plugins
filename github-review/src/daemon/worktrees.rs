@@ -12,8 +12,8 @@ use gasho_plugin::text::{js_head, js_len};
 use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 
-use crate::git::{PrRef, RepoClone, git, is_there, real_path, step, write};
-use crate::remove::{self, Remove};
+use crate::daemon::git::{PrRef, RepoClone, git, is_there, real_path, step, write};
+use crate::daemon::remove::{self, Remove};
 
 /// A pull request in the clone its worktree is made or removed in.
 pub struct Target {

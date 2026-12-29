@@ -158,6 +158,7 @@ impl.Bind(ref.component("shared_rust")) {
     owns = [
         impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("git/src/*.rs", purpose = "git の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
+        impl.glob("github-review/src/*.rs", purpose = "github-review の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }
