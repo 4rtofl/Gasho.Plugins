@@ -116,6 +116,18 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// `opens`, a button that opens `form` in a box, which makes the change `id`. The box is not disabled while its own
+    /// change runs: an app closes one that is, and why the change failed shows in the box alone.
+    pub fn sends_from<'t>(
+        &self,
+        opens: impl FnOnce(NodeRef<'t>) -> NodeRef<'t>,
+        form: NodeRef<'t>,
+        id: &str,
+    ) -> NodeRef<'t> {
+        let is_other = self.doing.busy.as_deref().is_some_and(|busy| busy != id);
+        opens(self.runs(form, id)).when(is_other, NodeRef::disabled)
+    }
+
     /// The words of a button of the change `id`: `doing` while it runs.
     pub fn or_doing<'w>(&self, label: &'w str, doing: &'w str, id: &str) -> &'w str {
         if self.doing.busy.as_deref() == Some(id) {

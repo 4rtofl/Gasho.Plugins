@@ -5,7 +5,7 @@
 //! The projects an item is in, each with the values it has there. Those gh's login may change are changed here: a single
 //! select from its options, a date, a number or a text in a box.
 
-use gasho_plugin::tree::{ButtonStyle, FieldKind, NodeRef, PickerOption, Submit, Tone, Tree};
+use gasho_plugin::tree::{ButtonStyle, FieldKind, NodeRef, PickerOption, Submit, SubmitOn, Tone, Tree};
 use serde_json::{Value, json};
 
 use super::change::{Change, Op};
@@ -87,7 +87,7 @@ fn project<'t>(t: &'t Tree, s: &Scope<'_>, i: &InProject) -> NodeRef<'t> {
     t.card([head].into_iter().chain(i.fields.iter().map(field))).key(&i.id)
 }
 
-/// The id of a field of a project's item, as the actions say it.
+/// The id of a field of a project's item, as the actions say it, and of the change of its value.
 fn id_of(i: &InProject, f: &Field) -> String {
     format!("{}:{}", i.id, f.id)
 }
@@ -128,10 +128,9 @@ fn changes<'t>(t: &'t Tree, s: &Scope<'_>, i: &InProject, f: &Field) -> NodeRef<
     let clear = Submit::new("空にする", s.to(format!("{CLEAR}:{of}"))).style(ButtonStyle::Secondary);
     let submits = [Submit::new("保存する", s.to(set))];
     let submits = submits.into_iter().chain(f.value.is_some().then_some(clear));
-    t.popover(label, [t.form([field.key(&of)], submits)])
-        .ghost()
-        .tooltip(tooltip)
-        .when(s.waits(), NodeRef::disabled)
+    let form = t.form([field.key(&of)], submits).submit_on(SubmitOn::Enter);
+    let opens = |form| t.popover(label, [form]).ghost().tooltip(tooltip);
+    s.sends_from(opens, form, &of)
 }
 
 /// The value of a field as GitHub shows it.
@@ -258,9 +257,8 @@ pub fn set(s: &Scope<'_>, of: &str, to: To<'_>) -> Result<Option<Change>, String
     };
     let change = op(to.as_ref().map(|(value, _)| value), format!("{field}を{does}"));
     let back = op(f.value.as_ref(), format!("{field}を戻す"));
-    let id = format!("field-{}-{}", i.id, f.id);
     Ok(Some(
-        Change::new(id, change, format!("「{}」を{did}", f.name)).undo(back),
+        Change::new(of, change, format!("「{}」を{did}", f.name)).undo(back),
     ))
 }
 

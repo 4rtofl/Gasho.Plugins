@@ -6,7 +6,7 @@
 //! parent and sub-issues. Each opens in this screen, and can be taken off; more are added from a list, or by number.
 
 use gasho_plugin::gh::State;
-use gasho_plugin::tree::{NodeRef, PickerOption, Submit, Tone, Tree};
+use gasho_plugin::tree::{NodeRef, PickerOption, Submit, SubmitOn, Tone, Tree};
 use serde_json::{Value, json};
 
 use super::change::{Change, Op};
@@ -152,18 +152,15 @@ fn name(s: &Scope<'_>, i: &IssueRef) -> String {
     format!("{of}#{}", i.number)
 }
 
-/// A "+" that opens a box for the number of an issue of the item's repository.
+/// A "+" that opens a box for the number of an issue of the item's repository. `action` is also the id of its change.
 fn by_number<'t>(t: &'t Tree, s: &Scope<'_>, label: &str, action: &str) -> NodeRef<'t> {
     let field = t.field("number", "").placeholder("番号（#17）か URL").autofocus();
     let form = t.form(
         [field.key(format!("{action}-number"))],
         [Submit::new("決める", s.to(action))],
     );
-    t.popover("", [form.reset()])
-        .icon("plus")
-        .ghost()
-        .tooltip(label)
-        .when(s.waits(), NodeRef::disabled)
+    let opens = |form| t.popover("", [form]).icon("plus").ghost().tooltip(label);
+    s.sends_from(opens, form.submit_on(SubmitOn::Enter).reset(), action)
 }
 
 /// What was typed as the number of an issue: "17", "#17", or its address on GitHub, full-width too.
@@ -210,7 +207,7 @@ pub fn set_parent(s: &Scope<'_>, item: &Item, number: u32) -> Change {
     let op = |adds, summary| sub_issue(s, adds, (s.repo(), number), own, summary);
     let on = op(true, format!("{id} を #{number} の sub-issue にする"));
     let off = op(false, format!("{id} を #{number} の sub-issue から外す"));
-    Change::new("parent+", on, format!("#{number} の sub-issue にしました")).undo(off)
+    Change::new(PARENT, on, format!("#{number} の sub-issue にしました")).undo(off)
 }
 
 pub fn no_parent(s: &Scope<'_>, item: &Item) -> Option<Change> {
@@ -228,7 +225,7 @@ pub fn add_sub(s: &Scope<'_>, item: &Item, number: u32) -> Change {
     let on = op(true, format!("{id} に sub-issue #{number} を足す"));
     let off = op(false, format!("{id} の sub-issue から #{number} を外す"));
     let done = format!("sub-issue に #{number} を足しました");
-    Change::new(format!("sub+{number}"), on, done).undo(off)
+    Change::new(SUB, on, done).undo(off)
 }
 
 /// `of`: as [`NO_SUB`] says it.
