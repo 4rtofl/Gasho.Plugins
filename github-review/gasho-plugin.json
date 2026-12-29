@@ -1,13 +1,14 @@
 {
   "id": "github-review",
   "name": "GitHub Review",
-  "version": "1.42.4",
+  "version": "1.43.0",
   "description": "レビューする Pull request の worktree とセッションを作る",
   "genre": "workflow",
   "api": "1.15",
   "permissions": ["session.input", "session.launch", "session.remove", "worktree.remove", "session.notification"],
   "web": { "js": "web.js", "css": "web.css" },
   "daemon": { "js": "daemon.js" },
+  "wasm": { "api": "2.2", "daemon": "daemon.wasm", "permissions": ["process", "github.read", "files.read"], "commands": ["git"] },
   "methods": {
     "options": { "kind": "read", "timeoutSeconds": 60 },
     "list": { "kind": "read", "timeoutSeconds": 60 },

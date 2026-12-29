@@ -1,0 +1,174 @@
+{
+  "plugin": "kanban",
+  "scene": "create",
+  "about": "A new board plugin's folder: empty, or a copy of the sample as the folder has it, and never one there is.",
+  "given": {
+    "now": 1798081445000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/r/main"],
+    "files": {
+      "plugins/example/index.ts": {"lines":["// changed","export const state = () => ({ column: \"mine\" });",""]},
+      "plugins/example/lib/a.ts": "a",
+      "plugins/example/node_modules/x/index.js": "installed",
+      "plugins/notes/readme.md": "x",
+      "plugins/mine/index.ts": "export const state = () => ({ column: \"mine\" });",
+      "plugins/void/": {"json":null}
+    }
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"ci-flow","sample":true},
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "bd175a7c88bf9efa",
+          "names": ["ci-flow","example","mine"],
+          "plugins": [
+            {"name":"ci-flow","hash":"19b62e68a7a75e2e"},
+            {"name":"example","hash":"23f7d29fa3c5367d"},
+            {"name":"mine","hash":"f78b2105e9c599e8"}
+          ],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {
+        "plugins/ci-flow/": "folder",
+        "plugins/ci-flow/index.ts": {"lines":["// changed","export const state = () => ({ column: \"mine\" });",""]},
+        "plugins/ci-flow/lib/": "folder",
+        "plugins/ci-flow/lib/a.ts": "a"
+      }
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"blank"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "bd175a7c88bf9efa",
+          "names": ["ci-flow","example","mine"],
+          "plugins": [
+            {"name":"ci-flow","hash":"19b62e68a7a75e2e"},
+            {"name":"example","hash":"23f7d29fa3c5367d"},
+            {"name":"mine","hash":"f78b2105e9c599e8"}
+          ],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {"plugins/blank/":"folder"}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"blank","sample":true},
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "8d836488f687495c",
+          "names": ["blank","ci-flow","example","mine"],
+          "plugins": [
+            {"name":"blank","hash":"4897c5ad9c3f9197"},
+            {"name":"ci-flow","hash":"19b62e68a7a75e2e"},
+            {"name":"example","hash":"23f7d29fa3c5367d"},
+            {"name":"mine","hash":"f78b2105e9c599e8"}
+          ],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {
+        "plugins/blank/index.ts": {"lines":["// changed","export const state = () => ({ column: \"mine\" });",""]},
+        "plugins/blank/lib/": "folder",
+        "plugins/blank/lib/a.ts": "a"
+      }
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"blank","sample":true},
+      "commands": [],
+      "result": {"error":"blank は、もう置き場にあります。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"void","sample":false},
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "8d836488f687495c",
+          "names": ["blank","ci-flow","example","mine"],
+          "plugins": [
+            {"name":"blank","hash":"4897c5ad9c3f9197"},
+            {"name":"ci-flow","hash":"19b62e68a7a75e2e"},
+            {"name":"example","hash":"23f7d29fa3c5367d"},
+            {"name":"mine","hash":"f78b2105e9c599e8"}
+          ],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"mine","sample":false},
+      "commands": [],
+      "result": {"error":"mine は、もう置き場にあります。"},
+      "files": {}
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"notes","sample":true},
+      "commands": [],
+      "result": {"error":"notes を作れませんでした：notes は、もう置き場にあります。"},
+      "files": {}
+    },
+    {
+      "method": "plugins",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "8d836488f687495c",
+          "names": ["blank","ci-flow","example","mine"],
+          "plugins": [
+            {"name":"blank","hash":"4897c5ad9c3f9197"},
+            {"name":"ci-flow","hash":"19b62e68a7a75e2e"},
+            {"name":"example","hash":"23f7d29fa3c5367d"},
+            {"name":"mine","hash":"f78b2105e9c599e8"}
+          ],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {}
+    }
+  ]
+}
