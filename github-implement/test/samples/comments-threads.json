@@ -1,0 +1,1498 @@
+{
+  "plugin": "github-implement",
+  "scene": "comments-threads",
+  "about": "the comments on lines of the code: under which review, and the end of the diff they are on",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=true"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {"pageInfo":{"hasPreviousPage":false,"startCursor":null},"nodes":[]},
+                      "reviews": {
+                        "nodes": [
+                          {"id":"PRR_A","comments":{"totalCount":1},"reactionGroups":[]},
+                          {"id":"PRR_B","comments":{"totalCount":1},"reactionGroups":[]},
+                          {"id":"PRR_C","comments":{"totalCount":1},"reactionGroups":[]}
+                        ]
+                      },
+                      "reviewThreads": {
+                        "nodes": [
+                          {
+                            "isResolved": true,
+                            "isOutdated": true,
+                            "path": "src/b.ts",
+                            "line": null,
+                            "startLine": null,
+                            "originalLine": 30,
+                            "originalStartLine": 28,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": "RIGHT",
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r2",
+                                  "body": "指摘 2",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:02:00Z",
+                                  "author": {"login":"reviewer","avatarUrl":"https://avatars.example.com/reviewer?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 5,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"reviewer","avatarUrl":"https://avatars.example.com/reviewer?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r5",
+                                  "body": "指摘 5",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:05:00Z",
+                                  "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r6",
+                                  "body": "指摘 6",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:06:00Z",
+                                  "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r8",
+                                  "body": "指摘 8",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:08:00Z",
+                                  "author": {"login":"me","avatarUrl":"https://avatars.example.com/me?s=40"},
+                                  "pullRequestReview": {"id":"PRR_P","state":"PENDING"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/c.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "LEFT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 2,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r3",
+                                  "body": "指摘 3",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:03:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_OLD","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r7",
+                                  "body": "指摘 7",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:07:00Z",
+                                  "author": {"login":"y","avatarUrl":"https://avatars.example.com/y?s=40"},
+                                  "pullRequestReview": {"id":"PRR_C","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/d.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r4",
+                                  "body": "指摘 4",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:04:00Z",
+                                  "author": {"login":"me","avatarUrl":"https://avatars.example.com/me?s=40"},
+                                  "pullRequestReview": {"id":"PRR_P","state":"PENDING"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/e.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 2,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r4",
+                                  "body": "指摘 4",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:04:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_OLD","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r4",
+                                  "body": "指摘 4",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:04:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":null,"state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/f.ts",
+                            "line": null,
+                            "startLine": null,
+                            "originalLine": null,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": null,
+                            "comments": {
+                              "totalCount": null,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r9",
+                                  "body": "指摘 9",
+                                  "isMinimized": true,
+                                  "createdAt": "2026-12-01T10:09:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/g.ts",
+                            "line": 14,
+                            "startLine": 11,
+                            "originalLine": null,
+                            "originalStartLine": 3,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r10",
+                                  "body": null,
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:10:00Z",
+                                  "author": null,
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/h.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 12,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 4,
+                              "nodes": [
+                                {
+                                  "url": "http://github.com/x",
+                                  "body": "指摘 11",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:11:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                },
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r12",
+                                  "body": "指摘 12",
+                                  "isMinimized": false,
+                                  "createdAt": "",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                },
+                                null,
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r13",
+                                  "body": "指摘 13",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:13:00Z",
+                                  "author": {"login":"","avatarUrl":"https://avatars.example.com/?s=40"},
+                                  "pullRequestReview": {"id":"PRR_B","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"x","avatarUrl":"https://avatars.example.com/x?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/i.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": null
+                          },
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [],
+          "reviews": [
+            {
+              "id": "PRR_A",
+              "reactions": [],
+              "lineComments": 1,
+              "threads": [
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "reviewer",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    },
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r5",
+                      "author": "author",
+                      "createdAt": "2026-12-01T10:05:00Z",
+                      "body": "指摘 5"
+                    },
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r6",
+                      "author": "author",
+                      "createdAt": "2026-12-01T10:06:00Z",
+                      "body": "指摘 6"
+                    }
+                  ],
+                  "more": 1
+                },
+                {
+                  "path": "src/b.ts",
+                  "line": 30,
+                  "startLine": 28,
+                  "resolved": true,
+                  "outdated": true,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r2",
+                      "author": "reviewer",
+                      "createdAt": "2026-12-01T10:02:00Z",
+                      "body": "指摘 2"
+                    }
+                  ],
+                  "more": 0
+                }
+              ],
+              "replies": []
+            },
+            {
+              "id": "PRR_B",
+              "reactions": [],
+              "lineComments": 1,
+              "threads": [
+                {
+                  "path": "src/f.ts",
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r9",
+                      "author": "x",
+                      "createdAt": "2026-12-01T10:09:00Z",
+                      "body": "",
+                      "minimized": true
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/g.ts",
+                  "line": 14,
+                  "startLine": 11,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"add","new":11,"text":"B"},
+                    {"kind":"add","new":12,"text":"C"},
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [{"url":"https://github.com/o/r/pull/7#discussion_r10","createdAt":"2026-12-01T10:10:00Z","body":""}],
+                  "more": 0
+                },
+                {
+                  "path": "src/h.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"add","new":12,"text":"C"},
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r13",
+                      "createdAt": "2026-12-01T10:13:00Z",
+                      "body": "指摘 13"
+                    }
+                  ],
+                  "more": 0
+                }
+              ],
+              "replies": [
+                {"path":"src/a.ts","url":"https://github.com/o/r/pull/7#discussion_r5","review":"PRR_A"},
+                {"path":"src/a.ts","url":"https://github.com/o/r/pull/7#discussion_r6","review":"PRR_A"}
+              ]
+            },
+            {
+              "id": "PRR_C",
+              "reactions": [],
+              "lineComments": 1,
+              "threads": [
+                {
+                  "path": "src/c.ts",
+                  "line": 12,
+                  "old": true,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r3",
+                      "author": "x",
+                      "createdAt": "2026-12-01T10:03:00Z",
+                      "body": "指摘 3"
+                    },
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r7",
+                      "author": "y",
+                      "createdAt": "2026-12-01T10:07:00Z",
+                      "body": "指摘 7"
+                    }
+                  ],
+                  "more": 0
+                }
+              ],
+              "replies": []
+            }
+          ],
+          "avatars": {
+            "author": "https://avatars.example.com/author?s=40",
+            "reviewer": "https://avatars.example.com/reviewer?s=40",
+            "x": "https://avatars.example.com/x?s=40",
+            "y": "https://avatars.example.com/y?s=40"
+          }
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=true"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {"pageInfo":{"hasPreviousPage":false,"startCursor":null},"nodes":[]},
+                      "reviews": {
+                        "nodes": [
+                          {"id":"PRR_A","comments":{"totalCount":1},"reactionGroups":[]},
+                          {"id":"PRR_B","comments":{"totalCount":1},"reactionGroups":[]},
+                          {"id":"PRR_C","comments":{"totalCount":1},"reactionGroups":[]}
+                        ]
+                      },
+                      "reviewThreads": {
+                        "nodes": [
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 11,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": "RIGHT",
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 11,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": "LEFT",
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 99,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 14,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": "RIGHT",
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -10,5 +10,6 @@ function f() {\n a\n-b\n+B\n+C\n d\n e\n\n f\n\\ No newline at end of file\n"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 1,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": "RIGHT",
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -0,0 +1,30 @@\n+line 1\n+line 2\n+line 3\n+line 4\n+line 5\n+line 6\n+line 7\n+line 8\n+line 9\n+line 10\n+line 11\n+line 12\n+line 13\n+line 14\n+line 15\n+line 16\n+line 17\n+line 18\n+line 19\n+line 20\n+line 21\n+line 22\n+line 23\n+line 24\n+line 25\n+line 26\n+line 27\n+line 28\n+line 29\n+line 30"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": 15,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -0,0 +1,30 @@\n+line 1\n+line 2\n+line 3\n+line 4\n+line 5\n+line 6\n+line 7\n+line 8\n+line 9\n+line 10\n+line 11\n+line 12\n+line 13\n+line 14\n+line 15\n+line 16\n+line 17\n+line 18\n+line 19\n+line 20\n+line 21\n+line 22\n+line 23\n+line 24\n+line 25\n+line 26\n+line 27\n+line 28\n+line 29\n+line 30"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {
+                              "nodes": [
+                                {
+                                  "diffHunk": "@@ -0,0 +1 @@\n+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀xxxxxxxxxx"
+                                }
+                              ]
+                            },
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":"@@ -3 +4 @@\n-a\n+b"}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":""}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":"a\n+b"}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":"@@ -x +1 @@\n+a"}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":"@@ -1,2 +1,2 @\n+a"}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":"@@ -1,2 +1,2 @@"}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "isResolved": false,
+                            "isOutdated": false,
+                            "path": "src/a.ts",
+                            "line": 14,
+                            "startLine": null,
+                            "originalLine": 12,
+                            "originalStartLine": null,
+                            "diffSide": "RIGHT",
+                            "startDiffSide": null,
+                            "hunk": {"nodes":[{"diffHunk":null}]},
+                            "comments": {
+                              "totalCount": 1,
+                              "nodes": [
+                                {
+                                  "url": "https://github.com/o/r/pull/7#discussion_r1",
+                                  "body": "指摘 1",
+                                  "isMinimized": false,
+                                  "createdAt": "2026-12-01T10:01:00Z",
+                                  "author": {"login":"a","avatarUrl":"https://avatars.example.com/a?s=40"},
+                                  "pullRequestReview": {"id":"PRR_A","state":"COMMENTED"}
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [],
+          "reviews": [
+            {
+              "id": "PRR_A",
+              "reactions": [],
+              "lineComments": 1,
+              "threads": [
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 11,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"add","new":11,"text":"B"},
+                    {"kind":"add","new":12,"text":"C"},
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 11,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"del","old":11,"text":"b"},
+                    {"kind":"add","new":11,"text":"B"},
+                    {"kind":"add","new":12,"text":"C"},
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 99,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 14,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"same","old":12,"new":13,"text":"d"},
+                    {"kind":"same","old":13,"new":14,"text":"e"},
+                    {"kind":"same","old":14,"new":15,"text":""},
+                    {"kind":"same","old":15,"new":16,"text":"f"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 1,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"add","new":11,"text":"line 11"},
+                    {"kind":"add","new":12,"text":"line 12"},
+                    {"kind":"add","new":13,"text":"line 13"},
+                    {"kind":"add","new":14,"text":"line 14"},
+                    {"kind":"add","new":15,"text":"line 15"},
+                    {"kind":"add","new":16,"text":"line 16"},
+                    {"kind":"add","new":17,"text":"line 17"},
+                    {"kind":"add","new":18,"text":"line 18"},
+                    {"kind":"add","new":19,"text":"line 19"},
+                    {"kind":"add","new":20,"text":"line 20"},
+                    {"kind":"add","new":21,"text":"line 21"},
+                    {"kind":"add","new":22,"text":"line 22"},
+                    {"kind":"add","new":23,"text":"line 23"},
+                    {"kind":"add","new":24,"text":"line 24"},
+                    {"kind":"add","new":25,"text":"line 25"},
+                    {"kind":"add","new":26,"text":"line 26"},
+                    {"kind":"add","new":27,"text":"line 27"},
+                    {"kind":"add","new":28,"text":"line 28"},
+                    {"kind":"add","new":29,"text":"line 29"},
+                    {"kind":"add","new":30,"text":"line 30"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "startLine": 15,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {"kind":"add","new":15,"text":"line 15"},
+                    {"kind":"add","new":16,"text":"line 16"},
+                    {"kind":"add","new":17,"text":"line 17"},
+                    {"kind":"add","new":18,"text":"line 18"},
+                    {"kind":"add","new":19,"text":"line 19"},
+                    {"kind":"add","new":20,"text":"line 20"},
+                    {"kind":"add","new":21,"text":"line 21"},
+                    {"kind":"add","new":22,"text":"line 22"},
+                    {"kind":"add","new":23,"text":"line 23"},
+                    {"kind":"add","new":24,"text":"line 24"},
+                    {"kind":"add","new":25,"text":"line 25"},
+                    {"kind":"add","new":26,"text":"line 26"},
+                    {"kind":"add","new":27,"text":"line 27"},
+                    {"kind":"add","new":28,"text":"line 28"},
+                    {"kind":"add","new":29,"text":"line 29"},
+                    {"kind":"add","new":30,"text":"line 30"}
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [
+                    {
+                      "kind": "add",
+                      "new": 1,
+                      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                    }
+                  ],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [{"kind":"del","old":3,"text":"a"},{"kind":"add","new":4,"text":"b"}],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                },
+                {
+                  "path": "src/a.ts",
+                  "line": 12,
+                  "resolved": false,
+                  "outdated": false,
+                  "diff": [],
+                  "comments": [
+                    {
+                      "url": "https://github.com/o/r/pull/7#discussion_r1",
+                      "author": "a",
+                      "createdAt": "2026-12-01T10:01:00Z",
+                      "body": "指摘 1"
+                    }
+                  ],
+                  "more": 0
+                }
+              ],
+              "replies": []
+            },
+            {"id":"PRR_B","reactions":[],"lineComments":1,"threads":[],"replies":[]},
+            {"id":"PRR_C","reactions":[],"lineComments":1,"threads":[],"replies":[]}
+          ],
+          "avatars": {"author":"https://avatars.example.com/author?s=40","a":"https://avatars.example.com/a?s=40"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=true"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {"pageInfo":{"hasPreviousPage":false,"startCursor":null},"nodes":[]},
+                      "reviews": null,
+                      "reviewThreads": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [],
+          "reviews": [],
+          "avatars": {"author":"https://avatars.example.com/author?s=40"}
+        }
+      },
+      "files": {}
+    }
+  ]
+}

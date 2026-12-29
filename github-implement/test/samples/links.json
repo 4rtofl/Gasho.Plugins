@@ -1,0 +1,507 @@
+{
+  "plugin": "github-implement",
+  "scene": "links",
+  "about": "what a pull request closes, linked by hand or by its words, and what closes an issue",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"pulls","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "manual": {
+                        "nodes": [
+                          {
+                            "number": 12,
+                            "title": "t12",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/12",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 2,
+                            "title": "t2",
+                            "state": "CLOSED",
+                            "stateReason": "COMPLETED",
+                            "url": "https://github.com/o/r/issues/2",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 5,
+                            "title": "t5",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/z/r/issues/5",
+                            "repository": {"nameWithOwner":"z/r"}
+                          },
+                          null,
+                          {
+                            "number": 1,
+                            "title": "t1",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://example.com/1",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 1,
+                            "title": null,
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/1",
+                            "repository": {"nameWithOwner":"o/r"}
+                          }
+                        ]
+                      },
+                      "keyword": {
+                        "nodes": [
+                          {
+                            "number": 2,
+                            "title": "other",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/2",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 3,
+                            "title": "t3",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/3",
+                            "repository": null
+                          },
+                          {
+                            "number": 4,
+                            "title": "t4",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/x/y/issues/4",
+                            "repository": {"nameWithOwner":"x/y"}
+                          },
+                          {
+                            "number": 3,
+                            "title": "t3",
+                            "state": "OPEN",
+                            "stateReason": "NOT_PLANNED",
+                            "url": "https://github.com/X/y/issues/3",
+                            "repository": {"nameWithOwner":"X/y"}
+                          },
+                          {
+                            "number": 6,
+                            "title": "t6",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/O/R/issues/6",
+                            "repository": {"nameWithOwner":"O/R"}
+                          }
+                        ]
+                      }
+                    },
+                    "open": {"nodes":[{"number":9,"title":"nine"},{"number":10},{"title":"x"},null,{"number":8,"title":""}]}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "closes": [
+            {
+              "number": 2,
+              "title": "t2",
+              "url": "https://github.com/o/r/issues/2",
+              "state": "closed",
+              "stateReason": "completed",
+              "manual": true,
+              "keyword": true
+            },
+            {
+              "number": 3,
+              "title": "t3",
+              "url": "https://github.com/o/r/issues/3",
+              "state": "open",
+              "manual": false,
+              "keyword": true
+            },
+            {
+              "number": 6,
+              "title": "t6",
+              "url": "https://github.com/O/R/issues/6",
+              "state": "open",
+              "manual": false,
+              "keyword": true
+            },
+            {
+              "number": 12,
+              "title": "t12",
+              "url": "https://github.com/o/r/issues/12",
+              "state": "open",
+              "manual": true,
+              "keyword": false
+            },
+            {
+              "number": 4,
+              "title": "t4",
+              "url": "https://github.com/x/y/issues/4",
+              "repo": "x/y",
+              "state": "open",
+              "manual": false,
+              "keyword": true
+            },
+            {
+              "number": 3,
+              "title": "t3",
+              "url": "https://github.com/X/y/issues/3",
+              "repo": "X/y",
+              "state": "open",
+              "stateReason": "not_planned",
+              "manual": false,
+              "keyword": true
+            },
+            {
+              "number": 5,
+              "title": "t5",
+              "url": "https://github.com/z/r/issues/5",
+              "repo": "z/r",
+              "state": "open",
+              "manual": true,
+              "keyword": false
+            }
+          ],
+          "open": [{"number":9,"title":"nine"},{"number":8,"title":""}]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"pulls","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":{"manual":null,"keyword":{}},"open":null}}}}}
+        }
+      ],
+      "result": {"answer":{"closes":[],"open":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { closedByPullRequestsReferences(first: 25, includeClosedPrs: true) { nodes { number title state isDraft url repository { nameWithOwner } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "closedByPullRequestsReferences": {
+                        "nodes": [
+                          {
+                            "number": 1,
+                            "title": "t1",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/O/R/issues/1",
+                            "repository": {"nameWithOwner":"O/R"},
+                            "isDraft": true
+                          },
+                          {
+                            "number": 2,
+                            "title": "t2",
+                            "state": "MERGED",
+                            "stateReason": null,
+                            "url": "https://github.com/x/y/issues/2",
+                            "repository": {"nameWithOwner":"x/y"}
+                          },
+                          {
+                            "number": 3,
+                            "title": "t3",
+                            "state": "CLOSED",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/3",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 4,
+                            "title": "t4",
+                            "state": null,
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/4",
+                            "repository": {"nameWithOwner":"o/r"},
+                            "isDraft": false
+                          },
+                          {
+                            "number": 5,
+                            "title": "t5",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": null,
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "closedBy": [
+            {"number":1,"title":"t1","url":"https://github.com/O/R/issues/1","state":"open","draft":true},
+            {"number":2,"title":"t2","url":"https://github.com/x/y/issues/2","repo":"x/y","state":"merged"},
+            {"number":3,"title":"t3","url":"https://github.com/o/r/issues/3","state":"closed"},
+            {"number":4,"title":"t4","url":"https://github.com/o/r/issues/4","state":"open"}
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { closedByPullRequestsReferences(first: 25, includeClosedPrs: true) { nodes { number title state isDraft url repository { nameWithOwner } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":null}}}}}
+        }
+      ],
+      "result": {"answer":{"closedBy":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { closedByPullRequestsReferences(first: 25, includeClosedPrs: true) { nodes { number title state isDraft url repository { nameWithOwner } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {"answer":{"closedBy":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"pulls","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on PullRequest { manual: closingIssuesReferences(first: 25, userLinkedOnly: true) { nodes { number title state stateReason url repository { nameWithOwner } } } keyword: closingIssuesReferences(first: 25, excludeUserLinked: true) { nodes { number title state stateReason url repository { nameWithOwner } } } } } open: issues(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {"answer":{"closes":[],"open":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","number":7,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"r","number":7,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"--repo","number":7,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"a/b/c","number":7,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":null,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":0,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":1.5,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":"x","kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":1000000001,"kind":"pulls"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"links","repo":"o/r","number":7,"kind":"pull"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

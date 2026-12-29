@@ -1,0 +1,979 @@
+{
+  "plugin": "kanban",
+  "scene": "blocked",
+  "about": "Cards put in Blocked and taken out, and dropped once their pull request is done or their worktree is gone.",
+  "given": {"now":1798081445000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/r/main"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/": "folder",
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1"},
+      "commands": [],
+      "result": {"error":"見ていない repo です：/r/main"},
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/r/main"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o: String!, $n: String!) { repository(owner: $o, name: $n) { nameWithOwner } }","-f","o=o","-f","n=r"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"data":{"repository":{"nameWithOwner":"o/r"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/wt-6","rev-parse","--absolute-git-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git/worktrees/wt-6\n"}
+        }
+      ],
+      "result": {
+        "answer": {"watched":["/r/main"],"plugins":{},"repos":[],"errors":[],"checking":true,"pluginsVersion":"177a2e94d7a010f9"}
+      },
+      "files": {"watched.json":{"json":{"paths":["/r/main"],"plugins":{}}}}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/elsewhere","path":"/r/wt-1"},
+      "commands": [],
+      "result": {"error":"見ていない repo です：/elsewhere"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/nowhere"},
+      "commands": [],
+      "result": {"error":"このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":99},
+      "commands": [],
+      "result": {"error":"このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-5"},
+      "commands": [],
+      "result": {"error":"このカードは Blocked にできません。worktree が消えたか、Pull request がマージ・クローズされています。"},
+      "files": {}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":"  レビューの返事 \n"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [{"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000}],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {"blocked.json":{"json":{"blocked":[{"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000}]}}}
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":14},
+      "now": 1798081446000,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000},
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "blocked.json": {
+          "json": {
+            "blocked": [
+              {"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000},
+              {"primary":"/r/main","pr":14,"note":"","at":1798081446000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-2","note":"x"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000},
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-2","note":"x","at":1798081446000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "blocked.json": {
+          "json": {
+            "blocked": [
+              {"primary":"/r/main","path":"/r/wt-1","note":"レビューの返事","at":1798081445000},
+              {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+              {"primary":"/r/main","path":"/r/wt-2","note":"x","at":1798081446000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-1","note":"y"},
+      "now": 1798081447000,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-2","note":"x","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "blocked.json": {
+          "json": {
+            "blocked": [
+              {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+              {"primary":"/r/main","path":"/r/wt-2","note":"x","at":1798081446000},
+              {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","pr":13},
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-2","note":"x","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "unblock",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/wt-2"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "blocked.json": {
+          "json": {
+            "blocked": [
+              {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+              {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "block",
+      "kind": "write",
+      "params": {"primary":"/r/main","path":"/r/main"},
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "blocked": [
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000},
+            {"primary":"/r/main","path":"/r/main","note":"","at":1798081447000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "blocked.json": {
+          "json": {
+            "blocked": [
+              {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+              {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000},
+              {"primary":"/r/main","path":"/r/main","note":"","at":1798081447000}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "now": 1798081505000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":[]}}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":{"lines":["worktree /r/main","HEAD a0","branch refs/heads/main",""]}}
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "checking": true,
+          "blocked": [
+            {"primary":"/r/main","pr":14,"note":"","at":1798081446000},
+            {"primary":"/r/main","path":"/r/wt-1","note":"y","at":1798081447000},
+            {"primary":"/r/main","path":"/r/main","note":"","at":1798081447000}
+          ],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {"blocked.json":{"json":{"blocked":[{"primary":"/r/main","path":"/r/main","note":"","at":1798081447000}]}}}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [],
+              "prs": [],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ]
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081505000,
+          "blocked": [{"primary":"/r/main","path":"/r/main","note":"","at":1798081447000}],
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":[]},
+      "commands": [],
+      "result": {
+        "answer": {"watched":[],"plugins":{},"repos":[],"errors":[],"updatedAt":1798081505000,"pluginsVersion":"177a2e94d7a010f9"}
+      },
+      "files": {"watched.json":{"json":{"paths":[],"plugins":{}}}}
+    }
+  ]
+}

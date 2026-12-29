@@ -1,0 +1,1142 @@
+{
+  "plugin": "github-implement",
+  "scene": "item-version-pull",
+  "about": "an open pull request's version changes with its checks, its head and its base; a merged one's only with updatedAt",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081200000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": {
+                            "nodes": [
+                              {
+                                "commit": {
+                                  "statusCheckRollup": {
+                                    "contexts": {
+                                      "checkRunCountsByState": [{"state":"IN_PROGRESS","count":1}],
+                                      "statusContextCountsByState": []
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081200000
+        }
+      },
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"main","seenAt":1798081200000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081220000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081300000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": {
+                            "nodes": [
+                              {
+                                "commit": {
+                                  "statusCheckRollup": {
+                                    "contexts": {
+                                      "checkRunCountsByState": [{"state":"IN_PROGRESS","count":1}],
+                                      "statusContextCountsByState": []
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081300000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081320000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 120,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081400000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": {
+                            "nodes": [
+                              {
+                                "commit": {
+                                  "statusCheckRollup": {
+                                    "contexts": {
+                                      "checkRunCountsByState": [{"state":"IN_PROGRESS","count":0}],
+                                      "statusContextCountsByState": []
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081400000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081420000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081500000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081500000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081520000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081600000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "9999999999999999999999999999999999999999",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081600000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081620000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081700000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "9999999999999999999999999999999999999999",
+                          "mergeable": "UNKNOWN",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "pulls": [{"kind":"pulls","number":8,"title":"pull 8","state":"open","url":"https://github.com/o/r/pull/8"}],
+          "at": 1798081700000
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081720000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081800000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081800000}},
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","branch":"main","seenAt":1798081800000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081820000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 20,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w","branch":"main"},
+      "now": 1798081900000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name) { pulls: pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { __typename number title state isDraft url updatedAt headRefOid baseRefOid mergeable commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 0) { checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } } isCrossRepository } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-f",
+            "branch=main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "pulls": {
+                      "nodes": [
+                        {
+                          "__typename": "PullRequest",
+                          "number": 8,
+                          "title": "pull 8",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "updatedAt": "2026-12-20T00:00:00Z",
+                          "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "baseRefOid": "8888888888888888888888888888888888888888",
+                          "mergeable": "MERGEABLE",
+                          "commits": null,
+                          "isCrossRepository": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081900000}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":8},
+      "now": 1798081920000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 120,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 8,
+          "title": "pull 8",
+          "url": "https://github.com/o/r/pull/8",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    }
+  ]
+}

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // Records what a daemon part in TypeScript (src/daemon/index.ts) answers, as samples that the same part in Rust is
-// checked against (gasho_plugin::samples, sdk/src/samples.rs), when a plugin's daemon part moves to Rust (README.md,
-// "daemon の部分を Rust に移す").
+// checked against (gasho_plugin::samples, sdk/src/samples.rs), when a plugin's daemon part moves to Rust
+// (docs/development.md, "daemon の部分を Rust に移す").
 //
 //   npm run samples -- git              records the scenes of git/test/scenes.ts into git/test/samples/<name>.json
 //   npm run samples -- --check git      only says which files are not as they are recorded now
@@ -45,6 +45,13 @@ export type SceneAnswer = string | (Partial<ExecResult> & { tookMs?: number }) |
 
 export type SceneRun = (ran: Ran) => SceneAnswer | Promise<SceneAnswer>;
 
+/** A message of a session's conversation (WIT sessions.message). */
+export interface SceneMessage {
+  id?: string;
+  role: "user" | "assistant";
+  text: string;
+}
+
 export interface SceneCall {
   method: string;
   /** What the method is given, or a function of the answers of the calls before (undefined for one that failed). */
@@ -56,6 +63,11 @@ export interface SceneCall {
   settings?: Record<string, unknown>;
   folders?: string[];
   run?: SceneRun;
+  /**
+   * The session's conversation as gasho-daemon gives it to the Rust (sessions.messages), in place of the transcript the
+   * TypeScript reads: the scene writes that one itself (in `params`, a function).
+   */
+  messages?: SceneMessage[];
   /** Waits this long (real milliseconds) without a command before the call is over: for what goes on after the answer by way of files. */
   settleMs?: number;
 }
@@ -133,6 +145,7 @@ export interface SampleCall {
   session?: SampleSession | null;
   settings?: Record<string, unknown>;
   folders?: string[];
+  messages?: SceneMessage[];
   commands: SampleCommand[];
   result?: SampleResult;
   /** What the call changed in the data-dir, by path: the new text, "folder" for a path that ends in "/", null for what is gone. */
@@ -371,9 +384,11 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
       return gives;
     };
 
-    /** Until no command runs and none starts: for what goes on after the answer. */
+    // A file read by the daemon part may take long on a busy machine, and a command may follow it.
+    const readsFiles = () => process.getActiveResourcesInfo().some((r) => r.startsWith("FSReq"));
+    /** Until no command runs, none starts and no file is read: for what goes on after the answer. */
     const settle = async (ms: number) => {
-      for (let seen = -1; !ended && (seen !== started || running > 0); ) {
+      for (let seen = -1; !ended && (seen !== started || running > 0 || readsFiles()); ) {
         seen = started;
         for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
         if (ms > 0) await new Promise((r) => setTimeout(r, ms));
@@ -432,6 +447,7 @@ export async function record(folder: string, scene: Scene, onFailed?: (call: str
           session: start || c.session === undefined ? undefined : c.session === null ? null : session,
           settings: c.settings && outward(c.settings),
           folders: c.folders && outward(c.folders),
+          messages: "messages" in c && c.messages ? outward(c.messages) : undefined,
           // sort keeps the order of the same command run twice: its second answer may be another.
           commands: commands.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)),
           result,

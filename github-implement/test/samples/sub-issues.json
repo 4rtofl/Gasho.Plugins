@@ -1,0 +1,381 @@
+{
+  "plugin": "github-implement",
+  "scene": "sub-issues",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issue": {
+                      "parent": {
+                        "number": 12,
+                        "title": "t12",
+                        "state": "OPEN",
+                        "stateReason": null,
+                        "url": "https://github.com/o/r/issues/12",
+                        "repository": {"nameWithOwner":"x/y"}
+                      },
+                      "subIssues": {
+                        "nodes": [
+                          {
+                            "number": 13,
+                            "title": "t13",
+                            "state": "CLOSED",
+                            "stateReason": "NOT_PLANNED",
+                            "url": "https://github.com/o/r/issues/13",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 14,
+                            "title": "t14",
+                            "state": "CLOSED",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/14",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 15,
+                            "title": "t15",
+                            "state": "OPEN",
+                            "stateReason": "COMPLETED",
+                            "url": "https://github.com/o/r/issues/15",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 16,
+                            "title": "t16",
+                            "state": "closed",
+                            "stateReason": "DUPLICATE",
+                            "url": "https://github.com/o/r/issues/16",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 17,
+                            "title": "t17",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "javascript:alert(1)",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": 18,
+                            "title": "t18",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/18",
+                            "repository": null
+                          },
+                          {
+                            "number": 19,
+                            "title": null,
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/19",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          {
+                            "number": null,
+                            "title": "t20",
+                            "state": "OPEN",
+                            "stateReason": null,
+                            "url": "https://github.com/o/r/issues/20",
+                            "repository": {"nameWithOwner":"o/r"}
+                          },
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "parent": {"repo":"x/y","number":12,"title":"t12","state":"open","url":"https://github.com/o/r/issues/12"},
+          "children": [
+            {
+              "repo": "o/r",
+              "number": 13,
+              "title": "t13",
+              "state": "closed",
+              "stateReason": "not_planned",
+              "url": "https://github.com/o/r/issues/13"
+            },
+            {
+              "repo": "o/r",
+              "number": 14,
+              "title": "t14",
+              "state": "closed",
+              "stateReason": "completed",
+              "url": "https://github.com/o/r/issues/14"
+            },
+            {"repo":"o/r","number":15,"title":"t15","state":"open","url":"https://github.com/o/r/issues/15"},
+            {
+              "repo": "o/r",
+              "number": 16,
+              "title": "t16",
+              "state": "closed",
+              "stateReason": "duplicate",
+              "url": "https://github.com/o/r/issues/16"
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issue":{"parent":null,"subIssues":{"nodes":[]}}}}}}}
+        }
+      ],
+      "result": {"answer":{"children":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issue": {
+                      "parent": {
+                        "number": 1,
+                        "title": "t1",
+                        "state": "OPEN",
+                        "stateReason": null,
+                        "url": null,
+                        "repository": {"nameWithOwner":"o/r"}
+                      },
+                      "subIssues": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"children":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issue":null}}}}}
+        }
+      ],
+      "result": {"answer":{"children":[]}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { parent { number title state stateReason url repository { nameWithOwner } } subIssues(first: 100) { nodes { number title state stateReason url repository { nameWithOwner } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":{"issue":null}},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to an Issue with the number of 7."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to an Issue with the number of 7.\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"sub-issues","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

@@ -1,0 +1,1379 @@
+{
+  "plugin": "github-implement",
+  "scene": "reads-failures",
+  "about": "gh's failures in the words for the person",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、読み込めませんでした。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"ログが大きすぎて読めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"このジョブのログは GitHub にありません。まだ書き終わっていないか、残しておく期限が過ぎました。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to a Repository with the name 'o/r'. (repository)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to an Issue with the number of 9. (repository.issue)\n"}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to an Issue with the number of 9. (repository.issue)\n"}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Could not resolve to an Issue with the number of 9. (repository.issue)\n"}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not add label: 'won't fix' not found\n"}
+        }
+      ],
+      "result": {"error":"ラベル「won't fix」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"could not add label: 'won't fix' not found\n"}
+        }
+      ],
+      "result": {"error":"ラベル「won't fix」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not add label: 'won't fix' not found\n"}
+        }
+      ],
+      "result": {"error":"ラベル「won't fix」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not assign user: 'nobody' not found\n"}
+        }
+      ],
+      "result": {"error":"担当者「nobody」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"could not assign user: 'nobody' not found\n"}
+        }
+      ],
+      "result": {"error":"担当者「nobody」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not assign user: 'nobody' not found\n"}
+        }
+      ],
+      "result": {"error":"担当者「nobody」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not request reviewer: 'o/team' not found\n"}
+        }
+      ],
+      "result": {"error":"レビュアー「o/team」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"could not request reviewer: 'o/team' not found\n"}
+        }
+      ],
+      "result": {"error":"レビュアー「o/team」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not request reviewer: 'o/team' not found\n"}
+        }
+      ],
+      "result": {"error":"レビュアー「o/team」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["failed to update https://github.com/o/r/issues/1: 'bug2' not found","failed to update 1 issue",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"「bug2」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["failed to update https://github.com/o/r/issues/1: 'bug2' not found","failed to update 1 issue",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"「bug2」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": {
+              "lines": ["failed to update https://github.com/o/r/issues/1: 'bug2' not found","failed to update 1 issue",""]
+            }
+          }
+        }
+      ],
+      "result": {"error":"「bug2」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀' not found\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "「xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx」が、このリポジトリで見つかりません。"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀' not found\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "「xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx」が、このリポジトリで見つかりません。"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀' not found\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "「xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx」が、このリポジトリで見つかりません。"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Server Error"}},
+            "stderr": {"lines":[""," gh: Server Error (HTTP 500)",""]}
+          }
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Server Error (HTTP 500)"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"exitCode":1}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub での処理に失敗しました：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"log","repo":"o/r","job":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--allow-escape-sequences","repos/o/r/actions/jobs/5/logs"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub での処理に失敗しました：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"projects","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { viewer { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } ... on PullRequest { id projectItems(first: 20, includeArchived: false) { nodes { id project { id number title url closed viewerCanUpdate fields(first: 50) { nodes { ... on ProjectV2FieldCommon { id name dataType } ... on ProjectV2SingleSelectField { options { id name color } } } } } fieldValues(first: 50) { nodes { __typename ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id } } } ... on ProjectV2ItemFieldIterationValue { iterationId title field { ... on ProjectV2FieldCommon { id } } } } } } } } } owner { ... on User { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } ... on Organization { projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } } projectsV2(first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id number title url closed viewerCanUpdate } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👍🏽 and more\n"
+          }
+        }
+      ],
+      "result": {
+        "error": "GitHub での処理に失敗しました：xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "files": {}
+    }
+  ]
+}

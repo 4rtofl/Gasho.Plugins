@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "gasho-plugin build",
+    "build": "gasho-plugin build && node ../scripts/wasm.ts build",
     "dev": "gasho-plugin build --watch",
     "typecheck": "tsc -p tsconfig.json"
   },

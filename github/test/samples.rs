@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The daemon part answers as the one in TypeScript did (2.1.4): the samples of test/samples/ (README.md,
-//! "daemon の部分を Rust に移す").
+//! The daemon part answers as the one in TypeScript did (2.1.4): the samples of test/samples/
+//! (docs/development.md, "daemon の部分を Rust に移す").
 
 use gasho_plugin::samples::Samples;
 use gasho_plugin_github::GitHub;

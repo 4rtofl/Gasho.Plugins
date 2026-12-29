@@ -1,0 +1,1525 @@
+{
+  "plugin": "github-implement",
+  "scene": "comments",
+  "about": "which comments bots wrote and gh's login may change, the reactions, the people's pictures, and older pages",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"issues"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"app","avatarUrl":"https://avatars.example.com/app?s=40","__typename":"Bot"},
+                      "assignees": {
+                        "nodes": [
+                          {"login":"assigned","avatarUrl":"https://avatars.example.com/assigned?s=40"},
+                          null,
+                          {"login":"plain","avatarUrl":"http://example.com/a.png"},
+                          {"login":"","avatarUrl":"https://avatars.example.com/?s=40"}
+                        ]
+                      },
+                      "reactionGroups": [
+                        {
+                          "content": "EYES",
+                          "viewerHasReacted": false,
+                          "reactors": {"totalCount":1,"nodes":[{"login":"hubot"}]}
+                        },
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {
+                          "content": "THUMBS_UP",
+                          "viewerHasReacted": true,
+                          "reactors": {"totalCount":12,"nodes":[{"login":"a"},null,{"login":3},{"login":"b"}]}
+                        },
+                        {"content":"ODD","reactors":{"totalCount":3}},
+                        null
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":false,"startCursor":null},
+                        "nodes": [
+                          {
+                            "id": "IC_1",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                            "author": {"login":"c1","avatarUrl":"https://avatars.example.com/c1?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":true,"reactors":{"totalCount":2,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_2",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-2",
+                            "author": {"login":"bot","avatarUrl":"https://avatars.example.com/bot?s=40","__typename":"Bot"},
+                            "viewerDidAuthor": false,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_3",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-3",
+                            "author": {"login":"c3","avatarUrl":"https://avatars.example.com/c3?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": false,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_4",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-4",
+                            "author": null,
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": false,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_5",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-5",
+                            "author": {"login":"c5","avatarUrl":"https://avatars.example.com/c5?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": null
+                          },
+                          {
+                            "id": "IC_6",
+                            "url": null,
+                            "author": {"login":"c6","avatarUrl":"https://avatars.example.com/c6?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-7",
+                            "author": {"login":"c7","avatarUrl":"https://avatars.example.com/c7?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [
+            {"content":"THUMBS_UP","count":12,"users":["a","b"],"mine":true},
+            {"content":"EYES","count":1,"users":["hubot"],"mine":false}
+          ],
+          "comments": [
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-1",
+              "id": "IC_1",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": [{"content":"HEART","count":2,"users":[],"mine":true}]
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-2",
+              "id": "IC_2",
+              "bot": true,
+              "editable": false,
+              "deletable": false,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-3",
+              "id": "IC_3",
+              "bot": false,
+              "editable": false,
+              "deletable": true,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-4",
+              "id": "IC_4",
+              "bot": false,
+              "editable": true,
+              "deletable": false,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-5",
+              "id": "IC_5",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            }
+          ],
+          "reviews": [],
+          "avatars": {
+            "app": "https://avatars.example.com/app?s=40",
+            "app/app": "https://avatars.example.com/app?s=40",
+            "assigned": "https://avatars.example.com/assigned?s=40",
+            "c1": "https://avatars.example.com/c1?s=40",
+            "bot": "https://avatars.example.com/bot?s=40",
+            "c3": "https://avatars.example.com/c3?s=40",
+            "c5": "https://avatars.example.com/c5?s=40",
+            "c6": "https://avatars.example.com/c6?s=40",
+            "c7": "https://avatars.example.com/c7?s=40"
+          }
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {"id":"I_7","author":null,"assignees":null,"reactionGroups":null,"comments":null}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"id":"I_7","reactions":[],"comments":[],"reviews":[],"avatars":{}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=true"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {"pageInfo":{"hasPreviousPage":false,"startCursor":null},"nodes":[]},
+                      "reviewRequests": {
+                        "nodes": [
+                          {"requestedReviewer":{"combinedSlug":"o/core","avatarUrl":"https://avatars.example.com/t"}},
+                          {"requestedReviewer":{"login":"asked","avatarUrl":"https://avatars.example.com/asked?s=40"}},
+                          {"requestedReviewer":null},
+                          null
+                        ]
+                      },
+                      "reviews": {
+                        "nodes": [
+                          {
+                            "id": "PRR_1",
+                            "url": "https://github.com/o/r/pull/7#pullrequestreview-1",
+                            "author": {"login":"reviewer","avatarUrl":"https://avatars.example.com/reviewer?s=40"},
+                            "comments": {"totalCount":3},
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {
+                                "content": "ROCKET",
+                                "viewerHasReacted": false,
+                                "reactors": {"totalCount":1,"nodes":[{"login":"a"}]}
+                              },
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {"id":"PRR_2","url":null,"author":null,"comments":null,"reactionGroups":null},
+                          {"id":null,"author":{"login":"no-id","avatarUrl":"https://avatars.example.com/no-id?s=40"}},
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [],
+          "reviews": [
+            {
+              "id": "PRR_1",
+              "reactions": [{"content":"ROCKET","count":1,"users":["a"],"mine":false}],
+              "lineComments": 3,
+              "threads": [],
+              "replies": [],
+              "url": "https://github.com/o/r/pull/7#pullrequestreview-1"
+            },
+            {"id":"PRR_2","reactions":[],"lineComments":0,"threads":[],"replies":[]}
+          ],
+          "avatars": {
+            "author": "https://avatars.example.com/author?s=40",
+            "o/core": "https://avatars.example.com/t",
+            "asked": "https://avatars.example.com/asked?s=40",
+            "reviewer": "https://avatars.example.com/reviewer?s=40",
+            "no-id": "https://avatars.example.com/no-id?s=40"
+          }
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"pulls"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false",
+            "-f",
+            "before=c1"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "at c1",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/c1"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":false,"startCursor":null},
+                        "nodes": [
+                          {
+                            "id": "IC_1",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                            "author": {"login":"c1","avatarUrl":"https://avatars.example.com/c1?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_2",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-2",
+                            "author": {"login":"c2","avatarUrl":"https://avatars.example.com/c2?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          }
+                        ]
+                      },
+                      "reviews": {"nodes":[{"id":"PRR_c1"}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false",
+            "-f",
+            "before=c2"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "at c2",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/c2"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":true,"startCursor":"c1"},
+                        "nodes": [
+                          {
+                            "id": "IC_101",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-101",
+                            "author": {"login":"c101","avatarUrl":"https://avatars.example.com/c101?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          }
+                        ]
+                      },
+                      "reviews": {"nodes":[{"id":"PRR_c2"}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=true"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "at undefined",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/undefined"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":true,"startCursor":"c2"},
+                        "nodes": [
+                          {
+                            "id": "IC_201",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-201",
+                            "author": {"login":"c201","avatarUrl":"https://avatars.example.com/c201?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          },
+                          {
+                            "id": "IC_202",
+                            "url": "https://github.com/o/r/issues/7#issuecomment-202",
+                            "author": {"login":"c202","avatarUrl":"https://avatars.example.com/c202?s=40","__typename":"User"},
+                            "viewerDidAuthor": true,
+                            "viewerCanUpdate": true,
+                            "viewerCanDelete": true,
+                            "reactionGroups": [
+                              {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                              {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                            ]
+                          }
+                        ]
+                      },
+                      "reviews": {"nodes":[{"id":"PRR_undefined"}]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "at undefined",
+          "reactions": [],
+          "comments": [
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-1",
+              "id": "IC_1",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-2",
+              "id": "IC_2",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-101",
+              "id": "IC_101",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-201",
+              "id": "IC_201",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            },
+            {
+              "url": "https://github.com/o/r/issues/7#issuecomment-202",
+              "id": "IC_202",
+              "bot": false,
+              "editable": true,
+              "deletable": true,
+              "reactions": []
+            }
+          ],
+          "reviews": [{"id":"PRR_undefined","reactions":[],"lineComments":0,"threads":[],"replies":[]}],
+          "avatars": {
+            "author": "https://avatars.example.com/undefined",
+            "c1": "https://avatars.example.com/c1?s=40",
+            "c2": "https://avatars.example.com/c2?s=40",
+            "c101": "https://avatars.example.com/c101?s=40",
+            "c201": "https://avatars.example.com/c201?s=40",
+            "c202": "https://avatars.example.com/c202?s=40"
+          }
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false",
+            "-f",
+            "before=c200"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":true,"startCursor":"c100"},
+                        "nodes": [
+                          {"id":"IC_100","url":"u100"},
+                          {"id":"IC_101","url":"u101"},
+                          {"id":"IC_102","url":"u102"},
+                          {"id":"IC_103","url":"u103"},
+                          {"id":"IC_104","url":"u104"},
+                          {"id":"IC_105","url":"u105"},
+                          {"id":"IC_106","url":"u106"},
+                          {"id":"IC_107","url":"u107"},
+                          {"id":"IC_108","url":"u108"},
+                          {"id":"IC_109","url":"u109"},
+                          {"id":"IC_110","url":"u110"},
+                          {"id":"IC_111","url":"u111"},
+                          {"id":"IC_112","url":"u112"},
+                          {"id":"IC_113","url":"u113"},
+                          {"id":"IC_114","url":"u114"},
+                          {"id":"IC_115","url":"u115"},
+                          {"id":"IC_116","url":"u116"},
+                          {"id":"IC_117","url":"u117"},
+                          {"id":"IC_118","url":"u118"},
+                          {"id":"IC_119","url":"u119"},
+                          {"id":"IC_120","url":"u120"},
+                          {"id":"IC_121","url":"u121"},
+                          {"id":"IC_122","url":"u122"},
+                          {"id":"IC_123","url":"u123"},
+                          {"id":"IC_124","url":"u124"},
+                          {"id":"IC_125","url":"u125"},
+                          {"id":"IC_126","url":"u126"},
+                          {"id":"IC_127","url":"u127"},
+                          {"id":"IC_128","url":"u128"},
+                          {"id":"IC_129","url":"u129"},
+                          {"id":"IC_130","url":"u130"},
+                          {"id":"IC_131","url":"u131"},
+                          {"id":"IC_132","url":"u132"},
+                          {"id":"IC_133","url":"u133"},
+                          {"id":"IC_134","url":"u134"},
+                          {"id":"IC_135","url":"u135"},
+                          {"id":"IC_136","url":"u136"},
+                          {"id":"IC_137","url":"u137"},
+                          {"id":"IC_138","url":"u138"},
+                          {"id":"IC_139","url":"u139"},
+                          {"id":"IC_140","url":"u140"},
+                          {"id":"IC_141","url":"u141"},
+                          {"id":"IC_142","url":"u142"},
+                          {"id":"IC_143","url":"u143"},
+                          {"id":"IC_144","url":"u144"},
+                          {"id":"IC_145","url":"u145"},
+                          {"id":"IC_146","url":"u146"},
+                          {"id":"IC_147","url":"u147"},
+                          {"id":"IC_148","url":"u148"},
+                          {"id":"IC_149","url":"u149"},
+                          {"id":"IC_150","url":"u150"},
+                          {"id":"IC_151","url":"u151"},
+                          {"id":"IC_152","url":"u152"},
+                          {"id":"IC_153","url":"u153"},
+                          {"id":"IC_154","url":"u154"},
+                          {"id":"IC_155","url":"u155"},
+                          {"id":"IC_156","url":"u156"},
+                          {"id":"IC_157","url":"u157"},
+                          {"id":"IC_158","url":"u158"},
+                          {"id":"IC_159","url":"u159"},
+                          {"id":"IC_160","url":"u160"},
+                          {"id":"IC_161","url":"u161"},
+                          {"id":"IC_162","url":"u162"},
+                          {"id":"IC_163","url":"u163"},
+                          {"id":"IC_164","url":"u164"},
+                          {"id":"IC_165","url":"u165"},
+                          {"id":"IC_166","url":"u166"},
+                          {"id":"IC_167","url":"u167"},
+                          {"id":"IC_168","url":"u168"},
+                          {"id":"IC_169","url":"u169"},
+                          {"id":"IC_170","url":"u170"},
+                          {"id":"IC_171","url":"u171"},
+                          {"id":"IC_172","url":"u172"},
+                          {"id":"IC_173","url":"u173"},
+                          {"id":"IC_174","url":"u174"},
+                          {"id":"IC_175","url":"u175"},
+                          {"id":"IC_176","url":"u176"},
+                          {"id":"IC_177","url":"u177"},
+                          {"id":"IC_178","url":"u178"},
+                          {"id":"IC_179","url":"u179"},
+                          {"id":"IC_180","url":"u180"},
+                          {"id":"IC_181","url":"u181"},
+                          {"id":"IC_182","url":"u182"},
+                          {"id":"IC_183","url":"u183"},
+                          {"id":"IC_184","url":"u184"},
+                          {"id":"IC_185","url":"u185"},
+                          {"id":"IC_186","url":"u186"},
+                          {"id":"IC_187","url":"u187"},
+                          {"id":"IC_188","url":"u188"},
+                          {"id":"IC_189","url":"u189"},
+                          {"id":"IC_190","url":"u190"},
+                          {"id":"IC_191","url":"u191"},
+                          {"id":"IC_192","url":"u192"},
+                          {"id":"IC_193","url":"u193"},
+                          {"id":"IC_194","url":"u194"},
+                          {"id":"IC_195","url":"u195"},
+                          {"id":"IC_196","url":"u196"},
+                          {"id":"IC_197","url":"u197"},
+                          {"id":"IC_198","url":"u198"},
+                          {"id":"IC_199","url":"u199"}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {
+                        "pageInfo": {"hasPreviousPage":true,"startCursor":"c200"},
+                        "nodes": [
+                          {"id":"IC_200","url":"u200"},
+                          {"id":"IC_201","url":"u201"},
+                          {"id":"IC_202","url":"u202"},
+                          {"id":"IC_203","url":"u203"},
+                          {"id":"IC_204","url":"u204"},
+                          {"id":"IC_205","url":"u205"},
+                          {"id":"IC_206","url":"u206"},
+                          {"id":"IC_207","url":"u207"},
+                          {"id":"IC_208","url":"u208"},
+                          {"id":"IC_209","url":"u209"},
+                          {"id":"IC_210","url":"u210"},
+                          {"id":"IC_211","url":"u211"},
+                          {"id":"IC_212","url":"u212"},
+                          {"id":"IC_213","url":"u213"},
+                          {"id":"IC_214","url":"u214"},
+                          {"id":"IC_215","url":"u215"},
+                          {"id":"IC_216","url":"u216"},
+                          {"id":"IC_217","url":"u217"},
+                          {"id":"IC_218","url":"u218"},
+                          {"id":"IC_219","url":"u219"},
+                          {"id":"IC_220","url":"u220"},
+                          {"id":"IC_221","url":"u221"},
+                          {"id":"IC_222","url":"u222"},
+                          {"id":"IC_223","url":"u223"},
+                          {"id":"IC_224","url":"u224"},
+                          {"id":"IC_225","url":"u225"},
+                          {"id":"IC_226","url":"u226"},
+                          {"id":"IC_227","url":"u227"},
+                          {"id":"IC_228","url":"u228"},
+                          {"id":"IC_229","url":"u229"},
+                          {"id":"IC_230","url":"u230"},
+                          {"id":"IC_231","url":"u231"},
+                          {"id":"IC_232","url":"u232"},
+                          {"id":"IC_233","url":"u233"},
+                          {"id":"IC_234","url":"u234"},
+                          {"id":"IC_235","url":"u235"},
+                          {"id":"IC_236","url":"u236"},
+                          {"id":"IC_237","url":"u237"},
+                          {"id":"IC_238","url":"u238"},
+                          {"id":"IC_239","url":"u239"},
+                          {"id":"IC_240","url":"u240"},
+                          {"id":"IC_241","url":"u241"},
+                          {"id":"IC_242","url":"u242"},
+                          {"id":"IC_243","url":"u243"},
+                          {"id":"IC_244","url":"u244"},
+                          {"id":"IC_245","url":"u245"},
+                          {"id":"IC_246","url":"u246"},
+                          {"id":"IC_247","url":"u247"},
+                          {"id":"IC_248","url":"u248"},
+                          {"id":"IC_249","url":"u249"},
+                          {"id":"IC_250","url":"u250"},
+                          {"id":"IC_251","url":"u251"},
+                          {"id":"IC_252","url":"u252"},
+                          {"id":"IC_253","url":"u253"},
+                          {"id":"IC_254","url":"u254"},
+                          {"id":"IC_255","url":"u255"},
+                          {"id":"IC_256","url":"u256"},
+                          {"id":"IC_257","url":"u257"},
+                          {"id":"IC_258","url":"u258"},
+                          {"id":"IC_259","url":"u259"},
+                          {"id":"IC_260","url":"u260"},
+                          {"id":"IC_261","url":"u261"},
+                          {"id":"IC_262","url":"u262"},
+                          {"id":"IC_263","url":"u263"},
+                          {"id":"IC_264","url":"u264"},
+                          {"id":"IC_265","url":"u265"},
+                          {"id":"IC_266","url":"u266"},
+                          {"id":"IC_267","url":"u267"},
+                          {"id":"IC_268","url":"u268"},
+                          {"id":"IC_269","url":"u269"},
+                          {"id":"IC_270","url":"u270"},
+                          {"id":"IC_271","url":"u271"},
+                          {"id":"IC_272","url":"u272"},
+                          {"id":"IC_273","url":"u273"},
+                          {"id":"IC_274","url":"u274"},
+                          {"id":"IC_275","url":"u275"},
+                          {"id":"IC_276","url":"u276"},
+                          {"id":"IC_277","url":"u277"},
+                          {"id":"IC_278","url":"u278"},
+                          {"id":"IC_279","url":"u279"},
+                          {"id":"IC_280","url":"u280"},
+                          {"id":"IC_281","url":"u281"},
+                          {"id":"IC_282","url":"u282"},
+                          {"id":"IC_283","url":"u283"},
+                          {"id":"IC_284","url":"u284"},
+                          {"id":"IC_285","url":"u285"},
+                          {"id":"IC_286","url":"u286"},
+                          {"id":"IC_287","url":"u287"},
+                          {"id":"IC_288","url":"u288"},
+                          {"id":"IC_289","url":"u289"},
+                          {"id":"IC_290","url":"u290"},
+                          {"id":"IC_291","url":"u291"},
+                          {"id":"IC_292","url":"u292"},
+                          {"id":"IC_293","url":"u293"},
+                          {"id":"IC_294","url":"u294"},
+                          {"id":"IC_295","url":"u295"},
+                          {"id":"IC_296","url":"u296"},
+                          {"id":"IC_297","url":"u297"},
+                          {"id":"IC_298","url":"u298"},
+                          {"id":"IC_299","url":"u299"}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [
+            {"url":"u100","id":"IC_100","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u101","id":"IC_101","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u102","id":"IC_102","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u103","id":"IC_103","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u104","id":"IC_104","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u105","id":"IC_105","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u106","id":"IC_106","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u107","id":"IC_107","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u108","id":"IC_108","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u109","id":"IC_109","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u110","id":"IC_110","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u111","id":"IC_111","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u112","id":"IC_112","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u113","id":"IC_113","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u114","id":"IC_114","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u115","id":"IC_115","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u116","id":"IC_116","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u117","id":"IC_117","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u118","id":"IC_118","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u119","id":"IC_119","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u120","id":"IC_120","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u121","id":"IC_121","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u122","id":"IC_122","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u123","id":"IC_123","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u124","id":"IC_124","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u125","id":"IC_125","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u126","id":"IC_126","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u127","id":"IC_127","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u128","id":"IC_128","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u129","id":"IC_129","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u130","id":"IC_130","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u131","id":"IC_131","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u132","id":"IC_132","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u133","id":"IC_133","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u134","id":"IC_134","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u135","id":"IC_135","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u136","id":"IC_136","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u137","id":"IC_137","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u138","id":"IC_138","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u139","id":"IC_139","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u140","id":"IC_140","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u141","id":"IC_141","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u142","id":"IC_142","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u143","id":"IC_143","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u144","id":"IC_144","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u145","id":"IC_145","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u146","id":"IC_146","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u147","id":"IC_147","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u148","id":"IC_148","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u149","id":"IC_149","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u150","id":"IC_150","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u151","id":"IC_151","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u152","id":"IC_152","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u153","id":"IC_153","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u154","id":"IC_154","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u155","id":"IC_155","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u156","id":"IC_156","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u157","id":"IC_157","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u158","id":"IC_158","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u159","id":"IC_159","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u160","id":"IC_160","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u161","id":"IC_161","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u162","id":"IC_162","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u163","id":"IC_163","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u164","id":"IC_164","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u165","id":"IC_165","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u166","id":"IC_166","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u167","id":"IC_167","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u168","id":"IC_168","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u169","id":"IC_169","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u170","id":"IC_170","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u171","id":"IC_171","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u172","id":"IC_172","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u173","id":"IC_173","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u174","id":"IC_174","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u175","id":"IC_175","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u176","id":"IC_176","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u177","id":"IC_177","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u178","id":"IC_178","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u179","id":"IC_179","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u180","id":"IC_180","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u181","id":"IC_181","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u182","id":"IC_182","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u183","id":"IC_183","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u184","id":"IC_184","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u185","id":"IC_185","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u186","id":"IC_186","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u187","id":"IC_187","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u188","id":"IC_188","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u189","id":"IC_189","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u190","id":"IC_190","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u191","id":"IC_191","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u192","id":"IC_192","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u193","id":"IC_193","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u194","id":"IC_194","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u195","id":"IC_195","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u196","id":"IC_196","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u197","id":"IC_197","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u198","id":"IC_198","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u199","id":"IC_199","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u200","id":"IC_200","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u201","id":"IC_201","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u202","id":"IC_202","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u203","id":"IC_203","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u204","id":"IC_204","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u205","id":"IC_205","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u206","id":"IC_206","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u207","id":"IC_207","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u208","id":"IC_208","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u209","id":"IC_209","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u210","id":"IC_210","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u211","id":"IC_211","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u212","id":"IC_212","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u213","id":"IC_213","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u214","id":"IC_214","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u215","id":"IC_215","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u216","id":"IC_216","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u217","id":"IC_217","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u218","id":"IC_218","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u219","id":"IC_219","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u220","id":"IC_220","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u221","id":"IC_221","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u222","id":"IC_222","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u223","id":"IC_223","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u224","id":"IC_224","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u225","id":"IC_225","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u226","id":"IC_226","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u227","id":"IC_227","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u228","id":"IC_228","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u229","id":"IC_229","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u230","id":"IC_230","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u231","id":"IC_231","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u232","id":"IC_232","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u233","id":"IC_233","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u234","id":"IC_234","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u235","id":"IC_235","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u236","id":"IC_236","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u237","id":"IC_237","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u238","id":"IC_238","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u239","id":"IC_239","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u240","id":"IC_240","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u241","id":"IC_241","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u242","id":"IC_242","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u243","id":"IC_243","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u244","id":"IC_244","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u245","id":"IC_245","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u246","id":"IC_246","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u247","id":"IC_247","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u248","id":"IC_248","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u249","id":"IC_249","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u250","id":"IC_250","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u251","id":"IC_251","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u252","id":"IC_252","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u253","id":"IC_253","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u254","id":"IC_254","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u255","id":"IC_255","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u256","id":"IC_256","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u257","id":"IC_257","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u258","id":"IC_258","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u259","id":"IC_259","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u260","id":"IC_260","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u261","id":"IC_261","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u262","id":"IC_262","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u263","id":"IC_263","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u264","id":"IC_264","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u265","id":"IC_265","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u266","id":"IC_266","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u267","id":"IC_267","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u268","id":"IC_268","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u269","id":"IC_269","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u270","id":"IC_270","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u271","id":"IC_271","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u272","id":"IC_272","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u273","id":"IC_273","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u274","id":"IC_274","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u275","id":"IC_275","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u276","id":"IC_276","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u277","id":"IC_277","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u278","id":"IC_278","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u279","id":"IC_279","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u280","id":"IC_280","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u281","id":"IC_281","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u282","id":"IC_282","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u283","id":"IC_283","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u284","id":"IC_284","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u285","id":"IC_285","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u286","id":"IC_286","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u287","id":"IC_287","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u288","id":"IC_288","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u289","id":"IC_289","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u290","id":"IC_290","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u291","id":"IC_291","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u292","id":"IC_292","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u293","id":"IC_293","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u294","id":"IC_294","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u295","id":"IC_295","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u296","id":"IC_296","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u297","id":"IC_297","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u298","id":"IC_298","bot":false,"editable":false,"deletable":false,"reactions":[]},
+            {"url":"u299","id":"IC_299","bot":false,"editable":false,"deletable":false,"reactions":[]}
+          ],
+          "reviews": [],
+          "avatars": {"author":"https://avatars.example.com/author?s=40"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "id": "I_7",
+                      "author": {"login":"author","avatarUrl":"https://avatars.example.com/author?s=40","__typename":"User"},
+                      "assignees": {"nodes":[]},
+                      "reactionGroups": [
+                        {"content":"THUMBS_UP","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"THUMBS_DOWN","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"LAUGH","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HOORAY","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"CONFUSED","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"HEART","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"ROCKET","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}},
+                        {"content":"EYES","viewerHasReacted":false,"reactors":{"totalCount":0,"nodes":[]}}
+                      ],
+                      "comments": {"pageInfo":{"hasPreviousPage":true,"startCursor":""},"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "id": "I_7",
+          "reactions": [],
+          "comments": [],
+          "reviews": [],
+          "avatars": {"author":"https://avatars.example.com/author?s=40"}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":null}}}}}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":{"id":""}}}}}}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $before: String, $reviews: Boolean!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } } ... on PullRequest { id author { __typename login avatarUrl(size: 40) } assignees(first: 20) { nodes { login avatarUrl(size: 40) } } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { id url author { __typename login avatarUrl(size: 40) } viewerDidAuthor viewerCanUpdate viewerCanDelete reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviews(last: 100) @include(if: $reviews) { nodes { id url author { login avatarUrl(size: 40) } comments { totalCount } reactionGroups { content viewerHasReacted reactors(first: 10) { totalCount nodes { ... on Actor { login } } } } } } reviewRequests(first: 20) @include(if: $reviews) { nodes { requestedReviewer { ... on Actor { login avatarUrl(size: 40) } ... on Team { combinedSlug avatarUrl(size: 40) } } } } reviewThreads(last: 100) @include(if: $reviews) { nodes { isResolved isOutdated path line startLine originalLine originalStartLine diffSide startDiffSide hunk: comments(first: 1) { nodes { diffHunk } } comments(first: 50) { totalCount nodes { url body isMinimized createdAt author { login avatarUrl(size: 40) } pullRequestReview { id state } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7",
+            "-F",
+            "reviews=false"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":{"issueOrPullRequest":null}},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to an issue or pull request with the number of 30."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to an issue or pull request with the number of 30.\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":null},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":""},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comments","repo":"o/r","number":7,"kind":"issue"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

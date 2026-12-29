@@ -118,6 +118,17 @@ describe("the labels of an item", () => {
     expect(writes()).toMatchObject([{ op: "create-label" }]);
   });
 
+  it("says to look at GitHub before making the label again when the connection was lost before the answer", async () => {
+    labelsRead();
+    answerCalls({ write: { ok: false, error: "Gasho サーバーとの接続が切れたので、結果が分かりません。", unknown: true } });
+    show();
+    await userEvent.click(menu());
+    await fill(list().getByRole("textbox", { name: "ラベルを名前で探す" }), "late");
+    await userEvent.click(list().getByRole("button", { name: "「late」を新しく作る" }));
+    await userEvent.click(screen.getByRole("button", { name: "作って付ける" }));
+    expect(screen.getByRole("form", { name: "新しいラベル" }).textContent).toContain("もう一度行う前に、GitHub の今の内容を確かめてください。");
+  });
+
   it("takes a label off with its ×, and puts it back from the toast", async () => {
     labelsRead();
     show();

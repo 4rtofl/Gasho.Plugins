@@ -69,9 +69,12 @@ export default defineDaemonPlugin({
     },
     close: (_params, ctx) => closeIssue(ctx),
     sneak: (_params, ctx) => closeIssue(ctx),
-    /** Answers at once, and reads on. */
+    /** Answers at once, and reads on: a file too, between its commands. */
     refresh(_params, ctx) {
-      void ctx.exec("git", ["fetch"]).then(() => ctx.exec("git", ["status"]));
+      void ctx
+        .exec("git", ["fetch"])
+        .then(() => fs.realpath(ctx.dataDir))
+        .then(() => ctx.exec("git", ["status"]));
       return "started";
     },
   },

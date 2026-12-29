@@ -1,0 +1,60 @@
+{
+  "plugin": "github-implement",
+  "scene": "images",
+  "about": "what is no address of an image pasted on GitHub is not read",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"images"},
+      "commands": [],
+      "result": {"error":"画像の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"images","urls":null},
+      "commands": [],
+      "result": {"error":"画像の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"images","urls":"x"},
+      "commands": [],
+      "result": {"error":"画像の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"images","urls":{}},
+      "commands": [],
+      "result": {"error":"画像の指定が正しくありません。"},
+      "files": {}
+    },
+    {"method":"read","kind":"read","params":{"op":"images","urls":[]},"commands":[],"result":{"answer":{}},"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "images",
+        "urls": [
+          3,
+          null,
+          "https://example.com/a.png",
+          "https://github.com/user-attachments/assets/x",
+          "http://github.com/user-attachments/assets/6ccdf6c6-91fd-4d53-86ba-ef9e6236b80e",
+          "https://github.com/user-attachments/assets/6ccdf6c6-91fd-4d53-86ba-ef9e6236b80e/x"
+        ]
+      },
+      "commands": [],
+      "result": {"answer":{}},
+      "files": {}
+    }
+  ]
+}

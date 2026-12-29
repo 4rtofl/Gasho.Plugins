@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// What both parts of github-implement share about an edit's `was` (ops/edit.ts): for the body, the screen sends a hash of
-// the body its edit started from rather than the body, as the Gasho server takes at most 64 KB of JSON as a call's
-// params and the new body is in them too. The daemon part hashes GitHub's body the same way. Not crypto.subtle: a Gasho
-// opened over http does not have it.
+// What both parts of github-implement share about an edit's `was` (the operation "edit"): for the body, the screen sends
+// a hash of the body its edit started from rather than the body, as the Gasho server takes at most 64 KB of JSON as a
+// call's params and the new body is in them too. The daemon part hashes GitHub's body the same way
+// (src/daemon/edit_was.rs). Not crypto.subtle: a Gasho opened over http does not have it.
 
 /** Two 32-bit lanes mixed as cyrb53 does, with the length: not for secrets, only to tell two texts apart. */
 export function textHash(text: string): string {
@@ -22,10 +22,8 @@ export function textHash(text: string): string {
   return `${text.length}:${hex(h2)}${hex(h1)}`;
 }
 
-/** Ends a comment the daemon part cut as too long (gh.ts, clip): the screen does not edit it, as saving it would lose the rest. */
+/** Ends a comment the daemon part cut as too long (clip of sdk/src/gh.rs): the screen does not edit it, as saving it would lose the rest. */
 export const CUT_NOTE = "\n\n…（長いので、ここから先は GitHub で読んでください）";
-
-export const TEXT_HASH = /^\d{1,7}:[0-9a-f]{16}$/;
 
 /** The params of the screen's edit of the body or a comment: `from` is GitHub's text the new one is saved over. */
 export function bodyEditParams(body: string, from: string): { body: string; was: { bodyHash: string } } {

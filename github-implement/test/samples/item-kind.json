@@ -1,0 +1,229 @@
+{
+  "plugin": "github-implement",
+  "scene": "item-kind",
+  "about": "an item asked for as the wrong kind is read as the kind it is",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":6},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","6","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 6,
+                "title": "issue 6",
+                "url": "https://github.com/o/r/pull/6",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "6",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 6,
+                "title": "pull 6",
+                "url": "https://github.com/o/r/pull/6",
+                "state": "MERGED",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "pulls",
+          "number": 6,
+          "title": "pull 6",
+          "url": "https://github.com/o/r/pull/6",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "merged",
+          "assignees": [],
+          "body": "",
+          "head": "feat/7-x",
+          "base": "main",
+          "additions": 0,
+          "deletions": 0,
+          "changedFiles": 0,
+          "checksFinishedAt": [],
+          "checks": [],
+          "comments": [],
+          "commits": [],
+          "reviewers": [],
+          "reviews": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","5","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 5,
+                "title": "issue 5",
+                "url": "https://github.com/o/r/issues/5",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "5",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 5. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 5,
+          "title": "issue 5",
+          "url": "https://github.com/o/r/issues/5",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":8},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","8","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "issue 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 8. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    }
+  ]
+}
