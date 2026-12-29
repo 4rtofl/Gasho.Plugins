@@ -156,11 +156,50 @@ gasho-plugin = { path = "../sdk" }
   - `sessionPanel` の `order`（ヘッダーのボタンの順。既定は 500）・`title`（ボタンの説明）・`when: "github"`（GitHub のリポジトリのセッションだけに出す）・`agents`（`["claude"]` のように書いたエージェントのセッションだけに出す）・`opens`（そのパネルが開いているあいだ、このボタンも押してある印にする、同じプラグインのパネルの `id`）
   - `page` の `layout: "full"`（余白と幅の限りなしで、画面の高さいっぱいに出す）
   - `homeTile` の `after`（このタイルのあとに置く、ホームのタイルの `id`）・`size`（`stat`・`small`・`medium`・`large`）・`tall`（縦に長い）
+- `contributes` に、`api` が `2.3` 以上のときだけ書けるもの（下の「ヘッダーのボタンをまとめる」）：
+  - 場所 `sessionPanelGroups`：セッション画面のヘッダーのボタンの「まとまり」。view ではないので、描く part は要らない
+  - `sessionPanel` の `group`：入るまとまりの `id`
 - `settings`：scope `hub` の設定（Gasho サーバーに 1 つ。hub の部分が `hub-host.settings` で読む）。形は上の `settings` と同じで、scope は `hub` だけ。上の `settings` には `hub` を書けない（1.x の Gasho サーバーが知らない scope で断るため）
 
 `wasm` があれば、`web`・`daemon`・`theme` は無くてよい。`methods` は、`daemon`・`wasm.daemon`・`wasm.hub` のどれかがあれば書ける。
 
 規則は `scripts/manifest.ts` にある。`catalog.json` の項目には、`wasm` の `api`・`permissions`・`commands` を写す（画面が、入れる前に `process` と `commands` を出すため）。
+
+#### ヘッダーのボタンをまとめる（API 2.3）
+
+`sessionPanel` のいくつかの項目を、ヘッダーの 1 つのボタンにまとめられる。まとまりを `sessionPanelGroups` に書き、入れる項目の `group` にその `id` を書く。
+
+```json
+"contributes": {
+  "sessionPanelGroups": [
+    { "id": "github", "label": "GitHub", "icon": "github", "title": "GitHub のパネルを開く", "order": 300 }
+  ],
+  "sessionPanel": [
+    { "id": "issues", "label": "Issues", "icon": "circle-dot", "order": 300, "when": "github", "group": "github" }
+  ]
+}
+```
+
+まとまりに書くもの：
+
+- `id`（必須）：a-z・0-9・- の 1〜64 字
+- `label`（必須）：1〜80 字
+- `icon`：アイコンの名前。64 字まで
+- `title`：ボタンの説明。1〜80 字
+- `order`：まとまりの位置（数）。省くと、中の見える項目の `order` の最小
+
+決まり：
+
+- まとまりの `id` は、プラグインをまたいで共通である。`group` には、ほかのプラグインが書いたまとまりの `id` も書ける。検査は `id` の形だけを見て、そのまとまりがあるかは見ない
+- いくつかのプラグインで 1 つのまとまりを使うときは、どのプラグインにも同じ宣言を書く。片方だけ入っていても、まとまりが出る。同じ `id` の宣言が重なったら、プラグインの名前の順で先のものの `label`・`icon`・`title`・`order` を使う
+- まとまりの中は、項目の `order` の順に並ぶ。同じなら、プラグインの名前の順
+- `when`・`agents`・`opens`・`title`・`order` は、今までどおり項目ごとに書く。まとまりには `when`・`agents`・`opens` を書けない
+- まとまりは、見える項目（`when` と `agents` を満たし、その機械で使えるもの）が 1 つ以上あるときだけ出る。見える項目が 1 つだけなら、まとめずに、その項目のボタンをそのまま出す
+- 宣言の無いまとまりを `group` に書いた項目は、まとめずに出す
+
+まとめて出す画面は、4rtofl/Gasho.Epic#1996 で Gasho Canary に入れる。それまでの画面では、まとまりを書いても、項目ごとのボタンのまま出る。
+
+WIT（`gasho:plugin@2.2.0`）と SDK は 2.2 のままで、足したのは `gasho-plugin.json` に書くものだけである。まとまりを書くときは `wasm.api` を `2.3` にし、component は 2.2 の WIT のまま作る。`2.3` に対応していない Gasho サーバーと gasho-daemon には、`2.3` のプラグインの新しいバージョンは入らず、入っている前のバージョンが動き続ける。
 
 ### `github` と `process` で動かせるもの
 

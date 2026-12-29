@@ -89,8 +89,8 @@ const WASM_PARTS = ["daemon", "hub", "app"] as const;
 const COMMAND_RE = /^[A-Za-z0-9][\w.+-]{0,63}$/;
 const CONTRIBUTION_ID_RE = /^[a-z0-9-]{1,64}$/;
 const EXTENSION_RE = /^[A-Za-z0-9]{1,16}$/;
-/** The places of `contributes`, and the part each belongs to: the one that draws a view whose `parts` are left out. */
-const PLACES: Record<string, (typeof WASM_PARTS)[number]> = {
+/** The places of `contributes`, and the part each belongs to: the one that draws a view whose `parts` are left out (none draws a group). */
+const PLACES: Record<string, (typeof WASM_PARTS)[number] | undefined> = {
   answerSelection: "daemon",
   sessionPanel: "daemon",
   conversationEnd: "daemon",
@@ -109,9 +109,10 @@ const PLACES: Record<string, (typeof WASM_PARTS)[number]> = {
   sidebarBadges: "hub",
   sessionHeader: "daemon",
   worktreeTabs: "daemon",
+  sessionPanelGroups: undefined,
 };
-/** Those of plugin API 2.2, for a wasm.api of 2.2 or later. */
-const PLACES_2_2 = ["sessionHeader", "worktreeTabs"];
+/** The places that came after plugin API 2.0, and the minor version that brought each: for a wasm.api of it or later. */
+const PLACES_SINCE: Record<string, number> = { sessionHeader: 2, worktreeTabs: 2, sessionPanelGroups: 3 };
 const VIEWERS = ["fileViewer", "attachmentViewer"];
 /** The places of Gasho's own lists, which a part adds to (ui-2.contributions): one item each, of the place's id. */
 const LISTS: Record<string, string> = {
@@ -121,8 +122,15 @@ const LISTS: Record<string, string> = {
   sessionHeader: "session-header",
   worktreeTabs: "worktree-tabs",
 };
-/** The items of a view that plugin API 2.2 added: the place each is for, and what is wrong with a value that is not right. */
-const ITEMS_2_2: Record<string, { place: string; right: (v: unknown, views: unknown[]) => boolean; must: string }> = {
+interface Item {
+  /** The place it is for. */
+  place: string;
+  right: (v: unknown, views: unknown[]) => boolean;
+  /** What is wrong with a value that is not right. */
+  must: string;
+}
+/** The items of a view that plugin API 2.2 added. */
+const ITEMS_2_2: Record<string, Item> = {
   order: { place: "sessionPanel", right: (v) => typeof v === "number", must: "be a number" },
   title: { place: "sessionPanel", right: (v) => isText(v, 80), must: "be 1-80 characters" },
   when: { place: "sessionPanel", right: (v) => v === "github", must: 'be "github"' },
@@ -133,6 +141,21 @@ const ITEMS_2_2: Record<string, { place: string; right: (v: unknown, views: unkn
   size: { place: "homeTile", right: (v) => ["stat", "small", "medium", "large"].includes(v as string), must: 'be "stat", "small", "medium" or "large"' },
   tall: { place: "homeTile", right: (v) => typeof v === "boolean", must: "be true or false" },
 };
+/** Those that plugin API 2.3 added. Another plugin may declare the group: whether it is there is not checked. */
+const ITEMS_2_3: Record<string, Item> = {
+  group: { place: "sessionPanel", right: isContributionId, must: "be the id of a group (1-64 of a-z, 0-9 and -)" },
+};
+/** The items of a view that came after plugin API 2.0, with the minor version that brought each. */
+const ITEMS_SINCE = [
+  ...Object.entries(ITEMS_2_2).map(([name, item]) => ({ name, minor: 2, ...item })),
+  ...Object.entries(ITEMS_2_3).map(([name, item]) => ({ name, minor: 3, ...item })),
+];
+/** The items of ITEMS_2_2 that a group of sessionPanelGroups has too, of the same form. */
+const GROUP_ITEMS = ["order", "title"];
+
+function isContributionId(v: unknown): v is string {
+  return typeof v === "string" && CONTRIBUTION_ID_RE.test(v);
+}
 
 /** The agents whose sessions have the panel's button ("claude", "codex", …). */
 function isAgents(v: unknown): boolean {
@@ -252,8 +275,9 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
           continue;
         }
         // As the Gasho server says it.
-        if (minor < 2 && PLACES_2_2.includes(place)) {
-          problems.push(`${where} は、プラグインの API 2.2 からの場所です。wasm.api を 2.2 以上にしてください。`);
+        const since = PLACES_SINCE[place] ?? 0;
+        if (minor < since) {
+          problems.push(`${where} は、プラグインの API 2.${since} からの場所です。wasm.api を 2.${since} 以上にしてください。`);
           continue;
         }
         if (!Array.isArray(views)) {
@@ -262,17 +286,19 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
         }
         const ids = new Set<string>();
         for (const v of views) {
-          if (!isRecord(v) || typeof v.id !== "string" || !CONTRIBUTION_ID_RE.test(v.id)) {
+          if (!isRecord(v) || !isContributionId(v.id)) {
             problems.push(`${where} has an id that is not 1-64 of a-z, 0-9 and - (${String(isRecord(v) ? v.id : v).slice(0, 40)})`);
             continue;
           }
           if (ids.has(v.id)) problems.push(`${where} has the id ${v.id} twice`);
           ids.add(v.id);
           const at = `${where}.${v.id}`;
-          if (v.label !== undefined && !isText(v.label, 80)) problems.push(`${at}.label must be 1-80 characters`);
+          const isGroup = place === "sessionPanelGroups";
+          if ((v.label !== undefined || isGroup) && !isText(v.label, 80)) problems.push(`${at}.label must be 1-80 characters`);
           if (v.icon !== undefined && !isText(v.icon, 64)) problems.push(`${at}.icon must be the name of an icon`);
           if (v.parts === undefined) {
-            if (wasm[PLACES[place]!] === undefined) problems.push(`${at} is drawn by the part ${PLACES[place]}, which wasm does not give`);
+            const part = PLACES[place];
+            if (part !== undefined && wasm[part] === undefined) problems.push(`${at} is drawn by the part ${part}, which wasm does not give`);
           } else if (!Array.isArray(v.parts) || v.parts.length === 0 || new Set(v.parts).size !== v.parts.length || !v.parts.every((p) => (WASM_PARTS as readonly unknown[]).includes(p))) {
             problems.push(`${at}.parts must list daemon, hub or app, each once`);
           } else {
@@ -284,10 +310,10 @@ function wasmProblems(wasm: unknown, file: (v: unknown, what: string, ext?: stri
           }
           if (v.machines !== undefined && v.machines !== "pick" && v.machines !== "each") problems.push(`${at}.machines must be "pick" or "each"`);
           if (v.hideSessionTabs !== undefined && (place !== "sessionCategories" || typeof v.hideSessionTabs !== "boolean")) problems.push(`${at}.hideSessionTabs is true or false, only for sessionCategories`);
-          for (const [name, item] of Object.entries(ITEMS_2_2)) {
+          for (const { name, ...item } of ITEMS_SINCE) {
             if (v[name] === undefined) continue;
-            if (place !== item.place) problems.push(`${at}.${name} is only for ${item.place}`);
-            else if (minor < 2) problems.push(`${at}.${name} は、プラグインの API 2.2 からの項目です。wasm.api を 2.2 以上にしてください。`);
+            if (place !== item.place && !(isGroup && GROUP_ITEMS.includes(name))) problems.push(`${at}.${name} is only for ${item.place}`);
+            else if (minor < item.minor) problems.push(`${at}.${name} は、プラグインの API 2.${item.minor} からの項目です。wasm.api を 2.${item.minor} 以上にしてください。`);
             else if (!item.right(v[name], views)) problems.push(`${at}.${name} must ${item.must}`);
           }
         }
