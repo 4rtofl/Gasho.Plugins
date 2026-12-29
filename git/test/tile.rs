@@ -155,6 +155,10 @@ fn a_count_opens_the_list_beside_the_session_it_was_read_through() {
         goes_to(&button(&tree, "Pull requests").unwrap().press),
         ("m1/s1/pulls".into(), vec![("repo", "app")])
     );
+    assert_eq!(
+        goes_to(&button(&tree, "Issues").unwrap().press),
+        ("m1/s1/issues".into(), vec![("repo", "app")])
+    );
     let calls = host.daemon_calls();
     assert_eq!(
         (calls.len(), calls[0].machine.as_str(), calls[0].method.as_str()),

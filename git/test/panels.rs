@@ -128,13 +128,24 @@ fn a_session_with_a_repository_on_github_has_the_two_buttons_where_they_were() {
         json!([
             {
                 "id": "issues", "label": "Issues", "icon": "circle-dot", "title": "このリポジトリの Issue を開く",
-                "when": "github", "order": 300,
+                "when": "github", "order": 300, "group": "github",
             },
             {
                 "id": "pulls", "label": "Pull requests", "icon": "git-pull-request",
-                "title": "このリポジトリの Pull request を開く", "when": "github", "order": 300,
+                "title": "このリポジトリの Pull request を開く", "when": "github", "order": 300, "group": "github",
             },
         ])
+    );
+}
+
+/// GitHub (github/) declares the same one: its test compares the two.
+#[test]
+fn the_two_buttons_are_in_the_group_github_which_plugin_api_2_3_brought() {
+    let m = manifest();
+    assert_eq!((&m["api"], &m["wasm"]["api"]), (&json!("2.3"), &json!("2.3")));
+    assert_eq!(
+        m["wasm"]["contributes"]["sessionPanelGroups"],
+        json!([{ "id": "github", "label": "GitHub", "icon": "github", "title": "GitHub のパネルを開く", "order": 300 }])
     );
 }
 
