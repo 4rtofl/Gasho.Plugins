@@ -34,7 +34,7 @@ const OTHER: &str = "4rtofl/other";
 /// What GitHub answers to each read, by the operation it is of, and what was changed there.
 #[derive(Clone, Default)]
 struct GitHub {
-    answers: Rc<RefCell<BTreeMap<&'static str, Result<Value, String>>>>,
+    answers: Rc<RefCell<BTreeMap<&'static str, Result<Value, ExecError>>>>,
     changes: Rc<RefCell<Vec<Changed>>>,
 }
 
@@ -103,7 +103,13 @@ impl GitHub {
     }
 
     fn fails(&self, op: &'static str, why: &str) -> &Self {
-        self.answers.borrow_mut().insert(op, Err(why.into()));
+        self.answers.borrow_mut().insert(op, Err(ExecError::exited(1, "", why)));
+        self
+    }
+
+    /// gasho-daemon stops the gh of `op` for its time.
+    fn stops(&self, op: &'static str) -> &Self {
+        self.answers.borrow_mut().insert(op, Err(ExecError::killed("gh")));
         self
     }
 
@@ -167,7 +173,7 @@ impl GitHub {
                 stdout: v.as_str().map_or_else(|| v.to_string(), Into::into),
                 stderr: String::new(),
             }),
-            Err(why) => Err(ExecError::exited(1, "", why)),
+            Err(e) => Err(e),
         }
     }
 }
