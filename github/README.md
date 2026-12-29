@@ -6,13 +6,15 @@ SPDX-License-Identifier: MPL-2.0
 
 # GitHub（github）
 
-セッションのリポジトリの GitHub Actions の実行、Projects のボード、Packages の版を、GitHub を開かずに読む。読むだけで、GitHub は変えない。Rust で書いた daemon の部分（`daemon.wasm`）だけを持ち、画面もこれが描く。gh は gasho-daemon の `github::read` で動かす。プラグインの API 2.2 に対応した Gasho と gasho-daemon が要る。
+セッションのリポジトリの GitHub Actions の実行、Projects のボード、Packages の版を、GitHub を開かずに読む。読むだけで、GitHub は変えない。Rust で書いた daemon の部分（`daemon.wasm`）だけを持ち、画面もこれが描く。gh は gasho-daemon の `github::read` で動かす。プラグインの API 2.3 に対応した Gasho と gasho-daemon が要る。
 
 Issue と Pull request は、このプラグインではなく Git プラグイン（`git/`）が読む。2.0.0 より前の github プラグイン（1.0.0）は Issue と Pull request を読むものだったが、それは `git` に改名した（#96）。1.0.0 を入れていた Gasho では、更新するとこのプラグインに入れ替わるので、Issue と Pull request を読み続けるには「Git」を足す。
 
 ## 画面
 
 セッションのヘッダーの、Git プラグインの「Issues」「Pull requests」の右に、「Actions」「Projects」「Packages」が並ぶ（`order` は 310・320・330）。どれも、セッションのフォルダーかその中のリポジトリが GitHub にあり、working server でこのプラグインが動いているときだけ出る。押すと右にパネルを開く（スマホでは画面に代わって開く）。フォルダーに GitHub のリポジトリが複数あるときは、パネルの上にリポジトリのタブが出る。
+
+3 つのボタンは、Git プラグインの 2 つと合わせて、まとまり `github` に入れてあり、まとまりを出す画面（Gasho Canary。4rtofl/Gasho.Epic#1996）では「GitHub」の 1 つのボタンにまとまる。まとまりは、Git プラグインの `gasho-plugin.json` にも同じ中身で書く（片方だけを入れても出るように。[docs/development.md](../docs/development.md#ヘッダーのボタンをまとめるapi-23)）。
 
 1 つの実行・Project・パッケージも、一覧と同じパネルが出す。どれを出すかは、パネルの引数で決まる。
 
