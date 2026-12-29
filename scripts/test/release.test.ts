@@ -779,6 +779,55 @@ test("checkManifest refuses the values the items of plugin API 2.2 do not have, 
   assert.deepEqual(wm({ page: [{ id: "a", later: true }] }), []);
 });
 
+/** The problems of a plugin of wasm.api `api`, with a daemon part alone, that contributes `contributes`. */
+const groupsOf = (api: string, contributes: object) => checkManifest({ ...wordMeaning, wasm: { api, daemon: "daemon.wasm", contributes } });
+
+test("checkManifest takes sessionPanelGroups, and a sessionPanel's group, from wasm.api 2.3 on", () => {
+  const added = {
+    sessionPanelGroups: [{ id: "github", label: "GitHub", icon: "github", title: "GitHub のパネルを開く", order: 300 }, { id: "a".repeat(64), label: "名".repeat(80), order: -1.5 }],
+    sessionPanel: [
+      { id: "issues", label: "Issues", icon: "circle-dot", order: 300, when: "github", group: "github" },
+      // Another plugin may declare the group: whether it is there is not checked.
+      { id: "other", label: "Other", group: "of-another-plugin" },
+      { id: "alone", label: "Alone" },
+    ],
+  };
+  for (const api of ["2.3", "2.10"]) assert.deepEqual(groupsOf(api, added), []);
+  // A group is drawn by no part: a plugin without a daemon part declares one too.
+  assert.deepEqual(checkManifest({ ...wordMeaning, wasm: { api: "2.3", hub: "hub.wasm", contributes: { sessionPanelGroups: [{ id: "github", label: "GitHub" }] } } }), []);
+});
+
+test("checkManifest refuses sessionPanelGroups, and a sessionPanel's group, of a wasm.api older than 2.3, and says to raise it", () => {
+  for (const api of ["2.0", "2.1", "2.2"]) {
+    assert.deepEqual(groupsOf(api, { sessionPanelGroups: [{ id: "github", label: "GitHub", order: 300 }], sessionPanel: [{ id: "issues", group: "github" }] }), [
+      "wasm.contributes.sessionPanelGroups は、プラグインの API 2.3 からの場所です。wasm.api を 2.3 以上にしてください。",
+      "wasm.contributes.sessionPanel.issues.group は、プラグインの API 2.3 からの項目です。wasm.api を 2.3 以上にしてください。",
+    ]);
+  }
+});
+
+test("checkManifest refuses a group without a label, of an id or an order that is not right, and a sessionPanel's group that is not an id", () => {
+  const at = "wasm.contributes";
+  const groups = (...list: unknown[]) => groupsOf("2.3", { sessionPanelGroups: list });
+  assert.deepEqual(groups({ id: "github" }), [`${at}.sessionPanelGroups.github.label must be 1-80 characters`]);
+  for (const label of ["", " ", "x".repeat(81), 1]) assert.deepEqual(groups({ id: "github", label }), [`${at}.sessionPanelGroups.github.label must be 1-80 characters`]);
+  for (const id of ["GitHub", "", "a_b", "x".repeat(65), 1, undefined]) {
+    assert.deepEqual(groups({ id, label: "GitHub" }), [`${at}.sessionPanelGroups has an id that is not 1-64 of a-z, 0-9 and - (${String(id).slice(0, 40)})`]);
+  }
+  assert.deepEqual(groups({ id: "github", label: "GitHub" }, { id: "github", label: "GitHub" }), [`${at}.sessionPanelGroups has the id github twice`]);
+  for (const order of ["300", null, true]) assert.deepEqual(groups({ id: "github", label: "GitHub", order }), [`${at}.sessionPanelGroups.github.order must be a number`]);
+  assert.deepEqual(groups({ id: "github", label: "GitHub", icon: "x".repeat(65), title: "x".repeat(81) }), [
+    `${at}.sessionPanelGroups.github.icon must be the name of an icon`,
+    `${at}.sessionPanelGroups.github.title must be 1-80 characters`,
+  ]);
+  for (const group of ["GitHub", "", "x".repeat(65), 1, null, ["github"]]) {
+    assert.deepEqual(groupsOf("2.3", { sessionPanel: [{ id: "issues", group }] }), [`${at}.sessionPanel.issues.group must be the id of a group (1-64 of a-z, 0-9 and -)`]);
+  }
+  // when, agents and opens stay with each panel, and only a panel is in a group.
+  assert.deepEqual(groups({ id: "github", label: "GitHub", when: "github" }), [`${at}.sessionPanelGroups.github.when is only for sessionPanel`]);
+  assert.deepEqual(groupsOf("2.3", { worktreeView: [{ id: "a", group: "github" }] }), [`${at}.worktreeView.a.group is only for sessionPanel`]);
+});
+
 test("check.ts fails a plugin whose wasm names a permission of plugin API 2.1 with wasm.api 2.0, or the command gh", () => {
   const plugin = (wasm: object) => ({ ...wordMeaning, id: "wm", genre: "devtools", wasm: { ...wasmSpec, ...wasm } });
   assert.deepEqual(problems(wasmRepo({ wm: plugin({ permissions: ["process", "files.read"] }) })), [
