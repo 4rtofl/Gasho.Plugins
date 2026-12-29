@@ -40,7 +40,7 @@ const PR_FIELDS: &str = "number title url state isDraft createdAt updatedAt head
 const DETAIL_FIELDS: &str = "body \
     comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } \
     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename \
-    ... on CheckRun { name status conclusion detailsUrl } \
+    ... on CheckRun { name status conclusion detailsUrl startedAt checkSuite { workflowRun { workflow { name } } } } \
     ... on StatusContext { context state targetUrl description } } } } } } }";
 
 // ---- the searches ----
@@ -820,6 +820,7 @@ pub fn detail_args(repo: &str, number: u32) -> Vec<String> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Check {
     name: String,
     state: &'static str,
@@ -827,6 +828,9 @@ struct Check {
     url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     description: Option<String>,
+    /// As [`gh::Check`](gasho_plugin::gh::Check) has it: the last run of each name shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    started_at: Option<i64>,
 }
 
 /// What the side panel shows of a pull request.
@@ -857,6 +861,7 @@ pub fn parse_detail(json: &str) -> Result<Option<Detail>, PluginError> {
         state: c.state.as_str(),
         url: c.url,
         description: c.description,
+        started_at: c.started_at,
     });
     Ok(Some(Detail {
         pr,

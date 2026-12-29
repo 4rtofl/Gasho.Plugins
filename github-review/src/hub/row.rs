@@ -61,9 +61,9 @@ fn decision(decision: Decision) -> Look {
     })
 }
 
-/// Where the Agent's review is, as the row and the panel show it.
-pub fn progress_badge(t: &Tree, progress: Progress) -> NodeRef<'_> {
-    let (label, tone, hint) = match progress {
+/// Where the Agent's review is, as the row and the panel say it: its name, and what it means.
+fn progress_look(progress: Progress) -> (&'static str, Tone, &'static str) {
+    match progress {
         Progress::Reviewing => (
             "レビュー中",
             Tone::Neutral,
@@ -80,7 +80,15 @@ pub fn progress_badge(t: &Tree, progress: Progress) -> NodeRef<'_> {
             "今の head をレビューして、マージの前に直すところがあると判定しました",
         ),
         Progress::Stale => ("再レビューが要る", Tone::Warning, "レビューのあとに push がありました"),
-    };
+    }
+}
+
+pub fn progress_hint(progress: Progress) -> &'static str {
+    progress_look(progress).2
+}
+
+pub fn progress_badge(t: &Tree, progress: Progress) -> NodeRef<'_> {
+    let (label, tone, hint) = progress_look(progress);
     t.badge(label).tone(tone).tooltip(hint)
 }
 

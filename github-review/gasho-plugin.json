@@ -14,6 +14,7 @@
     "list": { "kind": "read", "timeoutSeconds": 60 },
     "detail": { "kind": "read", "timeoutSeconds": 30 },
     "images": { "kind": "read", "timeoutSeconds": 60 },
+    "attachments": { "kind": "read", "timeoutSeconds": 60 },
     "watched": { "kind": "read" },
     "watch": { "kind": "write", "timeoutSeconds": 60 },
     "create": { "kind": "write", "timeoutSeconds": 120 },

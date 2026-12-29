@@ -515,3 +515,25 @@ fn the_images_of_a_private_repository_are_copied() {
     assert_eq!(copies, json!({ of(1): "data:image/png;base64,UA==" }));
     assert_eq!(read.get(), 2);
 }
+
+#[test]
+fn a_view_gets_what_shows_the_images_of_a_private_repository_without_the_images_themselves() {
+    let of = |n: u32| format!("https://github.com/user-attachments/assets/00000000-0000-4000-8000-{n:012}");
+    let host = FakeHost::new();
+    host.on_read_attachment(move |url| match url.chars().last() {
+        Some('1') => Ok(Some(Attachment {
+            media_type: "image/png".into(),
+            data: b"P".to_vec(),
+            src: "gasho-asset:m1/1".into(),
+        })),
+        // Anyone can read this one.
+        Some('2') => Ok(None),
+        _ => Err(ExecError::exited(1, "", "HTTP 404")),
+    });
+    let urls = json!({ "urls": [of(1), of(2), of(3), of(1)] });
+    assert_eq!(
+        block_on(ask("attachments", urls)).unwrap(),
+        json!({ of(1): "gasho-asset:m1/1" })
+    );
+    assert_eq!(host.attachments_read().len(), 3);
+}
