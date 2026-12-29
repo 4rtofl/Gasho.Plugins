@@ -1,0 +1,2460 @@
+{
+  "plugin": "github-implement",
+  "scene": "changes",
+  "about": "the changes that are one command of gh each",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close"},
+      "commands": [{"command":"gh","args":["issue","close","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":"completed"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","close","7","--repo","o/r","--reason=completed"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":"not_planned"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","close","7","--repo","o/r","--reason=not planned"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"reopen","reason":"completed"},
+      "commands": [{"command":"gh","args":["issue","reopen","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true},
+      "commands": [{"command":"gh","args":["issue","lock","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":"off_topic"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","lock","7","--repo","o/r","--reason=off_topic"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":"too_heated"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","lock","7","--repo","o/r","--reason=too_heated"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":"resolved"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","lock","7","--repo","o/r","--reason=resolved"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":"spam"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","lock","7","--repo","o/r","--reason=spam"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":false,"reason":"spam"},
+      "commands": [{"command":"gh","args":["issue","unlock","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"pulls","number":7,"action":"close"},
+      "commands": [{"command":"gh","args":["pr","close","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"pulls","number":7,"action":"close","reason":"completed"},
+      "commands": [{"command":"gh","args":["pr","close","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"pulls","number":7,"action":"close","reason":"not_planned"},
+      "commands": [{"command":"gh","args":["pr","close","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"pulls","number":7,"action":"reopen","reason":"completed"},
+      "commands": [{"command":"gh","args":["pr","reopen","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":true},
+      "commands": [{"command":"gh","args":["pr","lock","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":true,"reason":"off_topic"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","lock","7","--repo","o/r","--reason=off_topic"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":true,"reason":"too_heated"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","lock","7","--repo","o/r","--reason=too_heated"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":true,"reason":"resolved"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","lock","7","--repo","o/r","--reason=resolved"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":true,"reason":"spam"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","lock","7","--repo","o/r","--reason=spam"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"pulls","number":7,"lock":false,"reason":"spam"},
+      "commands": [{"command":"gh","args":["pr","unlock","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","kind":"issues","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":null,"kind":"issues","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"r","kind":"issues","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"--repo","kind":"issues","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"a/b/c","kind":"issues","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":null,"action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":0,"action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":1.5,"action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":"7x","action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":" 7 ","action":"close"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","close","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":1000000001,"action":"close"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":null,"number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issue","number":7,"action":"close"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"閉じるか開き直すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":null},
+      "commands": [],
+      "result": {"error":"閉じるか開き直すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"delete"},
+      "commands": [],
+      "result": {"error":"閉じるか開き直すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":null},
+      "commands": [],
+      "result": {"error":"閉じる理由の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":""},
+      "commands": [],
+      "result": {"error":"閉じる理由の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":"duplicate"},
+      "commands": [],
+      "result": {"error":"閉じる理由の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","kind":"issues","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":null,"kind":"issues","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"r","kind":"issues","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"--repo","kind":"issues","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"a/b/c","kind":"issues","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":null,"lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":0,"lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":1.5,"lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":"7x","lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":" 7 ","lock":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","lock","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":1000000001,"lock":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":null,"number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issue","number":7,"lock":true},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"ロックするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":null},
+      "commands": [],
+      "result": {"error":"ロックするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":0},
+      "commands": [],
+      "result": {"error":"ロックするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":"true"},
+      "commands": [],
+      "result": {"error":"ロックするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":null},
+      "commands": [],
+      "result": {"error":"ロックの理由の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"lock","repo":"o/r","kind":"issues","number":7,"lock":true,"reason":"off-topic"},
+      "commands": [],
+      "result": {"error":"ロックの理由の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":true},
+      "commands": [{"command":"gh","args":["issue","pin","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":false},
+      "commands": [{"command":"gh","args":["issue","unpin","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","number":7,"pin":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":null,"number":7,"pin":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"r","number":7,"pin":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"--repo","number":7,"pin":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"a/b/c","number":7,"pin":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":null,"pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":0,"pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":1.5,"pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":"7x","pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":" 7 ","pin":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","pin","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":1000000001,"pin":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"ピン留めするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":null},
+      "commands": [],
+      "result": {"error":"ピン留めするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":0},
+      "commands": [],
+      "result": {"error":"ピン留めするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":"true"},
+      "commands": [],
+      "result": {"error":"ピン留めするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"pin","repo":"o/r","number":7,"pin":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","pin","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"GraphQL: Maximum 3 pinned issues per repository (pinIssue)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：GraphQL: Maximum 3 pinned issues per repository (pinIssue)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r.b/issues/12\n"}
+        }
+      ],
+      "result": {"answer":{"url":"https://github.com/o/r.b/issues/12","number":12}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"lines":["Moving…","  https://github.com/O/R.B/issues/12  \r",""]}}
+        }
+      ],
+      "result": {"answer":{"url":"https://github.com/O/R.B/issues/12","number":12}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/rxb/issues/12\n"}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r.b/issues/1234567890\n"}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r.b/issues/12#x\n"}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "lines": ["https://github.com/o/r.b/pull/12","https://github.com/o/r.b/issues/3","https://github.com/o/r.b/issues/4"]
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"url":"https://github.com/o/r.b/issues/3","number":3}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"éééééééééééééééééééé"}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"o/r.b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/r.b","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"O/x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","O/x","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","number":7,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":null,"number":7,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"r","number":7,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"--repo","number":7,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"a/b/c","number":7,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":null,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":0,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":1.5,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":"7x","to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":" 7 ","to":"o/x"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","transfer","7","o/x","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":1000000001,"to":"o/x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":null},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"x"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"O/R"},
+      "commands": [],
+      "result": {"error":"移す先が、いまのリポジトリと同じです。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"transfer","repo":"o/r","number":7,"to":"p/x"},
+      "commands": [],
+      "result": {"error":"Issue は、同じ owner のリポジトリにだけ移せます。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":"release/1.0"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--base=release/1.0"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":null,"number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"r","number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"--repo","number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"a/b/c","number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":null,"base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":0,"base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":1.5,"base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":"7x","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":" 7 ","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--base=main"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":1000000001,"base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"base のブランチを選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":null},
+      "commands": [],
+      "result": {"error":"base のブランチを選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":""},
+      "commands": [],
+      "result": {"error":"base のブランチを選んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":"-x"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":"a b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":"a..b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"base","repo":"o/r","number":7,"base":3},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "base",
+        "repo": "o/r",
+        "number": 7,
+        "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7,"ready":true},
+      "commands": [{"command":"gh","args":["pr","ready","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7,"ready":false},
+      "commands": [{"command":"gh","args":["pr","ready","7","--repo","o/r","--undo"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","number":7,"ready":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":null,"number":7,"ready":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"r","number":7,"ready":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"--repo","number":7,"ready":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"a/b/c","number":7,"ready":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":null,"ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":0,"ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":1.5,"ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":"7x","ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":" 7 ","ready":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","ready","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":1000000001,"ready":true},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7,"ready":null},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7,"ready":0},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"ready","repo":"o/r","number":7,"ready":"true"},
+      "commands": [],
+      "result": {"error":"Draft にするかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["yu1sh","4rtofl/ui","taro_acme"],"remove":["4rna-y"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--add-reviewer=yu1sh","--add-reviewer=4rtofl/ui","--add-reviewer=taro_acme","--remove-reviewer=4rna-y"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"remove":["a/b.c_d-e"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--remove-reviewer=a/b.c_d-e"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","number":7,"add":["a"]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":null,"number":7,"add":["a"]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"r","number":7,"add":["a"]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"--repo","number":7,"add":["a"]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"a/b/c","number":7,"add":["a"]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":null,"add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":0,"add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":1.5,"add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":"7x","add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":" 7 ","add":["a"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--add-reviewer=a"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":1000000001,"add":["a"]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"レビュアーの指定がありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":null},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":[]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定がありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":"a"},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["--repo=x/y"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a/b/c"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a_b/c"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["@me"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a/-b"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "reviewers",
+        "repo": "o/r",
+        "number": 7,
+        "add": ["a/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+      },
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "reviewers",
+        "repo": "o/r",
+        "number": 7,
+        "add": ["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"]
+      },
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a"],"remove":null},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a"],"remove":["-a"]},
+      "commands": [],
+      "result": {"error":"レビュアーの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reviewers","repo":"o/r","number":7,"add":["a"]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","edit","7","--repo","o/r","--add-reviewer=a"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"could not request reviewer: 'o/team' not found\n"}
+        }
+      ],
+      "result": {"error":"レビュアー「o/team」が、このリポジトリで見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":7},
+      "commands": [{"command":"gh","args":["pr","update-branch","7","--repo","o/r"],"via":"github.write","repo":"o/r","answer":{}}],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":null,"number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":"7x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":" 7 "},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","update-branch","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"update-branch","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","update-branch","7","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"X Cannot update PR branch due to conflicts\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：X Cannot update PR branch due to conflicts"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":7,"milestone":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","PATCH","repos/o/r/issues/7","-F","milestone=3","--silent"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":7,"milestone":null},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","PATCH","repos/o/r/issues/7","-F","milestone=null","--silent"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","number":7,"milestone":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":null,"number":7,"milestone":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"r","number":7,"milestone":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"--repo","number":7,"milestone":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"a/b/c","number":7,"milestone":3},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":null,"milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":0,"milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":1.5,"milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":"7x","milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":" 7 ","milestone":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","PATCH","repos/o/r/issues/7","-F","milestone=3","--silent"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":1000000001,"milestone":3},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":7},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":7,"milestone":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"milestone","repo":"o/r","number":7,"milestone":"3"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","PATCH","repos/o/r/issues/7","-F","milestone=3","--silent"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":" --repo x/y ","color":"1D76DB","description":""},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=--repo x/y","-f","color=1d76db"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"id":1}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"日本語","color":"d73a4a","description":" 1 行目\r\n\n2 行目 \n"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=日本語","-f","color=d73a4a","-f","description=1 行目 2 行目"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"id":1}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "create-label",
+        "repo": "o/r",
+        "name": "👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍",
+        "color": "d73a4a",
+        "description": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍","-f","color=d73a4a","-f","description=ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"id":1}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","name":"bug","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":null,"name":"bug","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"r","name":"bug","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"--repo","name":"bug","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"a/b/c","name":"bug","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":null,"color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前を入れてください（「,」と改行は使えません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":" 　","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前を入れてください（「,」と改行は使えません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"a,b","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前を入れてください（「,」と改行は使えません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"a\nb","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前を入れてください（「,」と改行は使えません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"a\rb","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前を入れてください（「,」と改行は使えません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","color":"d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの名前が長すぎます（50 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug"},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":null},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"#d73a4a"},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4"},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4g"},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":123456},
+      "commands": [],
+      "result": {"error":"ラベルの色は 16 進数 6 桁（例: 1d76db）で指定してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4a","description":null},
+      "commands": [],
+      "result": {"error":"ラベルの説明が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4a","description":3},
+      "commands": [],
+      "result": {"error":"ラベルの説明が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "create-label",
+        "repo": "o/r",
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "commands": [],
+      "result": {"error":"ラベルの説明が長すぎます（100 文字まで）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":" Bug ","color":"d73a4a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=Bug","-f","color=d73a4a"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {"json":{"message":"Validation Failed","errors":[{"code":"already_exists","field":"name"}]}},
+            "stderr": "gh: Validation Failed (HTTP 422)\n"
+          }
+        }
+      ],
+      "result": {"error":"ラベル「Bug」は、もうあります（大文字と小文字は区別されません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=bug","-f","color=d73a4a"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["gh: Validation Failed (HTTP 422)","Label.name already_exists",""]}}
+        }
+      ],
+      "result": {"error":"ラベル「bug」は、もうあります（大文字と小文字は区別されません）。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"create-label","repo":"o/r","name":"bug","color":"d73a4a"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","--method","POST","repos/o/r/labels","-f","name=bug","-f","color=d73a4a"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stdout":{"json":{"message":"Not Found"}},"stderr":"gh: Not Found (HTTP 404)\n"}
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":19000000001},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","rerun","19000000001","--failed","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"run 19000000001 cannot be rerun; This workflow is Already Running\n"}
+        }
+      ],
+      "result": {"error":"このワークフローのほかのジョブが、まだ動いています。終わってから再実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","rerun","5","--failed","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":5},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["run","rerun","5","--failed","--repo","o/r"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stdout":"already running"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：原因が分かりません"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","run":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":null,"run":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"r","run":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"--repo","run":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"a/b/c","run":5},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":null},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":0},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":1.5},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":"5"},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"rerun","repo":"o/r","run":9007199254740992},
+      "commands": [],
+      "result": {"error":"GitHub Actions の実行の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"操作「edit」は write で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"操作「state」は write で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"操作「comment」は write で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"auto-remove","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"操作「auto-remove」は write で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"rerun","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"操作「rerun」は write で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"items","repo":"o/r","worktree":"/w"},
+      "commands": [],
+      "result": {"error":"操作「items」は read で呼んでください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"nothing"},
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {},
+      "commands": [],
+      "result": {"error":"github-implement の daemon の部分に、この操作がありません。working server の github-implement を新しくしてください。"},
+      "files": {}
+    }
+  ]
+}

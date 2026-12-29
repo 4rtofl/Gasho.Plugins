@@ -24,7 +24,7 @@ use crate::hub::progress::progress_of;
 use crate::hub::questions;
 use crate::hub::review::kept_query;
 use crate::hub::row::{progress_badge, progress_hint, state_look};
-use crate::hub::servers::Servers;
+use crate::hub::servers::{Servers, WhyNone};
 use crate::hub::templates;
 use crate::hub::told::{self, Board, Told};
 use crate::hub::when;
@@ -44,6 +44,7 @@ struct Shown {
     lists: WatchAll<lists::Key, Listing>,
     detail: Watch<detail::Key, Detail>,
     images: Watch<ImagesKey, Images>,
+    why_none: WhyNone,
 }
 
 /// The pull request of the panel's arguments, `repo` and `number`.
@@ -101,6 +102,7 @@ impl Shown {
     /// What it reads goes by what it read before: the working server by the lists, the images by the texts.
     fn look(&self, found: Option<&Found>) -> (Latest<Detail>, Rc<Images>) {
         self.lists.update(&self.context, self.keys());
+        self.why_none.update(&self.context);
         self.detail
             .update(&self.context, found.map(|f| (f.machine.clone(), f.pr.clone())));
         let detail = self.detail.latest();
@@ -133,6 +135,7 @@ impl View for PrPanel {
             lists: LISTS.with(|r| r.watch_all(&instance, &context, no_lists)),
             detail: DETAILS.with(|r| r.watch(&instance, &context, None)),
             images: IMAGES.with(|r| r.watch(&instance, &context, None)),
+            why_none: WhyNone::new(&instance, &context),
             instance,
             context,
         });
@@ -154,11 +157,7 @@ impl View for PrPanel {
             t.header("Pull request");
             let nothing: [NodeRef; 0] = [];
             return match target(&context) {
-                Some(_) => t.callout(
-                    Tone::Neutral,
-                    "github-review の daemon の部分が動く working server がつながると、Pull request を読みます。",
-                    nothing,
-                ),
+                Some(_) => Servers::now().unavailable(t),
                 None => t.callout(Tone::Danger, "Pull request の指定が正しくありません。", nothing),
             };
         };

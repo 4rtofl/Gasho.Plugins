@@ -23,11 +23,11 @@ use gasho_plugin::text::{from_json, js_head};
 use gasho_plugin::time::with_timeout;
 use serde_json::{Value, json};
 
+use super::work;
 use crate::cli::{Failure, FailureKind, Outcome, classify, env};
 use crate::store::code_of;
 use crate::types::{ModelConfig, ModelInfo};
 use crate::words::is_word;
-use crate::work;
 
 const AGENT: &str = "conversession-minutes";
 const LEVELS: [&str; 4] = ["low", "medium", "high", "xhigh"];
@@ -152,13 +152,18 @@ pub fn parse_models(stdout: &str) -> Vec<ModelInfo> {
 
 /// Runs `agy models`, which asks no AI. None on a failure.
 pub async fn read_models(cwd: &Path) -> Vec<ModelInfo> {
+    read_models_until(cwd, &Stop::new()).await
+}
+
+/// Runs `agy models`, ending it when `stop` is told to.
+pub async fn read_models_until(cwd: &Path, stop: &Stop) -> Vec<ModelInfo> {
     let options = RunOptions {
         cwd: Some(cwd.to_string_lossy().into_owned()),
         env: env(),
         timeout_ms: Some(MODELS_TIMEOUT_MS),
         ..RunOptions::default()
     };
-    match process::collect("agy", ["models"], options, &Stop::new()).await {
+    match work::track(process::collect("agy", ["models"], options, stop)).await {
         Ok(out) => parse_models(&out.stdout),
         Err(_) => Vec::new(),
     }

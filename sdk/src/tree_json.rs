@@ -193,7 +193,7 @@ records! {
     Board { columns, on_move }
     Terminal { session, on_exit }
     MessageInput { session, placeholder, pickers, autofocus, on_sent }
-    Group { id, title, icon, collapsed, children, on_drop }
+    Group { id, title, subtitle, tooltip, icon, collapsed, children, launch, on_drop }
     WorktreeTab { view, params, label, icon, badge, tooltip }
     TaskChange { index, checked }
     CardMove { card, from_column, to_column, index }

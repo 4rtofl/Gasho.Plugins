@@ -162,6 +162,11 @@ impl<V> Latest<V> {
 /// How many keys that no view looks at are kept until [`Reads::keep`] says otherwise.
 const KEPT: usize = 32;
 
+/// What a list of Gasho's own shows is kept that long after the list last asked for it, however much it is: the list
+/// asks for all of it again when one of it changed, and would read what was dropped again and again. An hour, because what
+/// was dropped is gone from the list until it is read.
+const GLANCED: Duration = Duration::from_secs(60 * 60);
+
 /// [`Reads::every`] does not go below it.
 const SHORTEST: Duration = Duration::from_secs(1);
 
@@ -226,7 +231,9 @@ struct Entry<V> {
     waiters: BTreeMap<u64, Option<Waker>>,
     /// A list of Gasho's own shows it ([`Reads::glance`]).
     glanced: bool,
-    /// When a view last came to it or left it ([`State::next`]).
+    /// When it last did.
+    glanced_at: Option<u64>,
+    /// When a view last left it, or a list asked for it ([`State::next`]).
     used: u64,
 }
 
@@ -271,6 +278,7 @@ impl<V> Default for Entry<V> {
             waker: None,
             waiters: BTreeMap::new(),
             glanced: false,
+            glanced_at: None,
             used: 0,
         }
     }
@@ -382,7 +390,8 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
     }
 
     /// How many keys that no view looks at any more are kept, so that a view that comes back to one shows it at once: 32
-    /// until then, those looked at last. The memory of a component has a limit: fewer when one is large.
+    /// until then, those looked at last, [`Reads::glance`] too. More only while lists of Gasho's own show more: what they
+    /// asked for in the last hour stays. The memory of a component has a limit: fewer when one is large.
     pub fn keep(self, keys: usize) -> Self {
         self.set(|r| r.keep = keys)
     }
@@ -421,8 +430,11 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
     pub fn glance(&self, key: &K) -> Latest<V> {
         let value = self.latest(key).value;
         let age = (self.0.every)(key, value.as_deref()).unwrap_or(self.0.stale_after);
+        let used = self.0.state.borrow_mut().next();
         self.change(key, None, |e| {
             e.glanced = true;
+            e.glanced_at = Some(now());
+            e.used = used;
             if (!e.is_newer_than(age) || e.outdated.is_some()) && e.current.is_none() {
                 e.want(false, true);
             }
@@ -486,7 +498,9 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
     }
 
     /// What was read of these keys no longer holds (an issue of the list was closed, or `changed` told that a working
-    /// server is there again): those that are seen are read now, and the others when they are, `fresh` all of them.
+    /// server is there again): those that are seen are read now, and the others when they are, `fresh` all of them. One
+    /// that only a list of Gasho's own shows ([`Reads::glance`]) is read when the list next asks for it: call
+    /// [`crate::refresh`] too for it to be read at once.
     pub fn outdate(&self, which: impl Fn(&K) -> bool) {
         for key in self.keys().iter().filter(|k| which(k)) {
             self.change(key, None, |e| e.outdated = Some(true));
@@ -578,7 +592,7 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
             let s = &mut *self.0.state.borrow_mut();
             let watched: BTreeSet<&K> = s.watchers.values().flat_map(|w| &w.keys).collect();
             let idle = |(k, e): &(&K, &Entry<V>)| {
-                !watched.contains(k) && !e.working && !e.glanced && e.waiters.is_empty() && e.wanted.is_none()
+                !watched.contains(k) && !e.working && e.waiters.is_empty() && e.wanted.is_none()
             };
             let mut idle: Vec<(u64, K)> = s
                 .entries
@@ -591,7 +605,10 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
                 return;
             }
             idle.sort_unstable();
-            idle[..more].iter().filter_map(|(_, k)| s.entries.remove(k)).collect()
+            let shows = |e: &Entry<V>| e.glanced_at.is_some_and(|at| since(at) < GLANCED);
+            idle.truncate(more);
+            idle.retain(|(_, k)| !s.entries.get(k).is_some_and(shows));
+            idle.iter().filter_map(|(_, k)| s.entries.remove(k)).collect()
         };
         // Not borrowed while they are dropped: a value may hold a watch.
         drop(dropped);
@@ -692,7 +709,9 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Work<K, V> {
     async fn read(&self) {
         let (number, fresh) = self.reads.change(&self.key, None, |e| {
             let wanted = e.wanted.take().unwrap_or_default();
-            let fresh = wanted.fresh || e.outdated.take() == Some(true);
+            // Taken also when it is fresh anyway: this read is in the place of what no longer holds.
+            let outdated = e.outdated.take();
+            let fresh = wanted.fresh || outdated == Some(true);
             e.begun += 1;
             e.current = Some(Current {
                 fresh,

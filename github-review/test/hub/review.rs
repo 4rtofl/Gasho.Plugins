@@ -5,6 +5,7 @@
 // The review page on a fake host: what it asks of the daemon part of each working server, and when.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -37,11 +38,15 @@ fn server(id: &str, online: bool, runs: bool) -> WorkingServer {
 /// The answers of `list`, each with the id of its working server.
 type Lists = Rc<RefCell<Vec<(String, Result<Value, String>)>>>;
 
+/// Why the daemon part does not run, by the id of the working server: what the Gasho server answers to any call there.
+type NotRunning = Rc<RefCell<BTreeMap<String, String>>>;
+
 struct Open {
     host: FakeHost,
     view: FakeView<Views>,
     /// What `list` answers, by working server: another may be put in its place.
     lists: Lists,
+    not_running: NotRunning,
 }
 
 fn context(params: &[(&str, &str)]) -> ViewContext {
@@ -54,11 +59,21 @@ fn context(params: &[(&str, &str)]) -> ViewContext {
 }
 
 fn open_with(servers: &[WorkingServer], context: ViewContext) -> Open {
+    open_where(servers, context, &[])
+}
+
+/// `not_running`: the ids of working servers where the daemon part does not run, each with why.
+fn open_where(servers: &[WorkingServer], context: ViewContext, not_running: &[(&str, &str)]) -> Open {
     let host = FakeHost::new();
     host.now(1_795_143_600_000).working_servers(servers);
     let lists: Lists = Rc::default();
-    let answers = Rc::clone(&lists);
+    let whys = not_running.iter().map(|(id, why)| ((*id).into(), (*why).into()));
+    let not_running: NotRunning = Rc::new(RefCell::new(whys.collect()));
+    let (answers, whys) = (Rc::clone(&lists), Rc::clone(&not_running));
     host.on_daemon_call(move |call| {
+        if let Some(why) = whys.borrow().get(&call.machine) {
+            return Err(PluginError::user(why));
+        }
         let list = answers.borrow().iter().find(|l| l.0 == call.machine).map(|l| l.1.clone());
         match (call.method.as_str(), list) {
             ("list", Some(Ok(list))) => Ok(list.to_string()),
@@ -72,7 +87,12 @@ fn open_with(servers: &[WorkingServer], context: ViewContext) -> Open {
     });
     let view = host.view(context);
     host.run_tasks();
-    Open { host, view, lists }
+    Open {
+        host,
+        view,
+        lists,
+        not_running,
+    }
 }
 
 fn open() -> Open {
@@ -193,6 +213,72 @@ fn it_reads_only_from_the_working_servers_that_are_there_and_run_it() {
     s.host.run_tasks();
     let asked: Vec<String> = s.calls("list").into_iter().map(|c| c.0).collect();
     assert_eq!(asked, ["m1", "m2"]);
+}
+
+#[test]
+fn a_connected_working_server_whose_daemon_part_does_not_run_says_why_as_the_gasho_server_tells() {
+    let old = "この working server の gasho-daemon は古いため、wasm のプラグインを動かせません。gasho-daemon を更新してください。";
+    let s = open_where(
+        &[server("m1", true, false), server("m2", false, true)],
+        context(&[]),
+        &[("m1", old)],
+    );
+    let says = |why: &str| all(&s.draw()).says(&format!("m1 の名前：{why}"));
+    assert!(says(old));
+    assert!(all(&s.draw()).says("m2 の名前：working server がオフラインです。"));
+    assert!(s.host.daemon_calls().iter().all(|c| c.machine == "m1"));
+
+    // It was updated since, and fails: the page says so by itself.
+    let failed = "GitHub Review は、この working server で動かせませんでした：メモリが足りません";
+    s.not_running.borrow_mut().insert("m1".into(), failed.into());
+    let before = s.host.invalidated().len();
+    s.pass(10);
+    assert!(s.host.invalidated().len() > before);
+    assert!(says(failed));
+
+    // It runs: its list shows, and why it did not is asked no more.
+    s.not_running.borrow_mut().clear();
+    s.host.working_servers(&[server("m1", true, true)]);
+    Hub::changed("machines".into(), None);
+    s.host.run_tasks();
+    assert!(!all(&s.draw()).says("使える working server がありません"));
+    assert_eq!(all(&s.draw()).section(UPPER).rows().len(), 1);
+    let asked = s.host.daemon_calls().len();
+    s.pass(50);
+    assert_eq!(s.host.daemon_calls().len(), asked);
+}
+
+#[test]
+fn why_a_daemon_part_does_not_run_is_asked_only_while_a_screen_is_seen_and_none_can_read() {
+    let s = open_where(&[server("m1", true, false)], context(&[]), &[("m1", "古い")]);
+    let asked = || s.calls("watched").len();
+    assert_eq!(asked(), 1);
+    s.pass(9);
+    assert_eq!(asked(), 2);
+    // Nobody sees the page.
+    s.view.change(|c| c.app.visible = false);
+    s.pass(600);
+    assert_eq!(asked(), 2);
+    s.view.change(|c| c.app.visible = true);
+    s.host.run_tasks();
+    assert_eq!(asked(), 3);
+    // Another working server can read, though this one still does not run it.
+    s.host
+        .working_servers(&[server("m1", true, false), server("m2", true, true)]);
+    Hub::changed("machines".into(), None);
+    s.host.run_tasks();
+    s.pass(600);
+    assert_eq!(asked(), 3);
+    assert!(s.calls("list").iter().all(|c| c.0 == "m2"));
+}
+
+#[test]
+fn why_a_daemon_part_does_not_run_is_asked_no_more_once_its_page_is_closed() {
+    let Open { host, view, .. } = open_where(&[server("m1", true, false)], context(&[]), &[("m1", "古い")]);
+    drop(view);
+    let asked = host.daemon_calls().len();
+    host.advance(Duration::from_secs(600));
+    assert_eq!(host.daemon_calls().len(), asked);
 }
 
 #[test]

@@ -1,0 +1,238 @@
+{
+  "plugin": "github-implement",
+  "scene": "news-refused",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":null,"items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":3,"items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"r","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"--repo","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"-R/x","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"a/b c","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"a/b/c","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "news",
+        "repo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b",
+        "items": []
+      },
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"é/b","items":[]},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"Issue と Pull request の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":null},
+      "commands": [],
+      "result": {"error":"Issue と Pull request の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":{}},
+      "commands": [],
+      "result": {"error":"Issue と Pull request の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":"x"},
+      "commands": [],
+      "result": {"error":"Issue と Pull request の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "news",
+        "repo": "o/r",
+        "items": [
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1},
+          {"kind":"issues","number":1}
+        ]
+      },
+      "commands": [],
+      "result": {"error":"Issue と Pull request の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":[null]},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":[{"kind":"issues"}]},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":[{"number":1}]},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"x","number":1,"marks":{}},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":0,"marks":{}},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":1,"marks":{"comment":null}},
+      "commands": [],
+      "result": {"error":"見た印の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":1,"marks":{"review":"soon"}},
+      "commands": [],
+      "result": {"error":"見た印の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":1,"marks":{"check":3}},
+      "commands": [],
+      "result": {"error":"見た印の指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":1,"marks":{"comment":"2026-12-01T00:00:00.000000000000000000000000000000Z"}},
+      "commands": [],
+      "result": {"error":"見た印の指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

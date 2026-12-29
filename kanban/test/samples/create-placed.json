@@ -1,0 +1,48 @@
+{
+  "plugin": "kanban",
+  "scene": "create-placed",
+  "about": "A copy of the sample as the kanban places it, when the folder's has no index.ts.",
+  "given": {
+    "now": 1798081445000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": ["/r/main"],
+    "files": {"plugins/example/notes.md":"x"}
+  },
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "createPlugin",
+      "kind": "write",
+      "params": {"name":"again","sample":true},
+      "commands": [],
+      "result": {
+        "answer": {
+          "dir": "<data-dir>/plugins",
+          "version": "7cefee613681d5b5",
+          "names": ["again"],
+          "plugins": [{"name":"again","hash":"d531d0891efcc83f"}],
+          "problems": [],
+          "places": true
+        }
+      },
+      "files": {
+        "plugins/again/": "folder",
+        "plugins/again/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/again/index.ts": "<plugins/example/index.ts>",
+        "plugins/again/stacks.ts": "<plugins/example/stacks.ts>"
+      }
+    }
+  ]
+}

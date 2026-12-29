@@ -1,0 +1,50 @@
+{
+  "plugin": "github-implement",
+  "scene": "kept-odd-1",
+  "about": "JSON of another shape is nothing kept, and is written over",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {"worktrees.json":"null","seen.json":"null"}
+  },
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"items","repo":"o/r","worktree":"/w"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { __typename } }","-f","owner=o","-f","name=r"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"__typename":"Repository"}}}}}
+        }
+      ],
+      "result": {"answer":{"pulls":[],"at":1798081200000}},
+      "files": {"worktrees.json":{"json":{"worktrees":{"/w":{"repo":"o/r","seenAt":1798081200000}}}}}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":[{"kind":"issues","number":7}]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{"number":7,"title":"t","url":"https://github.com/o/r/issues/7","state":"OPEN"}}}
+        }
+      ],
+      "result": {"answer":{}},
+      "files": {"seen.json":{"json":{"items":{"o/r#7":{"marks":{},"at":1798081200000}}}}}
+    }
+  ]
+}

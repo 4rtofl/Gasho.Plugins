@@ -12,7 +12,7 @@ import { useState, type FormEvent } from "react";
 import { cn, Popover, useRequest } from "@gasho/plugin-sdk";
 import type { FoundLabels } from "../../../daemon/ops/labels.ts";
 import type { RepoMeta } from "../../../types.ts";
-import { readOp, useWriteOp } from "../../daemon.ts";
+import { readOp, useWriteOp, whyNotDone } from "../../daemon.ts";
 import { Badge } from "../../ui/badge.tsx";
 import { Button } from "../../ui/button.tsx";
 import { isComposing } from "../../ui/input.ts";
@@ -248,7 +248,7 @@ function NewLabelForm({
     const res = await write(machine, "create-label", { repo: where.repo, name, color: draft.color, ...(description ? { description } : {}) }, `${where.repo} にラベル「${name}」を作る`);
     setMaking(false);
     if (res.ok) onMade(name);
-    else setError(res.error);
+    else setError(whyNotDone(res));
   };
 
   return (

@@ -1,0 +1,2222 @@
+{
+  "plugin": "github-implement",
+  "scene": "mergeable",
+  "about": "what keeps a pull request from being merged, and how it can be",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": false,
+                    "deleteBranchOnMerge": true,
+                    "viewerDefaultMergeMethod": "REBASE",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": false,
+                      "isCrossRepository": true,
+                      "headRefOid": "abc",
+                      "baseRefName": "",
+                      "headRef": {"name":"feat/25-merge"},
+                      "isMergeQueueEnabled": true,
+                      "isInMergeQueue": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "rebaseable": false,
+          "deletesBranch": true,
+          "queue": true,
+          "queued": true,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":false,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": false,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": true,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": null,
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["squash","rebase"],
+          "rebaseable": true,
+          "deletesBranch": false,
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BLOCKED",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "build",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE",
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "skipped",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SKIPPED",
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "neutral",
+                                      "status": "COMPLETED",
+                                      "conclusion": "NEUTRAL",
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "stale",
+                                      "status": "COMPLETED",
+                                      "conclusion": "STALE",
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "running",
+                                      "status": "IN_PROGRESS",
+                                      "conclusion": null,
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/deploy",
+                                      "state": "PENDING",
+                                      "isRequired": true
+                                    },
+                                    {"__typename":"StatusContext","context":"ci/ok","state":"SUCCESS","isRequired":true},
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/error",
+                                      "state": "ERROR",
+                                      "isRequired": true
+                                    },
+                                    {
+                                      "__typename": "StatusContext",
+                                      "context": "ci/other",
+                                      "state": "FAILURE",
+                                      "isRequired": false
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "lint",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE",
+                                      "isRequired": false
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "slow",
+                                      "status": "QUEUED",
+                                      "conclusion": null,
+                                      "isRequired": false
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE",
+                                      "isRequired": true
+                                    },
+                                    null
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":["build","stale","ci/error"],"pending":["running","ci/deploy"]}],
+          "unstable": ["ci/other","lint"],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "FAILURE",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":["test"],"pending":[]}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "IN_PROGRESS",
+                                      "conclusion": null,
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":[],"pending":["test"]}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "QUEUED",
+                                      "conclusion": null,
+                                      "isRequired": true,
+                                      "startedAt": null,
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":[],"pending":["test"]}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"push","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":["test"],"pending":[]}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": true,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"Release"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"checks","failing":["test"],"pending":[]}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "commits": {
+                        "nodes": [
+                          {
+                            "commit": {
+                              "statusCheckRollup": {
+                                "contexts": {
+                                  "nodes": [
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "CANCELLED",
+                                      "isRequired": false,
+                                      "startedAt": "2026-12-22T16:32:59Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    },
+                                    {
+                                      "__typename": "CheckRun",
+                                      "name": "test",
+                                      "status": "COMPLETED",
+                                      "conclusion": "SUCCESS",
+                                      "isRequired": false,
+                                      "startedAt": "2026-12-22T16:47:39Z",
+                                      "checkSuite": {"workflowRun":{"event":"pull_request","workflow":{"name":"CI"}}}
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": true,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"draft"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "CONFLICTING",
+                      "mergeStateStatus": "UNKNOWN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"conflict"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": true,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "DIRTY",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"draft"},{"kind":"conflict"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BLOCKED",
+                      "reviewDecision": "CHANGES_REQUESTED",
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"review","decision":"changes_requested"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BLOCKED",
+                      "reviewDecision": "REVIEW_REQUIRED",
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"review","decision":"review_required"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BLOCKED",
+                      "reviewDecision": "APPROVED",
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"rule"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": "CHANGES_REQUESTED",
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BEHIND",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"behind"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "BLOCKED",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [{"kind":"rule"}],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "viewerCanEnableAutoMerge": true,
+                      "commits": {"nodes":[]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":true,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "viewerCanDisableAutoMerge": true,
+                      "autoMergeRequest": {"mergeMethod":"SQUASH","enabledAt":"2026-11-15T00:00:00Z","enabledBy":{"login":"a"}}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {
+            "allowed": true,
+            "canEnable": false,
+            "canDisable": true,
+            "on": {"method":"squash","by":"a","at":"2026-11-15T00:00:00Z"}
+          }
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "autoMergeRequest": {"mergeMethod":"MERGE","enabledAt":null,"enabledBy":null}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false,"on":{"method":"merge"}}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "mergeCommitAllowed": true,
+                    "squashMergeAllowed": true,
+                    "rebaseMergeAllowed": false,
+                    "autoMergeAllowed": true,
+                    "deleteBranchOnMerge": false,
+                    "viewerDefaultMergeMethod": "SQUASH",
+                    "pullRequest": {
+                      "isDraft": false,
+                      "mergeable": "MERGEABLE",
+                      "mergeStateStatus": "CLEAN",
+                      "reviewDecision": null,
+                      "canBeRebased": true,
+                      "isCrossRepository": false,
+                      "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "baseRefName": "main",
+                      "headRef": {"name":"feat/25-merge"},
+                      "autoMergeRequest": {"mergeMethod":"ODD"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "methods": ["merge","squash"],
+          "preferred": "squash",
+          "rebaseable": true,
+          "deletesBranch": false,
+          "head": "feat/25-merge",
+          "headOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "base": "main",
+          "queue": false,
+          "queued": false,
+          "blockers": [],
+          "unstable": [],
+          "auto": {"allowed":true,"canEnable":false,"canDisable":false}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"pullRequest":null}}}}}
+        }
+      ],
+      "result": {"error":"この番号の Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge viewerDefaultMergeMethod pullRequest(number: $number) { isDraft mergeable mergeStateStatus reviewDecision canBeRebased isCrossRepository headRefOid baseRefName headRef { name } isMergeQueueEnabled isInMergeQueue viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod enabledAt enabledBy { login } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { event workflow { name } } } isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":null}}}}
+        }
+      ],
+      "result": {"error":"この番号の Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"mergeable","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

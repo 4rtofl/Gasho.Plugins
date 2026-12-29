@@ -1,0 +1,1693 @@
+{
+  "plugin": "github-implement",
+  "scene": "stack",
+  "about": "the parents from the default branch, the children, and where a merged parent went",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {
+                      "nodes": [
+                        {
+                          "number": 4,
+                          "title": "t4",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "headRefName": "c",
+                          "baseRefName": "c2",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-c"
+                        },
+                        {
+                          "number": 7,
+                          "title": "t7",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/7",
+                          "headRefName": "c",
+                          "baseRefName": "c3",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-c"
+                        },
+                        {
+                          "number": 8,
+                          "title": "t8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "http://github.com/x",
+                          "headRefName": "c",
+                          "baseRefName": "c3",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-c"
+                        },
+                        {
+                          "number": 8,
+                          "title": "t8",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "headRefName": "",
+                          "baseRefName": "c3",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-"
+                        },
+                        {
+                          "number": 8,
+                          "title": null,
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/8",
+                          "headRefName": "c",
+                          "baseRefName": "c3",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-c"
+                        },
+                        null
+                      ]
+                    },
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 9,
+                          "title": "t9",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/9",
+                          "headRefName": "b",
+                          "baseRefName": "x",
+                          "isCrossRepository": true,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {"name":"x","target":{"oid":"commit-of-x"},"associatedPullRequests":{"nodes":[]}}
+                        },
+                        {
+                          "number": 5,
+                          "title": "t5",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/5",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {"name":"a","target":{"oid":"commit-of-a"},"associatedPullRequests":{"nodes":[]}}
+                        },
+                        null,
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "OPEN",
+                          "isDraft": true,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "a",
+                            "target": {"oid":"commit-of-a"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 1,
+                                  "title": "t1",
+                                  "state": "OPEN",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/1",
+                                  "headRefName": "a",
+                                  "baseRefName": "main",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": null,
+                                  "headRefOid": "commit-of-a",
+                                  "baseRef": {
+                                    "name": "main",
+                                    "target": {"oid":"commit-of-main"},
+                                    "associatedPullRequests": {"nodes":[]}
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "number": 6,
+                          "title": "t6",
+                          "state": "CLOSED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/6",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {"name":"a","target":{"oid":"commit-of-a"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"compare":{"behindBy":2}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"main"},
+          "parents": [
+            {"number":1,"title":"t1","state":"open","url":"https://github.com/o/r/pull/1","head":"a","base":"main"},
+            {
+              "number": 2,
+              "title": "t2",
+              "state": "open",
+              "draft": true,
+              "url": "https://github.com/o/r/pull/2",
+              "head": "b",
+              "base": "a"
+            }
+          ],
+          "children": [
+            {"number":4,"title":"t4","state":"open","url":"https://github.com/o/r/pull/4","head":"c","base":"c2"},
+            {"number":7,"title":"t7","state":"closed","url":"https://github.com/o/r/pull/7","head":"c","base":"c3"}
+          ],
+          "base": {"name":"b","behindBy":2}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "a",
+                            "target": {"oid":"commit-of-a"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 1,
+                                  "title": "t1",
+                                  "state": "OPEN",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/1",
+                                  "headRefName": "a",
+                                  "baseRefName": "main",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": null,
+                                  "headRefOid": "commit-of-a",
+                                  "baseRef": {
+                                    "name": "main",
+                                    "target": {"oid":"commit-of-main"},
+                                    "associatedPullRequests": {"nodes":[]}
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"main"},
+          "parents": [
+            {"number":1,"title":"t1","state":"open","url":"https://github.com/o/r/pull/1","head":"a","base":"main"},
+            {"number":2,"title":"t2","state":"merged","url":"https://github.com/o/r/pull/2","head":"b","base":"a"}
+          ],
+          "children": [],
+          "base": {"name":"b","gone":true},
+          "mergedInto": "a"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "a",
+                            "target": {"oid":"commit-of-a"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 1,
+                                  "title": "t1",
+                                  "state": "MERGED",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/1",
+                                  "headRefName": "a",
+                                  "baseRefName": "x",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": "2026-12-10T00:00:00Z",
+                                  "headRefOid": "commit-of-a",
+                                  "baseRef": {"name":"x","associatedPullRequests":{"nodes":[]}}
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"x"},
+          "parents": [
+            {"number":1,"title":"t1","state":"merged","url":"https://github.com/o/r/pull/1","head":"a","base":"x"},
+            {"number":2,"title":"t2","state":"merged","url":"https://github.com/o/r/pull/2","head":"b","base":"a"}
+          ],
+          "children": [],
+          "base": {"name":"b","gone":true},
+          "mergedInto": "x"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "a",
+                            "target": {"oid":"commit-of-a"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 1,
+                                  "title": "t1",
+                                  "state": "MERGED",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/1",
+                                  "headRefName": "a",
+                                  "baseRefName": "x",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": "2026-12-10T00:00:00Z",
+                                  "headRefOid": "commit-of-a",
+                                  "baseRef": null
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"x","gone":true},
+          "parents": [
+            {"number":1,"title":"t1","state":"merged","url":"https://github.com/o/r/pull/1","head":"a","base":"x"},
+            {"number":2,"title":"t2","state":"merged","url":"https://github.com/o/r/pull/2","head":"b","base":"a"}
+          ],
+          "children": [],
+          "base": {"name":"b","gone":true}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"develop"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=develop",
+            "-f",
+            "baseRef=refs/heads/develop"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 90,
+                          "title": "t90",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/90",
+                          "headRefName": "develop",
+                          "baseRefName": "main",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "before",
+                          "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"develop","target":{"oid":"commit-of-develop"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"develop"},
+          "parents": [],
+          "children": [],
+          "base": {"name":"develop","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"develop"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=develop",
+            "-f",
+            "baseRef=refs/heads/develop"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-20T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 90,
+                          "title": "t90",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/90",
+                          "headRefName": "develop",
+                          "baseRefName": "main",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-develop",
+                          "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"develop","target":{"oid":"commit-of-develop"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"develop"},
+          "parents": [],
+          "children": [],
+          "base": {"name":"develop","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"develop"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=develop",
+            "-f",
+            "baseRef=refs/heads/develop"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 90,
+                          "title": "t90",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/90",
+                          "headRefName": "develop",
+                          "baseRefName": "main",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-develop",
+                          "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"develop","target":{"oid":"commit-of-develop"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"main"},
+          "parents": [
+            {
+              "number": 90,
+              "title": "t90",
+              "state": "merged",
+              "url": "https://github.com/o/r/pull/90",
+              "head": "develop",
+              "base": "main"
+            }
+          ],
+          "children": [],
+          "base": {"name":"develop","behindBy":0},
+          "mergedInto": "main"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"develop"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=develop",
+            "-f",
+            "baseRef=refs/heads/develop"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":""},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 90,
+                          "title": "t90",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/90",
+                          "headRefName": "develop",
+                          "baseRefName": "main",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-develop",
+                          "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"develop","target":{"oid":"commit-of-develop"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"main"},
+          "parents": [
+            {
+              "number": 90,
+              "title": "t90",
+              "state": "merged",
+              "url": "https://github.com/o/r/pull/90",
+              "head": "develop",
+              "base": "main"
+            }
+          ],
+          "children": [],
+          "base": {"name":"develop","behindBy":0},
+          "mergedInto": "main"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 94,
+                          "title": "t94",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/94",
+                          "headRefName": "b",
+                          "baseRefName": "develop",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "develop",
+                            "target": {"oid":"commit-of-develop"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 90,
+                                  "title": "t90",
+                                  "state": "MERGED",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/90",
+                                  "headRefName": "develop",
+                                  "baseRefName": "main",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": "2026-12-10T00:00:00Z",
+                                  "headRefOid": "before",
+                                  "baseRef": {
+                                    "name": "main",
+                                    "target": {"oid":"commit-of-main"},
+                                    "associatedPullRequests": {"nodes":[]}
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"develop"},
+          "parents": [
+            {
+              "number": 94,
+              "title": "t94",
+              "state": "open",
+              "url": "https://github.com/o/r/pull/94",
+              "head": "b",
+              "base": "develop"
+            }
+          ],
+          "children": [],
+          "base": {"name":"b","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":95,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=95",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 94,
+                          "title": "t94",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/94",
+                          "headRefName": "b",
+                          "baseRefName": "develop",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-20T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "develop",
+                            "target": {"oid":"commit-of-develop"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 90,
+                                  "title": "t90",
+                                  "state": "MERGED",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/90",
+                                  "headRefName": "develop",
+                                  "baseRefName": "main",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": "2026-12-10T00:00:00Z",
+                                  "headRefOid": "commit-of-develop",
+                                  "baseRef": {
+                                    "name": "main",
+                                    "target": {"oid":"commit-of-main"},
+                                    "associatedPullRequests": {"nodes":[]}
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"develop"},
+          "parents": [
+            {
+              "number": 94,
+              "title": "t94",
+              "state": "open",
+              "url": "https://github.com/o/r/pull/94",
+              "head": "b",
+              "base": "develop"
+            }
+          ],
+          "children": [],
+          "base": {"name":"b","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-20T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "MERGED",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "main",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": "2026-12-10T00:00:00Z",
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"associatedPullRequests":{"nodes":[]}}
+                        }
+                      ]
+                    },
+                    "baseRef": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"main"},
+          "parents": [{"number":2,"title":"t2","state":"merged","url":"https://github.com/o/r/pull/2","head":"b","base":"main"}],
+          "children": [],
+          "base": {"name":"b","gone":true},
+          "mergedInto": "main"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":1,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=1",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {
+                            "name": "a",
+                            "target": {"oid":"commit-of-a"},
+                            "associatedPullRequests": {
+                              "nodes": [
+                                {
+                                  "number": 1,
+                                  "title": "t1",
+                                  "state": "OPEN",
+                                  "isDraft": false,
+                                  "url": "https://github.com/o/r/pull/1",
+                                  "headRefName": "a",
+                                  "baseRefName": "b",
+                                  "isCrossRepository": false,
+                                  "createdAt": "2026-12-01T00:00:00Z",
+                                  "mergedAt": null,
+                                  "headRefOid": "commit-of-a",
+                                  "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"associatedPullRequests":{"nodes":[]}}
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"a"},
+          "parents": [{"number":2,"title":"t2","state":"open","url":"https://github.com/o/r/pull/2","head":"b","base":"a"}],
+          "children": [],
+          "base": {"name":"b","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=b",
+            "-f",
+            "baseRef=refs/heads/b"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false,"createdAt":"2026-12-01T00:00:00Z"},
+                    "children": {"nodes":[]},
+                    "parent": {
+                      "nodes": [
+                        {
+                          "number": 2,
+                          "title": "t2",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/2",
+                          "headRefName": "b",
+                          "baseRefName": "a",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-b",
+                          "baseRef": {"name":"a","target":{"oid":"commit-of-a"}}
+                        }
+                      ]
+                    },
+                    "baseRef": {"name":"b","target":{"oid":"commit-of-b"},"compare":{"behindBy":0}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "defaultBranch": "main",
+          "root": {"name":"a"},
+          "parents": [{"number":2,"title":"t2","state":"open","url":"https://github.com/o/r/pull/2","head":"b","base":"a"}],
+          "children": [],
+          "base": {"name":"b","behindBy":0}
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":true},
+                    "children": {
+                      "nodes": [
+                        {
+                          "number": 4,
+                          "title": "t4",
+                          "state": "OPEN",
+                          "isDraft": false,
+                          "url": "https://github.com/o/r/pull/4",
+                          "headRefName": "x",
+                          "baseRefName": "c",
+                          "isCrossRepository": false,
+                          "createdAt": "2026-12-01T00:00:00Z",
+                          "mergedAt": null,
+                          "headRefOid": "commit-of-x"
+                        }
+                      ]
+                    },
+                    "parent": {"nodes":[]},
+                    "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"compare":{"behindBy":40}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"defaultBranch":"main","root":{"name":"main"},"parents":[],"children":[],"base":{"name":"main"}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": null,
+                    "pullRequest": null,
+                    "children": null,
+                    "parent": null,
+                    "baseRef": {"name":"main","target":{"oid":"commit-of-main"},"compare":{"behindBy":null}}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"root":{"name":"main"},"parents":[],"children":[],"base":{"name":"main"}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "defaultBranchRef": {"name":"main"},
+                    "pullRequest": {"isCrossRepository":false},
+                    "baseRef": {"name":"main","compare":null},
+                    "parent": {"nodes":[]}
+                  }
+                },
+                "errors": [{"type":"NOT_FOUND","path":["repository"],"message":"Could not resolve head ref c."}]
+              }
+            },
+            "stderr": "gh: Could not resolve head ref c.\n"
+          }
+        }
+      ],
+      "result": {"answer":{"defaultBranch":"main","root":{"name":"main"},"parents":[],"children":[],"base":{"name":"main"}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c","base":"main"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c",
+            "-f",
+            "base=main",
+            "-f",
+            "baseRef=refs/heads/main"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":null},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to a Repository with the name 'o/r'."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to a Repository with the name 'o/r'.\n"
+          }
+        }
+      ],
+      "result": {"error":"GitHub でこのリポジトリを読めませんでした。gh でログインしているアカウントに権限がないか、リポジトリがありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":3,"head":"c\"}}","base":"日本/語"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!, $head: String!, $base: String!, $baseRef: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } pullRequest(number: $number) { isCrossRepository createdAt } baseRef: ref(qualifiedName: $baseRef) { name target { oid } compare(headRef: $head) { behindBy } } children: pullRequests(baseRefName: $head, states: OPEN, first: 20, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid } } parent: pullRequests(headRefName: $base, first: 3, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } associatedPullRequests(first: 2, states: [OPEN, MERGED], orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { number title state isDraft url headRefName baseRefName isCrossRepository createdAt mergedAt headRefOid baseRef { name target { oid } } } } } } } } } } } } } } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=3",
+            "-f",
+            "head=c\"}}",
+            "-f",
+            "base=日本/語",
+            "-f",
+            "baseRef=refs/heads/日本/語"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{}}}}}
+        }
+      ],
+      "result": {"answer":{"root":{"name":"日本/語","gone":true},"parents":[],"children":[],"base":{"name":"日本/語","gone":true}}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","number":7,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"r","number":7,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"--repo","number":7,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"a/b/c","number":7,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":null,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":0,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":1.5,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":"x","head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":1000000001,"head":"c","base":"main"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"base":"main"},
+      "commands": [],
+      "result": {"error":"Pull request のブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":null,"base":"main"},
+      "commands": [],
+      "result": {"error":"Pull request のブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"","base":"main"},
+      "commands": [],
+      "result": {"error":"Pull request のブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"a b","base":"main"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"-x","base":"main"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c"},
+      "commands": [],
+      "result": {"error":"Pull request のブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":""},
+      "commands": [],
+      "result": {"error":"Pull request のブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":"a..b"},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"stack","repo":"o/r","number":7,"head":"c","base":3},
+      "commands": [],
+      "result": {"error":"ブランチの指定が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

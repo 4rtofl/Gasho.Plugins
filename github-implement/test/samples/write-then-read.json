@@ -1,0 +1,173 @@
+{
+  "plugin": "github-implement",
+  "scene": "write-then-read",
+  "about": "what the item is read as after it was changed: gasho-daemon keeps no answer of a repository that was written to",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "題",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "",
+          "updatedAt": "",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "- [ ] 前\r\n- [x] 後 👍🏽",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"edit","repo":"o/r","kind":"issues","number":7,"title":"次の題","body":"次"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","edit","7","--repo","o/r","--title=次の題","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000001.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081205000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "次の題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "次",
+                "updatedAt": "2026-12-24T03:00:05Z"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "次の題",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "",
+          "updatedAt": "2026-12-24T03:00:05Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "次",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"state","repo":"o/r","kind":"issues","number":7,"action":"close","reason":"completed"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","close","7","--repo","o/r","--reason=completed"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "now": 1798081210000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "次の題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "CLOSED",
+                "body": "次",
+                "updatedAt": "2026-12-24T03:00:05Z",
+                "stateReason": "COMPLETED"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "次の題",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "",
+          "updatedAt": "2026-12-24T03:00:05Z",
+          "labels": [],
+          "state": "closed",
+          "stateReason": "completed",
+          "assignees": [],
+          "body": "次",
+          "comments": []
+        }
+      },
+      "files": {}
+    }
+  ]
+}

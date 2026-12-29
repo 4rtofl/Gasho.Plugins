@@ -20,7 +20,7 @@ use crate::hub::lists::{DEFAULT_QUERY, Key, LISTS, source};
 use crate::hub::page::{self, Page};
 use crate::hub::questions;
 use crate::hub::repos::{self, Repos};
-use crate::hub::servers::Servers;
+use crate::hub::servers::{Servers, WhyNone};
 use crate::hub::templates;
 use crate::hub::told::{self, Board, Told};
 use crate::hub::work::WORK;
@@ -37,6 +37,7 @@ struct Shown {
     instance: String,
     context: Context,
     lists: WatchAll<Key, Listing>,
+    why_none: WhyNone,
     /// The dialog that chooses the repositories, while it is open.
     repos: RefCell<Option<Rc<Repos>>>,
     batch: Batch,
@@ -62,6 +63,7 @@ fn keys(context: &Context) -> Vec<Key> {
 impl Shown {
     fn look(&self) {
         self.lists.update(&self.context, keys(&self.context));
+        self.why_none.update(&self.context);
     }
 
     fn draw_again(&self) {
@@ -135,6 +137,7 @@ impl View for Review {
     fn new(instance: String, context: Context) -> Self {
         let lists = LISTS.with(|r| r.watch_all(&instance, &context, keys(&context)));
         let shown = Rc::new(Shown {
+            why_none: WhyNone::new(&instance, &context),
             instance,
             context,
             lists,

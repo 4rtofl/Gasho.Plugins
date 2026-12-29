@@ -106,7 +106,7 @@ impl Page {
             ]);
         let mut parts = vec![self.search(t)];
         if none {
-            parts.push(self.unavailable(t));
+            parts.push(self.servers.unavailable(t));
         }
         parts.extend(batch::progress(t));
         let errors = self.errors();
@@ -137,22 +137,6 @@ impl Page {
         )
         .submit_on(SubmitOn::Enter)
         .key("search")
-    }
-
-    fn unavailable<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
-        let nothing: [NodeRef; 0] = [];
-        let why = self
-            .servers
-            .others
-            .iter()
-            .map(|(name, why)| t.text(format!("{name}：{why}")));
-        t.callout(
-            Tone::Neutral,
-            "github-review の daemon の部分が動く working server がつながると、Pull request を読みます。",
-            nothing,
-        )
-        .title("使える working server がありません")
-        .children(why)
     }
 
     fn rows<'t>(&self, t: &'t Tree, items: &[Item], show_repo: bool) -> NodeRef<'t> {
