@@ -533,6 +533,33 @@ fn a_fix_is_asked_without_a_question_and_a_session_at_work_gets_it_later() {
     );
 }
 
+/// The verdict may have changed since the page was read: no session is to be started for nothing.
+#[test]
+fn a_session_started_for_an_ask_starts_only_for_the_verdict_on_the_screen() {
+    let d = Desk::new(vec![mergeable(json!({}))]);
+    let page = d.page();
+    let ask = || {
+        page.press("マージしてもらう");
+        page.press("マージを頼む");
+    };
+    let of = json!({ "ask": { "kind": "merge", "sha": SHA } });
+    d.fails("start", "変わりました");
+    ask();
+    assert_eq!(d.calls("start"), [seven(of.clone())]);
+    assert_eq!(page.said(), "変わりました");
+    assert_eq!(d.calls("ask"), [json!(null); 0]);
+
+    // What the person agrees to goes with it.
+    let trust = json!({ "trust": { "path": DIR, "warnings": ["hooks"] } });
+    let started = json!({ "sessionId": "new", "path": DIR, "trusted": true });
+    d.answers("start", vec![Ok(trust), Ok(started)]);
+    ask();
+    page.press("信頼して起動する");
+    let agreed = seven(with(of, json!({ "trust": ["hooks"] })));
+    assert_eq!(d.calls("start").last(), Some(&agreed));
+    assert_eq!(d.calls("ask").len(), 1);
+}
+
 #[test]
 fn an_ask_that_did_not_go_or_not_all_of_it_says_so() {
     let d = Desk::new(vec![mergeable(json!({}))]);

@@ -528,6 +528,31 @@ fn two_panels_read_github_once_for_one_end_and_one_opened_later_does_not() {
     assert!(!all(&later.render()).says(MERGING));
 }
 
+/// The panel is beside the page, which is told of the sessions first.
+#[test]
+fn what_the_panel_shows_is_read_again_too_when_the_page_sees_the_end_first() {
+    let s = open(vec![reviewed(json!({}))], detail(json!({ "pr": reviewed(json!({})) })));
+    let page: FakeView<Views> = s.host.view(ViewContext {
+        slot: "page".into(),
+        id: "review".into(),
+        ..ViewContext::default()
+    });
+    s.host.run_tasks();
+    s.sessions(&[at_work()]);
+    page.render();
+    s.draw();
+    assert_eq!(s.calls("detail").len(), 1);
+
+    s.answers.borrow_mut().detail = Some(Ok(detail(json!({ "body": "直しました。" }))));
+    s.sessions(&[]);
+    page.render();
+    s.host.run_tasks();
+    let fresh = json!({ "repo": "4rtofl/app", "number": 7, "fresh": true });
+    let read = s.calls("detail");
+    assert_eq!((read.len(), &read[read.len() - 1].1), (2, &fresh));
+    assert_eq!(texts_in(&s.draw()), ["直しました。"]);
+}
+
 #[test]
 fn a_session_at_work_on_something_else_shows_where_there_would_be_a_button() {
     let plain = json!({ "primary": "/work/app", "worktree": { "path": "/work/review-7" } });

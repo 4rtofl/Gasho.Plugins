@@ -288,13 +288,24 @@ fn nothing_is_asked_of_a_verdict_that_is_not_the_one_shown() {
     ];
     for says in cases {
         desk.says(says.clone());
-        let why = user(desk.ask("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA })));
-        assert!(
-            why.contains("レビューの結果が、画面に出ているものから変わった"),
-            "{says}: {why}"
-        );
+        let calls = [
+            ("ask", json!({ "sessionId": "s1", "kind": "merge", "sha": SHA })),
+            // Nor is a session started to ask it.
+            ("start", json!({ "ask": { "kind": "merge", "sha": SHA } })),
+        ];
+        for (method, over) in calls {
+            let why = user(desk.ask(method, over));
+            assert!(
+                why.contains("レビューの結果が、画面に出ているものから変わった"),
+                "{method} {says}: {why}"
+            );
+        }
     }
     assert!(desk.did_nothing());
+
+    desk.says(json!({ "recent": marked("mergeable", SHA, url) }));
+    let started = desk.ask("start", json!({ "ask": { "kind": "merge", "sha": SHA } }));
+    assert_eq!(started.unwrap()["sessionId"], "s1");
 }
 
 #[test]
