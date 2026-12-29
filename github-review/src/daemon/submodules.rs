@@ -14,7 +14,7 @@ use gasho_plugin::tasks::map_concurrent;
 use gasho_plugin::time::with_timeout;
 use gasho_plugin::{ExecError, PluginError};
 
-use crate::git::{PARALLEL_GIT, failed, is_there};
+use crate::daemon::git::{PARALLEL_GIT, failed, is_there};
 
 /// The submodules of a worktree and those inside them, by their path from it.
 #[derive(Default)]

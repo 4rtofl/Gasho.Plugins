@@ -10,7 +10,7 @@
       "kind": "read",
       "params": {"query":"is:merged"},
       "commands": [],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -18,7 +18,7 @@
       "kind": "read",
       "params": {"query":"repo:o/r is:closed"},
       "commands": [],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -42,7 +42,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -68,7 +68,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -120,7 +120,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -154,7 +154,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -178,7 +178,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -202,7 +202,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -227,7 +227,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     },
     {
@@ -251,7 +251,7 @@
           "answer": {"stdout":{"json":{"data":{"viewer":{"login":"Me"},"req":{"issueCount":0,"nodes":[]}}}}}
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     }
   ]
