@@ -435,7 +435,9 @@ impl<K: Ord + Clone + 'static, V: PartialEq + 'static> Reads<K, V> {
             e.glanced = true;
             e.glanced_at = Some(now());
             e.used = used;
-            if (!e.is_newer_than(age) || e.outdated.is_some()) && e.current.is_none() {
+            // Outdated since the read that goes on began: it may give what was there before, and one more comes after it.
+            // Nothing else would ask for that, as the same again is no change to tell the lists of.
+            if e.outdated.is_some() || !e.is_newer_than(age) && e.current.is_none() {
                 e.want(false, true);
             }
         });
