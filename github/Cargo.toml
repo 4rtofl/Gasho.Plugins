@@ -5,7 +5,7 @@
 # The daemon part of GitHub (daemon.wasm, world gasho:plugin/daemon-plugin). Its version is gasho-plugin.json's.
 [package]
 name = "gasho-plugin-github"
-version = "2.3.0"
+version = "2.4.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

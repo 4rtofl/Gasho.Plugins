@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-git"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "gasho-plugin",
  "serde_json",
@@ -758,7 +758,7 @@ dependencies = [
 
 [[package]]
 name = "gasho-plugin-github"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "gasho-plugin",
  "serde",
