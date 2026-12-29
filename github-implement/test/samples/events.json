@@ -1,0 +1,556 @@
+{
+  "plugin": "github-implement",
+  "scene": "events",
+  "about": "the changes between the comments, and a merge that hides the close it comes with",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {
+                            "__typename": "LabeledEvent",
+                            "createdAt": "2026-12-01T10:01:00Z",
+                            "actor": {"login":"a"},
+                            "label": {"name":"bug","color":"d73a4a"}
+                          },
+                          {
+                            "__typename": "UnlabeledEvent",
+                            "createdAt": "2026-12-01T10:02:00Z",
+                            "actor": {"login":"a"},
+                            "label": {"name":"色","color":"red"}
+                          },
+                          {
+                            "__typename": "LabeledEvent",
+                            "createdAt": "2026-12-01T10:03:00Z",
+                            "actor": {"login":"a"},
+                            "label": null
+                          },
+                          {
+                            "__typename": "LabeledEvent",
+                            "createdAt": "2026-12-01T10:03:00Z",
+                            "actor": {"login":"a"},
+                            "label": {"name":""}
+                          },
+                          {
+                            "__typename": "AssignedEvent",
+                            "createdAt": "2026-12-01T10:04:00Z",
+                            "actor": {"login":"a"},
+                            "assignee": {"login":"b"}
+                          },
+                          {
+                            "__typename": "UnassignedEvent",
+                            "createdAt": "2026-12-01T10:05:00Z",
+                            "actor": null,
+                            "assignee": null
+                          },
+                          {
+                            "__typename": "AssignedEvent",
+                            "createdAt": "2026-12-01T10:06:00Z",
+                            "actor": {"login":"a"},
+                            "assignee": {}
+                          },
+                          {
+                            "__typename": "ClosedEvent",
+                            "createdAt": "2026-12-01T10:07:00Z",
+                            "actor": {"login":"a"},
+                            "stateReason": "NOT_PLANNED"
+                          },
+                          {
+                            "__typename": "ReopenedEvent",
+                            "createdAt": "2026-12-01T10:08:00Z",
+                            "actor": {"login":"a"},
+                            "stateReason": "COMPLETED"
+                          },
+                          {
+                            "__typename": "ClosedEvent",
+                            "createdAt": "2026-12-01T10:09:00Z",
+                            "actor": {"login":"a"},
+                            "stateReason": "DUPLICATE"
+                          },
+                          {
+                            "__typename": "ClosedEvent",
+                            "createdAt": "2026-12-01T10:10:00Z",
+                            "actor": {"login":"a"},
+                            "stateReason": "ODD"
+                          },
+                          {"__typename":"OtherEvent","createdAt":"2026-12-01T10:11:00Z","actor":{"login":"a"}},
+                          {"__typename":"ClosedEvent","createdAt":null,"actor":{"login":"a"}},
+                          null
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {"type":"labeled","at":"2026-12-01T10:01:00Z","actor":"a","label":{"name":"bug","color":"d73a4a"}},
+          {"type":"unlabeled","at":"2026-12-01T10:02:00Z","actor":"a","label":{"name":"色"}},
+          {"type":"assigned","at":"2026-12-01T10:04:00Z","actor":"a","assignee":"b"},
+          {"type":"unassigned","at":"2026-12-01T10:05:00Z"},
+          {"type":"assigned","at":"2026-12-01T10:06:00Z","actor":"a"},
+          {"type":"closed","at":"2026-12-01T10:07:00Z","actor":"a","stateReason":"not_planned"},
+          {"type":"reopened","at":"2026-12-01T10:08:00Z","actor":"a"},
+          {"type":"closed","at":"2026-12-01T10:09:00Z","actor":"a","stateReason":"duplicate"},
+          {"type":"closed","at":"2026-12-01T10:10:00Z","actor":"a"}
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {"__typename":"ClosedEvent","createdAt":"2026-11-14T10:00:00Z","actor":{"login":"a"}},
+                          {"__typename":"ReopenedEvent","createdAt":"2026-11-14T10:05:00Z","actor":{"login":"a"}},
+                          {"__typename":"ClosedEvent","createdAt":"2026-11-14T18:20:41Z","actor":{"login":"a"}},
+                          {"__typename":"MergedEvent","createdAt":"2026-11-14T18:20:42Z","actor":{"login":"a"}}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {"type":"closed","at":"2026-11-14T10:00:00Z","actor":"a"},
+          {"type":"reopened","at":"2026-11-14T10:05:00Z","actor":"a"},
+          {"type":"merged","at":"2026-11-14T18:20:42Z","actor":"a"}
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {"__typename":"MergedEvent","createdAt":"2026-11-14T18:20:42Z","actor":{"login":"a"}},
+                          {"__typename":"ClosedEvent","createdAt":"2026-11-14T18:21:42Z","actor":{"login":"a"}}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":[{"type":"merged","at":"2026-11-14T18:20:42Z","actor":"a"}]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {"__typename":"MergedEvent","createdAt":"2026-11-14T18:20:42Z","actor":{"login":"a"}},
+                          {"__typename":"ClosedEvent","createdAt":"2026-11-14T18:21:43Z","actor":{"login":"a"}}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {"type":"merged","at":"2026-11-14T18:20:42Z","actor":"a"},
+          {"type":"closed","at":"2026-11-14T18:21:43Z","actor":"a"}
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {"__typename":"ClosedEvent","createdAt":"2026-11-14T18:20:42Z","actor":{"login":"a"}},
+                          {"__typename":"MergedEvent","createdAt":"2026-11-14T18:20:42Z","actor":{"login":"a"}},
+                          {"__typename":"ReopenedEvent","createdAt":"2026-11-14T18:20:43Z","actor":{"login":"a"}}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": [
+          {"type":"closed","at":"2026-11-14T18:20:42Z","actor":"a"},
+          {"type":"merged","at":"2026-11-14T18:20:42Z","actor":"a"},
+          {"type":"reopened","at":"2026-11-14T18:20:43Z","actor":"a"}
+        ]
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "stdout": {
+              "json": {
+                "data": {
+                  "repository": {
+                    "issueOrPullRequest": {
+                      "timelineItems": {
+                        "nodes": [
+                          {"__typename":"ClosedEvent","createdAt":"soon","actor":{"login":"a"}},
+                          {"__typename":"MergedEvent","createdAt":"soon","actor":{"login":"a"}}
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":[{"type":"closed","at":"soon","actor":"a"},{"type":"merged","at":"soon","actor":"a"}]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":{"timelineItems":{"nodes":null}}}}}}}
+        }
+      ],
+      "result": {"answer":[]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"repository":{"issueOrPullRequest":null}}}}}
+        }
+      ],
+      "result": {"answer":[]},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":7},
+      "commands": [
+        {
+          "command": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "-f",
+            "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) { ... on Issue { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } } } } ... on PullRequest { timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, ASSIGNED_EVENT, UNASSIGNED_EVENT, CLOSED_EVENT, REOPENED_EVENT, MERGED_EVENT]) { nodes { __typename ... on LabeledEvent { createdAt actor { login } label { name color } } ... on UnlabeledEvent { createdAt actor { login } label { name color } } ... on AssignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on UnassignedEvent { createdAt actor { login } assignee { ... on Actor { login } } } ... on ClosedEvent { createdAt actor { login } stateReason } ... on ReopenedEvent { createdAt actor { login } } ... on MergedEvent { createdAt actor { login } } } } } } } }",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r",
+            "-F",
+            "number=7"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "answer": {
+            "exitCode": 1,
+            "stdout": {
+              "json": {
+                "data": {"repository":{"issueOrPullRequest":null}},
+                "errors": [
+                  {
+                    "type": "NOT_FOUND",
+                    "path": ["repository"],
+                    "message": "Could not resolve to an issue or pull request with the number of 30."
+                  }
+                ]
+              }
+            },
+            "stderr": "gh: Could not resolve to an issue or pull request with the number of 30.\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"r","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"--repo","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"a/b/c","number":7},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":null},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":0},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":1.5},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":"x"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"events","repo":"o/r","number":1000000001},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    }
+  ]
+}

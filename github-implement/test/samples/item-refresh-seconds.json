@@ -1,0 +1,555 @@
+{
+  "plugin": "github-implement",
+  "scene": "item-refresh-seconds",
+  "about": "how old a kept answer may be follows the setting refreshSeconds, as it is at each call",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":0},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 30,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 5,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":9},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 5,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":10},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 5,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":600},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 595,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":605},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":606},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":3600},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 600,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":-1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":"60"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":7},
+      "settings": {"refreshSeconds":null},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "kind": "issues",
+          "number": 7,
+          "title": "issue 7",
+          "url": "https://github.com/o/r/issues/7",
+          "createdAt": "2026-12-01T00:00:00Z",
+          "updatedAt": "2026-12-02T00:00:00Z",
+          "labels": [],
+          "state": "open",
+          "assignees": [],
+          "body": "",
+          "comments": []
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"status"},
+      "settings": {"refreshSeconds":0},
+      "commands": [],
+      "result": {"answer":{"worktrees":0,"recent":0,"refreshSeconds":0}},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"status"},
+      "settings": {"refreshSeconds":120},
+      "commands": [],
+      "result": {"answer":{"worktrees":0,"recent":0,"refreshSeconds":120}},
+      "files": {}
+    }
+  ]
+}

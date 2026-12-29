@@ -14,7 +14,7 @@ import type { LockReason } from "../../../daemon/ops/lock.ts";
 import type { LockState } from "../../../daemon/ops/locked.ts";
 import type { Reverted } from "../../../daemon/ops/revert.ts";
 import type { Moved } from "../../../daemon/ops/transfer.ts";
-import { readOp, useWriteOp } from "../../daemon.ts";
+import { notDone, readOp, useWriteOp, type NotDone } from "../../daemon.ts";
 import { useRefreshOptions } from "../../tabs.ts";
 import { Alert } from "../../ui/alert.tsx";
 import { Badge } from "../../ui/badge.tsx";
@@ -29,9 +29,8 @@ const REASONS: Record<LockReason, string> = { off_topic: "話題から外れて�
 
 const MENU_ITEM = "flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-40";
 
-interface Failure {
+interface Failure extends NotDone {
   summary: string;
-  error: string;
 }
 
 /** `made` stays while the page is open, until another one is made. `failed`: not said yet. */
@@ -51,7 +50,7 @@ function useMaking<T>(op: string) {
   const write = useWriteOp();
   const toast = useToast();
   const [kept, setKept] = useKept<Making<T>>(op);
-  const say = ({ summary, error }: Failure) => toast({ title: `「${summary}」ができませんでした`, description: error, tone: "error" });
+  const say = (f: Failure) => toast(notDone(f.summary, f));
   const here = useRef(false);
   useEffect(() => {
     here.current = true;
@@ -69,7 +68,7 @@ function useMaking<T>(op: string) {
     setKept((k) => ({ ...k, running: true }));
     const res = await write(machine, op, { ...where, ...params }, summary);
     if (!res.ok) {
-      const failure = { summary, error: res.error };
+      const failure = { ...res, summary };
       say(failure);
       // The toasts of a screen left meanwhile went with it: the one opened next says it.
       setKept((k) => ({ ...k, running: false, failed: here.current ? undefined : failure }));

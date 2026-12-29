@@ -1,0 +1,1295 @@
+{
+  "plugin": "github-implement",
+  "scene": "comment-writes",
+  "about": "a new comment and a comment's new text, in a file; a change that started from another text is refused; reactions",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"@/etc/passwd\nコメント 👍🏽\r\n"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000001.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":"https://github.com/o/r/issues/7#issuecomment-1\n"}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"pulls","number":7,"body":" -- "},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["pr","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000002.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","kind":"issues","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":null,"kind":"issues","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"r","kind":"issues","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"--repo","kind":"issues","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"a/b/c","kind":"issues","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":null,"body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":0,"body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":1.5,"body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":"7x","body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":" 7 ","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000003.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":1000000001,"body":"b"},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":null,"number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issue","number":7,"body":"b"},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":null},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":3},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":""},
+      "commands": [],
+      "result": {"error":"コメントが空です。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"　\r\n "},
+      "commands": [],
+      "result": {"error":"コメントが空です。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000004.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000005.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000006.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000007.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000008.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、途中で止めました。GitHub で行われたか分かりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment","repo":"o/r","kind":"issues","number":7,"body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","comment","7","--repo","o/r","--body-file=<data-dir>/text-00000000-0000-4000-8000-000000000009.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_kwDO=+/_-","body":"次 👍🏽"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_kwDO=+/_-","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000010.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"updateIssueComment":{"issueComment":{"id":"IC_1"}}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"21:bcac12ee79596a46"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000011.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {}
+        },
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{"body":"- [ ] 前\r\n- [x] 後 👍🏽"}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"21:bcac12ee79596a46"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{"body":"- [ ] 前\r\n- [x] 後 👍🏽\r\n- [ ] 足した"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"画面に読み込んだあとに、GitHub でコメントが変わりました。保存していません。読み直したコメントを確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"21:bcac12ee79596a46"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":null}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"GitHub でコメントが見つかりませんでした。消されたかもしれません。保存していません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"21:bcac12ee79596a46"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "題",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "body": "- [ ] 前\r\n- [x] 後 👍🏽"
+              }
+            }
+          }
+        }
+      ],
+      "result": {"error":"GitHub でコメントが見つかりませんでした。消されたかもしれません。保存していません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "pulls",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"node":{"body":"- [ ] 前\r\n- [x] 後 👍🏽"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "7",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"画面に読み込んだあとに、GitHub でコメントが変わりました。保存していません。読み直したコメントを確かめてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 502: Bad Gateway\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 7,
+        "id": "IC_1",
+        "body": "次",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":"not JSON"}
+        }
+      ],
+      "result": {"failed":true},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","id":"IC_1","body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":null,"id":"IC_1","body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"r","id":"IC_1","body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"--repo","id":"IC_1","body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"a/b/c","id":"IC_1","body":"b"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","body":"b"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":null,"body":"b"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC","body":"b"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC 1","body":"b"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1"},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":null},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":3},
+      "commands": [],
+      "result": {"error":"コメントが正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":" "},
+      "commands": [],
+      "result": {"error":"コメントを空にはできません。消すときは削除してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b","was":null},
+      "commands": [],
+      "result": {"error":"変える前のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b","was":{}},
+      "commands": [],
+      "result": {"error":"変える前のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b","was":"x"},
+      "commands": [],
+      "result": {"error":"変える前のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b","was":{"bodyHash":"x"}},
+      "commands": [],
+      "result": {"error":"変える前のコメントの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b","was":{"bodyHash":"1:35a189af1820c6f5"}},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","number":7,"id":"IC_1","body":"b","was":{"bodyHash":"1:35a189af1820c6f5"}},
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": null,
+        "number": 7,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issue",
+        "number": 7,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"Issue か Pull request かの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","kind":"issues","id":"IC_1","body":"b","was":{"bodyHash":"1:35a189af1820c6f5"}},
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": null,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 0,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 1.5,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": "7x",
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": " 7 ",
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($id: ID!) { node(id: $id) { ... on IssueComment { body } } }","-f","id=IC_1"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{}}}
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 0,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{}}}
+        }
+      ],
+      "result": {"error":"GitHub でコメントが見つかりませんでした。消されたかもしれません。保存していません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-edit",
+        "repo": "o/r",
+        "kind": "issues",
+        "number": 1000000001,
+        "id": "IC_1",
+        "body": "b",
+        "was": {"bodyHash":"1:35a189af1820c6f5"}
+      },
+      "commands": [],
+      "result": {"error":"番号が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000012.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"notFound":true}
+        }
+      ],
+      "result": {"error":"この working server に GitHub CLI（gh）がありません。gh を入れて、gh auth login でログインしてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000013.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":4,"stderr":"To get started with GitHub CLI, please run:  gh auth login\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000014.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"error: authentication required\n"}
+        }
+      ],
+      "result": {"error":"この working server の GitHub CLI（gh）がログインしていません。working server で gh auth login を実行してください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000015.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"HTTP 401: Bad credentials (https://api.github.com/graphql)\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 401: Bad credentials (https://api.github.com/graphql)"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000016.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"timedOut":true}
+        }
+      ],
+      "result": {"error":"GitHub からの応答が遅く、途中で止めました。GitHub で行われたか分かりません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-edit","repo":"o/r","id":"IC_1","body":"b"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { issueComment { id } } }","-f","id=IC_1","-F","body=@<data-dir>/text-00000000-0000-4000-8000-000000000017.md"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"tooLarge":true}
+        }
+      ],
+      "result": {"error":"GitHub からの答えが大きすぎて、読み込めませんでした。GitHub で開いてください。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"o/r","id":"IC_1"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }","-f","id=IC_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{"deleteIssueComment":{"clientMutationId":null}}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","id":"IC_1"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":null,"id":"IC_1"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"r","id":"IC_1"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"--repo","id":"IC_1"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"a/b/c","id":"IC_1"},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"o/r"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"o/r","id":"x"},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {
+        "op": "comment-delete",
+        "repo": "o/r",
+        "id": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII"
+      },
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"comment-delete","repo":"o/r","id":"IC_1"},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }","-f","id=IC_1"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":"gh: Could not resolve to a node with the global id of 'IC_1'\n"}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：gh: Could not resolve to a node with the global id of 'IC_1'"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kwDO","content":"THUMBS_UP","add":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($subject: ID!, $content: ReactionContent!) { addReaction(input: { subjectId: $subject, content: $content }) { reaction { content } } }","-f","subject=I_kwDO","-f","content=THUMBS_UP"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kwDO","content":"THUMBS_UP","add":false},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($subject: ID!, $content: ReactionContent!) { removeReaction(input: { subjectId: $subject, content: $content }) { reaction { content } } }","-f","subject=I_kwDO","-f","content=THUMBS_UP"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kwDO","content":"EYES","add":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($subject: ID!, $content: ReactionContent!) { addReaction(input: { subjectId: $subject, content: $content }) { reaction { content } } }","-f","subject=I_kwDO","-f","content=EYES"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kwDO","content":"EYES","add":false},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($subject: ID!, $content: ReactionContent!) { removeReaction(input: { subjectId: $subject, content: $content }) { reaction { content } } }","-f","subject=I_kwDO","-f","content=EYES"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"stdout":{"json":{"data":{}}}}
+        }
+      ],
+      "result": {"answer":{"ok":true}},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","subject":"I_kw","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":null,"subject":"I_kw","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"r","subject":"I_kw","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"--repo","subject":"I_kw","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"a/b/c","subject":"I_kw","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"リポジトリの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":3,"content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"x","content":"HEART","add":true},
+      "commands": [],
+      "result": {"error":"コメントなどの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","add":true},
+      "commands": [],
+      "result": {"error":"リアクションの種類が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":null,"add":true},
+      "commands": [],
+      "result": {"error":"リアクションの種類が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":3,"add":true},
+      "commands": [],
+      "result": {"error":"リアクションの種類が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"heart","add":true},
+      "commands": [],
+      "result": {"error":"リアクションの種類が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"ODD","add":true},
+      "commands": [],
+      "result": {"error":"リアクションの種類が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"HEART"},
+      "commands": [],
+      "result": {"error":"付けるか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"HEART","add":null},
+      "commands": [],
+      "result": {"error":"付けるか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"HEART","add":0},
+      "commands": [],
+      "result": {"error":"付けるか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"HEART","add":"true"},
+      "commands": [],
+      "result": {"error":"付けるか外すかの指定が正しくありません。"},
+      "files": {}
+    },
+    {
+      "method": "write",
+      "kind": "write",
+      "params": {"op":"reaction","repo":"o/r","subject":"I_kw","content":"HEART","add":true},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=mutation($subject: ID!, $content: ReactionContent!) { addReaction(input: { subjectId: $subject, content: $content }) { reaction { content } } }","-f","subject=I_kw","-f","content=HEART"],
+          "via": "github.write",
+          "repo": "o/r",
+          "answer": {"exitCode":1,"stderr":{"lines":["HTTP 502: Bad Gateway (https://api.github.com/graphql)","more",""]}}
+        }
+      ],
+      "result": {"error":"GitHub での処理に失敗しました：HTTP 502: Bad Gateway (https://api.github.com/graphql)"},
+      "files": {}
+    }
+  ]
+}

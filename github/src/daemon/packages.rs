@@ -20,7 +20,7 @@ use serde_json::{Map, Value};
 use crate::args;
 use crate::gh::{filled, map, missing, nonzero, odd, or_empty, read, read_json};
 
-const PACKAGE_TYPES: [&str; 6] = ["npm", "container", "maven", "rubygems", "nuget", "docker"];
+pub const PACKAGE_TYPES: [&str; 6] = ["npm", "container", "maven", "rubygems", "nuget", "docker"];
 const VERSIONS_MAX: usize = 100;
 /// What reading one package may take in all, within the package read's 30 seconds (gasho-plugin.json).
 const PACKAGE_MS: u64 = 28_000;

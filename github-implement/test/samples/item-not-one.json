@@ -1,0 +1,125 @@
+{
+  "plugin": "github-implement",
+  "scene": "item-not-one",
+  "about": "what is no item, and a number that nothing has",
+  "given": {"now":1798081200000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":[],"files":{}},
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":1},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","1","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":"null"}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":2},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","2","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{"title":"t"}}}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":3},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","3","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {"stdout":{"json":{"number":3,"title":"t","url":"https://example.com/3"}}}
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"issues","number":9},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","9","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to an issue or pull request with the number of 9. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"item","repo":"o/r","kind":"pulls","number":9},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","9","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to an issue or pull request with the number of 9. (repository.pullRequest)\n"
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "9",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "exitCode": 1,
+            "stderr": "GraphQL: Could not resolve to a PullRequest with the number of 9. (repository.pullRequest)\n"
+          }
+        }
+      ],
+      "result": {"error":"この番号の Issue や Pull request は見つかりません。"},
+      "files": {}
+    }
+  ]
+}

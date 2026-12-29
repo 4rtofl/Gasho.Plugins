@@ -1,0 +1,346 @@
+{
+  "plugin": "github-implement",
+  "scene": "news-kept",
+  "about": "seen.json as it was written before, with marks that are no times",
+  "given": {
+    "now": 1798081200000,
+    "machine": {"id":"m1","name":"mac"},
+    "settings": {},
+    "folders": [],
+    "files": {
+      "seen.json": {
+        "json": {
+          "items": {
+            "o/r#7": {"marks":{"comment":"2026-12-01T00:30:00Z","review":"soon","check":123,"other":"x"},"at":1798077600000},
+            "o/r#8": {"marks":{},"at":"x"},
+            "o/r#6": {"marks":null},
+            "o/r#5": null
+          }
+        }
+      }
+    }
+  },
+  "calls": [
+    {"start":true,"commands":[],"files":{}},
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {
+        "op": "news",
+        "repo": "o/r",
+        "items": [{"kind":"issues","number":6},{"kind":"issues","number":7},{"kind":"pulls","number":8}]
+      },
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","6","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 6,
+                "title": "issue 6",
+                "url": "https://github.com/o/r/issues/6",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": []
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:01:00Z",
+                    "body": "comment 1",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                    "isMinimized": false
+                  },
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:30:00Z",
+                    "body": "comment 30",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-30",
+                    "isMinimized": false
+                  },
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:31:00Z",
+                    "body": "comment 31",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-31",
+                    "isMinimized": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:01:00Z",
+                    "body": "comment 1",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                    "isMinimized": false
+                  }
+                ],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [
+                  {"id":"R1","author":{"login":"a"},"submittedAt":"2026-12-01T01:01:00Z","state":"APPROVED","body":""},
+                  {"id":"R2","author":{"login":"a"},"submittedAt":"2026-12-01T01:02:00Z","state":"COMMENTED","body":""}
+                ],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": [
+                  {
+                    "__typename": "CheckRun",
+                    "name": "test",
+                    "workflowName": "CI",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "startedAt": "2026-12-22T16:47:39Z",
+                    "completedAt": "2026-12-22T16:50:00Z",
+                    "detailsUrl": "https://github.com/o/r/actions/runs/12345678901/job/98765432109"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "running",
+                    "workflowName": "CI",
+                    "status": "IN_PROGRESS",
+                    "conclusion": "SUCCESS",
+                    "startedAt": "2026-12-22T16:47:39Z",
+                    "completedAt": "0001-01-01T00:00:00Z",
+                    "detailsUrl": "https://github.com/o/r/actions/runs/12345678901/job/98765432109"
+                  },
+                  {"__typename":"StatusContext","context":"s","state":"SUCCESS","startedAt":"2026-12-22T10:01:00Z"},
+                  {"__typename":"StatusContext","context":"p","state":"PENDING","startedAt":"2026-12-22T10:02:00Z"}
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"7":{"comments":1,"reviews":0,"checks":0},"8":{"comments":1,"reviews":2,"checks":2}}},
+      "files": {
+        "seen.json": {
+          "json": {
+            "items": {
+              "o/r#6": {"marks":{},"at":1798081200000},
+              "o/r#7": {"marks":{"comment":"2026-12-01T00:30:00Z"},"at":1798077600000},
+              "o/r#8": {"marks":{},"at":0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"seen","repo":"o/r","number":8,"marks":{"review":"2026-12-01T01:01:00Z"}},
+      "commands": [],
+      "result": {"answer":{"ok":true}},
+      "files": {
+        "seen.json": {
+          "json": {
+            "items": {
+              "o/r#6": {"marks":{},"at":1798081200000},
+              "o/r#8": {"marks":{"review":"2026-12-01T01:01:00Z"},"at":1798081200000},
+              "o/r#7": {"marks":{"comment":"2026-12-01T00:30:00Z"},"at":1798077600000}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "read",
+      "kind": "read",
+      "params": {"op":"news","repo":"o/r","items":[{"kind":"issues","number":7},{"kind":"pulls","number":8}]},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["issue","view","7","--repo","o/r","--json","number,title,url,state,stateReason,author,createdAt,updatedAt,closedAt,labels,assignees,body,comments,milestone,isPinned"],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 7,
+                "title": "issue 7",
+                "url": "https://github.com/o/r/issues/7",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:01:00Z",
+                    "body": "comment 1",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                    "isMinimized": false
+                  },
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:30:00Z",
+                    "body": "comment 30",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-30",
+                    "isMinimized": false
+                  },
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:31:00Z",
+                    "body": "comment 31",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-31",
+                    "isMinimized": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": [
+            "pr",
+            "view",
+            "8",
+            "--repo",
+            "o/r",
+            "--json",
+            "number,title,url,state,author,createdAt,updatedAt,closedAt,mergedAt,labels,assignees,body,isDraft,headRefName,baseRefName,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,comments,commits,headRefOid,milestone,reviewRequests,reviews"
+          ],
+          "via": "github.read",
+          "maxAgeSeconds": 55,
+          "repo": "o/r",
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": {
+                "number": 8,
+                "title": "pull 8",
+                "url": "https://github.com/o/r/pull/8",
+                "state": "OPEN",
+                "createdAt": "2026-12-01T00:00:00Z",
+                "updatedAt": "2026-12-02T00:00:00Z",
+                "labels": [],
+                "assignees": [],
+                "body": "",
+                "comments": [
+                  {
+                    "author": {"login":"mona"},
+                    "createdAt": "2026-12-01T00:01:00Z",
+                    "body": "comment 1",
+                    "url": "https://github.com/o/r/issues/7#issuecomment-1",
+                    "isMinimized": false
+                  }
+                ],
+                "headRefName": "feat/7-x",
+                "baseRefName": "main",
+                "isDraft": false,
+                "reviewDecision": "",
+                "additions": 0,
+                "deletions": 0,
+                "changedFiles": 0,
+                "reviews": [
+                  {"id":"R1","author":{"login":"a"},"submittedAt":"2026-12-01T01:01:00Z","state":"APPROVED","body":""},
+                  {"id":"R2","author":{"login":"a"},"submittedAt":"2026-12-01T01:02:00Z","state":"COMMENTED","body":""}
+                ],
+                "reviewRequests": [],
+                "commits": [],
+                "statusCheckRollup": [
+                  {
+                    "__typename": "CheckRun",
+                    "name": "test",
+                    "workflowName": "CI",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "startedAt": "2026-12-22T16:47:39Z",
+                    "completedAt": "2026-12-22T16:50:00Z",
+                    "detailsUrl": "https://github.com/o/r/actions/runs/12345678901/job/98765432109"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "running",
+                    "workflowName": "CI",
+                    "status": "IN_PROGRESS",
+                    "conclusion": "SUCCESS",
+                    "startedAt": "2026-12-22T16:47:39Z",
+                    "completedAt": "0001-01-01T00:00:00Z",
+                    "detailsUrl": "https://github.com/o/r/actions/runs/12345678901/job/98765432109"
+                  },
+                  {"__typename":"StatusContext","context":"s","state":"SUCCESS","startedAt":"2026-12-22T10:01:00Z"},
+                  {"__typename":"StatusContext","context":"p","state":"PENDING","startedAt":"2026-12-22T10:02:00Z"}
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "result": {"answer":{"7":{"comments":1,"reviews":0,"checks":0},"8":{"comments":1,"reviews":1,"checks":2}}},
+      "files": {}
+    }
+  ]
+}
