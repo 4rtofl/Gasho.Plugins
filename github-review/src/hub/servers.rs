@@ -9,6 +9,7 @@ use std::time::Duration;
 use gasho_plugin::PluginError;
 use gasho_plugin::daemons::{self, WorkingServer};
 use gasho_plugin::reads::{Reads, WatchAll};
+use gasho_plugin::tree::{NodeRef, Tone, Tree};
 use gasho_plugin::view::Context;
 
 gasho_plugin::part_static! {
@@ -61,6 +62,19 @@ impl Servers {
             }
         }
         out
+    }
+
+    /// What a view shows in place of the rest when none is ready.
+    pub fn unavailable<'t>(&self, t: &'t Tree) -> NodeRef<'t> {
+        let nothing: [NodeRef; 0] = [];
+        let why = self.others.iter().map(|(name, why)| t.text(format!("{name}：{why}")));
+        t.callout(
+            Tone::Neutral,
+            "github-review の daemon の部分が動く working server がつながると、Pull request を読みます。",
+            nothing,
+        )
+        .title("使える working server がありません")
+        .children(why)
     }
 
     /// There is more than one: what is shown of one names it.
