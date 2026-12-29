@@ -4,7 +4,7 @@
 
 //! The tabs beside a worktree's sessions (the contribution "worktree-tabs"): one for each issue and pull request of the
 //! worktree, the one its branch is named after first, then the pull requests of its branch. Each has the number of the
-//! comments, reviews and finished checks that came since it was last open.
+//! comments, reviews and finished checks that came since it was last open ([`super::news`]).
 
 use gasho_plugin::gh::State;
 use gasho_plugin::tree::{self, Tree, WitTree};
@@ -12,6 +12,7 @@ use gasho_plugin::view::Worktree;
 
 use super::look::{kind_name, look};
 use super::model::{News, Summary};
+use super::news;
 use super::place::VIEW;
 use super::reads::{self, OfWorktree};
 
@@ -45,14 +46,14 @@ pub fn contribution(worktree: &Worktree) -> WitTree {
     } else {
         reads::news(&of.repo, watched).value
     };
-    let news_of = |i: &Summary| news.as_ref()?.get(&i.number.to_string()).copied();
+    let news_of = |i: &Summary| {
+        let news = news.as_ref().and_then(|all| all.get(&i.number.to_string()));
+        news::on_tab(&of.repo, i.number, news.copied())
+    };
     let t = Tree::new();
     let tabs = items.iter().map(|i| {
         let news = news_of(i);
-        let count = news.map(|n| n.comments + n.reviews + n.checks).filter(|n| *n > 0);
-        let came = news
-            .filter(|_| count.is_some())
-            .map(|n| format!("（新着：{}）", words(&n)));
+        let came = news.map(|n| format!("（新着：{}）", words(&n)));
         let title = format!(
             "{} #{}：{}{}",
             kind_name(i.kind),
@@ -65,7 +66,7 @@ pub fn contribution(worktree: &Worktree) -> WitTree {
             .param("number", i.number.to_string())
             .icon(look(i.kind, i.state, i.draft, i.state_reason).icon())
             .tooltip(title)
-            .when_some(count, |tab, count| tab.badge(count.to_string()))
+            .when_some(news, |tab, n| tab.badge(n.count().to_string()))
             .key(format!("#{}", i.number))
     });
     t.finish(t.rows(tabs))
