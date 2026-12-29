@@ -337,6 +337,20 @@ fn arguments_that_are_not_right_and_no_working_server_that_can_read_it_say_why()
 }
 
 #[test]
+fn a_working_server_whose_daemon_part_does_not_run_says_why_as_the_gasho_server_tells() {
+    let old = "この working server の gasho-daemon は古いため、wasm のプラグインを動かせません。gasho-daemon を更新してください。";
+    let host = FakeHost::new();
+    host.working_servers(&[WorkingServer {
+        plugin_version: None,
+        ..server("m1")
+    }]);
+    host.on_daemon_call(move |_| Err(PluginError::user(old)));
+    let view: FakeView<Views> = host.view(panel("4rtofl/app", "7"));
+    host.run_tasks();
+    assert!(all(&view.render()).says(&format!("m1 の名前：{old}")));
+}
+
+#[test]
 fn one_that_cannot_be_read_says_why_and_what_was_read_before_stays() {
     let s = open(vec![], detail(json!({ "body": "本文です" })));
     s.answers.borrow_mut().detail = Some(Err("API rate limit exceeded".into()));
