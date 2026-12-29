@@ -163,13 +163,13 @@ fn with_no_repository_watched_it_offers_to_choose_some() {
 fn it_says_why_for_each_working_server_when_none_can_read_and_offers_nothing_to_press() {
     let mut page = page(Vec::new());
     page.servers.others = vec![
-        ("mac".into(), "この working server では動かしていません。"),
-        ("linux".into(), "working server がオフラインです。"),
+        ("mac".into(), "gasho-daemon を更新してください。".into()),
+        ("linux".into(), "working server がオフラインです。".into()),
     ];
     let tree = draw(&page);
     let shown = all(&tree);
     assert!(shown.says("使える working server がありません"));
-    assert!(shown.says("mac：この working server では動かしていません。"));
+    assert!(shown.says("mac：gasho-daemon を更新してください。"));
     assert!(shown.says("linux：working server がオフラインです。"));
     assert!(
         shown
