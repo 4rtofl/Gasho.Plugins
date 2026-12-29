@@ -77,6 +77,7 @@ impl DaemonPlugin for GithubReview {
             // Makes its review worktree, or finds the one it has.
             "create" => json(&worktrees::create(&shown(&p).await?).await?)?,
             // Starts a session in its worktree, or says what the person is asked first ({ fork, trust }: what they agreed to).
+            // { ask }: the { kind, sha } it is started for.
             "start" => json(&agent::start(&shown(&p).await?, &p).await?)?,
             // Sends the session { sessionId } in its worktree the review, by { template } (a text).
             "review" => json(&agent::review(&shown(&p).await?, session_arg(&p["sessionId"])?, &p["template"]).await?)?,

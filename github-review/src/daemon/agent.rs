@@ -14,8 +14,10 @@ use gasho_plugin::{PluginError, js, part_static};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::daemon::gh::Pr;
 use crate::daemon::git::PrWorktree;
 use crate::daemon::instructions::{self, Ask};
+use crate::daemon::verdict::Mark;
 use crate::daemon::worktrees::{self, Target};
 use crate::daemon::{cleanups, kept, review_sessions, session_removals, tidy};
 
@@ -95,11 +97,15 @@ fn agreed(v: &Value) -> Option<Vec<&str>> {
 }
 
 /// Starts a session in the worktree of a pull request. `p`: what the person agreed to, `fork` (the files listed to them)
-/// and `trust` (the warnings listed to them): only that goes, so what came since is asked again.
+/// and `trust` (the warnings listed to them): only that goes, so what came since is asked again. `ask`: what the session
+/// is started to be asked ([`ask`]), so that none starts when that is not to be sent any more.
 ///
 /// A worktree of a fork holds the fork's code: Claude Code trusts the worktree as it trusts the primary checkout, so it
 /// asks nothing, and reads the fork's `.claude/` (hooks run commands) and CLAUDE.md. So the person is asked here.
 pub async fn start(t: &Target, p: &Value) -> Result<Start, PluginError> {
+    if let Some(asked) = p.get("ask") {
+        called_for(&t.pr, asked)?;
+    }
     let path = worktree(t)?.path;
     if t.pr.fork {
         let files = worktrees::project_files(&path).await?;
@@ -215,19 +221,24 @@ pub async fn review(t: &Target, id: &str, template: &Value) -> Result<Sent, Plug
     sent
 }
 
-/// Sends the session `id` what a button asks (`p.kind`) of the verdict the person saw (`p.sha`, the head it is of): only
-/// while it is still what GitHub's comments call for. With `p.cleanup`, the worktree is removed once it is done; without,
-/// what an earlier ask said of that is forgotten.
-pub async fn ask(t: &Target, id: &str, p: &Value) -> Result<Sent, PluginError> {
+/// What a button asks (`p.kind`) of the verdict the person saw (`p.sha`, the head it is of): only while it is still what
+/// GitHub's comments call for.
+fn called_for<'a>(pr: &'a Pr, p: &Value) -> Result<(Ask, &'a Mark), PluginError> {
     let kind = Ask::deserialize(&p["kind"]).map_err(|_| PluginError::user("頼んだことの指定が正しくありません。"))?;
-    let pr = &t.pr;
     let called = Ask::of(pr).filter(|(ask, mark)| *ask == kind && p["sha"] == mark.sha.as_str());
-    let Some((_, mark)) = called else {
-        return Err(PluginError::user(format!(
+    called.ok_or_else(|| {
+        PluginError::user(format!(
             "Pull request #{} の状態かレビューの結果が、画面に出ているものから変わったので、何も送っていません。ページを更新して、確かめてください。",
             pr.number
-        )));
-    };
+        ))
+    })
+}
+
+/// Sends the session `id` what a button asks ([`called_for`]). With `p.cleanup`, the worktree is removed once it is done;
+/// without, what an earlier ask said of that is forgotten.
+pub async fn ask(t: &Target, id: &str, p: &Value) -> Result<Sent, PluginError> {
+    let pr = &t.pr;
+    let (kind, mark) = called_for(pr, p)?;
     let wt = worktree_with(t, id)?;
     // It has more to do than the review: it is not removed when the review is posted.
     session_removals::forget(id)?;

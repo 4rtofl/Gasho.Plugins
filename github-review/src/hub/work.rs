@@ -13,9 +13,10 @@ use std::time::Duration;
 
 use gasho_plugin::view::Session;
 
+use crate::hub::detail::PrRef;
 use crate::hub::listing::{CleanupKind, Item, Pr, State};
 use crate::hub::progress::{Ask, AskKind, ask_of, progress_of, working, working_in};
-use crate::hub::told;
+use crate::hub::{detail, lists, told};
 
 /// What was asked is being done for this long at least: a session's state comes a little after what it was sent, and the
 /// session may have gone to rest already.
@@ -202,6 +203,17 @@ where
     // Too late to wait for it, the buttons come back.
     tell_after(RECHECK_MS);
     work_of(item, sessions, &self::known(&item.pr.url), now)
+}
+
+/// Reads GitHub again for what the screens show of a pull request: what a panel read of it alone (`pr`), and the lists of
+/// the working servers it is on. The first screen that sees the end reads for all of them.
+pub fn read_again(query: String, item: &Item, pr: PrRef) -> impl Future<Output = ()> + use<> {
+    let mut machines: Vec<String> = item.spots.iter().map(|s| s.machine.clone()).collect();
+    machines.dedup();
+    async move {
+        detail::read_again(&machines, &pr).await;
+        lists::read_again(query, machines).await;
+    }
 }
 
 /// What the views are told when the work of a pull request changed ([`told::Told::changed`]).

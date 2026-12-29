@@ -12,8 +12,8 @@ use gasho_plugin::tree::{Gap, Icon, NodeRef, Target, Tone, Tree};
 use gasho_plugin::view::Session;
 
 use crate::hub::buttons::Buttons;
+use crate::hub::detail::PrRef;
 use crate::hub::listing::{Checks, CleanupKind, Decision, Item, Pr, Spot, State};
-use crate::hub::lists;
 use crate::hub::progress::{Progress, progress_of};
 use crate::hub::questions::folder_name;
 use crate::hub::servers::Servers;
@@ -116,8 +116,8 @@ pub fn row<'t>(t: &'t Tree, item: &Item, show_repo: bool, around: &Around) -> No
     let pr = &item.pr;
     let progress = progress_of(item, around.sessions);
     let work = work::look(item, around.sessions, around.now.unsigned_abs(), || {
-        let machines = item.spots.iter().map(|s| s.machine.clone()).collect();
-        lists::read_again(around.query.to_owned(), machines)
+        let (repo, number) = (pr.repo.clone(), pr.number);
+        work::read_again(around.query.to_owned(), item, PrRef { repo, number })
     });
     let buttons = Buttons {
         item,

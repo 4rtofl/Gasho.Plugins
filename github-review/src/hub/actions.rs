@@ -235,12 +235,19 @@ impl Job {
 
     /// Starts a session in its worktree `path`, asking the person first when it is a fork's code, or when Claude Code does
     /// not trust the folder yet. What they saw goes with their yes: when there is more by then, they are asked again.
-    pub async fn start(&self, hold: &Hold, path: &str, trusting: Trusting) -> Result<Started, NotStarted> {
-        let mut agreed = json!({});
+    /// `ask`: what it is started to be asked, when that goes by a verdict: none starts for one that changed.
+    pub async fn start(
+        &self,
+        hold: &Hold,
+        path: &str,
+        trusting: Trusting,
+        ask: Option<&Value>,
+    ) -> Result<Started, NotStarted> {
+        let mut params = ask.map_or_else(|| json!({}), |ask| json!({ "ask": ask }));
         loop {
             hold.say(format!("{} でセッションを起動しています…", folder_name(path)));
             let summary = format!("{} の worktree でセッションを起動する", name(&self.pr));
-            let start = self.call("start", agreed.clone(), Some(summary)).await;
+            let start = self.call("start", params.clone(), Some(summary)).await;
             match start.map_err(NotStarted::Failed)? {
                 Start::Started {
                     session_id,
@@ -265,7 +272,7 @@ impl Job {
                     if questions::ask(about).await == Answer::No {
                         return Err(NotStarted::Fork);
                     }
-                    agreed["fork"] = json!(fork.files);
+                    params["fork"] = json!(fork.files);
                 }
                 Start::Trust { trust } => {
                     if !(trusting.quietly && trust.warnings.is_empty()) {
@@ -279,16 +286,16 @@ impl Job {
                             return Err(NotStarted::Trust);
                         }
                     }
-                    agreed["trust"] = json!(trust.warnings);
+                    params["trust"] = json!(trust.warnings);
                 }
             }
         }
     }
 
     /// [`Job::start`] for a button: why none started is told.
-    async fn start_or_tell(&self, hold: &Hold, path: &str) -> Option<Started> {
+    async fn start_or_tell(&self, hold: &Hold, path: &str, ask: Option<&Value>) -> Option<Started> {
         let _starting = Starting::new();
-        match self.start(hold, path, Trusting::default()).await {
+        match self.start(hold, path, Trusting::default(), ask).await {
             Ok(started) => return Some(started),
             Err(NotStarted::Fork) => self.tell(&self.not_started(path)),
             Err(NotStarted::Trust) => {}
@@ -348,7 +355,7 @@ impl Job {
         if !made.created {
             let id = match last_used(&self.spot.machine, &made.path) {
                 Some(id) => Some(id),
-                None => self.start_or_tell(hold, &made.path).await.map(|s| s.id),
+                None => self.start_or_tell(hold, &made.path, None).await.map(|s| s.id),
             };
             if let Some(id) = id {
                 let folder = folder_name(&made.path);
@@ -357,7 +364,7 @@ impl Job {
             }
             return;
         }
-        let Some(started) = self.start_or_tell(hold, &made.path).await else {
+        let Some(started) = self.start_or_tell(hold, &made.path, None).await else {
             if let Some(note) = made.note {
                 self.fail(&format!(
                     "#{n} のレビュー用の worktree を作りましたが、セッションを起動しませんでした。 {note}"
@@ -382,7 +389,7 @@ impl Job {
     /// "レビューする" on my own pull request, whose worktree is there already (the one I made it in): a new session there,
     /// apart from the one that made the changes.
     async fn review_in(&self, hold: &Hold, wt: &PrWorktree, template: Template) {
-        let Some(started) = self.start_or_tell(hold, &wt.path).await else {
+        let Some(started) = self.start_or_tell(hold, &wt.path, None).await else {
             return;
         };
         let note = started.warning.iter().map(|w| format!(" {w}")).collect::<String>();
@@ -398,7 +405,7 @@ impl Job {
         let there = last.then(|| last_used(&self.spot.machine, &wt.path)).flatten();
         let (id, warning) = match there {
             Some(id) => (id, None),
-            None => match self.start_or_tell(hold, &wt.path).await {
+            None => match self.start_or_tell(hold, &wt.path, None).await {
                 Some(started) => (started.id, started.warning),
                 None => return,
             },
@@ -447,17 +454,18 @@ impl Job {
                 Answer::Yes { cleanup: wanted } => cleanup = wanted,
             }
         }
+        let mut asked = json!({ "kind": kind.id(), "sha": self.pr.mark.as_ref().map(|m| &m.sha) });
         let id = match last_used(&self.spot.machine, &wt.path) {
             Some(id) => id,
-            None => match self.start_or_tell(hold, &wt.path).await {
+            None => match self.start_or_tell(hold, &wt.path, Some(&asked)).await {
                 Some(started) => started.id,
                 None => return,
             },
         };
         let label = kind.label();
         hold.say(format!("「{label}」を送っています…"));
-        let sha = self.pr.mark.as_ref().map(|m| &m.sha);
-        let params = json!({ "sessionId": id, "kind": kind.id(), "sha": sha, "cleanup": cleanup });
+        asked["sessionId"] = json!(id);
+        asked["cleanup"] = json!(cleanup);
         let then = if cleanup {
             "、終わったら worktree を片付ける"
         } else {
@@ -465,7 +473,7 @@ impl Job {
         };
         let done = if cleanup { "送り" } else { "送る" };
         let summary = format!("{} の「{label}」を{done}{then}", name(&self.pr));
-        let sent: Sent = match self.call("ask", params, Some(summary)).await {
+        let sent: Sent = match self.call("ask", asked, Some(summary)).await {
             Ok(sent) => sent,
             Err(why) => return self.fail(&format!("「{label}」を送れませんでした：{why}")),
         };

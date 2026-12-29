@@ -166,7 +166,7 @@ impl View for PrPanel {
         let sessions = daemons::sessions();
         let work = item.as_ref().map(|item| {
             let query = kept_query(&context);
-            work::look(item, &sessions, now, || read_again(query, item.clone(), pr.clone()))
+            work::look(item, &sessions, now, || work::read_again(query, item, pr.clone()))
         });
         let panel = Panel {
             pr,
@@ -207,15 +207,6 @@ fn own_item(detail: &Detail, machine: &str) -> Item {
         pr,
         spots: place.map(spot).into_iter().collect(),
     }
-}
-
-/// Reads GitHub again for what is shown of a pull request: what was read of it alone, and the lists of the working servers
-/// it is on.
-async fn read_again(query: String, item: Item, pr: PrRef) {
-    let mut machines: Vec<String> = item.spots.into_iter().map(|s| s.machine).collect();
-    machines.dedup();
-    detail::read_again(&machines, &pr).await;
-    lists::read_again(query, machines).await;
 }
 
 /// What the panel is drawn from.

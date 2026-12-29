@@ -494,7 +494,7 @@ async fn one(job: &Job, hold: &Hold, template: &Template, trusting: &mut Trustin
         let texts: Vec<String> = texts.into_iter().chain([made.note.clone()]).flatten().collect();
         (!texts.is_empty()).then(|| texts.join(" "))
     };
-    let started = match job.start(hold, &made.path, *trusting).await {
+    let started = match job.start(hold, &made.path, *trusting, None).await {
         Ok(started) => started,
         Err(why) => {
             let why = match why {
