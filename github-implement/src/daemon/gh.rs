@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 // ---- what comes from the browser ----
 
 /// An issue or a pull request.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     Issues,
     Pulls,

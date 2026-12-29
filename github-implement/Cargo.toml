@@ -37,3 +37,8 @@ required-features = ["daemon"]
 name = "daemon"
 path = "test/daemon.rs"
 required-features = ["daemon"]
+
+[[test]]
+name = "screen"
+path = "test/screen.rs"
+required-features = ["daemon"]
