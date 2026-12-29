@@ -6,7 +6,6 @@
 //! before may still run beside this part for a while: nothing of them is kept in memory, and each change reads the file,
 //! changes it and writes it whole, without waiting in between.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{self, ErrorKind};
 use std::{fs, path::PathBuf};
@@ -59,7 +58,6 @@ pub fn write(file: &str, value: &impl Serialize) -> Result<(), PluginError> {
 
 /// Entries kept in a file, at most.
 const MOST: usize = 200;
-const CLAIM_MS: u64 = 2 * 60_000;
 
 /// A list kept in a file of its own, the oldest first.
 pub trait Entry: Serialize + DeserializeOwned {
@@ -122,26 +120,6 @@ pub fn keep<T: Entry>(entry: T) -> Result<(), PluginError> {
         true
     })
     .map(drop)
-}
-
-/// Pages that are about to remove something, by what it is and since when: the first to ask has it, until it is done or
-/// the claim runs out, so that two pages open at the same time do not both try.
-#[derive(Default)]
-pub struct Claims(RefCell<HashMap<String, u64>>);
-
-impl Claims {
-    pub fn take(&self, key: &str) -> bool {
-        let (mut claims, now) = (self.0.borrow_mut(), gasho_plugin::time::now());
-        let free = claims.get(key).is_none_or(|at| now.saturating_sub(*at) >= CLAIM_MS);
-        if free {
-            claims.insert(key.into(), now);
-        }
-        free
-    }
-
-    pub fn drop(&self, key: &str) {
-        self.0.borrow_mut().remove(key);
-    }
 }
 
 /// A field that may be missing, but not null.

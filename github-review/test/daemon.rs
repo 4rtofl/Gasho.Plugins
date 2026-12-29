@@ -7,12 +7,12 @@
 //! git again, the notification of a review, files that cannot be read, and calls at once.
 
 mod real_git;
+mod sending;
+mod tidying;
 mod worktrees;
 
-use std::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
-use std::rc::Rc;
 use std::time::Duration;
 
 use gasho_plugin::daemon::github::{self, Attachment};
@@ -21,7 +21,7 @@ use gasho_plugin::samples::Samples;
 use gasho_plugin::testing::{FakeHost, GithubCall, block_on};
 use gasho_plugin::view::{NoViews, Session};
 use gasho_plugin::{ExecError, PluginError};
-use gasho_plugin_github_review::GithubReview;
+use gasho_plugin_github_review::daemon::GithubReview;
 use real_git::Temp;
 use serde_json::{Value, json};
 
@@ -223,13 +223,8 @@ fn session(id: &str) -> Session {
         id: id.into(),
         machine: "machine-1".into(),
         agent: "claude".into(),
-        name: None,
         managed: true,
-        profile: None,
         status: "idle".into(),
-        github: None,
-        branch: None,
-        repos: Vec::new(),
         cwd: "/w/review-r-5".into(),
         ..Session::default()
     }
@@ -398,22 +393,6 @@ fn a_file_that_cannot_be_read_is_left_as_it_is() {
     assert_eq!(block_on(ask("watch", json!({ "paths": [] }))), cannot);
     assert_eq!(block_on(ask("watched", Value::Null)), cannot);
     assert!(host.run_until(ask("list", json!({ "query": "" }))).is_ok());
-    let of = |more: Value| {
-        let mut params = json!({ "sessionId": "s1", "repo": "o/r", "number": 5, "kind": "merge" });
-        params
-            .as_object_mut()
-            .unwrap()
-            .extend(more.as_object().unwrap().clone());
-        params
-    };
-    for (method, action) in [("cleanup", "follow"), ("reviewSession", "track"), ("trackReview", "")] {
-        let kept = block_on(ask(method, of(json!({ "action": action }))));
-        assert!(matches!(kept, Err(PluginError::Internal(_))), "{method}: {kept:?}");
-    }
-    for method in ["cleanup", "reviewSession"] {
-        let claimed = block_on(ask(method, of(json!({ "action": "claim" }))));
-        assert_eq!(claimed, Ok(json!({ "claimed": false })), "{method}");
-    }
     for file in kept {
         assert!(in_data_dir(&host, file).is_dir(), "{file}");
     }
@@ -502,21 +481,23 @@ fn it_stops_while_the_folders_are_listed() {
 // ---- images ----
 
 #[test]
-fn the_images_of_a_private_repository_are_copied() {
+fn a_view_gets_what_shows_the_images_of_a_private_repository_without_the_images_themselves() {
     let of = |n: u32| format!("https://github.com/user-attachments/assets/00000000-0000-4000-8000-{n:012}");
     let host = FakeHost::new();
-    let read = Rc::new(Cell::new(0));
-    let reads = read.clone();
-    host.on_read_attachment(move |url| {
-        reads.set(reads.get() + 1);
-        Ok(url.ends_with('1').then(|| Attachment {
+    host.on_read_attachment(move |url| match url.chars().last() {
+        Some('1') => Ok(Some(Attachment {
             media_type: "image/png".into(),
             data: b"P".to_vec(),
-            src: "gasho-asset:machine-1/abc".into(),
-        }))
+            src: "gasho-asset:m1/1".into(),
+        })),
+        // Anyone can read this one.
+        Some('2') => Ok(None),
+        _ => Err(ExecError::exited(1, "", "HTTP 404")),
     });
-    let urls = json!({ "urls": [of(1), of(2), "https://example.com/a.png"] });
-    let copies = block_on(ask("images", urls)).unwrap();
-    assert_eq!(copies, json!({ of(1): "data:image/png;base64,UA==" }));
-    assert_eq!(read.get(), 2);
+    let urls = json!({ "urls": [of(1), of(2), of(3), of(1)] });
+    assert_eq!(
+        block_on(ask("attachments", urls)).unwrap(),
+        json!({ of(1): "gasho-asset:m1/1" })
+    );
+    assert_eq!(host.attachments_read().len(), 3);
 }

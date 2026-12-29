@@ -200,7 +200,6 @@
             {"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]},
             {"repo":"o/b","watched":true,"prs":[],"total":0,"kept":[]}
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -326,7 +325,6 @@
             {"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]},
             {"repo":"o/b","watched":true,"prs":[],"total":0,"kept":[]}
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -487,7 +485,6 @@
             {"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]},
             {"repo":"o/b","watched":true,"prs":[],"total":0,"kept":[]}
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -591,7 +588,6 @@
             }
           ],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": ["/w/b：Claude Code が信頼しているフォルダーの repo ではないので、見られません。"]
         }
       },
@@ -711,7 +707,6 @@
           "watched": ["/w/app","/w/b"],
           "requested": [],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": ["/w/b：Claude Code が信頼しているフォルダーの repo ではないので、見られません。"]
         }
       },
@@ -791,7 +786,6 @@
           "watched": ["/w/app","/w/b"],
           "requested": [],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": ["/w/b：Claude Code が信頼しているフォルダーの repo ではないので、見られません。"]
         }
       },
@@ -860,7 +854,6 @@
           "watched": ["/w/app","/w/b"],
           "requested": [],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": ["/w/b：Claude Code が信頼しているフォルダーの repo ではないので、見られません。"]
         }
       },

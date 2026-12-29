@@ -102,7 +102,6 @@ ael.Component("web_side") {
 impl.Bind(ref.component("web_side")) {
     # One glob per plugin: a new plugin's src/web is unowned until it is named here.
     owns = [
-        impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
@@ -142,6 +141,7 @@ impl.Bind(ref.component("shared_rust")) {
     owns = [
         impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("git/src/*.rs", purpose = "git の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
+        impl.glob("github-review/src/*.rs", purpose = "github-review の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }

@@ -11,9 +11,9 @@ use gasho_plugin::daemon::github::{self, ReadOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::cleanups::came_after;
-use crate::gh::{self, Pr};
-use crate::kept::{self, Entry};
+use crate::daemon::cleanups::came_after;
+use crate::daemon::gh::{self, Pr};
+use crate::daemon::kept::{self, Entry};
 use crate::verdict::same_head;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -53,6 +53,11 @@ pub fn track(id: &str, repo: &str, number: u32) -> Result<(), PluginError> {
         at: gasho_plugin::time::now(),
         rest: Map::new(),
     })
+}
+
+/// It did not get the review.
+pub fn forget(id: &str) -> Result<(), PluginError> {
+    kept::forget(|e: &ReviewSession| e.session_id == id).map(drop)
 }
 
 /// The notification of a finished review: when the latest mark names the head now and was posted after the review was
