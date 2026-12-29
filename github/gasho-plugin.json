@@ -1,19 +1,20 @@
 {
   "id": "github",
   "name": "GitHub",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "リポジトリの Actions・Projects・Packages を読む",
   "genre": "integration",
-  "api": "2.2",
+  "api": "2.3",
   "wasm": {
-    "api": "2.2",
+    "api": "2.3",
     "daemon": "daemon.wasm",
     "permissions": ["github.read"],
     "contributes": {
+      "sessionPanelGroups": [{ "id": "github", "label": "GitHub", "icon": "github", "title": "GitHub のパネルを開く", "order": 300 }],
       "sessionPanel": [
-        { "id": "actions", "label": "Actions", "icon": "circle-play", "title": "このリポジトリの GitHub Actions の実行を開く", "when": "github", "order": 310, "opens": "run" },
-        { "id": "projects", "label": "Projects", "icon": "square-kanban", "title": "このリポジトリの Project を開く", "when": "github", "order": 320, "opens": "project" },
-        { "id": "packages", "label": "Packages", "icon": "box", "title": "このリポジトリのパッケージを開く", "when": "github", "order": 330, "opens": "package" },
+        { "id": "actions", "label": "Actions", "icon": "circle-play", "title": "このリポジトリの GitHub Actions の実行を開く", "when": "github", "order": 310, "opens": "run", "group": "github" },
+        { "id": "projects", "label": "Projects", "icon": "square-kanban", "title": "このリポジトリの Project を開く", "when": "github", "order": 320, "opens": "project", "group": "github" },
+        { "id": "packages", "label": "Packages", "icon": "box", "title": "このリポジトリのパッケージを開く", "when": "github", "order": 330, "opens": "package", "group": "github" },
         { "id": "run" },
         { "id": "project" },
         { "id": "package" }
