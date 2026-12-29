@@ -336,18 +336,43 @@ fn arguments_that_are_not_right_and_no_working_server_that_can_read_it_say_why()
     assert!(all(&s.draw()).says(NO_REVIEW));
 }
 
-#[test]
-fn a_working_server_whose_daemon_part_does_not_run_says_why_as_the_gasho_server_tells() {
-    let old = "この working server の gasho-daemon は古いため、wasm のプラグインを動かせません。gasho-daemon を更新してください。";
+const OLD: &str = "この working server の gasho-daemon は古いため、wasm のプラグインを動かせません。gasho-daemon を更新してください。";
+
+/// A host whose only working server does not run the daemon part, for this reason.
+fn not_running(why: &'static str) -> FakeHost {
     let host = FakeHost::new();
     host.working_servers(&[WorkingServer {
         plugin_version: None,
         ..server("m1")
     }]);
-    host.on_daemon_call(move |_| Err(PluginError::user(old)));
+    host.on_daemon_call(move |_| Err(PluginError::user(why)));
+    host
+}
+
+#[test]
+fn a_working_server_whose_daemon_part_does_not_run_says_why_as_the_gasho_server_tells() {
+    let host = not_running(OLD);
     let view: FakeView<Views> = host.view(panel("4rtofl/app", "7"));
     host.run_tasks();
-    assert!(all(&view.render()).says(&format!("m1 の名前：{old}")));
+    assert!(all(&view.render()).says(&format!("m1 の名前：{OLD}")));
+}
+
+#[test]
+fn beside_the_review_page_why_none_can_read_is_asked_once_for_both() {
+    let host = not_running(OLD);
+    let page: FakeView<Views> = host.view(ViewContext {
+        slot: "page".into(),
+        id: "review".into(),
+        ..ViewContext::default()
+    });
+    let beside: FakeView<Views> = host.view(panel("4rtofl/app", "7"));
+    host.run_tasks();
+    assert_eq!(host.daemon_calls().len(), 1);
+    host.advance(Duration::from_secs(9));
+    assert_eq!(host.daemon_calls().len(), 2);
+    for view in [&page, &beside] {
+        assert!(all(&view.render()).says(&format!("m1 の名前：{OLD}")));
+    }
 }
 
 #[test]
