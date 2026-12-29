@@ -289,7 +289,6 @@
               "place": {
                 "primary": "/w/app",
                 "worktree": {"path":"/w/review-r-5","review":true},
-                "finishedSessions": ["posted"],
                 "reviewSessions": ["posted","again","late"]
               }
             },
@@ -333,7 +332,6 @@
             }
           ],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -457,34 +455,6 @@
           "watched": ["/w/app"],
           "requested": [],
           "repos": [{"repo":"o/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [
-            {
-              "repo": "o/r",
-              "number": 5,
-              "title": "t5",
-              "url": "https://github.com/o/r/pull/5",
-              "state": "open",
-              "author": "octocat",
-              "createdAt": "2026-11-06T00:00:00Z",
-              "updatedAt": "2026-11-16T00:00:00Z",
-              "labels": [],
-              "comments": 0,
-              "branch": "feat/5",
-              "head": "0123456789abcdef0123456789abcdef01234567",
-              "mark": {
-                "verdict": "mergeable",
-                "sha": "0123456789abcdef0123456789abcdef01234567",
-                "url": "https://github.com/o/r/pull/1#c",
-                "at": "2026-11-17T10:00:00Z"
-              },
-              "place": {
-                "primary": "/w/app",
-                "worktree": {"path":"/w/review-r-5","review":true},
-                "finishedSessions": ["posted","again","late"],
-                "reviewSessions": ["posted","again","late"]
-              }
-            }
-          ],
           "errors": []
         }
       },

@@ -13,3 +13,4 @@ pub mod hub;
 
 pub mod search;
 pub mod verdict;
+pub mod waiting;

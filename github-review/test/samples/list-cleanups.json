@@ -507,28 +507,6 @@
               ]
             }
           ],
-          "hidden": [
-            {
-              "repo": "o/r",
-              "number": 12,
-              "title": "t12",
-              "url": "https://github.com/o/r/pull/12",
-              "state": "open",
-              "author": "octocat",
-              "createdAt": "2026-11-13T00:00:00Z",
-              "updatedAt": "2026-11-16T00:00:00Z",
-              "labels": [],
-              "comments": 0,
-              "branch": "feat/12",
-              "head": "0123456789abcdef0123456789abcdef01234567",
-              "changesRequestedAt": "2026-11-17T09:59:00Z",
-              "place": {
-                "primary": "/w/app",
-                "worktree": {"path":"/w/review-r-12","review":true},
-                "cleanup": {"kind":"sendBack","at":1794906000000,"done":true}
-              }
-            }
-          ],
           "errors": []
         }
       },
@@ -909,28 +887,6 @@
               ]
             }
           ],
-          "hidden": [
-            {
-              "repo": "o/r",
-              "number": 12,
-              "title": "t12",
-              "url": "https://github.com/o/r/pull/12",
-              "state": "open",
-              "author": "octocat",
-              "createdAt": "2026-11-13T00:00:00Z",
-              "updatedAt": "2026-11-16T00:00:00Z",
-              "labels": [],
-              "comments": 0,
-              "branch": "feat/12",
-              "head": "0123456789abcdef0123456789abcdef01234567",
-              "changesRequestedAt": "2026-11-17T09:59:00Z",
-              "place": {
-                "primary": "/w/app",
-                "worktree": {"path":"/w/review-r-12","review":true},
-                "cleanup": {"kind":"sendBack","at":1794906000000,"done":true}
-              }
-            }
-          ],
           "errors": []
         }
       },
@@ -1280,28 +1236,6 @@
                   }
                 }
               ]
-            }
-          ],
-          "hidden": [
-            {
-              "repo": "o/r",
-              "number": 12,
-              "title": "t12",
-              "url": "https://github.com/o/r/pull/12",
-              "state": "open",
-              "author": "octocat",
-              "createdAt": "2026-11-13T00:00:00Z",
-              "updatedAt": "2026-11-16T00:00:00Z",
-              "labels": [],
-              "comments": 0,
-              "branch": "feat/12",
-              "head": "0123456789abcdef0123456789abcdef01234567",
-              "changesRequestedAt": "2026-11-17T09:59:00Z",
-              "place": {
-                "primary": "/w/app",
-                "worktree": {"path":"/w/review-r-12","review":true},
-                "cleanup": {"kind":"sendBack","at":1794906000000,"done":true}
-              }
             }
           ],
           "errors": []

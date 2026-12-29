@@ -2,16 +2,18 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The sessions a review was sent to, until the review is posted and the page removes them (../review-session.ts).
+//! The sessions a review was sent to, until the review is posted and tidy.rs removes them. Their worktree stays, and so
+//! does their conversation on the working server. Only the session the review was sent to goes: on my own pull request,
+//! the session that made the changes shares the worktree.
 
-use gasho_plugin::gh::{number_arg, repo_arg};
-use gasho_plugin::text::js_len;
-use gasho_plugin::{PluginError, part_static};
+use gasho_plugin::PluginError;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::daemon::cleanups::came_after;
-use crate::daemon::kept::{self, Claims, Entry, given, log};
+use crate::daemon::gh::Pr;
+use crate::daemon::git::same_repo;
+use crate::daemon::kept::{self, Entry, given, log};
 use crate::daemon::verdict::Mark;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -47,56 +49,38 @@ impl SessionRemoval {
         gasho_plugin::time::now().saturating_sub(self.at) > MAX_AGE_MS
     }
 
+    /// Whether the review is of this pull request.
+    pub fn is_for(&self, pr: &Pr) -> bool {
+        self.number == pr.number && same_repo(&self.repo, &pr.repo)
+    }
+
     /// Whether the latest verdict is the result of the review sent: a new comment, posted after it was sent.
     pub fn is_posted(&self, mark: Option<&Mark>) -> bool {
         mark.is_some_and(|m| Some(&m.url) != self.before.as_ref() && came_after(m.at.as_deref(), self.at))
     }
 }
 
-part_static! {
-    static CLAIMS: Claims = Claims::default();
+/// The session `id` is about to be sent the review of `repo`#`number`: it is removed once the review is posted. `before`:
+/// the comment of the latest verdict until now.
+pub fn track(id: &str, repo: &str, number: u32, before: Option<String>) -> Result<(), PluginError> {
+    kept::keep(SessionRemoval {
+        session_id: id.into(),
+        repo: repo.into(),
+        number,
+        at: gasho_plugin::time::now(),
+        before,
+        rest: Map::new(),
+    })
 }
 
-/// The session `id` a review is sent to, by `action`:
-///
-/// - "track" { repo, number, before? }: remove it once the review is posted; `before`: the comment of the latest verdict
-///   until now
-/// - "forget": not to be removed: it was, it is gone, or it was given other work
-/// - "claim": a page is about to remove it ({ claimed }: false when another page is at it)
-pub fn act(id: &str, p: &Value) -> Result<Value, PluginError> {
-    let is_it = |e: &SessionRemoval| e.session_id == id;
-    let drop_claim = || CLAIMS.with(|c| c.drop(id));
-    match p["action"].as_str() {
-        Some("track") => {
-            let before = match p.get("before") {
-                None => None,
-                Some(Value::String(url)) if js_len(url) <= 500 => Some(url.clone()).filter(|u| !u.is_empty()),
-                Some(_) => {
-                    return Err(PluginError::user("レビューの結果のコメントの指定が正しくありません。"));
-                }
-            };
-            let entry = SessionRemoval {
-                session_id: id.into(),
-                repo: repo_arg(&p["repo"])?.into(),
-                number: number_arg(&p["number"])?,
-                at: gasho_plugin::time::now(),
-                before,
-                rest: Map::new(),
-            };
-            drop_claim();
-            kept::keep(entry)?;
-        }
-        Some("forget") => {
-            drop_claim();
-            kept::forget(is_it)?;
-        }
-        Some("claim") => {
-            let tracked = kept::entries_or_none().iter().any(is_it);
-            return Ok(json!({ "claimed": tracked && CLAIMS.with(|c| c.take(id)) }));
-        }
-        _ => return Err(PluginError::user("セッションの削除の指定が正しくありません。")),
-    }
-    Ok(json!({ "ok": true }))
+/// It is not to be removed: it was, it is gone, or it was given other work.
+pub fn forget(id: &str) -> Result<(), PluginError> {
+    kept::forget(|e: &SessionRemoval| e.session_id == id).map(drop)
+}
+
+/// Whether any is still waited for.
+pub fn any() -> bool {
+    kept::entries_or_none::<SessionRemoval>().iter().any(|e| !e.is_old())
 }
 
 /// Those still waited for, the oldest first; the ones too old are forgotten.

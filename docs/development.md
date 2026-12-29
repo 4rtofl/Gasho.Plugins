@@ -19,7 +19,7 @@ SPDX-License-Identifier: MPL-2.0
 | `git/` | セッションのリポジトリの、開いている Issue と Pull request を読む。ホームのタイルに、リポジトリごとの数を出す。working server の GitHub CLI（gh）を使う。Rust で書いた daemon の部分（`daemon.wasm`、パネル）と hub の部分（`hub.wasm`、タイル）だけを持つ。プラグインの API 2.3 に対応した Gasho と gasho-daemon が要る |
 | `github/` | セッションのヘッダーの「Actions」「Projects」「Packages」から右にパネルを開き、リポジトリの GitHub Actions の実行（ジョブ、ステップ、失敗したログの末尾）、Project のボード、パッケージの版を読む。読むだけで、GitHub は変えない。Rust で書いた daemon の部分（`daemon.wasm`）だけを持つ。プラグインの API 2.3 に対応した Gasho と gasho-daemon が要る。仕様は [github/README.md](../github/README.md) |
 | `github-implement/` | worktree の Issue（ブランチ名の番号）と Pull request（そのブランチのもの）を、セッションと並んだタブで読む。1 件の画面は会話・コミット・チェック・ファイルのタブに分かれ、題と本文の変更、担当、ラベル、コメント、閉じる・開き直す、Draft の切り替えを、GitHub を開かずに行う。マージ済みの Pull request の画面からは、その worktree とセッションをまとめて削除できる。設定すると、マージ済みで使わなくなった worktree を、自動で削除する。ここ 24 時間に開いた worktree を、設定の間隔（既定は 60 秒）で読み直す。プラグインの API 1.10 に対応した Gasho が要る。daemon の部分は wasm で、`wasm.api` のプラグインの API に対応した gasho-daemon が要る。仕様と足し方は [github-implement/README.md](../github-implement/README.md) |
-| `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。プラグインの API 1.15 に対応した Gasho サーバーと gasho-daemon が要る。daemon の部分は wasm で、プラグインの API 2.2 に対応したものが要る。仕様は [github-review/README.md](../github-review/README.md) |
+| `github-review/` | 自分にレビューを頼まれた Pull request、選んだ repo で自分が作った Pull request、選んだ repo の Pull request を、GitHub の一覧と同じ書き方で探す。行から、primary checkout の隣にレビュー用の worktree（`review-<リポジトリ名>-<PR 番号>`）を作り、その中でセッションを起動して、選んだテンプレートの指示を送る。済んだら worktree とローカルのブランチを片付ける。working server の git と gh を使う。画面も daemon の部分も wasm で、プラグインの API 2.2 に対応した Gasho サーバー・gasho-daemon・画面が要る。仕様は [github-review/README.md](../github-review/README.md) |
 | `just-chat/` | どのフォルダーにも属さないチャットを、working server の Claude Code・Codex・Antigravity で使う。サイドバーの「Chat」の画面で、左に日付で分けたチャットの一覧、右に会話を出す。最初の画面の「Claude／GPT／Gemini でチャットを始める」で、設定の working server に、プラグインの `dataDir/chats/<chatId>/` の空のフォルダーで、Web 検索と Web からの取得だけを使えるセッションとして起動する。入力欄でモデルと effort を変えられる（Beta 機能 `just-chat-pickers`）。一覧（題名・エージェント・作った時刻・セッション ID）だけを持ち、会話の中身は持たない。名前の変更と削除もできる。Gasho の記録から消えたチャットは、開いたときに続きから開き直す。プラグインの API 1.30 に対応した Gasho と、チャットの起動に対応した gasho-daemon が要る。daemon の部分は API 2 の wasm（`daemon.wasm`）で、`wasm.api` のプラグインの API に対応した gasho-daemon と Gasho サーバーで動く。仕様は [just-chat/README.md](../just-chat/README.md) |
 | `kaimami/` | 作業中のセッションの様子を、会話に何も残さずに覗く。セッションのヘッダーの「覗く」から右にパネルを開き、押すたびに、gasho-daemon に頼んで、セッションを**フォーク**した写しに 1 回だけ聞き（Claude Code・Codex・Antigravity）、いまの様子を時刻つきのカードで出す。質問を書くこともできる。写しは、セッションと同じアカウント・同じ接続先で、ツールを使えない状態で動き、答えのあとも、失敗のあとも、止めたあとも、gasho-daemon が片付ける。親のセッションは止めず、会話・記録・一覧に何も残さない。同じセッションの同じ質問は答えを分け合い、同時に動かすのは同じセッションで 2 つ、全体で 4 つまで。答えは、セッションごとに新しいものから 50 件を working server に残し、最後に覗いてから 30 日で消す。覗くには、`wasm.api` のプラグインの API に対応した Gasho サーバーと gasho-daemon が要る。仕様は [kaimami/README.md](../kaimami/README.md) |
 | `kanban/` | 選んだ repo の worktree と自分の Pull request を、列のボードに並べる。working server の git と gh を使う。画面とカードを作る所は API 2 の wasm（`hub.wasm` と `daemon.wasm`）で、`wasm.api` のプラグインの API に対応した Gasho サーバーと gasho-daemon で動く。カンバン用のプラグインを、ボードの横の欄で Claude と話しながら作れる。仕様は [kanban/README.md](../kanban/README.md) |
@@ -57,14 +57,14 @@ SDK は、GitHub Packages の `@4rtofl/gasho-plugin-sdk` を `@gasho/plugin-sdk`
 ```bash
 npm install
 npm run build -w git          # git/dist/ に gasho-plugin.json、daemon.wasm、hub.wasm を書く
-npm run dev -w github-review  # 保存するたびにビルドし直す
+npm run dev -w just-chat      # 保存するたびにビルドし直す
 npm run samples -- <名前>     # TypeScript の daemon の部分の答えを、見本（<名前>/test/samples/）に録る
 npm run check                 # どのプラグインも Gasho サーバーが受け付ける gasho-plugin.json で、genres.json のジャンルを書いているか
 npm run typecheck
 npm test                      # npm run test:node と npm run test:web を順に流す
 npm run test:node             # .ts の処理のテスト（node --test）
 npm run test:web              # 画面の部品のテスト（Vitest）
-npx vitest run github-review  # 画面の部品のテストを、パスで絞って流す
+npx vitest run just-chat      # 画面の部品のテストを、パスで絞って流す
 npm run test:coverage         # npm run test:node と同じテストを流し、テストが通ったコードの割合をプラグインごとに出す
 ```
 

@@ -902,7 +902,6 @@
               ]
             }
           ],
-          "hidden": [],
           "errors": ["GitHub：Could not resolve to a PullRequest with the number of 23."]
         }
       },
@@ -2697,7 +2696,6 @@
               ]
             }
           ],
-          "hidden": [],
           "errors": ["GitHub：Could not resolve to a PullRequest with the number of 23."]
         }
       },

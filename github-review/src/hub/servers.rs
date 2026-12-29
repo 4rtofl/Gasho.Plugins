@@ -27,6 +27,8 @@ async fn call(machine: String, _fresh: bool) -> Result<(), PluginError> {
 pub struct Server {
     pub id: String,
     pub name: String,
+    /// Gasho can start sessions of Claude Code there.
+    pub can_launch: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -56,6 +58,7 @@ impl Servers {
             match why {
                 Some(why) => out.others.push((s.machine.name, why)),
                 None => out.ready.push(Server {
+                    can_launch: s.agents.iter().any(|a| a.id == "claude" && a.can_launch),
                     id: s.machine.id,
                     name: s.machine.name,
                 }),
@@ -75,6 +78,18 @@ impl Servers {
         )
         .title("使える working server がありません")
         .children(why)
+    }
+
+    fn get(&self, id: &str) -> Option<&Server> {
+        self.ready.iter().find(|s| s.id == id)
+    }
+
+    pub fn name_of<'a>(&'a self, id: &'a str) -> &'a str {
+        self.get(id).map_or(id, |s| &s.name)
+    }
+
+    pub fn can_launch(&self, id: &str) -> bool {
+        self.get(id).is_some_and(|s| s.can_launch)
     }
 
     /// There is more than one: what is shown of one names it.

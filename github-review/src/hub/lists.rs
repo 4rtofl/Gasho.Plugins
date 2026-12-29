@@ -100,3 +100,12 @@ pub fn outdated(machine: &str) {
     WATCHED.with(|w| w.borrow_mut().remove(machine));
     LISTS.with(|r| r.outdate(|(_, m)| m == machine));
 }
+
+/// Reads GitHub again for the lists of these working servers.
+pub async fn read_again(query: String, machines: Vec<String>) {
+    let lists = LISTS.with(Clone::clone);
+    for machine in machines {
+        // Why it failed is with the list.
+        let _ = lists.read_again(&(query.clone(), machine)).await;
+    }
+}

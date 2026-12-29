@@ -119,6 +119,8 @@ pub struct Cleanup {
     pub done: bool,
     /// Why it could not be removed.
     pub problem: Option<String>,
+    /// Done, but it is not removed yet: what it waits for.
+    pub waiting: Option<String>,
 }
 
 /// Where a pull request is on a working server.

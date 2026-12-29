@@ -2,24 +2,34 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! The review worktrees to remove once what was asked of their Agent is done (../cleanup.ts): "マージしてもらう" or
-//! "差し戻す", asked with "終わったら片付ける".
+//! The review worktrees to remove once what was asked of their Agent is done: "マージしてもらう" or "差し戻す", asked with
+//! "終わったら片付ける". A merge that did not happen (a conflict whose resolution changed the content, failing checks…) is
+//! never done, and its worktree stays. tidy.rs removes them.
 
 use gasho_plugin::PluginError;
+use gasho_plugin::js;
 use gasho_plugin::text::js_head;
-use gasho_plugin::{js, part_static};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::daemon::gh::Pr;
 use crate::daemon::git::{PrWorktree, same_repo};
-use crate::daemon::kept::{self, Claims, Entry, given};
+use crate::daemon::kept::{self, Entry, given};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     Merge,
     SendBack,
+}
+
+impl Kind {
+    /// Whether a pull request's worktree may be removed once this is done. After a merge, any worktree of the pull
+    /// request may, whatever its name; after a send-back the work goes on, so only one made for the review. Never the
+    /// primary checkout.
+    pub fn may_remove(self, worktree: &PrWorktree, primary: &str) -> bool {
+        worktree.path != primary && (self == Self::Merge || worktree.review)
+    }
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -59,11 +69,17 @@ pub fn came_after(at: Option<&str>, since: u64) -> bool {
 }
 
 impl Cleanup {
-    /// Whether a pull request's worktree may be removed once what was asked is done. After a merge, any worktree of the
-    /// pull request may, whatever its name; after a send-back the work goes on, so only one made for the review. Never
-    /// the primary checkout.
+    pub fn is_of_pr(&self, repo: &str, number: u32) -> bool {
+        self.number == number && same_repo(&self.repo, repo)
+    }
+
+    /// It is still to be removed: it was not tried in vain.
+    pub fn waits(&self) -> bool {
+        self.problem.as_deref().unwrap_or_default().is_empty()
+    }
+
     pub fn may_remove(&self, worktree: &PrWorktree, primary: &str) -> bool {
-        worktree.path != primary && (self.kind == Kind::Merge || worktree.review)
+        self.kind.may_remove(worktree, primary)
     }
 
     /// Whether what was asked is done: it was merged, or I requested changes on it after it was asked.
@@ -75,76 +91,37 @@ impl Cleanup {
     }
 }
 
-part_static! {
-    static CLAIMS: Claims = Claims::default();
+/// The worktree of `repo`#`number` is removed once `kind` is done, asked of the verdict on `sha` (the head its mark names,
+/// by which the page tells the ask is of the verdict it shows); asked again, it starts over.
+pub fn follow(repo: &str, number: u32, kind: Kind, sha: &str) -> Result<(), PluginError> {
+    kept::keep(Cleanup {
+        repo: repo.into(),
+        number,
+        kind,
+        sha: Some(sha.into()),
+        at: gasho_plugin::time::now(),
+        problem: None,
+        rest: Map::new(),
+    })
 }
 
-fn key(repo: &str, number: u32) -> String {
-    format!("{}#{number}", repo.to_lowercase())
+/// It is not to be removed: it was, or the person no longer wants it.
+pub fn forget(repo: &str, number: u32) -> Result<(), PluginError> {
+    prune(|e| e.is_of_pr(repo, number))
 }
 
-fn sha_arg(v: &Value) -> Result<String, PluginError> {
-    let sha = v
-        .as_str()
-        .filter(|s| (7..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit()));
-    sha.map(str::to_ascii_lowercase)
-        .ok_or_else(|| PluginError::user("判定の commit の指定が正しくありません。"))
-}
-
-/// The review worktree of `repo`#`number` once what was asked of its Agent is done, by `action`:
-///
-/// - "follow" { kind, sha }: remove it once `kind` ("merge" or "sendBack") is done, asked of the verdict on `sha` (the
-///   head its mark names, by which the page tells the ask is of the verdict it shows); asked again, it starts over
-/// - "forget": not to be removed (it was, or the person no longer wants it)
-/// - "claim": a page is about to remove it ({ claimed }: false when another page is at it, or it failed before)
-/// - "fail" { problem }: it could not be removed, and why, on its row; it is not tried again
-pub fn act(repo: &str, number: u32, p: &Value) -> Result<Value, PluginError> {
-    let is_it = |e: &Cleanup| e.number == number && same_repo(&e.repo, repo);
-    let drop_claim = || CLAIMS.with(|c| c.drop(&key(repo, number)));
-    match p["action"].as_str() {
-        Some("follow") => {
-            let kind = Kind::deserialize(&p["kind"]);
-            let entry = Cleanup {
-                repo: repo.into(),
-                number,
-                kind: kind.map_err(|_| PluginError::user("頼んだことの指定が正しくありません。"))?,
-                sha: p.get("sha").map(sha_arg).transpose()?,
-                at: gasho_plugin::time::now(),
-                problem: None,
-                rest: Map::new(),
-            };
-            drop_claim();
-            kept::keep(entry)?;
-        }
-        Some("forget") => {
-            drop_claim();
-            kept::forget(is_it)?;
-        }
-        Some("claim") => {
-            let waits = all()
-                .iter()
-                .any(|e| is_it(e) && e.problem.as_deref().unwrap_or_default().is_empty());
-            let claimed = waits && CLAIMS.with(|c| c.take(&key(repo, number)));
-            return Ok(json!({ "claimed": claimed }));
-        }
-        Some("fail") => {
-            let problem = p["problem"].as_str().map(js::trim).filter(|p| !p.is_empty());
-            let problem = js_head(problem.unwrap_or("片付けられませんでした。"), 500);
-            drop_claim();
-            kept::change(|all| {
-                let entry = all.iter_mut().find(|e| is_it(e));
-                entry.map(|e| e.problem = Some(problem)).is_some()
-            })?;
-        }
-        _ => return Err(PluginError::user("片付けの指定が正しくありません。")),
-    }
-    Ok(json!({ "ok": true }))
+/// It could not be removed, and why, on its row; it is not tried again.
+pub fn fail(repo: &str, number: u32, problem: &str) -> Result<(), PluginError> {
+    let changed = kept::change(|all: &mut Vec<Cleanup>| {
+        let entry = all.iter_mut().find(|e| e.is_of_pr(repo, number));
+        entry.map(|e| e.problem = Some(js_head(problem, 500))).is_some()
+    });
+    changed.map(drop)
 }
 
 /// Whether "マージしてもらう" asked for the worktree to be cleaned up.
 pub fn after_merge(repo: &str, number: u32) -> bool {
-    let asked = |e: &Cleanup| e.number == number && same_repo(&e.repo, repo) && e.kind == Kind::Merge;
-    all().iter().any(asked)
+    all().iter().any(|e| e.is_of_pr(repo, number) && e.kind == Kind::Merge)
 }
 
 pub fn all() -> Vec<Cleanup> {
