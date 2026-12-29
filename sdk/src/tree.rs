@@ -646,9 +646,12 @@ impl Tree {
         self.part(Part::Group(Group {
             id: id.into(),
             title: title.into(),
+            subtitle: None,
+            tooltip: None,
             icon: None,
             collapsed: false,
             children: ids(children),
+            launch: None,
             on_drop: None,
         }))
     }
@@ -1129,7 +1132,7 @@ impl<'t> NodeRef<'t> {
     /// Shown when pointed at. Of a button with an icon only: what it is called.
     pub fn tooltip(self, tooltip: impl Into<String>) -> Self {
         let tooltip = Some(tooltip.into());
-        edit!(self, "tooltip", Card | Badge | Button | Menu | Picker | Popover | Row | WorktreeTab, p => p.tooltip = tooltip)
+        edit!(self, "tooltip", Card | Badge | Button | Menu | Picker | Popover | Row | Group | WorktreeTab, p => p.tooltip = tooltip)
     }
 
     /// What a press of a card, a row, an image or a badge does: a text is the action that `handle` receives.
@@ -1529,9 +1532,10 @@ impl<'t> NodeRef<'t> {
 
     // ---- lists ----
 
-    /// The second line of a row of a list.
+    /// The second line of a row of a list. Of a group, the dimmer text after its title: what tells it from another of the
+    /// same title, the working server it is on.
     pub fn subtitle(self, subtitle: impl Into<String>) -> Self {
-        edit!(self, "subtitle", Row, p => p.subtitle = Some(subtitle.into()))
+        edit!(self, "subtitle", Row | Group, p => p.subtitle = Some(subtitle.into()))
     }
 
     /// Under the title of a row, one after the other: badges, texts, times.
@@ -1569,6 +1573,12 @@ impl<'t> NodeRef<'t> {
     /// A group that is folded at first.
     pub fn collapsed(self) -> Self {
         edit!(self, "collapsed", Group, p => p.collapsed = true)
+    }
+
+    /// The worktree whose folder the "＋" at the right of a group's heading starts a session in, in the sidebar's lists.
+    /// Without it, there is no "＋".
+    pub fn launch(self, machine: impl Into<String>, path: impl Into<String>) -> Self {
+        edit!(self, "launch", Group, p => p.launch = Some(WorktreeRef::new(machine, path)))
     }
 
     /// The action `contribution_event` receives when the person drops a session or a worktree in a group

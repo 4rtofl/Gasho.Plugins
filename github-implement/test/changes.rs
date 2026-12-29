@@ -911,6 +911,60 @@ fn what_failed_after_the_screen_was_left_is_an_error_that_the_app_says() {
     assert!(host.screen_actions_of(&instance).is_empty());
 }
 
+/// What is said of a change whose gh was stopped before it ended.
+fn may_be_made(says: &str) -> String {
+    format!(
+        "「{says}」ができたか分かりません：GitHub からの応答が遅く、途中で止めました。GitHub で行われたか分かりません。もう一度行う前に、GitHub の今の内容を確かめてください。"
+    )
+}
+
+#[test]
+fn a_change_whose_gh_was_stopped_is_not_told_as_failed_but_to_be_looked_for_on_github() {
+    let github = busy_issue();
+    let (host, view) = opened(&github, ISSUE);
+    done(&host, &view, &Does::TakeOff("amane"));
+    let back = undo(&view);
+    github.stops("change");
+    let told = notices(&view).len();
+    let read = asked(&host, "item");
+    // What was typed stays: the app keeps it when the handler fails.
+    let comment = Does::Send("コメントする", &[("text", "直しました")]);
+    assert_eq!(failed(&host, &view, &comment), may_be_made("#12 にコメントする"));
+    // The screen has what GitHub has by now.
+    assert!(asked(&host, "item") > read);
+    assert_eq!(
+        words(view.handle(back).unwrap_err()),
+        may_be_made("#12 の担当に amane を戻す（取り消し）")
+    );
+    // Sent again unseen, the label would be refused as one that is there.
+    let create = picker(&view.render(), "ラベルを付け外しする")
+        .on_create
+        .clone()
+        .unwrap();
+    does(&host, &view, &create, None, EventValue::Text("late".into()));
+    let make = Does::Send("作って付ける", &[("name", "late"), ("color", "0e8a16")]);
+    assert_eq!(
+        failed(&host, &view, &make),
+        may_be_made("4rtofl/app にラベル「late」を作る")
+    );
+    assert_eq!(field(&view.render(), "ラベルの名前").value, "late");
+    assert_eq!(notices(&view).len(), told);
+}
+
+#[test]
+fn a_revert_that_was_stopped_after_the_screen_was_left_may_have_been_made_too() {
+    let github = busy_pull();
+    github.item(pull(json!({ "state": "MERGED" })));
+    let (host, view) = opened(&github, PULL);
+    github.stops("change");
+    host.answers_after(Duration::from_secs(2));
+    let sent = view.start(event(&host, &view, &Does::Send("作る", &[("draft", "")])));
+    drop(view);
+    host.advance(Duration::from_secs(9));
+    let why = words(sent.take().unwrap().unwrap_err());
+    assert_eq!(why, may_be_made("#12 を Revert する Pull request を作る"));
+}
+
 #[test]
 fn a_text_that_could_not_be_saved_shows_on_no_screen() {
     let github = busy_issue();
@@ -1754,6 +1808,48 @@ fn the_tabs_of_the_worktree_are_read_again_after_a_change() {
     done(&host, &view, &Does::Press("Pull request を閉じる"));
     assert!(host.refreshes() > asked);
     assert_ne!(icon(), open);
+}
+
+#[test]
+fn tabs_that_were_being_read_as_a_change_ended_are_read_once_more() {
+    let github = busy_pull();
+    let list = |state: &str| {
+        let own = tab_item("PullRequest", 12, "直す", state, json!({}));
+        json!({ "data": { "repository": { "pulls": { "nodes": [own] } } } })
+    };
+    github.answers("items", list("OPEN"));
+    let host = host(&github);
+    // Nothing is read again by itself.
+    host.settings(json!({ "refreshSeconds": 0 }));
+    let icon = |tree: &WitTree| format!("{:?}", worktree_tabs(tree)[0].icon);
+    let open = icon(&tabs(&host, &worktree()));
+    let view = host.view(at(PULL));
+    settled(&host, &view);
+    let ask = || GitHubImplement::contributions("worktree-tabs".into(), None, Some(worktree()));
+
+    // The first change has them read, which takes longer than the second change.
+    done(&host, &view, &Does::Press("自分を担当にする"));
+    host.answers_after(Duration::from_secs(5));
+    ask();
+    host.run_tasks();
+    host.answers_after(Duration::from_secs(1));
+    let mut told = host.refreshes();
+    let closed = view.start(event(&host, &view, &Does::Press("Pull request を閉じる")));
+    host.advance(Duration::from_secs(2));
+    assert_eq!(closed.take(), Some(Ok(())));
+    // As the app does: it asks for the tabs each time it is told that they changed, and shows what it got last.
+    let mut shown = ask();
+    for second in 2..20 {
+        if second == 5 {
+            github.answers("items", list("CLOSED"));
+        }
+        host.advance(Duration::from_secs(1));
+        if host.refreshes() != told {
+            told = host.refreshes();
+            shown = ask();
+        }
+    }
+    assert_ne!(icon(&shown), open);
 }
 
 #[test]

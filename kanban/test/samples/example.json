@@ -1,0 +1,1048 @@
+{
+  "plugin": "kanban",
+  "scene": "example",
+  "about": "The sample: CI and conflicts, a deploy found with ps and lsof, where each card goes, its marks and the headings; then with the deploys over.",
+  "given": {"now":1798081445000,"machine":{"id":"m1","name":"mac"},"settings":{},"folders":["/r/main"],"files":{}},
+  "calls": [
+    {
+      "start": true,
+      "commands": [],
+      "files": {
+        "plugins/": "folder",
+        "plugins/AGENTS.md": "<plugins/AGENTS.md>",
+        "plugins/CLAUDE.md": "<plugins/CLAUDE.md>",
+        "plugins/example/": "folder",
+        "plugins/example/index.test.ts": "<plugins/example/index.test.ts>",
+        "plugins/example/index.ts": "<plugins/example/index.ts>",
+        "plugins/example/stacks.ts": "<plugins/example/stacks.ts>",
+        "plugins/package.json": "<plugins/package.json>",
+        "plugins/place.ts": "<plugins/place.ts>",
+        "plugins/tsconfig.json": "<plugins/tsconfig.json>",
+        "plugins/types.ts": "<plugins/types.ts>"
+      }
+    },
+    {
+      "method": "watch",
+      "kind": "write",
+      "params": {"paths":["/r/main"],"plugins":{"/r/main":"example"}},
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","graphql","-f","query=query($o: String!, $n: String!) { repository(owner: $o, name: $n) { nameWithOwner } }","-f","o=o","-f","n=r"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"data":{"repository":{"nameWithOwner":"o/r"}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["api","rate_limit"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"resources":{"graphql":{"limit":5000,"remaining":5000,"reset":1798083245}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,mergeable,statusCheckRollup"],
+          "via": "github.read",
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "mergeable": "MERGEABLE",
+                  "statusCheckRollup": [
+                    {"__typename":"CheckRun","status":"IN_PROGRESS","conclusion":""},
+                    {"__typename":"StatusContext","state":"SUCCESS"}
+                  ]
+                },
+                {
+                  "number": 13,
+                  "mergeable": "CONFLICTING",
+                  "statusCheckRollup": [{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","remote","get-url","origin"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"git@github.com:o/r.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","rev-parse","--git-common-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git\n"}
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/wt-6","rev-parse","--absolute-git-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git/worktrees/wt-6\n"}
+        },
+        {
+          "command": "lsof",
+          "args": ["-a","-p","101,107","-d","cwd","-Fpn"],
+          "via": "exec",
+          "answer": {"exitCode":1,"stdout":{"lines":["p101","fcwd","n/r/wt-1/infra",""]}}
+        },
+        {
+          "command": "ps",
+          "args": ["axww","-o","pid=,command="],
+          "via": "exec",
+          "answer": {
+            "stdout": {
+              "lines": [
+                "  101 bash ./deploy.sh --stage dev1 -b",
+                "  102 /bin/zsh -c cd /r/wt-2 && ./deploy.sh --stage dev1",
+                "  103 /bin/bash /r/main/infra/deploy.sh --stage=dev2",
+                "  104 vim deploy.sh --stage dev1",
+                "  105 bash ./deploy.sh -b -- --stage dev3",
+                "  106 bash /elsewhere/deploy.sh --stage dev4",
+                "  107 bash ./deploy.sh --stage dev5"
+              ]
+            }
+          }
+        }
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {"/r/main":"example"},
+          "repos": [],
+          "errors": [],
+          "checking": true,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "stores/": "folder",
+        "stores/example/": "folder",
+        "stores/example/16a20f5ba01c0c22.json": {
+          "json": {
+            "path": "/r/main",
+            "value": {
+              "dev1": {"path":"/r/wt-1","started":1798081445000,"seen":1798081445000,"running":["/r/wt-1"]},
+              "dev2": {"path":"/r/main","started":1798081445000,"seen":1798081445000,"running":["/r/main"]}
+            }
+          }
+        },
+        "watched.json": {"json":{"paths":["/r/main"],"plugins":{"/r/main":"example"}}}
+      }
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {"/r/main":"example"},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "plugin": "example",
+              "fetched": {
+                "prs": {"12":{"ci":"pending"},"13":{"ci":"failure","conflict":true}},
+                "stacks": {
+                  "dev1": {"path":"/r/wt-1","started":1798081445000,"seen":1798081445000,"running":["/r/wt-1"]},
+                  "dev2": {"path":"/r/main","started":1798081445000,"seen":1798081445000,"running":["/r/main"]}
+                }
+              }
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "177a2e94d7a010f9",
+        "repos": [
+          {
+            "path": "/r/main",
+            "plugin": "example",
+            "cards": [
+              {"id":"wt-1","repo":"o/r","label":"wt-1","title":"wt-1","sessions":[],"path":"/r/wt-1","issue":1},
+              {
+                "id": "wt-2",
+                "repo": "o/r",
+                "label": "wt-2",
+                "title": "wt-2",
+                "sessions": [],
+                "path": "/r/wt-2",
+                "pr": {"number":12,"url":"https://github.com/o/r/pull/12","state":"open"}
+              },
+              {
+                "id": "wt-3",
+                "repo": "o/r",
+                "label": "wt-3",
+                "title": "wt-3",
+                "sessions": [],
+                "path": "/r/wt-3",
+                "pr": {"number":13,"url":"https://github.com/o/r/pull/13","state":"open","draft":true}
+              },
+              {
+                "id": "wt-5",
+                "repo": "o/r",
+                "label": "wt-5",
+                "title": "wt-5",
+                "sessions": [],
+                "path": "/r/wt-5",
+                "pr": {"number":20,"url":"https://github.com/o/r/pull/20","state":"merged"}
+              },
+              {
+                "id": "wt-c",
+                "repo": "o/r",
+                "label": "wt-c",
+                "title": "wt-c",
+                "sessions": [],
+                "path": "/r/wt-c",
+                "pr": {"number":21,"url":"https://github.com/o/r/pull/21","state":"closed"}
+              },
+              {
+                "id": "wt-6",
+                "repo": "o/r",
+                "label": "wt-6",
+                "title": "wt-6",
+                "sessions": [{"sessionId":"s","status":"busy"}],
+                "path": "/r/wt-6"
+              },
+              {
+                "id": "wt-7",
+                "repo": "o/r",
+                "label": "wt-7",
+                "title": "wt-7",
+                "sessions": [{"sessionId":"s","status":"waiting"}],
+                "path": "/r/wt-7"
+              },
+              {
+                "id": "wt-8",
+                "repo": "o/r",
+                "label": "wt-8",
+                "title": "wt-8",
+                "sessions": [],
+                "path": "/r/wt-8",
+                "review": true,
+                "pr": {"number":8,"url":"https://github.com/o/r/pull/8","state":"open"}
+              },
+              {"id":"wt-9","repo":"o/r","label":"wt-9","title":"wt-9","sessions":[],"path":"/r/wt-9","issue":9},
+              {
+                "id": "PR #30",
+                "repo": "o/r",
+                "label": "PR #30",
+                "title": "PR #30",
+                "sessions": [],
+                "pr": {"number":30,"url":"https://github.com/o/r/pull/30","state":"open"}
+              },
+              {
+                "id": "PR #31",
+                "repo": "o/r",
+                "label": "PR #31",
+                "title": "PR #31",
+                "sessions": [],
+                "pr": {"number":31,"url":"https://github.com/o/r/pull/31","state":"open","draft":true}
+              },
+              {"id":"main","repo":"o/r","label":"main","title":"main","sessions":[],"path":"/r/main","primary":true}
+            ]
+          }
+        ]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [
+                {
+                  "id": "wt-1",
+                  "column": "github",
+                  "marks": [{"text":"dev1 デプロイ中","detail":"12/24 12:04 から dev1 にデプロイしている","active":true}],
+                  "reason": {"text":"dev1 にデプロイしている"}
+                },
+                {"id":"wt-2","column":"github","reason":{"text":"CI が動いている"}},
+                {"id":"wt-3","column":"mine","reason":{"text":"コンフリクトしている"}},
+                {"id":"wt-5","column":"done","reason":{"text":"マージ済み"}},
+                {"id":"wt-c","column":"done","reason":{"text":"クローズ済み"}},
+                {"id":"wt-6","column":"agent","reason":{"text":"Claude が作業している"}},
+                {"id":"wt-7","column":"mine","reason":{"text":"Claude が答えを待っている"}},
+                {"id":"wt-8","column":"mine","reason":{"text":"レビューする PR"}},
+                {
+                  "id": "wt-9",
+                  "column": "mine",
+                  "actions": [{"label":"Issue を実装する","text":"Issue #9 を読んで実装して"}],
+                  "reason": {"text":"PR がまだない"}
+                },
+                {
+                  "id": "PR #30",
+                  "column": "review",
+                  "actions": [{"label":"レビューのコメントに対応する","text":"PR #30 のレビューのコメントを読んで、直すものを直して"}],
+                  "reason": {"text":"PR がレビュー待ち"}
+                },
+                {
+                  "id": "PR #31",
+                  "column": "mine",
+                  "actions": [{"label":"PR を見直す","text":"PR #31 の差分を見直して、Ready for review にしてよいか教えて"}],
+                  "reason": {"text":"PR が Draft"}
+                },
+                {
+                  "id": "main",
+                  "column": "github",
+                  "marks": [{"text":"dev2 デプロイ中","detail":"12/24 12:04 から dev2 にデプロイしている","active":true}],
+                  "reason": {"text":"dev2 にデプロイしている"}
+                }
+              ],
+              "headings": [
+                {"label":"dev1","text":"wt-1 デプロイ中","active":true,"detail":"12/24 12:04 から wt-1 がデプロイしている"},
+                {"label":"dev2","text":"main デプロイ中","active":true,"detail":"12/24 12:04 から main がデプロイしている"}
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "now": 1798081625000,
+      "commands": [
+        {
+          "command": "gh",
+          "args": ["api","rate_limit"],
+          "via": "github.read",
+          "timeoutMs": 15000,
+          "answer": {"stdout":{"json":{"resources":{"graphql":{"limit":5000,"remaining":5000,"reset":1798083245}}}}}
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","closed","--limit","100","--json","number,headRefName,headRefOid,isCrossRepository,state,title,url"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 20,
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 19,
+                  "title": "older",
+                  "url": "https://github.com/o/r/pull/19",
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a4",
+                  "state": "CLOSED",
+                  "isCrossRepository": false
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","url":"https://github.com/o/r/pull/21"},
+                {
+                  "number": 22,
+                  "title": "fork",
+                  "headRefName": "feat/9",
+                  "state": "MERGED",
+                  "url": "https://github.com/o/r/pull/22",
+                  "isCrossRepository": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,mergeable,statusCheckRollup"],
+          "via": "github.read",
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "mergeable": "MERGEABLE",
+                  "statusCheckRollup": [
+                    {"__typename":"CheckRun","status":"IN_PROGRESS","conclusion":""},
+                    {"__typename":"StatusContext","state":"SUCCESS"}
+                  ]
+                },
+                {
+                  "number": 13,
+                  "mergeable": "CONFLICTING",
+                  "statusCheckRollup": [{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "command": "gh",
+          "args": ["pr","list","--repo","o/r","--author","@me","--state","open","--limit","100","--json","number,title,url,headRefName,isDraft,updatedAt,isCrossRepository"],
+          "via": "github.read",
+          "timeoutMs": 30000,
+          "maxBuffer": 33554432,
+          "answer": {
+            "stdout": {
+              "json": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "isDraft": false,
+                  "updatedAt": "2026-11-01T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z",
+                  "isCrossRepository": false
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                },
+                {"number":15,"title":"elsewhere","url":"javascript:alert(1)","headRefName":"x"},
+                null,
+                {"number":"16","title":"odd","url":"https://github.com/o/r/pull/16","headRefName":"x"}
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/main","worktree","list","--porcelain"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {
+            "stdout": {
+              "lines": [
+                "worktree /r/main",
+                "HEAD a0",
+                "branch refs/heads/main",
+                "",
+                "worktree /r/wt-1",
+                "HEAD a1",
+                "branch refs/heads/feat/1-deploys",
+                "",
+                "worktree /r/wt-2",
+                "HEAD a2",
+                "branch refs/heads/feat/2-ci",
+                "",
+                "worktree /r/wt-3",
+                "HEAD a3",
+                "branch refs/heads/feat/3-review",
+                "",
+                "worktree /r/wt-5",
+                "HEAD a5",
+                "branch refs/heads/feat/5-merged",
+                "",
+                "worktree /r/wt-6",
+                "HEAD a6",
+                "detached",
+                "",
+                "worktree /r/gone",
+                "HEAD a7",
+                "branch refs/heads/feat/7-gone",
+                "prunable gitdir file points to non-existent location",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "command": "git",
+          "args": ["-C","/r/wt-6","rev-parse","--absolute-git-dir"],
+          "via": "exec",
+          "env": {"GIT_OPTIONAL_LOCKS":"0","LC_ALL":"C"},
+          "timeoutMs": 15000,
+          "maxBuffer": 8388608,
+          "answer": {"stdout":"/r/main/.git/worktrees/wt-6\n"}
+        },
+        {"command":"ps","args":["axww","-o","pid=,command="],"via":"exec","answer":{}}
+      ],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {"/r/main":"example"},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "plugin": "example",
+              "fetched": {
+                "prs": {"12":{"ci":"pending"},"13":{"ci":"failure","conflict":true}},
+                "stacks": {
+                  "dev1": {"path":"/r/wt-1","started":1798081445000,"seen":1798081445000,"running":["/r/wt-1"]},
+                  "dev2": {"path":"/r/main","started":1798081445000,"seen":1798081445000,"running":["/r/main"]}
+                }
+              }
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081445000,
+          "checking": true,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {
+        "stores/example/16a20f5ba01c0c22.json": {
+          "json": {
+            "path": "/r/main",
+            "value": {
+              "dev1": {"path":"/r/wt-1","started":1798081445000,"seen":1798081445000,"running":[]},
+              "dev2": {"path":"/r/main","started":1798081445000,"seen":1798081445000,"running":[]}
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "board",
+      "kind": "read",
+      "params": null,
+      "commands": [],
+      "result": {
+        "answer": {
+          "watched": ["/r/main"],
+          "plugins": {"/r/main":"example"},
+          "repos": [
+            {
+              "repo": "o/r",
+              "primary": {"path":"/r/main","branch":"main","head":"a0"},
+              "worktrees": [
+                {"path":"/r/wt-1","branch":"feat/1-deploys","head":"a1"},
+                {"path":"/r/wt-2","branch":"feat/2-ci","head":"a2"},
+                {"path":"/r/wt-3","branch":"feat/3-review","head":"a3"},
+                {"path":"/r/wt-5","branch":"feat/5-merged","head":"a5"},
+                {"path":"/r/wt-6","head":"a6","detached":true}
+              ],
+              "prs": [
+                {
+                  "number": 12,
+                  "title": "CI",
+                  "url": "https://github.com/o/r/pull/12",
+                  "headRefName": "feat/2-ci",
+                  "updatedAt": "2026-11-01T00:00:00Z"
+                },
+                {
+                  "number": 13,
+                  "title": "Review",
+                  "url": "https://github.com/o/r/pull/13",
+                  "headRefName": "feat/3-review",
+                  "isDraft": true,
+                  "updatedAt": "2026-11-02T00:00:00Z"
+                },
+                {
+                  "number": 14,
+                  "title": "from a fork",
+                  "url": "https://github.com/o/r/pull/14",
+                  "headRefName": "main",
+                  "isCrossRepository": true
+                }
+              ],
+              "closed": [
+                {
+                  "number": 20,
+                  "headRefName": "feat/5-merged",
+                  "headRefOid": "a5",
+                  "state": "MERGED",
+                  "title": "Merged",
+                  "url": "https://github.com/o/r/pull/20"
+                },
+                {"number":21,"headRefName":"feat/9","state":"CLOSED","title":"","url":"https://github.com/o/r/pull/21"}
+              ],
+              "plugin": "example",
+              "fetched": {
+                "prs": {"12":{"ci":"pending"},"13":{"ci":"failure","conflict":true}},
+                "stacks": {
+                  "dev1": {"path":"/r/wt-1","started":1798081445000,"seen":1798081445000,"running":[]},
+                  "dev2": {"path":"/r/main","started":1798081445000,"seen":1798081445000,"running":[]}
+                }
+              }
+            }
+          ],
+          "errors": [],
+          "updatedAt": 1798081625000,
+          "pluginsVersion": "177a2e94d7a010f9"
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {
+        "version": "177a2e94d7a010f9",
+        "repos": [
+          {
+            "path": "/r/main",
+            "plugin": "example",
+            "cards": [
+              {"id":"wt-1","repo":"o/r","label":"wt-1","title":"wt-1","sessions":[],"path":"/r/wt-1","issue":1},
+              {
+                "id": "wt-2",
+                "repo": "o/r",
+                "label": "wt-2",
+                "title": "wt-2",
+                "sessions": [],
+                "path": "/r/wt-2",
+                "pr": {"number":12,"url":"https://github.com/o/r/pull/12","state":"open"}
+              },
+              {
+                "id": "wt-3",
+                "repo": "o/r",
+                "label": "wt-3",
+                "title": "wt-3",
+                "sessions": [],
+                "path": "/r/wt-3",
+                "pr": {"number":13,"url":"https://github.com/o/r/pull/13","state":"open","draft":true}
+              },
+              {
+                "id": "wt-5",
+                "repo": "o/r",
+                "label": "wt-5",
+                "title": "wt-5",
+                "sessions": [],
+                "path": "/r/wt-5",
+                "pr": {"number":20,"url":"https://github.com/o/r/pull/20","state":"merged"}
+              },
+              {
+                "id": "wt-c",
+                "repo": "o/r",
+                "label": "wt-c",
+                "title": "wt-c",
+                "sessions": [],
+                "path": "/r/wt-c",
+                "pr": {"number":21,"url":"https://github.com/o/r/pull/21","state":"closed"}
+              },
+              {
+                "id": "wt-6",
+                "repo": "o/r",
+                "label": "wt-6",
+                "title": "wt-6",
+                "sessions": [{"sessionId":"s","status":"busy"}],
+                "path": "/r/wt-6"
+              },
+              {
+                "id": "wt-7",
+                "repo": "o/r",
+                "label": "wt-7",
+                "title": "wt-7",
+                "sessions": [{"sessionId":"s","status":"waiting"}],
+                "path": "/r/wt-7"
+              },
+              {
+                "id": "wt-8",
+                "repo": "o/r",
+                "label": "wt-8",
+                "title": "wt-8",
+                "sessions": [],
+                "path": "/r/wt-8",
+                "review": true,
+                "pr": {"number":8,"url":"https://github.com/o/r/pull/8","state":"open"}
+              },
+              {"id":"wt-9","repo":"o/r","label":"wt-9","title":"wt-9","sessions":[],"path":"/r/wt-9","issue":9},
+              {
+                "id": "PR #30",
+                "repo": "o/r",
+                "label": "PR #30",
+                "title": "PR #30",
+                "sessions": [],
+                "pr": {"number":30,"url":"https://github.com/o/r/pull/30","state":"open"}
+              },
+              {
+                "id": "PR #31",
+                "repo": "o/r",
+                "label": "PR #31",
+                "title": "PR #31",
+                "sessions": [],
+                "pr": {"number":31,"url":"https://github.com/o/r/pull/31","state":"open","draft":true}
+              },
+              {"id":"main","repo":"o/r","label":"main","title":"main","sessions":[],"path":"/r/main","primary":true}
+            ]
+          }
+        ]
+      },
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [
+                {
+                  "id": "wt-1",
+                  "column": "mine",
+                  "marks": [{"text":"dev1","detail":"dev1 に最後にデプロイした（12/24 12:04 から 12/24 12:04 ごろまで）"}],
+                  "actions": [{"label":"Issue を実装する","text":"Issue #1 を読んで実装して"}],
+                  "reason": {"text":"PR がまだない"}
+                },
+                {"id":"wt-2","column":"github","reason":{"text":"CI が動いている"}},
+                {"id":"wt-3","column":"mine","reason":{"text":"コンフリクトしている"}},
+                {"id":"wt-5","column":"done","reason":{"text":"マージ済み"}},
+                {"id":"wt-c","column":"done","reason":{"text":"クローズ済み"}},
+                {"id":"wt-6","column":"agent","reason":{"text":"Claude が作業している"}},
+                {"id":"wt-7","column":"mine","reason":{"text":"Claude が答えを待っている"}},
+                {"id":"wt-8","column":"mine","reason":{"text":"レビューする PR"}},
+                {
+                  "id": "wt-9",
+                  "column": "mine",
+                  "actions": [{"label":"Issue を実装する","text":"Issue #9 を読んで実装して"}],
+                  "reason": {"text":"PR がまだない"}
+                },
+                {
+                  "id": "PR #30",
+                  "column": "review",
+                  "actions": [{"label":"レビューのコメントに対応する","text":"PR #30 のレビューのコメントを読んで、直すものを直して"}],
+                  "reason": {"text":"PR がレビュー待ち"}
+                },
+                {
+                  "id": "PR #31",
+                  "column": "mine",
+                  "actions": [{"label":"PR を見直す","text":"PR #31 の差分を見直して、Ready for review にしてよいか教えて"}],
+                  "reason": {"text":"PR が Draft"}
+                },
+                {
+                  "id": "main",
+                  "column": "mine",
+                  "marks": [{"text":"dev2","detail":"dev2 に最後にデプロイした（12/24 12:04 から 12/24 12:04 ごろまで）"}],
+                  "reason": {"text":"PR がまだない"}
+                }
+              ],
+              "headings": [
+                {
+                  "label": "dev1",
+                  "text": "wt-1",
+                  "at": 1798081445000,
+                  "detail": "wt-1 が 12/24 12:04 から 12/24 12:04 ごろまでデプロイした"
+                },
+                {
+                  "label": "dev2",
+                  "text": "main",
+                  "at": 1798081445000,
+                  "detail": "main が 12/24 12:04 から 12/24 12:04 ごろまでデプロイした"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    },
+    {
+      "method": "place",
+      "kind": "read",
+      "params": {"version":"177a2e94d7a010f9","repos":[{"path":"/r/main","plugin":"example","cards":[]}]},
+      "commands": [],
+      "result": {
+        "answer": {
+          "repos": [
+            {
+              "path": "/r/main",
+              "cards": [],
+              "headings": [
+                {
+                  "label": "dev1",
+                  "text": "wt-1",
+                  "at": 1798081445000,
+                  "detail": "wt-1 が 12/24 12:04 から 12/24 12:04 ごろまでデプロイした"
+                },
+                {
+                  "label": "dev2",
+                  "text": "main",
+                  "at": 1798081445000,
+                  "detail": "main が 12/24 12:04 から 12/24 12:04 ごろまでデプロイした"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": {}
+    }
+  ]
+}

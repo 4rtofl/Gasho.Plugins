@@ -4,33 +4,15 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detailArgs, listArgs, parseDetail, parseList, upperSearches } from "../src/daemon/gh.ts";
 import { askEffort, askInstruction, effortFor, markInstruction, mergeInstruction, mergeMethodOf, REVIEW_EFFORT, REVIEW_HEADING, reviewInstruction } from "../src/instructions.ts";
-import { ASK_RECHECK_MS, ASK_SETTLE_MS, askEndUnseen, askOf, askRechecking, askRunning, latestMark, readMark, reviewProgress, sameHead, sentBack, underway, withoutMark, workEndUnseen, working, workRechecking, type Asked, type Recheck, type ReviewMark } from "../src/verdict.ts";
+import { ASK_RECHECK_MS, ASK_SETTLE_MS, askEndUnseen, askOf, askRechecking, askRunning, reviewProgress, sameHead, sentBack, underway, withoutMark, workEndUnseen, working, workRechecking, type Asked, type Recheck, type ReviewMark } from "../src/verdict.ts";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
 const PR = { repo: "o/r", number: 5, title: "直す", url: "https://github.com/o/r/pull/5", branch: "feat/5-fix" };
 
-test("mark: the hidden mark of a comment is read, the last when there are several; anything else is no mark", () => {
-  assert.deepEqual(readMark(`${REVIEW_HEADING}\n\n良さそうです。\n<!-- gasho-review verdict=mergeable sha=${SHA} -->`), { verdict: "mergeable", sha: SHA });
-  assert.deepEqual(readMark(`<!-- gasho-review verdict=mergeable sha=${SHA} -->\n<!--gasho-review  verdict=CHANGES sha=ABCDEF1-->`), { verdict: "changes", sha: "abcdef1" });
-  assert.equal(readMark("<!-- gasho-review verdict=approve sha=abcdef1 -->"), undefined);
-  assert.equal(readMark("<!-- gasho-review verdict=mergeable sha=xyz -->"), undefined);
-  assert.equal(readMark("gasho-review verdict=mergeable sha=abcdef1"), undefined);
+test("mark: a comment is shown without its mark", () => {
   assert.equal(withoutMark(`本文\n<!-- gasho-review verdict=changes sha=${SHA} -->\n`), "本文");
-});
-
-test("mark: only the comments I wrote count, the latest first", () => {
-  const c = (mine: boolean, verdict: string, sha: string, n: number) => ({ mine, body: `<!-- gasho-review verdict=${verdict} sha=${sha} -->`, url: `u${n}`, at: `2026-11-1${n}T00:00:00Z` });
-  assert.deepEqual(latestMark([c(true, "changes", OTHER, 1), c(true, "mergeable", SHA, 2), c(false, "changes", SHA, 3), { mine: true, body: "ありがとう", url: "u4" }]), {
-    verdict: "mergeable",
-    sha: SHA,
-    url: "u2",
-    at: "2026-11-12T00:00:00Z",
-  });
-  assert.equal(latestMark([c(false, "mergeable", SHA, 1)]), undefined);
-  assert.equal(latestMark([]), undefined);
 });
 
 test("progress: reviewing, mergeable, changes or stale, from the mark, the head now and the sessions at work", () => {
@@ -83,8 +65,8 @@ test("instructions: the review is posted with the heading and the mark; merge, s
   assert.ok(m.includes("<!-- gasho-review verdict=mergeable sha=<SHA> -->"));
   assert.ok(m.includes("gh pr comment 5 --body-file <ファイル> --repo o/r"));
   assert.ok(m.includes("gh pr view 5 --json headRefOid -q .headRefOid --repo o/r"));
-  // The mark the instruction shows is one the page reads.
-  assert.deepEqual(readMark(m.replace("<SHA>", SHA)), { verdict: "mergeable", sha: SHA });
+  // The mark the instruction shows is one the page takes for a mark (the daemon part reads it: test/samples/list-marks.json).
+  assert.ok(!withoutMark(m.replace("<SHA>", SHA)).includes("<!-- gasho-review verdict=mergeable"));
   // "worktree を作る" and "まとめてレビューさせる" send the template filled in, then the mark's instruction.
   assert.equal(reviewInstruction({ body: "#{number} {title} をレビューして" }, PR), `#5 直す をレビューして\n${m}`);
 
@@ -165,10 +147,8 @@ test("severity: send back and mend must deal with the High findings, and say wha
   for (const text of [back, fix]) assert.ok(text.includes("分かれていないとき（この分け方を始める前のレビュー）は、直すとされた点をすべて High の指摘として扱って"));
 });
 
-test("severity: a comment from before the severities and one sorted into them are read the same way", () => {
-  assert.deepEqual(readMark(`${REVIEW_HEADING}\n\n直すところがあります。\n<!-- gasho-review verdict=changes sha=${SHA} -->`), { verdict: "changes", sha: SHA });
+test("severity: a comment sorted into them is shown without its mark", () => {
   const sorted = `${REVIEW_HEADING}\n\n### High\nなし\n\n### Medium\n- テストが足りない\n\n### Low\nなし\n\n<!-- gasho-review verdict=mergeable sha=${SHA} -->`;
-  assert.deepEqual(readMark(sorted), { verdict: "mergeable", sha: SHA });
   assert.ok(withoutMark(sorted).endsWith("### Low\nなし"));
 });
 
@@ -185,125 +165,6 @@ test("effort: the review at high, merge and send back at medium, mend at the ses
   // A gasho-daemon older than 0.6.0 lists no features, and one may list them without effort.
   assert.deepEqual(effortFor({}, REVIEW_EFFORT), {});
   assert.deepEqual(effortFor({ features: ["model", "files"] }, REVIEW_EFFORT), {});
-});
-
-test("gh: the list reads the marks of the latest comments, whether I opened it, its conflict and whether the maintainers may push", () => {
-  const args = listArgs({ ...upperSearches("", []), watched: [], counts: [], kept: [], lookups: [] });
-  const query = args[args.indexOf("-f") + 1] ?? "";
-  assert.match(query, /recent: comments\(last: 10\) \{ nodes \{ viewerDidAuthor body url createdAt \} \}/);
-  assert.match(query, /viewerDidAuthor mergeable maintainerCanModify/);
-  const pr = (number: number, over: Record<string, unknown> = {}) => ({
-    number,
-    title: `t${number}`,
-    url: `https://github.com/o/r/pull/${number}`,
-    state: "OPEN",
-    headRefName: `feat/${number}`,
-    headRefOid: SHA.toUpperCase(),
-    repository: { nameWithOwner: "o/r" },
-    ...over,
-  });
-  const answer = parseList(
-    JSON.stringify({
-      data: {
-        req: {
-          issueCount: 2,
-          nodes: [
-            pr(1, {
-              viewerDidAuthor: true,
-              mergeable: "CONFLICTING",
-              isCrossRepository: true,
-              maintainerCanModify: true,
-              recent: {
-                nodes: [
-                  { viewerDidAuthor: true, body: `<!-- gasho-review verdict=changes sha=${SHA} -->`, url: "c1", createdAt: "2026-11-16T00:00:00Z" },
-                  { viewerDidAuthor: false, body: `<!-- gasho-review verdict=mergeable sha=${SHA} -->`, url: "c2" },
-                ],
-              },
-            }),
-            pr(2, { mergeable: "MERGEABLE", recent: { nodes: [] } }),
-          ],
-        },
-      },
-    }),
-    { watched: [], counts: [], kept: [], lookups: [] },
-  );
-  const [a, b] = answer.requested.prs;
-  assert.deepEqual([a?.head, a?.own, a?.conflict, a?.canModify, a?.fork, a?.mark], [SHA, true, true, true, true, { verdict: "changes", sha: SHA, url: "c1", at: "2026-11-16T00:00:00Z" }]);
-  assert.deepEqual([b?.own, b?.conflict, b?.canModify, b?.mark], [undefined, undefined, undefined, undefined]);
-});
-
-test("gh: the side panel reads the body, the latest comments with the verdict among them, and the checks of the head", () => {
-  const args = detailArgs("o/r", 5);
-  const query = args[args.indexOf("-f") + 1] ?? "";
-  assert.match(query, /pullRequest\(number: 5\)/);
-  assert.match(query, /comments\(last: 30\) \{ totalCount/);
-  assert.match(query, /\.\.\. on CheckRun \{ name status conclusion detailsUrl \}/);
-  assert.ok(args.includes("owner=o") && args.includes("name=r"));
-
-  const d = parseDetail(
-    JSON.stringify({
-      data: {
-        repository: {
-          pullRequest: {
-            number: 5,
-            title: "直す",
-            url: "https://github.com/o/r/pull/5",
-            state: "OPEN",
-            headRefName: "feat/5-fix",
-            headRefOid: SHA,
-            repository: { nameWithOwner: "o/r" },
-            body: "本文",
-            // The latest few hold no mark; an older comment of the 30 does.
-            recent: { nodes: [{ viewerDidAuthor: false, body: "見ました", url: "c3" }] },
-            comments: {
-              totalCount: 45,
-              nodes: [
-                { author: { login: "me" }, viewerDidAuthor: true, body: `${REVIEW_HEADING}\n<!-- gasho-review verdict=mergeable sha=${SHA} -->`, url: "c1", createdAt: "2026-11-16T00:00:00Z" },
-                { author: { login: "you" }, viewerDidAuthor: false, body: "見ました", url: "c3" },
-                { author: null, body: 3, url: "bad" },
-              ],
-            },
-            commits: {
-              nodes: [
-                {
-                  commit: {
-                    statusCheckRollup: {
-                      contexts: {
-                        nodes: [
-                          { __typename: "CheckRun", name: "test", status: "COMPLETED", conclusion: "SUCCESS", detailsUrl: "https://github.com/o/r/actions/runs/1" },
-                          { __typename: "CheckRun", name: "build", status: "IN_PROGRESS", conclusion: null, detailsUrl: "javascript:alert(1)" },
-                          { __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "TIMED_OUT" },
-                          { __typename: "StatusContext", context: "ci/legacy", state: "ERROR", targetUrl: "https://ci.example.com/1", description: "壊れた" },
-                        ],
-                      },
-                    },
-                  },
-                },
-              ],
-            },
-          },
-        },
-      },
-    }),
-  );
-  assert.ok(d);
-  assert.equal(d.body, "本文");
-  assert.deepEqual(d.pr.mark, { verdict: "mergeable", sha: SHA, url: "c1", at: "2026-11-16T00:00:00Z" });
-  assert.deepEqual(
-    d.comments.map((c) => [c.author, c.mine, c.url]),
-    [
-      ["me", true, "c1"],
-      ["you", false, "c3"],
-    ],
-  );
-  assert.equal(d.commentsMore, 43);
-  assert.deepEqual(d.checks, [
-    { name: "test", state: "success", url: "https://github.com/o/r/actions/runs/1" },
-    { name: "build", state: "pending" },
-    { name: "lint", state: "failure" },
-    { name: "ci/legacy", state: "failure", url: "https://ci.example.com/1", description: "壊れた" },
-  ]);
-  assert.equal(parseDetail(JSON.stringify({ data: { repository: { pullRequest: null } } })), undefined);
 });
 
 test("ask running: once asked, the row shows it is being done while a session in the worktree works", () => {

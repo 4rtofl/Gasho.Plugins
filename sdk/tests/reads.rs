@@ -476,6 +476,34 @@ fn the_plugin_tells_that_it_no_longer_holds_and_that_the_time_between_reads_chan
     drop(view);
 }
 
+#[test]
+fn told_that_it_no_longer_holds_and_asked_for_at_once_it_is_read_one_time() {
+    let host = FakeHost::new();
+    let view = open(&host, "1");
+    host.advance(SECOND);
+    begun();
+    let outdate = || ITEMS.with(|r| r.outdate(|_| true));
+    let reload = || ITEMS.with(|r| r.reload(&1));
+
+    outdate();
+    reload();
+    host.advance(5 * SECOND);
+    assert_eq!(begun(), [(1, true)]);
+
+    reload();
+    outdate();
+    host.advance(5 * SECOND);
+    assert_eq!(begun(), [(1, true)]);
+
+    let waits = host.start(async move {
+        outdate();
+        ITEMS.with(Reads::clone).read_again(&1).await.map(drop)
+    });
+    host.advance(5 * SECOND);
+    assert_eq!((begun(), waits.take()), (vec![(1, true)], Some(Ok(()))));
+    drop(view);
+}
+
 /// A tile with a line for each key of its param "keys".
 struct Tile {
     context: Context,
@@ -564,6 +592,72 @@ fn a_list_of_gashos_own_is_asked_for_again_when_it_changed_and_when_it_grew_old_
     assert_eq!((begun(), host.refreshes()), (vec![(1, false)], 2));
 }
 
+/// A list of Gasho's own that shows the key 1, as an app does: it asks for it again each time the plugin says so. What it
+/// shows after `seconds`.
+fn listed(host: &FakeHost, seconds: u32) -> Option<String> {
+    let ask = || ITEMS.with(|r| r.glance(&1)).value.map(|v| v.to_string());
+    let (mut told, mut shown) = (host.refreshes(), ask());
+    for _ in 0..seconds {
+        host.advance(SECOND);
+        if host.refreshes() != told {
+            told = host.refreshes();
+            shown = ask();
+        }
+    }
+    shown
+}
+
+/// What a plugin does once it wrote: what was read no longer holds, and the lists are to ask for it again.
+fn written() {
+    ITEMS.with(|r| r.outdate(|_| true));
+    gasho_plugin::refresh();
+}
+
+#[test]
+fn what_a_list_shows_that_was_outdated_while_it_was_being_read_is_read_once_more_however_often_it_is_asked_for() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    assert_eq!(listed(&host, 2).as_deref(), Some("v1"));
+    begun();
+    written();
+    ITEMS.with(|r| r.glance(&1));
+    host.advance(SECOND / 2);
+    // The read that goes on gives what was there before: nothing to show, so no list would ask for it again.
+    gives(1, "written");
+    written();
+    for _ in 0..5 {
+        ITEMS.with(|r| r.glance(&1));
+    }
+    assert_eq!(listed(&host, 60).as_deref(), Some("written"));
+    assert_eq!(begun(), [(1, true), (1, true)]);
+}
+
+#[test]
+fn what_is_read_once_more_for_a_list_ends_there_when_it_fails_or_gives_the_same_again() {
+    let next = |fail: bool| match fail {
+        true => fails(1, PluginError::user("読めませんでした。")),
+        false => gives(1, "v1"),
+    };
+    for (first_fails, then_fails) in [(false, false), (true, false), (false, true), (true, true)] {
+        let host = FakeHost::new();
+        EVERY.with(|e| e.set(None));
+        next(false);
+        ITEMS.with(|r| r.outdate(|_| true));
+        listed(&host, 2);
+        begun();
+        next(first_fails);
+        written();
+        ITEMS.with(|r| r.glance(&1));
+        host.advance(SECOND / 2);
+        next(then_fails);
+        written();
+        // What was read before stays when it fails.
+        assert_eq!(listed(&host, 60).as_deref(), Some("v1"), "{first_fails} {then_fails}");
+        assert_eq!(begun(), [(1, true), (1, true)], "{first_fails} {then_fails}");
+        assert_eq!(host.pending_tasks(), 0, "{first_fails} {then_fails}");
+    }
+}
+
 #[test]
 fn what_no_view_looks_at_is_kept_for_the_next_one_but_not_without_end() {
     let host = FakeHost::new();
@@ -576,6 +670,58 @@ fn what_no_view_looks_at_is_kept_for_the_next_one_but_not_without_end() {
     let there = (1..=100).filter(|k| ITEMS.with(|r| r.latest(k)).value.is_some());
     let there: Vec<u32> = there.collect();
     assert_eq!(there, (69..=100).collect::<Vec<_>>());
+}
+
+#[test]
+fn what_a_list_of_gashos_own_showed_is_not_kept_without_end_when_nothing_is_read_by_itself() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    let glance = |key: u32| ITEMS.with(|r| r.glance(&key)).value.is_some();
+    let there = |keys: std::ops::RangeInclusive<u32>| {
+        let there = keys.filter(|k| ITEMS.with(|r| r.latest(k)).value.is_some());
+        there.collect::<Vec<u32>>()
+    };
+    // From the last to the first: it is not the order of the keys that counts.
+    for key in (1..=100).rev() {
+        glance(key);
+        host.advance(MINUTE);
+    }
+    // Asked for less than an hour ago: more than those asked for last are kept.
+    assert!(there(1..=100).len() > 32);
+    // Not asked for in a while: those are, and no others.
+    host.advance(61 * MINUTE);
+    glance(1);
+    host.advance(SECOND);
+    assert_eq!(there(1..=100), (1..=32).collect::<Vec<_>>());
+
+    // What is kept goes by the interval again once there is one.
+    let before = host.refreshes();
+    begun();
+    EVERY.with(|e| e.set(Some(MINUTE)));
+    ITEMS.with(Reads::retime);
+    host.advance(2 * MINUTE);
+    assert!(host.refreshes() > before);
+    assert_eq!(begun(), []);
+    assert!(glance(2));
+    host.advance(SECOND);
+    assert_eq!(begun(), [(2, false)]);
+}
+
+#[test]
+fn a_list_of_gashos_own_that_shows_more_than_are_kept_reads_each_of_them_once() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    let mut seen = None;
+    for _ in 0..60 {
+        // As an app does: it asks for the whole list again each time the plugin says so.
+        if seen != Some(host.refreshes()) {
+            seen = Some(host.refreshes());
+            (1..=40).for_each(|key| drop(ITEMS.with(|r| r.glance(&key))));
+        }
+        host.advance(SECOND);
+    }
+    assert_eq!(begun().len(), 40);
+    assert!((1..=40).all(|k| ITEMS.with(|r| r.latest(&k)).value.is_some()));
 }
 
 /// Reads the key its param names, and then the one that the first names: "7" of "to 7".

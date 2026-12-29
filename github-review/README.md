@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # GitHub Review（github-review）
 
-サイドバーの「レビュー」で、レビューする Pull request を探し、その行からレビュー用の worktree とセッションを用意する。github-implement は worktree を作った実装者がその Issue と Pull request を開くためのもので、こちらは手元にその Pull request の worktree が無いレビューする人のためのもの。working server の git と gh を使う。プラグインの API 1.15（ページのパネル、送るときの Effort の切り替え、セッションの削除、応答が終わったときの通知の置き換え）に対応した Gasho サーバーと gasho-daemon が要る。
+サイドバーの「レビュー」で、レビューする Pull request を探し、その行からレビュー用の worktree とセッションを用意する。github-implement は worktree を作った実装者がその Issue と Pull request を開くためのもので、こちらは手元にその Pull request の worktree が無いレビューする人のためのもの。working server の git と gh を使う。プラグインの API 1.15（ページのパネル、送るときの Effort の切り替え、セッションの削除、応答が終わったときの通知の置き換え）に対応した Gasho サーバーと gasho-daemon が要る。daemon の部分は Rust の component（`daemon.wasm`、`src/daemon/*.rs`）で、プラグインの API 2.2 に対応した gasho-daemon と Gasho サーバーが要る。それより古いものでは、どのメソッドも更新を促す誤りになる。
 
 - ページの上の段に、自分にレビューを頼まれた開いている Pull request（GitHub 全体。`review-requested:@me`）と、対象リポジトリで自分が作った開いている Pull request（`author:@me`）を、下の段に、対象リポジトリの Pull request を出す。対象リポジトリを1つも選んでいない working server では、自分が作った Pull request を上の段に出さない。対象外のリポジトリの自分の Pull request でも、自分にレビューを頼まれていれば出す。自分が作って、自分にレビューも頼まれている Pull request（チームへの依頼など）は1行だけ出す。working server が複数あるときは、それぞれの対象リポジトリの Pull request を合わせて1つの順に並べ、同じ Pull request は1行にまとめて、それを対象にしている working server の場所で開く。対象リポジトリは、ヘッダーの「対象リポジトリ」から working server ごとに選ぶ（1台に30まで）。選べるのは、Gasho がセッションを起動できるフォルダー（Claude Code が信頼しているフォルダー）にある GitHub のリポジトリで、選んだものは working server のこのプラグイン専用のフォルダー（`~/.local/share/gasho/plugin-data/github-review/watched.json`）に覚える。`watched.json` が JSON として読めないときは、空から始めて、ページの上にそう出す（選び直すと書き直す）。権限などのためにファイルを読めないあいだは、前の選択を上書きしないように保存を断り、「対象リポジトリ」のダイアログに理由を出す。ファイルは使うたびに読み直す
 - 選べるリポジトリは、信頼しているフォルダーごとに git を動かして作る（8本ずつ並べる）。フォルダーが多いと（試した Mac では86個で）1分ほどかかるので、gasho-daemon の起動時に作り始め、作ったものを覚えておく。5分たつかフォルダーが変わると作り直すが、そのあいだも `list` と `detail` は前に作ったものですぐ答える。作り直すときに git が失敗したフォルダー（時間切れなど。repo ではないと git が言ったものは除く）は、前に作ったときの内容を使う。前の内容が無ければ、対象リポジトリのそのフォルダーに「git で読めなかったので、見られません。」と出す。「対象リポジトリ」のダイアログは、フォルダーが変わったときだけ作り直すのを待つ
@@ -76,7 +76,7 @@ SPDX-License-Identifier: MPL-2.0
 
 | メソッド | 種類 | すること |
 |---|---|---|
-| `options` | read | 対象リポジトリに選べるもの（`RepoOption[]`）。`ctx.folders()` のフォルダーから作り、30秒は同じものを返す。それより古ければ、前のものを返して作り直す（フォルダーが変わったときは作り直すのを待つ） |
+| `options` | read | 対象リポジトリに選べるもの（`RepoOption[]`）。信頼しているフォルダー（`host.folders`）から作り、30秒は同じものを返す。それより古ければ、前のものを返して作り直す（フォルダーが変わったときは作り直すのを待つ） |
 | `list` | read | `{ query, fresh? }` のページ（`Listing`）。Pull request ごとに、この working server の clone と worktree（`place`）を付ける |
 | `detail` | read | `{ repo, number, fresh? }` のサイドパネルの中身（`PrDetail`）。本文・最新の30件のコメント・head のチェックと、この working server の clone と worktree（`pr.place`） |
 | `images` | read | `{ urls }` の本文とコメントの画像（`https://github.com/user-attachments/assets/<uuid>`）のうち、GitHub がログインした人にだけ見せるもの（非公開リポジトリに貼ったもの）の写し（`{ URL: data: の URL }`）。gh のトークンは github.com への要求にだけ付ける。トークン無しで読めるもの・読めなかったもの・大きすぎるものは入れず、画面が元の URL で読む（読めなければ「画像：…」のリンクを出す） |
@@ -84,8 +84,8 @@ SPDX-License-Identifier: MPL-2.0
 | `watch` | write | 対象リポジトリを `{ paths }` に変える。新しく足せるのは `options` にある GitHub の repo だけ。`watched.json` を読めないあいだは、理由を返して断る |
 | `create` | write | `{ repo, number }` のレビュー用の worktree を作る。もうあれば、その場所を返す（`Created`。README と違う作り方をしたときは `note`） |
 | `projectFiles` | read | `{ repo, number }` のレビュー用の worktree の一番上にある `.claude/`・`CLAUDE.md`・`CLAUDE.local.md`・`.mcp.json`（`ProjectFiles`）。fork の Pull request でセッションを起動する前に、ページが確かめるダイアログに出す |
-| `remove` | write | `{ repo, number, check?, agreed? }` のレビュー用の worktree か、「マージしてもらう」で片付けると選んだ worktree（名前は問わない）と、ローカルのブランチを消す（`Removed`）。`check` では消さずに、消えるもの（git が追跡していないファイルと、submodule の中の未コミットの変更の `files`・`fileCount` と、同意を表す `token`）を返す。フォルダーを手で消した worktree は、名前を問わず消す。そのファイルは、`agreed` にその `token` を渡したときだけ消す |
+| `remove` | write | `{ repo, number, check?, agreed? }` のレビュー用の worktree か、「マージしてもらう」で片付けると選んだ worktree（名前は問わない）と、ローカルのブランチを消す（`Removed`）。`check` では消さずに、消えるもの（git が追跡していないファイルと、submodule の中の未コミットの変更の `files`・`fileCount` と、同意を表す `token`）を返す。フォルダーを手で消した worktree は、名前を問わず消す。そのファイルは、`agreed` にその `token` を渡したときだけ消す。取り出していない submodule のフォルダーなどに 1 万個以上のファイルがあって、すべてを確かめられないときは、消さずに断る |
 | `reviewSession` | write | `{ sessionId, action }` のレビューを送ったセッション。`track`（`repo`・`number`・`before`）で覚え、`forget` で忘れ、`claim` でページが消す役を取る（`{ claimed }`）。`list` は、結果を投稿したセッションを `place.finishedSessions` に入れる |
 | `cleanup` | write | `{ repo, number, action }` の「終わったら worktree を片付ける」。`follow`（`kind` は `merge` か `sendBack`、`sha` は頼んだ判定の head）で覚え、`forget` で忘れ、`claim` でページが消す役を取り（`{ claimed }`）、`fail`（`problem`）で消せなかった理由を残す。`list` は、覚えている Pull request の `place.cleanup` に、頼んだ判定の head（`sha`）と、頼んだ時刻（`at`）と、終わったか（`done`）を付ける |
 
-`create` と `remove` は、ブランチ名や fork かどうかを画面から受け取らず、gh で Pull request を読み直して決める。マージ・差し戻し・修正は daemon の部分ではなく、セッションの Agent が gh でする（プラグインは `session.input` で指示を送るだけで、GitHub を変えない）。git を動かすのは、`ctx.folders()` のフォルダーにある clone の中だけにする。「終わったら worktree を片付ける」で消すのは daemon の部分ではなく、ページ（Gasho の `useRemoveWorktree`、権限 `worktree.remove`）で、中のセッションも終わらせる。
+`create` と `remove` は、ブランチ名や fork かどうかを画面から受け取らず、gh で Pull request を読み直して決める。マージ・差し戻し・修正は daemon の部分ではなく、セッションの Agent が gh でする（プラグインは `session.input` で指示を送るだけで、GitHub を変えない）。git を動かすのは、信頼しているフォルダー（`host.folders`）にある clone の中だけにする。「終わったら worktree を片付ける」で消すのは daemon の部分ではなく、ページ（Gasho の `useRemoveWorktree`、権限 `worktree.remove`）で、中のセッションも終わらせる。
