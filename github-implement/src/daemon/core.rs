@@ -8,6 +8,8 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::future::poll_fn;
+use std::pin::pin;
 
 use gasho_plugin::daemon::github::{self, ReadOptions, WriteOptions};
 use gasho_plugin::daemon::host::{self, LogLevel};
@@ -122,10 +124,34 @@ pub async fn read_json(args: Vec<String>, options: ReadOptions) -> Result<Value,
     gh::parse(&github::read(args, options).await?.stdout)
 }
 
+gasho_plugin::part_static! {
+    /// What the change that runs now does, in the words of the operations log ([`noted`]).
+    static NOTE: RefCell<Option<String>> = RefCell::default();
+}
+
+/// Runs `change`, whose writes the operations log then says as `summary` ("#17 の担当から octocat を外す"), not as gh's
+/// command: for what the person did in a view. (A `write` method is in the log with the words it was called with.)
+pub async fn noted<T>(summary: &str, change: impl Future<Output = T>) -> T {
+    let mut change = pin!(change);
+    // Another change may run while this one waits: its words are there only while it goes on.
+    poll_fn(|cx| {
+        let before = NOTE.with(|n| n.replace(Some(summary.to_owned())));
+        let polled = change.as_mut().poll(cx);
+        NOTE.with(|n| n.replace(before));
+        polled
+    })
+    .await
+}
+
 /// What gh prints when it changes something of `repo`. gasho-daemon keeps no answer of the repository from before. A gh
 /// stopped for its time may have made the change: the error says so ([`WRITE_UNKNOWN`]), and the log has gh's own.
 pub async fn write(repo: &str, args: Vec<String>) -> Result<String, ExecError> {
-    match github::write(args, WriteOptions::repo(repo)).await {
+    let options = WriteOptions::repo(repo);
+    let done = match NOTE.with(|n| n.borrow().clone()) {
+        Some(summary) => github::write_noted(&summary, args, options).await,
+        None => github::write(args, options).await,
+    };
+    match done {
         Err(e) if e.killed && !too_large(&e) => {
             log("gh was stopped before it ended a change", &e);
             Err(own_words(WRITE_UNKNOWN))

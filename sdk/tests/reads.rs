@@ -592,6 +592,72 @@ fn a_list_of_gashos_own_is_asked_for_again_when_it_changed_and_when_it_grew_old_
     assert_eq!((begun(), host.refreshes()), (vec![(1, false)], 2));
 }
 
+/// A list of Gasho's own that shows the key 1, as an app does: it asks for it again each time the plugin says so. What it
+/// shows after `seconds`.
+fn listed(host: &FakeHost, seconds: u32) -> Option<String> {
+    let ask = || ITEMS.with(|r| r.glance(&1)).value.map(|v| v.to_string());
+    let (mut told, mut shown) = (host.refreshes(), ask());
+    for _ in 0..seconds {
+        host.advance(SECOND);
+        if host.refreshes() != told {
+            told = host.refreshes();
+            shown = ask();
+        }
+    }
+    shown
+}
+
+/// What a plugin does once it wrote: what was read no longer holds, and the lists are to ask for it again.
+fn written() {
+    ITEMS.with(|r| r.outdate(|_| true));
+    gasho_plugin::refresh();
+}
+
+#[test]
+fn what_a_list_shows_that_was_outdated_while_it_was_being_read_is_read_once_more_however_often_it_is_asked_for() {
+    let host = FakeHost::new();
+    EVERY.with(|e| e.set(None));
+    assert_eq!(listed(&host, 2).as_deref(), Some("v1"));
+    begun();
+    written();
+    ITEMS.with(|r| r.glance(&1));
+    host.advance(SECOND / 2);
+    // The read that goes on gives what was there before: nothing to show, so no list would ask for it again.
+    gives(1, "written");
+    written();
+    for _ in 0..5 {
+        ITEMS.with(|r| r.glance(&1));
+    }
+    assert_eq!(listed(&host, 60).as_deref(), Some("written"));
+    assert_eq!(begun(), [(1, true), (1, true)]);
+}
+
+#[test]
+fn what_is_read_once_more_for_a_list_ends_there_when_it_fails_or_gives_the_same_again() {
+    let next = |fail: bool| match fail {
+        true => fails(1, PluginError::user("読めませんでした。")),
+        false => gives(1, "v1"),
+    };
+    for (first_fails, then_fails) in [(false, false), (true, false), (false, true), (true, true)] {
+        let host = FakeHost::new();
+        EVERY.with(|e| e.set(None));
+        next(false);
+        ITEMS.with(|r| r.outdate(|_| true));
+        listed(&host, 2);
+        begun();
+        next(first_fails);
+        written();
+        ITEMS.with(|r| r.glance(&1));
+        host.advance(SECOND / 2);
+        next(then_fails);
+        written();
+        // What was read before stays when it fails.
+        assert_eq!(listed(&host, 60).as_deref(), Some("v1"), "{first_fails} {then_fails}");
+        assert_eq!(begun(), [(1, true), (1, true)], "{first_fails} {then_fails}");
+        assert_eq!(host.pending_tasks(), 0, "{first_fails} {then_fails}");
+    }
+}
+
 #[test]
 fn what_no_view_looks_at_is_kept_for_the_next_one_but_not_without_end() {
     let host = FakeHost::new();
