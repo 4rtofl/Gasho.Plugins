@@ -482,6 +482,15 @@ fn a_merge_asked_of_the_pull_request_that_showed_before_does_not_merge_the_one_t
     assert!(changes(&github).is_empty());
 }
 
+/// Merges, which fails: what the message says. The button is gone as it is sent, and an app drops the error of a button
+/// that is gone with the next drawing.
+fn not_merged(host: &FakeHost, view: &FakeView<ItemView>) -> String {
+    done(host, view, &Does::Press("マージする"));
+    let (why, tone, detail, action) = notices(view).pop().unwrap();
+    assert_eq!((tone, detail, action), (NoticeTone::Error, None, None));
+    why
+}
+
 #[test]
 fn a_push_that_github_knows_of_first_merges_nothing_and_says_so() {
     let github = open_pull();
@@ -493,7 +502,7 @@ fn a_push_that_github_knows_of_first_merges_nothing_and_says_so() {
         "GraphQL: Head branch was modified. Review and try the merge again.",
     );
     let before = asked(&host, "mergeable");
-    let why = failed(&host, &view, &Does::Press("マージする"));
+    let why = not_merged(&host, &view);
     let says = "「#12 を Squash でマージする」ができませんでした：画面で読んだあとに、head のブランチに push がありました。読み直して、中身を確かめてからマージしてください。";
     assert_eq!(why, says);
     assert!(asked(&host, "mergeable") > before);
@@ -507,7 +516,7 @@ fn a_merge_whose_gh_was_stopped_may_have_been_made_and_its_state_is_read_again()
     done(&host, &view, &Does::Press("マージする…"));
     github.stops("change");
     let before = asked(&host, "mergeable");
-    let why = failed(&host, &view, &Does::Press("マージする"));
+    let why = not_merged(&host, &view);
     assert_eq!(why, may_be_made("#12 を Squash でマージする"));
     assert!(asked(&host, "mergeable") > before);
 }
