@@ -1732,6 +1732,43 @@ fn an_issue_is_moved_only_once_the_person_says_so_again_and_the_screen_says_wher
     assert_eq!(url, "https://github.com/4rtofl/other/issues/3");
 }
 
+/// Its dialog is gone as it is sent, and an app drops the error of a button that is gone with the next drawing.
+#[test]
+fn a_move_that_was_not_made_is_told_by_a_message_as_its_dialog_is_gone() {
+    let says = "#12 を 4rtofl/other に移す";
+    let asked = || {
+        let github = busy_issue();
+        let (host, view) = opened(&github, ISSUE);
+        done(&host, &view, &Does::Pick("別の repo に移す", OTHER));
+        (github, host, view)
+    };
+    let told = |host: &FakeHost, view: &FakeView<ItemView>| {
+        let tree = done(host, view, &Does::Press("移す"));
+        assert!(!said(&tree).contains("移した先では番号が変わり"));
+        let (why, tone, detail, action) = notices(view).pop().unwrap();
+        assert_eq!((tone, detail, action), (NoticeTone::Error, None, None));
+        why
+    };
+
+    let (github, host, view) = asked();
+    github.fails("change", "通信できません");
+    let why = told(&host, &view);
+    assert!(why.starts_with(&format!("「{says}」ができませんでした：")), "{why}");
+
+    let (github, host, view) = asked();
+    github.stops("change");
+    assert_eq!(told(&host, &view), may_be_made(says));
+
+    // Once the screen is left, the app says the error.
+    let (github, host, view) = asked();
+    github.fails("change", "通信できません");
+    host.answers_after(Duration::from_secs(2));
+    let sent = view.start(event(&host, &view, &Does::Press("移す")));
+    drop(view);
+    host.advance(Duration::from_secs(3));
+    assert!(words(sent.take().unwrap().unwrap_err()).starts_with(&format!("「{says}」")));
+}
+
 #[test]
 fn an_issue_that_can_go_nowhere_says_where_it_could() {
     let github = busy_issue();
