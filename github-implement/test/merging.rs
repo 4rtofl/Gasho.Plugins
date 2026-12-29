@@ -500,6 +500,19 @@ fn a_push_that_github_knows_of_first_merges_nothing_and_says_so() {
 }
 
 #[test]
+fn a_merge_whose_gh_was_stopped_may_have_been_made_and_its_state_is_read_again() {
+    let github = open_pull();
+    can_merge(&github, json!({}), json!({}));
+    let (host, view) = opened_pull(&github);
+    done(&host, &view, &Does::Press("マージする…"));
+    github.stops("change");
+    let before = asked(&host, "mergeable");
+    let why = failed(&host, &view, &Does::Press("マージする"));
+    assert_eq!(why, may_be_made("#12 を Squash でマージする"));
+    assert!(asked(&host, "mergeable") > before);
+}
+
+#[test]
 fn auto_merge_is_turned_on_and_off_and_each_is_put_back() {
     let waits = with_checks(&[("build", true, "")], json!({ "mergeStateStatus": "BLOCKED" }));
     let on = json!({ "autoMergeRequest": { "mergeMethod": "SQUASH" } });

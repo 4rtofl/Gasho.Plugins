@@ -912,7 +912,7 @@ fn what_failed_after_the_screen_was_left_is_an_error_that_the_app_says() {
 }
 
 /// What is said of a change whose gh was stopped before it ended.
-fn may_be_made(says: &str) -> String {
+pub fn may_be_made(says: &str) -> String {
     format!(
         "「{says}」ができたか分かりません：GitHub からの応答が遅く、途中で止めました。GitHub で行われたか分かりません。もう一度行う前に、GitHub の今の内容を確かめてください。"
     )
