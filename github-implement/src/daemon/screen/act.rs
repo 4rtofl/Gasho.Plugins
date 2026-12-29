@@ -235,7 +235,10 @@ impl ItemView {
                     return Ok(true);
                 };
                 let change = self.scoped(|s| state::moves(s, &to));
-                let made = self.make(&of, change, screen).await?;
+                let made = self.make(&of, change, screen).await;
+                let Some(made) = self.or_told(made, screen)? else {
+                    return Ok(true);
+                };
                 let at = serde_json::from_value(made).unwrap_or_default();
                 change::made(&of, Made::Moved(to, at));
                 Ok(true)
@@ -389,6 +392,18 @@ impl ItemView {
         }
         screen.notify(&change.done, notice);
         Ok(answer)
+    }
+
+    /// What came of a change whose button is gone as it is sent. None: it was not made, and a message says why, since an
+    /// app drops the error of a button that is gone as it draws the view again. Once the view is closed, the app says it.
+    fn or_told(&self, made: Result<Value, PluginError>, screen: &Screen) -> Result<Option<Value>, PluginError> {
+        match made {
+            Err(PluginError::User(why)) if gasho_plugin::screen_of(&self.instance).is_some() => {
+                screen.notify(&why, Notice::default().tone(NoticeTone::Error));
+                Ok(None)
+            }
+            made => made.map(Some),
+        }
     }
 
     /// Saves what was typed in the box of a text over the one GitHub has.
