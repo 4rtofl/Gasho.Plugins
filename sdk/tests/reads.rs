@@ -634,31 +634,27 @@ fn what_a_list_shows_that_was_outdated_while_it_was_being_read_is_read_once_more
 
 #[test]
 fn what_is_read_once_more_for_a_list_ends_there_when_it_fails_or_gives_the_same_again() {
-    let same = || gives(1, "v1");
-    let fail = || fails(1, PluginError::user("読めませんでした。"));
-    let first_then: [(&str, &dyn Fn(), &dyn Fn()); 4] = [
-        ("the same twice", &same, &same),
-        ("a failure, then the same", &fail, &same),
-        ("the same, then a failure", &same, &fail),
-        ("a failure twice", &fail, &fail),
-    ];
-    for (name, first, then) in first_then {
+    let next = |fail: bool| match fail {
+        true => fails(1, PluginError::user("読めませんでした。")),
+        false => gives(1, "v1"),
+    };
+    for (first_fails, then_fails) in [(false, false), (true, false), (false, true), (true, true)] {
         let host = FakeHost::new();
         EVERY.with(|e| e.set(None));
-        same();
+        next(false);
         ITEMS.with(|r| r.outdate(|_| true));
         listed(&host, 2);
         begun();
-        first();
+        next(first_fails);
         written();
         ITEMS.with(|r| r.glance(&1));
         host.advance(SECOND / 2);
-        then();
+        next(then_fails);
         written();
         // What was read before stays when it fails.
-        assert_eq!(listed(&host, 60).as_deref(), Some("v1"), "{name}");
-        assert_eq!(begun(), [(1, true), (1, true)], "{name}");
-        assert_eq!(host.pending_tasks(), 0, "{name}");
+        assert_eq!(listed(&host, 60).as_deref(), Some("v1"), "{first_fails} {then_fails}");
+        assert_eq!(begun(), [(1, true), (1, true)], "{first_fails} {then_fails}");
+        assert_eq!(host.pending_tasks(), 0, "{first_fails} {then_fails}");
     }
 }
 
