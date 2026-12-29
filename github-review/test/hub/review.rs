@@ -249,6 +249,39 @@ fn a_connected_working_server_whose_daemon_part_does_not_run_says_why_as_the_gas
 }
 
 #[test]
+fn why_a_daemon_part_does_not_run_is_asked_only_while_a_screen_is_seen_and_none_can_read() {
+    let s = open_where(&[server("m1", true, false)], context(&[]), &[("m1", "古い")]);
+    let asked = || s.calls("watched").len();
+    assert_eq!(asked(), 1);
+    s.pass(9);
+    assert_eq!(asked(), 2);
+    // Nobody sees the page.
+    s.view.change(|c| c.app.visible = false);
+    s.pass(600);
+    assert_eq!(asked(), 2);
+    s.view.change(|c| c.app.visible = true);
+    s.host.run_tasks();
+    assert_eq!(asked(), 3);
+    // Another working server can read, though this one still does not run it.
+    s.host
+        .working_servers(&[server("m1", true, false), server("m2", true, true)]);
+    Hub::changed("machines".into(), None);
+    s.host.run_tasks();
+    s.pass(600);
+    assert_eq!(asked(), 3);
+    assert!(s.calls("list").iter().all(|c| c.0 == "m2"));
+}
+
+#[test]
+fn why_a_daemon_part_does_not_run_is_asked_no_more_once_its_page_is_closed() {
+    let Open { host, view, .. } = open_where(&[server("m1", true, false)], context(&[]), &[("m1", "古い")]);
+    drop(view);
+    let asked = host.daemon_calls().len();
+    host.advance(Duration::from_secs(600));
+    assert_eq!(host.daemon_calls().len(), asked);
+}
+
+#[test]
 fn it_is_read_again_once_a_minute_while_it_is_seen() {
     let s = open();
     s.pass(59);
