@@ -283,6 +283,8 @@ impl ItemView {
                 }
                 if asked.action == merge::NOW {
                     self.look(|l| l.merging.answered());
+                    let made = self.make(&of, change, screen).await;
+                    return self.or_told(made, screen).map(|_| true);
                 }
                 self.make(&of, change, screen).await?;
                 Ok(true)
