@@ -94,7 +94,7 @@
           }
         }
       ],
-      "result": {"answer":{"watched":[],"requested":[],"repos":[],"hidden":[],"errors":[]}},
+      "result": {"answer":{"watched":[],"requested":[],"repos":[],"errors":[]}},
       "files": {}
     }
   ]

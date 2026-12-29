@@ -11,17 +11,17 @@
 use std::collections::HashSet;
 
 use gasho_plugin::gh::{
-    CheckState, Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list,
-    login, num, rollup_state, text,
+    Decision, Failure, Numbers, State, Tell, context_checks, failure, filled, github_url, json_num, list, login, num,
+    rollup_state, text,
 };
 use gasho_plugin::text::{from_json, js_head, js_len};
 use gasho_plugin::{ExecError, PluginError, js};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::git::{PrRef, PrWorktree};
-use crate::search::{direction, open_words, split_words, time_of};
-use crate::verdict::{Mark, latest_mark};
+use crate::daemon::git::{PrRef, PrWorktree};
+use crate::daemon::verdict::{Mark, latest_mark};
+use crate::search::{Dated, direction, open_words, split_words, time_of};
 
 /// How many pull requests one search reads, at most: each part of the page shows no more.
 pub const SEARCH_LIMIT: usize = 50;
@@ -40,7 +40,7 @@ const PR_FIELDS: &str = "number title url state isDraft createdAt updatedAt head
 const DETAIL_FIELDS: &str = "body \
     comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } \
     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename \
-    ... on CheckRun { name status conclusion detailsUrl } \
+    ... on CheckRun { name status conclusion detailsUrl startedAt checkSuite { workflowRun { workflow { name } } } } \
     ... on StatusContext { context state targetUrl description } } } } } } }";
 
 // ---- the searches ----
@@ -354,9 +354,6 @@ pub struct Place {
     /// Its worktree is to be removed once what was asked is done.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleanup: Option<PlaceCleanup>,
-    /// The sessions whose review is posted.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub finished_sessions: Vec<String>,
     /// The sessions sent its review.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub review_sessions: Vec<String>,
@@ -364,11 +361,14 @@ pub struct Place {
 
 #[derive(Clone, Serialize)]
 pub struct PlaceCleanup {
-    pub kind: crate::cleanups::Kind,
+    pub kind: crate::daemon::cleanups::Kind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sha: Option<String>,
     pub at: u64,
     pub done: bool,
+    /// It is done, and what uses the worktree still: it is removed once nothing does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
 }
@@ -389,7 +389,7 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     draft: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    author: Option<String>,
+    pub author: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -404,16 +404,16 @@ pub struct Pr {
     #[serde(skip_serializing_if = "is_false")]
     pub fork: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    head_owner: Option<String>,
+    pub head_owner: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head: Option<String>,
     /// I opened it.
     #[serde(skip_serializing_if = "is_false")]
-    own: bool,
+    pub own: bool,
     #[serde(skip_serializing_if = "is_false")]
-    conflict: bool,
+    pub conflict: bool,
     #[serde(skip_serializing_if = "is_false")]
-    can_modify: bool,
+    pub can_modify: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Mark>,
     /// When I last requested changes.
@@ -438,6 +438,16 @@ impl Pr {
     /// The same, with where it is here.
     pub fn at(&self, place: Option<Place>) -> Self {
         Self { place, ..self.clone() }
+    }
+}
+
+impl Dated for Pr {
+    fn created_at(&self) -> Option<&str> {
+        self.created_at.as_deref()
+    }
+
+    fn updated_at(&self) -> Option<&str> {
+        self.updated_at.as_deref()
     }
 }
 
@@ -773,9 +783,14 @@ fn pull_args(repo: &str, number: u32, fields: &str) -> Vec<String> {
     graphql(&query, vars.to_vec())
 }
 
-/// The query that reads one pull request as it is now.
+/// The query that reads one pull request as it is now. The mark of a review is looked for in as many comments as the
+/// side panel reads ([`DETAIL_FIELDS`]): what is asked of the verdict it shows is checked against this.
 pub fn head_args(repo: &str, number: u32) -> Vec<String> {
-    pull_args(repo, number, PR_FIELDS)
+    pull_args(
+        repo,
+        number,
+        &PR_FIELDS.replace("comments(last: 10)", "comments(last: 30)"),
+    )
 }
 
 pub fn parse_head(json: &str) -> Result<Option<Pr>, PluginError> {
@@ -810,6 +825,7 @@ pub fn detail_args(repo: &str, number: u32) -> Vec<String> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Check {
     name: String,
     state: &'static str,
@@ -817,6 +833,9 @@ struct Check {
     url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     description: Option<String>,
+    /// As [`gh::Check`](gasho_plugin::gh::Check) has it: the last run of each name shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    started_at: Option<i64>,
 }
 
 /// What the side panel shows of a pull request.
@@ -844,13 +863,10 @@ pub fn parse_detail(json: &str) -> Result<Option<Detail>, PluginError> {
     let contexts = &raw["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"];
     let checks = context_checks(contexts).into_iter().map(|c| Check {
         name: c.name,
-        // The side panel has no look of its own for a cancelled check: it shows it as failed.
-        state: match c.state {
-            CheckState::Cancelled => CheckState::Failure.as_str(),
-            state => state.as_str(),
-        },
+        state: c.state.as_str(),
         url: c.url,
         description: c.description,
+        started_at: c.started_at,
     });
     Ok(Some(Detail {
         pr,

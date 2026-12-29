@@ -87,7 +87,7 @@ ael.Component("screen") {
 }
 
 ael.Component("web_side") {
-    title = "画面の部分（github-implement のほかの 4）"
+    title = "画面の部分（github-implement のほかの 3）"
     statement = "github-implement のほかのプラグインの src/web で、daemon の部分のファイルを、型も含めて import しない。"
     parent = ref.component("screen")
     uses = [
@@ -103,7 +103,6 @@ impl.Bind(ref.component("web_side")) {
     # One glob per plugin: AEL applies the forbids of every component whose glob matches a file, so a */src/web/**
     # here would forbid github_implement_web's files too. A new plugin's src/web is unowned until it is named here.
     owns = [
-        impl.glob("github-review/src/web/**")
         impl.glob("just-chat/src/web/**")
         impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
@@ -158,6 +157,7 @@ impl.Bind(ref.component("shared_rust")) {
     owns = [
         impl.glob("conversession/src/*.rs", purpose = "conversession の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("git/src/*.rs", purpose = "git の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
+        impl.glob("github-review/src/*.rs", purpose = "github-review の crate の根と、両方の部分が使う Rust のファイル。")
         impl.glob("kanban/src/*.rs", purpose = "kanban の crate の根と、両方の部分が使う Rust のファイル。")
     ]
 }

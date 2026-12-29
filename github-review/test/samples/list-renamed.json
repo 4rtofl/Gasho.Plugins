@@ -380,7 +380,6 @@
               ]
             }
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -582,7 +581,6 @@
               ]
             }
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -599,7 +597,7 @@
             "api",
             "graphql",
             "-f",
-            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
+            "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 12) { number title url state isDraft createdAt updatedAt headRefName headRefOid isCrossRepository headRepositoryOwner { login } repository { nameWithOwner } author { login } labels(first: 10) { nodes { name color } } reviewDecision totalCommentsCount statusCheckRollup { state } viewerDidAuthor mergeable maintainerCanModify recent: comments(last: 10) { nodes { viewerDidAuthor body url createdAt } } changes: reviews(last: 5, states: [CHANGES_REQUESTED]) { nodes { viewerDidAuthor submittedAt } } body comments(last: 30) { totalCount nodes { author { login } viewerDidAuthor body url createdAt } } commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 50) { nodes { __typename ... on CheckRun { name status conclusion detailsUrl startedAt checkSuite { workflowRun { workflow { name } } } } ... on StatusContext { context state targetUrl description } } } } } } } } } }",
             "-f",
             "owner=new",
             "-f",
@@ -1030,7 +1028,6 @@
               ]
             }
           ],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1162,7 +1159,6 @@
             }
           ],
           "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1356,7 +1352,6 @@
             }
           ],
           "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
@@ -1488,7 +1483,6 @@
             }
           ],
           "repos": [{"repo":"old/r","watched":true,"prs":[],"total":0,"kept":[]}],
-          "hidden": [],
           "errors": []
         }
       },
