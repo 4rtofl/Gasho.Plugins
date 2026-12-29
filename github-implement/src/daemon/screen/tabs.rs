@@ -15,6 +15,7 @@ use super::model::{News, Summary};
 use super::news;
 use super::place::VIEW;
 use super::reads::{self, OfWorktree};
+use crate::removal;
 
 /// "コメント 2・終わったチェック 3"
 fn words(n: &News) -> String {
@@ -34,6 +35,7 @@ pub fn contribution(worktree: &Worktree) -> WitTree {
     let Some(of) = OfWorktree::of(worktree) else {
         return tree::nothing();
     };
+    removal::shows(&worktree.path);
     let Some(items) = reads::tabs(&of).value else {
         return tree::nothing();
     };

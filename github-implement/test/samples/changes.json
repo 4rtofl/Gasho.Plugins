@@ -2419,14 +2419,6 @@
     {
       "method": "read",
       "kind": "read",
-      "params": {"op":"auto-remove","repo":"o/r","kind":"issues","number":7},
-      "commands": [],
-      "result": {"error":"操作「auto-remove」は write で呼んでください。"},
-      "files": {}
-    },
-    {
-      "method": "read",
-      "kind": "read",
       "params": {"op":"rerun","repo":"o/r","kind":"issues","number":7},
       "commands": [],
       "result": {"error":"操作「rerun」は write で呼んでください。"},

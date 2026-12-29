@@ -19,14 +19,6 @@
       "commands": [],
       "result": {"answer":{"worktrees":0,"recent":0,"refreshSeconds":60}},
       "files": {}
-    },
-    {
-      "method": "read",
-      "kind": "read",
-      "params": {"op":"merged","shown":["/w"]},
-      "commands": [],
-      "result": {"answer":{"now":1798081200000,"worktrees":[]}},
-      "files": {}
     }
   ]
 }

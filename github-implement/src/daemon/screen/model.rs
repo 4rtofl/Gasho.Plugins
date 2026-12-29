@@ -92,6 +92,8 @@ pub struct Item {
     #[serde(default)]
     pub draft: bool,
     pub head: Option<String>,
+    /// The commit of its head.
+    pub head_oid: Option<String>,
     pub base: Option<String>,
     #[serde(default, deserialize_with = "decision")]
     pub review: Option<Decision>,
@@ -689,22 +691,115 @@ pub enum LockReason {
     Spam,
 }
 
-/// How a pull request can be merged ("mergeable").
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+/// Whether an open pull request can be merged now, and how.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct Merge {
+    /// Those the repository allows, in GitHub's order.
+    #[serde(default)]
+    pub methods: Vec<Method>,
+    /// The one GitHub offers this login first.
+    pub preferred: Option<Method>,
+    /// Its commits can be put on the base again.
+    #[serde(default)]
+    pub rebaseable: bool,
+    /// GitHub deletes the head branch by itself.
+    #[serde(default)]
+    pub deletes_branch: bool,
+    /// The head branch, when it is there and in the repository itself.
+    pub head: Option<String>,
+    pub head_oid: Option<String>,
+    pub base: Option<String>,
+    /// The base branch merges through a merge queue.
+    #[serde(default)]
+    pub queue: bool,
+    #[serde(default)]
+    pub queued: bool,
     #[serde(default)]
     pub blockers: Vec<Blocker>,
+    /// The checks that failed and are not required.
+    #[serde(default)]
+    pub unstable: Vec<String>,
+    pub auto: Auto,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Method {
+    Merge,
+    Squash,
+    Rebase,
+}
+
+impl Method {
+    pub const ALL: [Self; 3] = [Self::Merge, Self::Squash, Self::Rebase];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Merge => "merge",
+            Self::Squash => "squash",
+            Self::Rebase => "rebase",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Merge => "Merge commit",
+            Self::Squash => "Squash",
+            Self::Rebase => "Rebase",
+        }
+    }
+
+    pub fn hint(self) -> &'static str {
+        match self {
+            Self::Merge => "コミットをそのまま残し、マージのコミットを足す",
+            Self::Squash => "コミットを 1 つにまとめる",
+            Self::Rebase => "コミットを base の上に並べ直す",
+        }
+    }
 }
 
 /// What keeps it from being merged.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Blocker {
-    pub kind: String,
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Blocker {
+    Draft,
+    Conflict,
+    /// Required ones.
+    Checks {
+        failing: Vec<String>,
+        pending: Vec<String>,
+    },
+    Review {
+        decision: String,
+    },
+    Behind,
+    /// GitHub has not worked it out yet.
+    Unknown,
+    /// One of the base branch that is none of the others.
+    Rule,
+}
+
+/// Merging once what it waits for is done.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Auto {
+    pub allowed: bool,
+    pub can_enable: bool,
+    pub can_disable: bool,
+    pub on: Option<AutoMerge>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct AutoMerge {
+    pub method: Method,
+    pub by: Option<String>,
+    pub at: Option<String>,
 }
 
 impl Merge {
     pub fn conflicts(&self) -> bool {
-        self.blockers.iter().any(|b| b.kind == "conflict")
+        self.blockers.contains(&Blocker::Conflict)
     }
 }
 
