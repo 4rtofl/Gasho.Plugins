@@ -172,6 +172,13 @@ fn the_head_has_the_first_line_of_a_topic_of_many_lines() {
 }
 
 #[test]
+fn the_head_keeps_the_number_a_topic_of_many_lines_begins_with() {
+    for topic in ["#12 をどう直すか\n\n## 背景", "## #12 をどう直すか\n\n背景"] {
+        assert_eq!(title(&on(topic)), "#12 をどう直すか", "{topic:?}");
+    }
+}
+
+#[test]
 fn the_head_has_a_topic_of_one_line_as_it_is() {
     for topic in ["何を先に作るか", "#12 をどう直すか"] {
         assert_eq!(title(&on(topic)), topic);
