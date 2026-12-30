@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           base="$(git rev-parse --verify 'HEAD^1')"
           echo "HEAD $(git rev-parse HEAD), base (HEAD^1) $base"
-          ael check --allow-spec-edit --incremental --base "$base" --strict </dev/null
+          ael check --strict </dev/null
       - name: ael check (main)
         if: github.event_name == 'push'
         run: ael check --strict </dev/null
