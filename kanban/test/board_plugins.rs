@@ -276,7 +276,7 @@ fn a_broken_board_plugin_says_which_file_and_why_and_the_others_go_on() {
         ("a/x.ts", "export const y = 1;\nenum E { A }\nexport const x = E;"),
         (
             "b/index.ts",
-            "export const state = () => { throw new Error(\"boom\"); };",
+            "export const state = () => { throw new Error(\"boom\");  };",
         ),
         ("c/index.ts", "export const state = () => ({ column: \"nowhere\" });"),
         ("good/index.ts", STATE),

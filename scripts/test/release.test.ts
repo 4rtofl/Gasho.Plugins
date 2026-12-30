@@ -203,7 +203,8 @@ test("a plugin with sources has a typecheck script, so that npm run typecheck ch
 
 test("every plugin of this repository names a genre of genres.json", () => {
   const root = path.resolve(import.meta.dirname, "..", "..");
-  assert.deepEqual(checkPlugins(root).problems, []);
+  const { problems } = checkPlugins(root);
+  assert.equal(problems.length, 0);
 });
 
 const sha = (data: Buffer) => createHash("sha256").update(data).digest("hex");
