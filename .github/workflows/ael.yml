@@ -2,17 +2,16 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# Checks the design written in .ael/ (AEL: https://ael.sh/docs/) against the code, on every pull request and push to
-# main (4rtofl/Gasho.Epic#1200). `ael check` reads the code's syntax trees and calls no LLM: a forbidden import fails it,
-# with the Decision behind the boundary. Not a required check of main's ruleset: that is decided after two weeks of it
-# (4rtofl/Gasho.Epic#1200).
+# Checks the directions of the dependencies written in .ael/ (AEL: https://ael.sh/docs/) against the code, on every pull
+# request and push to main (4rtofl/Gasho.Epic#1200). `ael check` reads the code's syntax trees and calls no LLM: a
+# forbidden import fails it, with the Decision behind the boundary, and so does a file that no component owns. Not a
+# required check of main's ruleset.
 #
-# On a pull request, `--allow-spec-edit` lets the job check a changed .ael/ with the code. Whether the change is taken is
-# decided by a person's review of Gasho.Epic's Epic pull request, not by this job (CONTRIBUTING.md, "AEL").
+# Only `ael check` runs, and .ael/ binds no tests and has no ael.pins: `ael diff` counted a moved or removed file as
+# breaking, and the pins went stale with every change of a bound test (4rtofl/Gasho.Epic#2052).
 #
-# The last step remakes .ael/ael.pins with `ael pin` and uploads it as the artifact ael-pins, also when the check
-# fails: `ael pin` is the only way to make the pins' hashes, and AEL is not run on our machines
-# (CONTRIBUTING.md, "AEL").
+# On a pull request, `--allow-spec-edit` lets the job check a changed .ael/ with the code. It does not accept a change
+# that loosens a forbidden dependency: a person's review of Gasho.Epic's Epic pull request does (CONTRIBUTING.md, "AEL").
 name: AEL
 
 on:
@@ -32,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # `ael check --base` and `ael diff` read the base commit, HEAD^1 on a pull request.
+          # `ael check --base` reads the base commit, HEAD^1 on a pull request.
           fetch-depth: 0
       # The release's archive, checked against the release's SHA256SUMS before it is used: a mismatch, or an archive
       # missing from SHA256SUMS, fails here.
@@ -60,32 +59,6 @@ jobs:
           base="$(git rev-parse --verify 'HEAD^1')"
           echo "HEAD $(git rev-parse HEAD), base (HEAD^1) $base"
           ael check --allow-spec-edit --incremental --base "$base" --strict </dev/null
-      # Fails on breaking changes only when the base has a spec. A pull request that first adds .ael/ has no base spec to
-      # compare with, and `ael diff` counts what any first spec sets up (as `[ael] ignore`) as breaking: there it only
-      # shows the changes, and a person's review of Gasho.Epic's Epic pull request decides whether the first spec is
-      # taken (4rtofl/Gasho.Epic#1200).
-      - name: ael diff (pull request)
-        if: github.event_name == 'pull_request' && !cancelled()
-        run: |
-          set -euo pipefail
-          base="$(git rev-parse --verify 'HEAD^1')"
-          echo "HEAD $(git rev-parse HEAD), base (HEAD^1) $base"
-          if git cat-file -e "$base:.ael/kcl.mod" 2>/dev/null; then
-            ael diff --base "$base" --fail-on-breaking HEAD </dev/null
-          else
-            echo "The base has no .ael/: ael diff only shows the changes"
-            ael diff --base "$base" HEAD </dev/null
-          fi
       - name: ael check (main)
         if: github.event_name == 'push'
         run: ael check --strict </dev/null
-      # Received with `gh run download <run> -n ael-pins` (CONTRIBUTING.md, "AEL").
-      - name: ael pin
-        if: always()
-        run: ael pin </dev/null
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ael-pins
-          path: .ael/ael.pins
-          if-no-files-found: warn

@@ -5,7 +5,7 @@
 // The rules a Gasho server checks a plugin's gasho-plugin.json by (checkManifest in apps/hub/src/plugins.ts of
 // 4rtofl/Gasho.Legacy), so that what it would refuse fails here first: scripts/check.ts checks every plugin's
 // gasho-plugin.json, and release.ts the one of dist/ with its files, before releasing it. Keep them in line with the
-// hub's.
+// hub's by hand: no test here fails when the hub's change.
 //
 // It runs before anything is installed (scripts/check.ts): it imports only types of the SDK.
 import type { PluginInfo } from "@gasho/plugin-sdk";

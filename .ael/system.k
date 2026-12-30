@@ -13,7 +13,6 @@ ael.Component("daemon_side") {
     description = "プラグインごとに daemon.js に束ねられ、gasho-plugin.json の daemon と methods で gasho-daemon に読み込まれる。kanban の daemon の部分は、カンバン用のプラグインの置き場を読み、その型（kanban/plugins/types.ts）を使う。プラグインの API 2.0 の daemon の部分は、src 直下の Rust（word-meaning/src/*.rs）を plugin_sdk で daemon.wasm の WebAssembly の component にしたもので、gasho-plugin.json の wasm で gasho-daemon に読み込まれる。"
     runtime = "gasho-daemon の Node.js の中"
     satisfies = [ref.requirement("plugin_parts")]
-    preserves = [ref.invariant("peek_leaves_nothing")]
     uses = [
         ael.Use(ref.component("shared_model")) {purpose = "画面の部分と同じ形でメソッドの値を返すための型と、純粋な処理を使う。"}
         ael.Use(ref.component("board_plugins")) {purpose = "kanban が、カンバン用のプラグインの fetch とその型を読む。"}
@@ -112,7 +111,6 @@ ael.Component("shared_model") {
     title = "両方の部分が使う型と処理"
     statement = "各プラグインの src 直下のファイルで、daemon の部分と画面の部分が分け合う型と、どちらでも動く純粋な処理を置く。"
     satisfies = [ref.requirement("plugin_parts")]
-    preserves = [ref.invariant("board_plugin_failure_contained")]
     forbids = [
         ael.Forbid(ref.component("daemon_side")) {per = [ref.decision("shared_model_runs_on_both")]}
         ael.Forbid(ref.component("screen")) {per = [ref.decision("shared_model_runs_on_both")]}
@@ -168,11 +166,6 @@ ael.Component("release_tooling") {
     description = "check.ts は npm ci の前に流す（.github/workflows/release.yml）。release.ts は、各プラグインのフォルダーと dist/ をファイルとして読み、プラグインのコードは import しない。"
     runtime = "GitHub Actions と手元の Node.js（型を外して直に動かす）"
     satisfies = [ref.requirement("plugins_released_from_epic")]
-    preserves = [
-        ref.invariant("manifest_as_server_takes_it")
-        ref.invariant("release_only_from_gitlink")
-        ref.invariant("released_version_never_changes")
-    ]
     uses = [
         ael.Use(ref.component("node_builtins")) {purpose = "ファイル、git・gh・tar の子のプロセス、SHA-256 を扱う。"}
     ]

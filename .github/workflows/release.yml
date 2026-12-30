@@ -54,6 +54,7 @@ jobs:
           scope: "@4rtofl"
       # The commit Gasho.Epic's main points at, which the steps below check and build. The release is made by the
       # scripts of main, kept aside, so that a commit made before releases were made this way is released the same way.
+      # No test covers this condition: scripts/test/release.test.ts only covers what release.ts does with the gitlink.
       - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
           cp -R scripts "$RUNNER_TEMP/release-scripts"
