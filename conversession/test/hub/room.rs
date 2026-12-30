@@ -144,6 +144,54 @@ fn sent_text(text: &str) -> UiEvent {
 
 // ---- how it stands ----
 
+/// The page of a meeting on this topic.
+fn on(topic: &str) -> WitTree {
+    let (host, answers) = new_host(&[studio()]);
+    answers.meetings("m1", &[going_on(meeting("a", topic, MINUTE), false)]);
+    answers.set("m1", "get", Ok(told(json!({ "topic": topic }))));
+    let page = page(&host, &LINK);
+    let tree = page.render();
+    close(&host, page);
+    tree
+}
+
+/// A topic as it is written with headings and lists.
+const LONG_TOPIC: &str =
+    "## 何を先に作るか\n\n### 背景\n\n- 人が足りない\n- 期限が近い\n\n### 決めたいこと\n\n1. 順番\n2. 担当";
+
+#[test]
+fn the_head_has_the_first_line_of_a_topic_of_many_lines() {
+    for (topic, head) in [
+        (LONG_TOPIC, "何を先に作るか"),
+        ("\n \n# 何を先に作るか\n背景", "何を先に作るか"),
+        ("何を先に作るか\r\n\r\n# 背景", "何を先に作るか"),
+        ("#\n何を先に作るか", "何を先に作るか"),
+    ] {
+        assert_eq!(title(&on(topic)), head, "{topic:?}");
+    }
+}
+
+#[test]
+fn the_head_has_a_topic_of_one_line_as_it_is() {
+    for topic in ["何を先に作るか", "#12 をどう直すか"] {
+        assert_eq!(title(&on(topic)), topic);
+    }
+}
+
+#[test]
+fn the_card_of_the_topic_has_all_its_lines() {
+    let tree = on(LONG_TOPIC);
+    let Part::Card(card) = node(&tree, "topic") else {
+        panic!("the topic is in no card")
+    };
+    let text = |id: &u32| match &tree.nodes[*id as usize].part {
+        Part::Text(t) => &*t.text,
+        other => panic!("{other:?}"),
+    };
+    let shown: Vec<_> = card.children.iter().map(text).collect();
+    assert_eq!(shown, ["議題", LONG_TOPIC]);
+}
+
 #[test]
 fn how_a_meeting_stands_is_said_with_what_can_be_done() {
     let going = ["一時停止", "まとめに入る", "会議を削除"];
