@@ -102,7 +102,6 @@ impl.Bind(ref.component("web_side")) {
     # One glob per plugin: a new plugin's src/web is unowned until it is named here.
     owns = [
         impl.glob("just-chat/src/web/**")
-        impl.glob("session-list-rewind/src/web/**")
         impl.glob("word-meaning/src/web/**")
     ]
 }
