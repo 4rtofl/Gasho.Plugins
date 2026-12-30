@@ -440,7 +440,7 @@ fn it_answers_as_the_typescript_did() {
         impl.glob("kanban/src/*.rs", purpose = "kanban の daemon.wasm と hub.wasm の両方に入る Rust のファイル。")
 ```
 
-消した `src/web/` の glob は外す。`ael diff` は、これを breaking と数えて `ael` の job を赤にする（消えたファイルの glob は、残しても落ちる）。`ael check` の step が通っていれば、そのわけを PR に書いて、赤のままでよい。
+消した `src/web/` の glob は、同じ PR で `owns` から外す。残すと、当たるファイルが無いので `ael` の job が落ちる。
 
 部分が 1 つだけのプラグインは、いまの `src/daemon/lib.rs` のままでよい。hub の部分を足すときに、`Cargo.toml` の `[lib]` を `path = "src/lib.rs"` にし、feature `hub` を足す。
 
