@@ -4,7 +4,6 @@
 
 // What the daemon part (src/daemon/store.rs) keeps and the web part shows: the list of chats of one working server. Only what names a chat
 // and finds its session is kept; the conversation is the session's transcript, which the plugin never copies.
-import "node:fs";
 import type { EffortLevel, SessionModel } from "@gasho/plugin-sdk";
 
 /** The agents a chat can be started with (Antigravity: on a gasho-daemon that starts it as a chat, 4rtofl/Gasho.Epic#649). */
