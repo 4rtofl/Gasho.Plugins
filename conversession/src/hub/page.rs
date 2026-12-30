@@ -308,15 +308,21 @@ fn server_of<'s>(servers: &'s [WorkingServer], at: &MeetingRef) -> Option<&'s Wo
     servers.iter().find(|s| s.machine.id == at.machine)
 }
 
-/// The first line of a topic that says something, without the marks of a heading. A topic of one line is its own title: a
-/// `#` there may be of a number (`#12`).
+/// The first line of a topic that says something, without the marks of a heading: a `#` that no space follows is of a
+/// number (`#12`). A topic of one line is its own title.
 fn title_of(topic: &str) -> &str {
     if !topic.contains('\n') {
         return topic;
     }
-    let mut lines = topic
-        .lines()
-        .map(|l| l.trim_start_matches(|c: char| c == '#' || c.is_whitespace()));
+    let mut lines = topic.lines().map(|line| {
+        let line = line.trim_start();
+        let text = line.trim_start_matches('#');
+        if text.is_empty() || text.starts_with(char::is_whitespace) {
+            text.trim_start()
+        } else {
+            line
+        }
+    });
     lines.find(|l| !l.is_empty()).unwrap_or_default()
 }
 
