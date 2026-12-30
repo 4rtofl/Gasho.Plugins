@@ -177,7 +177,8 @@ impl Page {
                 let (server, room) = server.expect("a meeting that is listed is of a working server there is");
                 let topic = items.iter().find(|i| i.at == *at).map(|i| &*i.meeting.topic);
                 if is_opened || !narrow {
-                    let head = room.header(t, t.header(topic.unwrap_or_default()), server.online);
+                    let title = topic.map(title_of).unwrap_or_default();
+                    let head = room.header(t, t.header(title), server.online);
                     if narrow {
                         head.back(back());
                     }
@@ -305,6 +306,18 @@ impl Page {
 
 fn server_of<'s>(servers: &'s [WorkingServer], at: &MeetingRef) -> Option<&'s WorkingServer> {
     servers.iter().find(|s| s.machine.id == at.machine)
+}
+
+/// The first line of a topic that says something, without the marks of a heading. A topic of one line is its own title: a
+/// `#` there may be of a number (`#12`).
+fn title_of(topic: &str) -> &str {
+    if !topic.contains('\n') {
+        return topic;
+    }
+    let mut lines = topic
+        .lines()
+        .map(|l| l.trim_start_matches(|c: char| c == '#' || c.is_whitespace()));
+    lines.find(|l| !l.is_empty()).unwrap_or_default()
 }
 
 impl Drop for Page {
